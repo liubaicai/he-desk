@@ -1,0 +1,30 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Dependencies and build outputs
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs and editor files
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Local image generation originals; curated assets live in assets/design/
+/dsh-image-gen/
+
+# Private family data and runtime storage
+uploads/
+private-data/
+backups/
+exports/
+*.sqlite
+*.sqlite3
+*.db
