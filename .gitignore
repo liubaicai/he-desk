@@ -10,6 +10,8 @@ out/
 dist/
 coverage/
 *.tsbuildinfo
+__pycache__/
+*.py[cod]
 
 # Logs and editor files
 *.log
@@ -19,6 +21,9 @@ coverage/
 
 # Local image generation originals; curated assets live in assets/design/
 /dsh-image-gen/
+
+# Download bundles duplicate the versioned design sources
+/deliverables/
 
 # Private family data and runtime storage
 uploads/

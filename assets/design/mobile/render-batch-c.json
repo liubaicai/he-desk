@@ -1,0 +1,62 @@
+[
+  {
+    "id": "M46",
+    "source": "dsh-image-gen/image-69837feb.png",
+    "path": "assets/design/mobile/pages/m46-assets.png",
+    "sha256": "69837febedfca2bc7d52d5e76ac6d7ba116eb08acadbfaaebebfcaaf4be7e48f"
+  },
+  {
+    "id": "M47",
+    "source": "dsh-image-gen/image-ed778d59.png",
+    "path": "assets/design/mobile/pages/m47-tasks.png",
+    "sha256": "ed778d59ab27a4b9d922a9773a006ee2e2bded557d72301fe3449521140c1e23"
+  },
+  {
+    "id": "M48",
+    "source": "dsh-image-gen/image-29a11e34.png",
+    "path": "assets/design/mobile/pages/m48-archive.png",
+    "sha256": "29a11e34960f0fa9932ff6891f890e58b2b3a6f31332f9c6aaf856cf3017c863"
+  },
+  {
+    "id": "M49",
+    "source": "dsh-image-gen/image-a8fb04fd.png",
+    "path": "assets/design/mobile/pages/m49-account.png",
+    "sha256": "a8fb04fd74af5d0348aba2cc06bd063ae37f877bde0f006e51461b13bd7bdd23"
+  },
+  {
+    "id": "M50",
+    "source": "dsh-image-gen/image-29678600.png",
+    "path": "assets/design/mobile/pages/m50-help.png",
+    "sha256": "296786006ddc5291207b158af1241e0998519d3ee17e0ff7d8bf1c97ae6572e9"
+  },
+  {
+    "id": "M51",
+    "source": "dsh-image-gen/image-7c7468f3.png",
+    "path": "assets/design/mobile/pages/m51-unavailable.png",
+    "sha256": "7c7468f36ddca413d090846d830a96bfbbe187d84b9d2ecd01df249a703e35a6"
+  },
+  {
+    "id": "M52",
+    "source": "dsh-image-gen/image-27c0775c.png",
+    "path": "assets/design/mobile/pages/m52-drafts.png",
+    "sha256": "27c0775cb670f82be3d70cf3788c0c4d485445f001cf1efb82efb02bd3c7914d"
+  },
+  {
+    "id": "M53",
+    "source": "dsh-image-gen/image-c9456c7a.png",
+    "path": "assets/design/mobile/pages/m53-wishlist.png",
+    "sha256": "c9456c7a5f4d519d84caa238a5d945d1eb8ce2603e896e603fef26fc4765e3b1"
+  },
+  {
+    "id": "M54",
+    "source": "dsh-image-gen/image-e1249a8f.png",
+    "path": "assets/design/mobile/pages/m54-catalog-book.png",
+    "sha256": "e1249a8f5dadfb96621e5864df8b52c742827cff8132eb991f391ff5de9b40f5"
+  },
+  {
+    "id": "M55",
+    "source": "dsh-image-gen/image-d39151df.png",
+    "path": "assets/design/mobile/pages/m55-garment-model.png",
+    "sha256": "d39151df80ad9faf2384f1c338c56edd45f5b2b42325a23dc91e70729a53a6e2"
+  }
+]

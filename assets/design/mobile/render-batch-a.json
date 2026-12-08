@@ -1,0 +1,122 @@
+[
+  {
+    "id": "M06",
+    "source": "/data/app/he-desk/dsh-image-gen/image-f1fbc173.png",
+    "path": "assets/design/mobile/pages/m06-login.png",
+    "hash": "f1fbc17337ac9b85e344e10be69ec73e031086da8ee7290b4069b09277d6aa8b"
+  },
+  {
+    "id": "M07",
+    "source": "/data/app/he-desk/dsh-image-gen/image-6483a288.png",
+    "path": "assets/design/mobile/pages/m07-onboarding.png",
+    "hash": "6483a28851c53a736783ac54f855b3b731b0dcac0cbf878fa26d8161302ac76e"
+  },
+  {
+    "id": "M08",
+    "source": "/data/app/he-desk/dsh-image-gen/image-124fc06f.png",
+    "path": "assets/design/mobile/pages/m08-wardrobe.png",
+    "hash": "124fc06ffd9556368e764fab65596f4933b6e8ed2e3637ab65a0d8ba05878341"
+  },
+  {
+    "id": "M09",
+    "source": "/data/app/he-desk/dsh-image-gen/image-9ec39cba.png",
+    "path": "assets/design/mobile/pages/m09-garment-list.png",
+    "hash": "9ec39cba465128954a1401b9c7f54ab6f769c1163bb7957393247e92ce90995a"
+  },
+  {
+    "id": "M10",
+    "source": "/data/app/he-desk/dsh-image-gen/image-6b7eaaad.png",
+    "path": "assets/design/mobile/pages/m10-garment-capture.png",
+    "hash": "6b7eaaaddd68186dc47893b8dd0ce5eb50563787bee0eb1e33e569d5e6981867"
+  },
+  {
+    "id": "M11",
+    "source": "/data/app/he-desk/dsh-image-gen/image-fd1b655b.png",
+    "path": "assets/design/mobile/pages/m11-garment-editor.png",
+    "hash": "fd1b655b0c59d3e87306a1c54b3419e105a56914abe53888e8dafd1d19907840"
+  },
+  {
+    "id": "M12",
+    "source": "/data/app/he-desk/dsh-image-gen/image-d40a7314.png",
+    "path": "assets/design/mobile/pages/m12-garment-detail.png",
+    "hash": "d40a7314529fdaed97d2e186a17623dc7204cd147962230db95e721fe8f99f1b"
+  },
+  {
+    "id": "M13",
+    "source": "/data/app/he-desk/dsh-image-gen/image-4626fa0c.png",
+    "path": "assets/design/mobile/pages/m13-task-detail.png",
+    "hash": "4626fa0c7e7c5627355450d81a05989084a8bc116640fbb47bef1b74a7c5aaee"
+  },
+  {
+    "id": "M14",
+    "source": "/data/app/he-desk/dsh-image-gen/image-1a2aa0ad.png",
+    "path": "assets/design/mobile/pages/m14-outfits.png",
+    "hash": "1a2aa0ad1bfa6c922ec05236a8285e1f7d81984ec26bcb37ab88420785ef649c"
+  },
+  {
+    "id": "M15",
+    "source": "/data/app/he-desk/dsh-image-gen/image-01ade653.png",
+    "path": "assets/design/mobile/pages/m15-outfit-editor.png",
+    "hash": "01ade65365be672a16c3e35130383a8faca0681436261320ec68ea7b8b8022d8"
+  },
+  {
+    "id": "M16",
+    "source": "/data/app/he-desk/dsh-image-gen/image-9a073080.png",
+    "path": "assets/design/mobile/pages/m16-outfit-detail.png",
+    "hash": "9a0730805b5e5cd6848e0ad4d924cbe0b89805f5d467541165ec01ee577ae540"
+  },
+  {
+    "id": "M17",
+    "source": "/data/app/he-desk/dsh-image-gen/image-0c86a244.png",
+    "path": "assets/design/mobile/pages/m17-wear-log.png",
+    "hash": "0c86a244b932f13b1918e17682cd53153fd15336878b169b4a23cfafbabbd579"
+  },
+  {
+    "id": "M18",
+    "source": "/data/app/he-desk/dsh-image-gen/image-374cdd23.png",
+    "path": "assets/design/mobile/pages/m18-weather.png",
+    "hash": "374cdd232d4f4023b67095581d689ec993414f0feaa38f1542e45b5ddc76359d"
+  },
+  {
+    "id": "M19",
+    "source": "/data/app/he-desk/dsh-image-gen/image-affe31f2.png",
+    "path": "assets/design/mobile/pages/m19-reminders.png",
+    "hash": "affe31f2b2027e7c581f6c6fc8ef12f774670159157396c1cfe1741774428063"
+  },
+  {
+    "id": "M20",
+    "source": "/data/app/he-desk/dsh-image-gen/image-67be7b97.png",
+    "path": "assets/design/mobile/pages/m20-book-list.png",
+    "hash": "67be7b97adf2dcfedc34741e51aa56ba28717d517b46f37c6ed0e4232133e569"
+  },
+  {
+    "id": "M21",
+    "source": "/data/app/he-desk/dsh-image-gen/image-88ae1504.png",
+    "path": "assets/design/mobile/pages/m21-book-capture.png",
+    "hash": "88ae150464dee1ea4f389ed1527a0d73e7cc896a334f7fab89676630ee8c1264"
+  },
+  {
+    "id": "M22",
+    "source": "/data/app/he-desk/dsh-image-gen/image-76cbcfc6.png",
+    "path": "assets/design/mobile/pages/m22-book-matches.png",
+    "hash": "76cbcfc66c42b9a7ef1e2edaa91afeb0bae702a2b69c905ff5c9ddb45214127b"
+  },
+  {
+    "id": "M23",
+    "source": "/data/app/he-desk/dsh-image-gen/image-22b4ac7a.png",
+    "path": "assets/design/mobile/pages/m23-book-editor.png",
+    "hash": "22b4ac7a2d61915c46af7b426cf8b589c5a69370024081289835cc88e13d19f3"
+  },
+  {
+    "id": "M24",
+    "source": "/data/app/he-desk/dsh-image-gen/image-3eb595e4.png",
+    "path": "assets/design/mobile/pages/m24-book-detail.png",
+    "hash": "3eb595e4968ad4e08ea8aab0cdb4cbe214fd441f27f198b8f6946a911e67c993"
+  },
+  {
+    "id": "M25",
+    "source": "/data/app/he-desk/dsh-image-gen/image-51146edc.png",
+    "path": "assets/design/mobile/pages/m25-book-set.png",
+    "hash": "51146edca5900906a33bae9574bffc846464227947c56a79be5d30b95c7a51ba"
+  }
+]
