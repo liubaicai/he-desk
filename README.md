@@ -24,6 +24,10 @@
 - [统一资源清单](assets/resources/asset-manifest.json) / [55页资源映射](assets/resources/page-assets.json)。
 - 运行时资源位于 [public/assets](public/assets/)，素材源图和重建记录位于 [资源开发目录](assets/resources/README.md)。
 
+## 3D 试穿原型
+
+已提供独立的[试穿女孩 v1](assets/resources/character/README.md)：含 GLB、蒙皮骨架、待机和挥手动画、UV 贴图及 Blender 源文件。可先在 Blender 中预览，尚未接入产品页面。
+
 ## 设计图
 
 [设计资源索引](assets/design/README.md)：手机版共 55 张效果图（原有 5 张 + 新增 50 张），桌面版保留 5 张，总计 60 张。
