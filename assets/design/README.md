@@ -27,4 +27,6 @@
 - 新增资源的来源与 SHA-256 分别记录在 [批次 A](mobile/render-batch-a.json)、[批次 B](mobile/render-batch-b.json)、[批次 C](mobile/render-batch-c.json)，便于追溯和校验。
 - 原始生成文件仍保留在本地生成目录；Git 只跟踪本目录的归档副本，避免重复保存同一批图片。
 
+由效果图拆分/重新生成的运行时图片资源已独立归档，包含空场景、家具、图标、品牌、装饰、按钮和示例物品；使用[资源图册](../resources/asset-gallery.html)浏览，接入见[图片资源规范](../../docs/07-image-assets.md)。页面效果图保留原样，不替代运行时资源。
+
 需求与开发说明见[项目导航](../../README.md)。

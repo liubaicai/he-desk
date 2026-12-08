@@ -1,0 +1,4100 @@
+{
+  "version": "1.0",
+  "generator": "scripts/build_asset_variants.py",
+  "renderer": "ImageMagick 7 / SVG input, PNG stripped metadata",
+  "assets": [
+    {
+      "id": "bg-cream",
+      "label": "通用奶油背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-cream.svg",
+      "size": {
+        "width": 390,
+        "height": 693
+      },
+      "pages": [],
+      "scaleMode": "cover",
+      "decorative": true,
+      "usage": "无文字平面背景，按需与家具/内容叠加。",
+      "sha256": "fd1a193234f96f9410dc1ea9b66c1452f0d21ac4dfacc55ed55a4cd50b0a02df"
+    },
+    {
+      "id": "bg-wardrobe",
+      "label": "衣柜留白背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-wardrobe.svg",
+      "size": {
+        "width": 390,
+        "height": 693
+      },
+      "pages": [
+        "M08",
+        "M09",
+        "M12"
+      ],
+      "scaleMode": "cover",
+      "decorative": true,
+      "usage": "无文字平面背景，按需与家具/内容叠加。",
+      "sha256": "2d9806bf9fd44a91b994d017f70933b6020c359eb6c545c5c9d340f52bd72644"
+    },
+    {
+      "id": "bg-bookshelf",
+      "label": "书架留白背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-bookshelf.svg",
+      "size": {
+        "width": 390,
+        "height": 693
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M25"
+      ],
+      "scaleMode": "cover",
+      "decorative": true,
+      "usage": "无文字平面背景，按需与家具/内容叠加。",
+      "sha256": "7f01cfd0cda9f6df99cf45710f806f86013dfcf8f59d043142685be4b3af17fb"
+    },
+    {
+      "id": "bg-growth",
+      "label": "成长留白背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-growth.svg",
+      "size": {
+        "width": 390,
+        "height": 693
+      },
+      "pages": [
+        "M04",
+        "M31",
+        "M33"
+      ],
+      "scaleMode": "cover",
+      "decorative": true,
+      "usage": "无文字平面背景，按需与家具/内容叠加。",
+      "sha256": "017ff7b18487ad152be9d95204b7a9cfba40669f49ef09a58704d79536efe1d3"
+    },
+    {
+      "id": "bg-spending",
+      "label": "账本留白背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-spending.svg",
+      "size": {
+        "width": 390,
+        "height": 693
+      },
+      "pages": [
+        "M05",
+        "M34",
+        "M35",
+        "M36",
+        "M37"
+      ],
+      "scaleMode": "cover",
+      "decorative": true,
+      "usage": "无文字平面背景，按需与家具/内容叠加。",
+      "sha256": "701d411a565416753ac8c44912063e56117f0127d0e0d8662ee1f16d135a1d8a"
+    },
+    {
+      "id": "bg-capture",
+      "label": "录入留白背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-capture.svg",
+      "size": {
+        "width": 390,
+        "height": 693
+      },
+      "pages": [
+        "M10",
+        "M21"
+      ],
+      "scaleMode": "cover",
+      "decorative": true,
+      "usage": "无文字平面背景，按需与家具/内容叠加。",
+      "sha256": "26e1aa645c3132f404139b676c1b491fc5fd55ebd312d197338a0562ad60dc6f"
+    },
+    {
+      "id": "bg-stage",
+      "label": "试穿舞台留白背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-stage.svg",
+      "size": {
+        "width": 390,
+        "height": 693
+      },
+      "pages": [
+        "M02",
+        "M40",
+        "M55"
+      ],
+      "scaleMode": "cover",
+      "decorative": true,
+      "usage": "无文字平面背景，按需与家具/内容叠加。",
+      "sha256": "070300a89b44c5fd9a277588d89aa1c2031cdf72d13fac0c5c5b93c77492d0a5"
+    },
+    {
+      "id": "texture-oak",
+      "label": "可平铺橡木纹",
+      "category": "textures",
+      "path": "public/assets/textures/texture-oak.svg",
+      "size": {
+        "width": 256,
+        "height": 256
+      },
+      "pages": [],
+      "scaleMode": "repeat",
+      "decorative": true,
+      "usage": "SVG平铺纹理；建议原尺寸repeat，避免大幅拉伸。",
+      "sha256": "c84f4375552fec6838e608c1685359f111e13c3546de21e04d933cf4953cc3fc"
+    },
+    {
+      "id": "texture-paper",
+      "label": "可平铺奶油纸纹",
+      "category": "textures",
+      "path": "public/assets/textures/texture-paper.svg",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "pages": [],
+      "scaleMode": "repeat",
+      "decorative": true,
+      "usage": "SVG平铺纹理；建议原尺寸repeat，避免大幅拉伸。",
+      "sha256": "4603f5f6ae5cb4a73a2d5c0e50c25c85841ea0aeaa25d47c26e49cc29179d50a"
+    },
+    {
+      "id": "texture-linen",
+      "label": "可平铺亚麻纹",
+      "category": "textures",
+      "path": "public/assets/textures/texture-linen.svg",
+      "size": {
+        "width": 32,
+        "height": 32
+      },
+      "pages": [],
+      "scaleMode": "repeat",
+      "decorative": true,
+      "usage": "SVG平铺纹理；建议原尺寸repeat，避免大幅拉伸。",
+      "sha256": "63a21e10e94ded831d08cd586e1ad47bb811d912da832a450324f8d68fe939ad"
+    }
+  ],
+  "variants": [
+    {
+      "assetId": "nav-today-outline",
+      "path": "public/assets/icons/nav-today-outline-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1493,
+      "sha256": "dc84cf20ad7f2f148a524bed9c8fad6b807fbcfdd6b8c4fedc088d5629f0ec79"
+    },
+    {
+      "assetId": "nav-today-outline",
+      "path": "public/assets/icons/nav-today-outline-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12352,
+      "sha256": "d42f30cab0e9ffbf0eb2ea13b6b63959a728b43711b862cc5fe5fe7bf6f52440"
+    },
+    {
+      "assetId": "nav-today-active",
+      "path": "public/assets/icons/nav-today-active-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1683,
+      "sha256": "49894f3b271f347285adea418742e44d3487ccb847a6efd1892180c962e6a2d2"
+    },
+    {
+      "assetId": "nav-today-active",
+      "path": "public/assets/icons/nav-today-active-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 13033,
+      "sha256": "2b620dd3410a73d52b6524f59bff941dba682a46bb5eb7063bedf4d9eb441a39"
+    },
+    {
+      "assetId": "nav-wardrobe-outline",
+      "path": "public/assets/icons/nav-wardrobe-outline-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1014,
+      "sha256": "ec5aac6bffac650e4f2b445f0697e140001a02e382abdfc2e970910b814a2914"
+    },
+    {
+      "assetId": "nav-wardrobe-outline",
+      "path": "public/assets/icons/nav-wardrobe-outline-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 7952,
+      "sha256": "c6191b7a5d75f0f54b08c67ff567b94d657229e49d87ada19d19eeb81c331587"
+    },
+    {
+      "assetId": "nav-wardrobe-active",
+      "path": "public/assets/icons/nav-wardrobe-active-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1112,
+      "sha256": "cd819da9f34aab0e7e9c382b8e6bf59deadbd059e4a646d8e0e488fdd7d4d232"
+    },
+    {
+      "assetId": "nav-wardrobe-active",
+      "path": "public/assets/icons/nav-wardrobe-active-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 9127,
+      "sha256": "8ba45081e4b6627e1980ae8bf4269f699069536b4c05a6a389f168cacea48e47"
+    },
+    {
+      "assetId": "nav-bookshelf-outline",
+      "path": "public/assets/icons/nav-bookshelf-outline-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 785,
+      "sha256": "e8805698695d19e2161da6093abb855df43a932637bb6f195c5e3b2816e44a7a"
+    },
+    {
+      "assetId": "nav-bookshelf-outline",
+      "path": "public/assets/icons/nav-bookshelf-outline-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6352,
+      "sha256": "9dd968d1ebca9fd5bb8c1f84e57e76bfba3cc35c7f5d4e5d181b3fe20d0bebe3"
+    },
+    {
+      "assetId": "nav-bookshelf-active",
+      "path": "public/assets/icons/nav-bookshelf-active-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 844,
+      "sha256": "2e4d4c44292c6220146f59156c7d04add40a1285cfe49a23c24d50c70c7e697a"
+    },
+    {
+      "assetId": "nav-bookshelf-active",
+      "path": "public/assets/icons/nav-bookshelf-active-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6675,
+      "sha256": "0ece93fb55bd11206c069fca4e3521bff6482c3e2ddaf09888a758933831af8e"
+    },
+    {
+      "assetId": "nav-growth-outline",
+      "path": "public/assets/icons/nav-growth-outline-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2494,
+      "sha256": "58f4fd21617d8ad07ff1333253671b878b7eea75b1c6a32fd9ef78898d125481"
+    },
+    {
+      "assetId": "nav-growth-outline",
+      "path": "public/assets/icons/nav-growth-outline-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 19814,
+      "sha256": "b5ad1d07ae59c568b7e84cfece46e048a13ec841c80979dcecd9f1064380b8bf"
+    },
+    {
+      "assetId": "nav-growth-active",
+      "path": "public/assets/icons/nav-growth-active-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2423,
+      "sha256": "ae1f0d02f196ee826bfa5b4cca042f192aded8cc416999a93d5bd1de26891c62"
+    },
+    {
+      "assetId": "nav-growth-active",
+      "path": "public/assets/icons/nav-growth-active-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 19854,
+      "sha256": "01711ee4bafd15029b8649d7938e3758599393c69c54709215d6f9f0db0974d1"
+    },
+    {
+      "assetId": "nav-spending-outline",
+      "path": "public/assets/icons/nav-spending-outline-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1499,
+      "sha256": "51071056e1b7f584d77765e198a93c7bdd5de6174d5ce4b4a8164318887f2737"
+    },
+    {
+      "assetId": "nav-spending-outline",
+      "path": "public/assets/icons/nav-spending-outline-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 11294,
+      "sha256": "fca0b49155e811a177e14baaf557bd7d4c899762172ea6806d1128aeaebaf33b"
+    },
+    {
+      "assetId": "nav-spending-active",
+      "path": "public/assets/icons/nav-spending-active-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1328,
+      "sha256": "c73c580e77d156a126a3221842b695593eb51159f6a94b1801b3b8ac767394c4"
+    },
+    {
+      "assetId": "nav-spending-active",
+      "path": "public/assets/icons/nav-spending-active-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10022,
+      "sha256": "4d6a2e72a4477cc20ed3fab9553f1f762a84bd941b3c38f7de27c5a8638d59c8"
+    },
+    {
+      "assetId": "add",
+      "path": "public/assets/icons/add-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 393,
+      "sha256": "5cbd3be1c78c8ebb551ad416e4086a37af9ec333bb65efd94c6dd8d5fdde2e0b"
+    },
+    {
+      "assetId": "add",
+      "path": "public/assets/icons/add-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2759,
+      "sha256": "3bd10ffc3e172e6c91b93d707a3db8f30a3357a5d03a2df892b2bbd0d925f828"
+    },
+    {
+      "assetId": "remove",
+      "path": "public/assets/icons/remove-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 227,
+      "sha256": "4a580cfb0f5fcc53e6813031488364982076473df9d9c2bf25ffe0cd6ce77896"
+    },
+    {
+      "assetId": "remove",
+      "path": "public/assets/icons/remove-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1345,
+      "sha256": "d2e27bf34f44f2dd602a45203289f64c139def3c42ef8d52ae79574403352e88"
+    },
+    {
+      "assetId": "edit",
+      "path": "public/assets/icons/edit-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1424,
+      "sha256": "bc84e40810a4139a85c026e83e9ffe984b8c5b5360257231fecaec1ad6e546ce"
+    },
+    {
+      "assetId": "edit",
+      "path": "public/assets/icons/edit-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12546,
+      "sha256": "d45587df2910f7ad93365598d0235f66d4f5b539898223494877d0d9e29799cc"
+    },
+    {
+      "assetId": "delete",
+      "path": "public/assets/icons/delete-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1246,
+      "sha256": "c96aee6126b886a05e17f4760f36b15fac83db4a488cbbd7054bc5b63b0ca97c"
+    },
+    {
+      "assetId": "delete",
+      "path": "public/assets/icons/delete-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10845,
+      "sha256": "5a38c987297a7bb3d72a97f1247d126691544b9ea1a3bc0f99fd36d466234e7d"
+    },
+    {
+      "assetId": "search",
+      "path": "public/assets/icons/search-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1926,
+      "sha256": "2647598a305fd21bab1d773a7b25ec576f623004703ba490964ec4948beccbbd"
+    },
+    {
+      "assetId": "search",
+      "path": "public/assets/icons/search-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 15683,
+      "sha256": "de3cf3f1aad13f99eb77b24e54121b8f7dcb5a67b982f36543bf63ff9eda22f8"
+    },
+    {
+      "assetId": "back",
+      "path": "public/assets/icons/back-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 642,
+      "sha256": "d72e134eeb7fecc74cd0d0157e9c8b1e1e0e46396ef76aa6339eb0530871e571"
+    },
+    {
+      "assetId": "back",
+      "path": "public/assets/icons/back-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 5321,
+      "sha256": "4414a7ee404c92a8bc096215768716d62373744e9e6f1024c82137854fcfd7c6"
+    },
+    {
+      "assetId": "forward",
+      "path": "public/assets/icons/forward-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 630,
+      "sha256": "fba436ebe3aa46237fce966de06740cfabec617263fce02ef65089732bb2d400"
+    },
+    {
+      "assetId": "forward",
+      "path": "public/assets/icons/forward-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 5299,
+      "sha256": "cece1f00c7d3c4b980c83185796028c1154929f7a394c40ae9717edc43c81ca9"
+    },
+    {
+      "assetId": "close",
+      "path": "public/assets/icons/close-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 905,
+      "sha256": "073e908457cdc4509f5dab2d5140387f41bad5ceb178b0bb593c131308ea2caa"
+    },
+    {
+      "assetId": "close",
+      "path": "public/assets/icons/close-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8501,
+      "sha256": "963db0016b3c56c3c4ad58885b7781231ecaf2439c24bf569efce66c2251e6c7"
+    },
+    {
+      "assetId": "check",
+      "path": "public/assets/icons/check-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 640,
+      "sha256": "bbbcac220e66514e8bb89a87551fac830cda55f323c8962c7791b5e3095f6c74"
+    },
+    {
+      "assetId": "check",
+      "path": "public/assets/icons/check-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6098,
+      "sha256": "6abce181f862135a5b0d1c003454d75c41acf2004715025a1847e8d5481fbdde"
+    },
+    {
+      "assetId": "chevron-down",
+      "path": "public/assets/icons/chevron-down-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 614,
+      "sha256": "8727594f3a7f43dd2cda0eb83a1b7e6db2d7ac1bccc0021ca89a9583bc683c42"
+    },
+    {
+      "assetId": "chevron-down",
+      "path": "public/assets/icons/chevron-down-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 5448,
+      "sha256": "c1a6180200a3d84406de03c6226ef2231c4bdd6245dc65ed65ff1f63016b2e8c"
+    },
+    {
+      "assetId": "chevron-up",
+      "path": "public/assets/icons/chevron-up-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 648,
+      "sha256": "8806f127e103b93b0e9edb1cc2fa8882bbb3f0f99711e18a8fca4d56883b7671"
+    },
+    {
+      "assetId": "chevron-up",
+      "path": "public/assets/icons/chevron-up-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 5609,
+      "sha256": "af3556008dc0c9c3b6576d049121f7ef172c44b3a74ffc8a0a7ef59549c8daed"
+    },
+    {
+      "assetId": "chevron-right",
+      "path": "public/assets/icons/chevron-right-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 624,
+      "sha256": "bd6392405133ad694af495b52413d592d005710a998cce5b89155f530c37a0df"
+    },
+    {
+      "assetId": "chevron-right",
+      "path": "public/assets/icons/chevron-right-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 4996,
+      "sha256": "c787b4f69dbb3d0120bef7cfbbcba1d6d931833eb5d5f7fabf6aaa97188bd780"
+    },
+    {
+      "assetId": "filter",
+      "path": "public/assets/icons/filter-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1274,
+      "sha256": "5d3bbd9b5c55a47f18fbd08f41097949888891e6c432a3393b507e5730200460"
+    },
+    {
+      "assetId": "filter",
+      "path": "public/assets/icons/filter-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 11222,
+      "sha256": "5252e83aec8283cccb82f3fe64d257acc060829794ccee30aac487637cd2e066"
+    },
+    {
+      "assetId": "sort",
+      "path": "public/assets/icons/sort-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 909,
+      "sha256": "0f04f69dc2abdec9e942fd59c594f9d7a69cc4f6e6e4547b50bb918a40c3dd2f"
+    },
+    {
+      "assetId": "sort",
+      "path": "public/assets/icons/sort-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 9985,
+      "sha256": "e0bb19625b48df6bbe86a4999012585450d949df3ff8ef25df0a4f3c2246510b"
+    },
+    {
+      "assetId": "list",
+      "path": "public/assets/icons/list-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 518,
+      "sha256": "5032fff6cad275b8c80f34789b6ab15be34e2cf56d2659d2fc84aeefa12564be"
+    },
+    {
+      "assetId": "list",
+      "path": "public/assets/icons/list-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3235,
+      "sha256": "3f2687bd1ec22624bcf577a107a93564fbe6d2e01de4da22a8c99585b048595d"
+    },
+    {
+      "assetId": "grid",
+      "path": "public/assets/icons/grid-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 719,
+      "sha256": "36e0cde8159e31c5a67f36cb9225aaeca6f829294ec78eebaebb1d2ca95d550b"
+    },
+    {
+      "assetId": "grid",
+      "path": "public/assets/icons/grid-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8619,
+      "sha256": "764bc5099c2b8a63eb9f11ca1f40d7e3b6516134231ea04ceaa5116701aef5a9"
+    },
+    {
+      "assetId": "more",
+      "path": "public/assets/icons/more-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 373,
+      "sha256": "9ce1945489bb3d04c42d6bf4a742873da94ea665c5e19927059c89183783f41a"
+    },
+    {
+      "assetId": "more",
+      "path": "public/assets/icons/more-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2379,
+      "sha256": "a9706503878d58c3ab12f8d133eba61b3c05c14c8a9ec25f4a38be9153522b26"
+    },
+    {
+      "assetId": "save",
+      "path": "public/assets/icons/save-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 673,
+      "sha256": "598a5fabf865fbf9991cc4f138a2e9e16a7a0e98c94d8fd679cfc2f5df6dca8f"
+    },
+    {
+      "assetId": "save",
+      "path": "public/assets/icons/save-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 5311,
+      "sha256": "62bf850be417855a8f32f3f18830f48e0494a903a951b6f248f9165e9cf74696"
+    },
+    {
+      "assetId": "copy",
+      "path": "public/assets/icons/copy-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1055,
+      "sha256": "b365b01899c69f293251940bf6a2ca036c25b02e1103816a942ad37a5c08c752"
+    },
+    {
+      "assetId": "copy",
+      "path": "public/assets/icons/copy-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8251,
+      "sha256": "fe5c49dcdd8f2890d2bbba80188ad3b1942c42a98e3e506ac7c5c13815b4a7d3"
+    },
+    {
+      "assetId": "undo",
+      "path": "public/assets/icons/undo-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1530,
+      "sha256": "1c70205ce62380ae28a76d4ba099d0090bc6aa94d417f5df00331a68ff31edb7"
+    },
+    {
+      "assetId": "undo",
+      "path": "public/assets/icons/undo-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12485,
+      "sha256": "2d142ac29b47c6b6d8feec5449b74b201a71b4562d16afb89f7fd5f10f47f520"
+    },
+    {
+      "assetId": "redo",
+      "path": "public/assets/icons/redo-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1586,
+      "sha256": "40fbdb0cae21984c7ddc3c8670292564844b8b23c47ec73a24476cee3061cdea"
+    },
+    {
+      "assetId": "redo",
+      "path": "public/assets/icons/redo-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12542,
+      "sha256": "2e78cc7ddc48e615f1a48d764efddc319ec013e770959e5da67aa2f70f2cc9bc"
+    },
+    {
+      "assetId": "refresh",
+      "path": "public/assets/icons/refresh-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2254,
+      "sha256": "b6e8157867b390211768a4338b65bda28e6925124950036c31b3250cc54b4754"
+    },
+    {
+      "assetId": "refresh",
+      "path": "public/assets/icons/refresh-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 18336,
+      "sha256": "14f643d5b0bf800785b1191d3555cd1975096d2d46e9a2751b0c9f91d77dafff"
+    },
+    {
+      "assetId": "share",
+      "path": "public/assets/icons/share-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1596,
+      "sha256": "9b554a77fe1e1de09ba7ba96114b545faa106097fb2b0f309992d2124bbf8e00"
+    },
+    {
+      "assetId": "share",
+      "path": "public/assets/icons/share-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 13916,
+      "sha256": "6f1c90e2904a31fcd82e8bbfb52493056d86f29f845f45dc6a8aac9c42541288"
+    },
+    {
+      "assetId": "link",
+      "path": "public/assets/icons/link-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1913,
+      "sha256": "21742f3b87e1bf393b69de8e52c732c9b380d28e56a9d361c900336f570b6a1f"
+    },
+    {
+      "assetId": "link",
+      "path": "public/assets/icons/link-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 15700,
+      "sha256": "98d328af37cbb799abdd134658b206d23412a47d06c7e5f6c21343bfc34c800f"
+    },
+    {
+      "assetId": "calendar",
+      "path": "public/assets/icons/calendar-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1114,
+      "sha256": "2ab1e71da4170efbaae295899dc6294ae9d54a324b6422698a031d9e7b335644"
+    },
+    {
+      "assetId": "calendar",
+      "path": "public/assets/icons/calendar-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8960,
+      "sha256": "5907a76af9a89b0d0a3f06fd4d490c3a59945adc9194447e098fc24392c356f9"
+    },
+    {
+      "assetId": "clock",
+      "path": "public/assets/icons/clock-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2989,
+      "sha256": "4c122d07b11122574513e662702b1909a9f730db7e168edb68ae334a9195ec27"
+    },
+    {
+      "assetId": "clock",
+      "path": "public/assets/icons/clock-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23615,
+      "sha256": "f34409fb62adc80f530b580eb23daa354e9b3b556f5babdd77a5ecbee1562930"
+    },
+    {
+      "assetId": "info",
+      "path": "public/assets/icons/info-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2894,
+      "sha256": "b5df92c1fdacdb09f89e523f04635a773279e53b1e17113945a3249a57fc9dac"
+    },
+    {
+      "assetId": "info",
+      "path": "public/assets/icons/info-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23082,
+      "sha256": "7eab5598c69c249f1d9ddd4a03b81ebf37b846fad56fe2505d6e2d38c4a910ea"
+    },
+    {
+      "assetId": "help",
+      "path": "public/assets/icons/help-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3449,
+      "sha256": "8512e9d4a6a2006c674269d92d8d0db0d8ac1c14b34da86774b27b97232eccb2"
+    },
+    {
+      "assetId": "help",
+      "path": "public/assets/icons/help-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 26562,
+      "sha256": "4c37489aa6a5bf3d36354e2a0227738f7c58b3573d86700db06fbc4de89d8917"
+    },
+    {
+      "assetId": "warning",
+      "path": "public/assets/icons/warning-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1646,
+      "sha256": "6b8e611490176a1a926d8b07e6d4205fd4ff0663ba04127157604df5aae38e5e"
+    },
+    {
+      "assetId": "warning",
+      "path": "public/assets/icons/warning-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14604,
+      "sha256": "cf4a87f68b1e8783b4b115bcb740ba48afffda31ca64f34808f695d31c22afb1"
+    },
+    {
+      "assetId": "favorite",
+      "path": "public/assets/icons/favorite-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2242,
+      "sha256": "88e580d74eccde1ea559c8d565dc36f46174a613246905a5183bfce1a7cf34aa"
+    },
+    {
+      "assetId": "favorite",
+      "path": "public/assets/icons/favorite-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 17597,
+      "sha256": "a0980191d671e36d8d4184eb3a16758956898ab3617ecb60640478356e3e8522"
+    },
+    {
+      "assetId": "bookmark",
+      "path": "public/assets/icons/bookmark-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 824,
+      "sha256": "ec658256723300978fb2899505f35c58dc92e2ea51bb8dd628423e9cf1ad7934"
+    },
+    {
+      "assetId": "bookmark",
+      "path": "public/assets/icons/bookmark-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6639,
+      "sha256": "90f0732b5a4211eccc4cbf05c26b6d06117773d710c385968b17d18308bd616b"
+    },
+    {
+      "assetId": "eye",
+      "path": "public/assets/icons/eye-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2873,
+      "sha256": "f4e6b7498fb9b0e9b96a83c0ba78267f663dd2f86fff612c830c255d65bdcad4"
+    },
+    {
+      "assetId": "eye",
+      "path": "public/assets/icons/eye-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 25235,
+      "sha256": "dc60669244bf5473ad7d89082738c25ba9f8993710d0c10152a923e63d5e6cce"
+    },
+    {
+      "assetId": "eye-off",
+      "path": "public/assets/icons/eye-off-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2908,
+      "sha256": "08bd27b069b133774903058f56412a10ec1a9d61ba635e97732018c30dc4e9ef"
+    },
+    {
+      "assetId": "eye-off",
+      "path": "public/assets/icons/eye-off-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23201,
+      "sha256": "8b9c00e6acc9c2b4dc66f63a48a5b6843b75ba46dd0cf41acba60a6e21f6dd5a"
+    },
+    {
+      "assetId": "select-all",
+      "path": "public/assets/icons/select-all-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1566,
+      "sha256": "ac34c02496efb46bcbebc4c904d5520afddaca3949f4c723a9eafdd60f0a826d"
+    },
+    {
+      "assetId": "select-all",
+      "path": "public/assets/icons/select-all-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12922,
+      "sha256": "91ac7cea8aa29f66d17a03e933ce2da2eed025f5ffe8b28773008290c37d0373"
+    },
+    {
+      "assetId": "location",
+      "path": "public/assets/icons/location-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3152,
+      "sha256": "421bc939c483e39c0121f8171d245418161408ef9cf4c8a093a2e7f229f3aa36"
+    },
+    {
+      "assetId": "location",
+      "path": "public/assets/icons/location-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23280,
+      "sha256": "72288da460f71c29658caf7bedfb776018e7998154e3abc6280f9ccce074faa0"
+    },
+    {
+      "assetId": "offline",
+      "path": "public/assets/icons/offline-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1950,
+      "sha256": "7f2df73f056b176eb943104039549d234de8bc9c95b06ef90f4855c298164db9"
+    },
+    {
+      "assetId": "offline",
+      "path": "public/assets/icons/offline-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 17393,
+      "sha256": "ae54138602614a253611c564581a640e53fc03add5a975ea5106a85d6f41c127"
+    },
+    {
+      "assetId": "camera",
+      "path": "public/assets/icons/camera-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1851,
+      "sha256": "fc056a0d3f7a875786e6e3367b9195d53b5d2265918e9d830cd6dc8184856471"
+    },
+    {
+      "assetId": "camera",
+      "path": "public/assets/icons/camera-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14672,
+      "sha256": "c9ca78143066c36415747a08d7dbb6c4b2a3cad7a8815f6451392997ca3e6770"
+    },
+    {
+      "assetId": "upload",
+      "path": "public/assets/icons/upload-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 828,
+      "sha256": "87ae92a5468cd80b82f8bc18478b6b4289c840961ac4fa751896a43db0ae0c4c"
+    },
+    {
+      "assetId": "upload",
+      "path": "public/assets/icons/upload-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 7444,
+      "sha256": "72267bbb457d60c95477b456a7e160736451218f4d8eaf91b0263203e5a76da1"
+    },
+    {
+      "assetId": "download",
+      "path": "public/assets/icons/download-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 832,
+      "sha256": "3208deaa810514697b3970221495d12bc047dd212d6854770cffc82bd926c8c2"
+    },
+    {
+      "assetId": "download",
+      "path": "public/assets/icons/download-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 7476,
+      "sha256": "c41ad6580d9351af44d1aa0b8991517769265543ee0b02b86c9a653b27be36a3"
+    },
+    {
+      "assetId": "scan",
+      "path": "public/assets/icons/scan-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 598,
+      "sha256": "8d76cb08aacc07d0463a2ddfb041f330161edd3c7739533113d059c72e4f1abc"
+    },
+    {
+      "assetId": "scan",
+      "path": "public/assets/icons/scan-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 5072,
+      "sha256": "6e78d21051e6c7972512b6102d619be9e7451abb24ebe7c6d0552e910a8c4b90"
+    },
+    {
+      "assetId": "image",
+      "path": "public/assets/icons/image-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1520,
+      "sha256": "0a84714eacb5b88c68f20e802b6288762c124d5e00876b74cdc17db0ea87c78d"
+    },
+    {
+      "assetId": "image",
+      "path": "public/assets/icons/image-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14079,
+      "sha256": "3d31d750b249a7a6dec20caff49a0cb26cd57f5b839382b5d376e11382a6819d"
+    },
+    {
+      "assetId": "crop",
+      "path": "public/assets/icons/crop-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 805,
+      "sha256": "285739cac47a4c21269cb90f4754b12ad6a2d748d23d2f0cf0933f0970c3c378"
+    },
+    {
+      "assetId": "crop",
+      "path": "public/assets/icons/crop-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8500,
+      "sha256": "5891273e1029b4895313cf8cdab316b7b793e57a4dded5905c0b184d5fd93434"
+    },
+    {
+      "assetId": "flip",
+      "path": "public/assets/icons/flip-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 682,
+      "sha256": "9cb215891d56220b9dc8333d5f021f757703c9a47b7558f132fa52d68245d26b"
+    },
+    {
+      "assetId": "flip",
+      "path": "public/assets/icons/flip-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6616,
+      "sha256": "7bebeb309e791d4ceaf922a0cc18e6a43f4d6b85fd5c6620a66cf5c5fdf75b61"
+    },
+    {
+      "assetId": "recognize",
+      "path": "public/assets/icons/recognize-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1156,
+      "sha256": "76d85879a1805dc5158ecd0bb847486bc25804e47f9e346d15cef19fb15543c5"
+    },
+    {
+      "assetId": "recognize",
+      "path": "public/assets/icons/recognize-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12715,
+      "sha256": "695ba86d87f6bcfe27ddef614b21682f6920ebefe54d7ff34e1f9476c6346e79"
+    },
+    {
+      "assetId": "ruler",
+      "path": "public/assets/icons/ruler-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 900,
+      "sha256": "5bd306343b88c84a27592216f1a5c23f8324a56c27f041bc80f4fcfbbd394300"
+    },
+    {
+      "assetId": "ruler",
+      "path": "public/assets/icons/ruler-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10591,
+      "sha256": "531df43fb6263dc287983eaa2a8d2b95e58656895ef53ec3919d5ab7d99f1736"
+    },
+    {
+      "assetId": "tag",
+      "path": "public/assets/icons/tag-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1118,
+      "sha256": "4f849e0b96ac9e8987a59c821337841a26fb8bd486d9559747749fbe94a2936b"
+    },
+    {
+      "assetId": "tag",
+      "path": "public/assets/icons/tag-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 9776,
+      "sha256": "e8d05efd8b83406a003ce28b78c4ead2786b810cb1ff3c84305e22756557e70e"
+    },
+    {
+      "assetId": "sun",
+      "path": "public/assets/icons/sun-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1880,
+      "sha256": "141ed14d8c6038b615fd3bfed25e693133f0fedf5d5a53482a16c39c4775c21f"
+    },
+    {
+      "assetId": "sun",
+      "path": "public/assets/icons/sun-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 16861,
+      "sha256": "de0dba96367cf6d4c30ad9a41267cad29b483a07e9744e48b0bf80f8ecf97331"
+    },
+    {
+      "assetId": "partly-cloudy",
+      "path": "public/assets/icons/partly-cloudy-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2894,
+      "sha256": "263d344e25ace3896edb9bdb124edb87370a04aaa3841a2686658f33c4418290"
+    },
+    {
+      "assetId": "partly-cloudy",
+      "path": "public/assets/icons/partly-cloudy-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 22050,
+      "sha256": "258875d4d84fbadbb82a61ab634737599499f4982c9667fb981014b55fb41987"
+    },
+    {
+      "assetId": "cloud",
+      "path": "public/assets/icons/cloud-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2282,
+      "sha256": "c1d852d869acb8815469ba03e120b492ab43e9c500929448dc5ceba906edb0cf"
+    },
+    {
+      "assetId": "cloud",
+      "path": "public/assets/icons/cloud-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 16432,
+      "sha256": "57981240c90e5ff36bcd74b0e0e33d5a131b550b8a14e38d0be7606b07202209"
+    },
+    {
+      "assetId": "rain",
+      "path": "public/assets/icons/rain-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2509,
+      "sha256": "035ae6bf88524d8026124a4d7804289b1a95b2d33abe03716b9b5fd3fa1dfcdd"
+    },
+    {
+      "assetId": "rain",
+      "path": "public/assets/icons/rain-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 18209,
+      "sha256": "338b7783e8ebac6f90cdc90f3324f13aea7fb8784a91730eeada5fffe2764002"
+    },
+    {
+      "assetId": "snow",
+      "path": "public/assets/icons/snow-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2142,
+      "sha256": "1823a60c86984dad6b3acf31f7e990a56b393e5b34eb436a073b2a8aa61c7296"
+    },
+    {
+      "assetId": "snow",
+      "path": "public/assets/icons/snow-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23314,
+      "sha256": "2e857225fa301b4690fed48a0e38ed1b0ee214ffac9d4532fc4536d18bb02a5f"
+    },
+    {
+      "assetId": "wind",
+      "path": "public/assets/icons/wind-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1707,
+      "sha256": "1788e4c30c18c094eebe1cb3e5b2fab3831363ccbc8c14e65568a59f9e5e05b2"
+    },
+    {
+      "assetId": "wind",
+      "path": "public/assets/icons/wind-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12101,
+      "sha256": "e09d6cb4f3255cc092ec1eb768e85e08856668bd436b272875202910a7b2e891"
+    },
+    {
+      "assetId": "storm",
+      "path": "public/assets/icons/storm-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2863,
+      "sha256": "bc1c6fb695c35cf6318d5fe11944c7742d9e6c6ca44b9ba7ab31e48442f1b87a"
+    },
+    {
+      "assetId": "storm",
+      "path": "public/assets/icons/storm-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 21815,
+      "sha256": "d3fb22a9d3db547662afe41f81d9ccfcf35f5ddd7958f4f13849326a7681a340"
+    },
+    {
+      "assetId": "thermometer",
+      "path": "public/assets/icons/thermometer-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1965,
+      "sha256": "317cb6121a2656759f71692bc2c31cd71ef322387ae15ee083f74989dd3e38cc"
+    },
+    {
+      "assetId": "thermometer",
+      "path": "public/assets/icons/thermometer-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 15296,
+      "sha256": "61ca786e2f5ba99411a5bb83ace4bc1206105373631cb1d00beb92c2cdb36ae1"
+    },
+    {
+      "assetId": "umbrella",
+      "path": "public/assets/icons/umbrella-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2408,
+      "sha256": "ec20e0ac5ca935dc1f9580d9e9fc3839ac925530498366c28a4f51c63f5792ab"
+    },
+    {
+      "assetId": "umbrella",
+      "path": "public/assets/icons/umbrella-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 19757,
+      "sha256": "cc70b93bb83f01ce0eb6d64418371695dc27b582b56cbe4b0630f61726ae7fc9"
+    },
+    {
+      "assetId": "top",
+      "path": "public/assets/icons/top-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1843,
+      "sha256": "ca2cd4b7c097ef5ea57a153e30a6cacb371e2c56fd7a6da3ac98344e99c4847d"
+    },
+    {
+      "assetId": "top",
+      "path": "public/assets/icons/top-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 15539,
+      "sha256": "144c9035c8d00fe3448fd551fcbc563ecf04bbfede1b2e411818913eeb7bc0c5"
+    },
+    {
+      "assetId": "trousers",
+      "path": "public/assets/icons/trousers-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1738,
+      "sha256": "265cd079a850eab4f8847597ee558140f32608e2101aca4873514a80d033f977"
+    },
+    {
+      "assetId": "trousers",
+      "path": "public/assets/icons/trousers-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14703,
+      "sha256": "ab71aae8a0dc5e4f962b2df409e45ab89c71eb5a9dc503795d7d7f702866d5b2"
+    },
+    {
+      "assetId": "skirt",
+      "path": "public/assets/icons/skirt-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2041,
+      "sha256": "acefe9dd2d048d761ecc90908d88f577ada0776dcae03c38d60cdbb4c2365ba4"
+    },
+    {
+      "assetId": "skirt",
+      "path": "public/assets/icons/skirt-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 18493,
+      "sha256": "672869f436127f451cfcaa578b9dda7c2b472b943f80ed2aed02ab0c5038ae6a"
+    },
+    {
+      "assetId": "dress",
+      "path": "public/assets/icons/dress-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1275,
+      "sha256": "e941c0b368328f479d7eeed7c0618f379710a50756428963031e96618ff73244"
+    },
+    {
+      "assetId": "dress",
+      "path": "public/assets/icons/dress-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12118,
+      "sha256": "fd8d9d46d11db690b8a2bc50a4b7687540dd8a4df7e0c91569d2cf69aa1627e7"
+    },
+    {
+      "assetId": "onesie",
+      "path": "public/assets/icons/onesie-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2609,
+      "sha256": "57d8846dd682134b0ac7f3db121656c0c7687b79cae589a01d1f64c4119ec10b"
+    },
+    {
+      "assetId": "onesie",
+      "path": "public/assets/icons/onesie-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 24085,
+      "sha256": "64d15ab9ece7bbd7ec5f1388c68fc3e2de36f3b81e9a73085b5e46cc5b975a1a"
+    },
+    {
+      "assetId": "coat",
+      "path": "public/assets/icons/coat-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2478,
+      "sha256": "d732df12549b983d5b57236a19ba65a2ff8bfa28bc212b76fa8515f63e1231ba"
+    },
+    {
+      "assetId": "coat",
+      "path": "public/assets/icons/coat-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 21347,
+      "sha256": "e46264c20b5471b6dec19e0ec685bcc4e33d99011f6a3a2de49be4a059a7523e"
+    },
+    {
+      "assetId": "base-layer",
+      "path": "public/assets/icons/base-layer-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1051,
+      "sha256": "79375d7148a04776b9876ce614af2508826ed26efd305a32f8ba5fa1c0ad2af6"
+    },
+    {
+      "assetId": "base-layer",
+      "path": "public/assets/icons/base-layer-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8011,
+      "sha256": "fed90b92f24884a6ba24cb3c56f0a83718f6511f4fae6042b3de3566f751b169"
+    },
+    {
+      "assetId": "socks",
+      "path": "public/assets/icons/socks-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1447,
+      "sha256": "6be070ae79ed8059885aecd7e5a5e452e4492ed3ec79f819116e937d9b85935a"
+    },
+    {
+      "assetId": "socks",
+      "path": "public/assets/icons/socks-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 11908,
+      "sha256": "529adea883cbf430f30dfc3355b363815861b8f7af6082a0f86095b98c460a6e"
+    },
+    {
+      "assetId": "shoes",
+      "path": "public/assets/icons/shoes-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1465,
+      "sha256": "6c273271f25482adc1892a52c3d389942aefcf288752d4699d61b541a0014114"
+    },
+    {
+      "assetId": "shoes",
+      "path": "public/assets/icons/shoes-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10302,
+      "sha256": "2a650d68e66b0bc563b23a826af641d3806ad12a1d491c7ea701b4716c4e15ce"
+    },
+    {
+      "assetId": "hat",
+      "path": "public/assets/icons/hat-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2200,
+      "sha256": "e442c9a191529c99e44fac13c688e12256a8c06b96f70387556097747e9d3063"
+    },
+    {
+      "assetId": "hat",
+      "path": "public/assets/icons/hat-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 16069,
+      "sha256": "3b0caa73e35b1cb37e4682c1cb4690e7a301cd9f6cbdc8e66dddc5f3475c1b50"
+    },
+    {
+      "assetId": "accessory",
+      "path": "public/assets/icons/accessory-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2345,
+      "sha256": "7db4bd592cb8ee9dc0e1a0f128bb226de846d97c84b4235ee02bc43c5c18d4ca"
+    },
+    {
+      "assetId": "accessory",
+      "path": "public/assets/icons/accessory-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 18027,
+      "sha256": "d55e28017fa710611bbebfeace0f54397f819d30f35c6a56bc3e6a925db248c0"
+    },
+    {
+      "assetId": "hanger",
+      "path": "public/assets/icons/hanger-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1625,
+      "sha256": "4b8604d0d964a3fce5c9cc01e5096d72b46aef56e6c147d8e9e58bad2f989932"
+    },
+    {
+      "assetId": "hanger",
+      "path": "public/assets/icons/hanger-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14898,
+      "sha256": "e555e532ea0cc7142e7d857ff7fff8d16ef53951d6ef76f59f567a75958e411e"
+    },
+    {
+      "assetId": "laundry",
+      "path": "public/assets/icons/laundry-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1646,
+      "sha256": "25799d55e42250a26771eed7a1d8b10e48120be2cd46f33da98b2fbb3d1824dc"
+    },
+    {
+      "assetId": "laundry",
+      "path": "public/assets/icons/laundry-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14468,
+      "sha256": "e1163eb9f578be0a0a73bc66a2aa023adbfd794a4d6c46c37f8e4443775e530c"
+    },
+    {
+      "assetId": "drying",
+      "path": "public/assets/icons/drying-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 864,
+      "sha256": "a844bf5a7ddb5e0c22d78ca55a5da3993f62d477c46d59bf866c19f350757a9c"
+    },
+    {
+      "assetId": "drying",
+      "path": "public/assets/icons/drying-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 9112,
+      "sha256": "b8244d88da20f6d7aa5a12b25efdb604ec7a4a9775fac7b82317e45e5fb61ef4"
+    },
+    {
+      "assetId": "language",
+      "path": "public/assets/icons/language-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 874,
+      "sha256": "343044ac6e6e94907d2d1c42606f99b77b081e4af5781e2da249bb02feb5a698"
+    },
+    {
+      "assetId": "language",
+      "path": "public/assets/icons/language-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6020,
+      "sha256": "4c87871ecdcd2b079981b88bdbc4548d5a0b6997c53ddc356baeb2cf09744a7c"
+    },
+    {
+      "assetId": "discovery",
+      "path": "public/assets/icons/discovery-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2108,
+      "sha256": "8f88afd82bd7de43b48c50e4ffabcd8ad14c94585d6ec04ddf7ab4dd89bc2eaf"
+    },
+    {
+      "assetId": "discovery",
+      "path": "public/assets/icons/discovery-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 17360,
+      "sha256": "23ce3d32df359fad57fd18514a36436db7d5b5af87cc1d4d22d96a5acc2c41f6"
+    },
+    {
+      "assetId": "social",
+      "path": "public/assets/icons/social-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2794,
+      "sha256": "482de0f48c689031be68cc44bfadf5c2c6f1dc7f409233ed3bc30c4126384be3"
+    },
+    {
+      "assetId": "social",
+      "path": "public/assets/icons/social-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 20903,
+      "sha256": "3700c42b36e564c7cf1b0fdcb11cb01764200b9c9109d1fd6bc561eb193c41ee"
+    },
+    {
+      "assetId": "movement",
+      "path": "public/assets/icons/movement-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1972,
+      "sha256": "59bea1a2e43d54eb2955302bb534714727e8c7e1b8807aa8c464263f8cd6a847"
+    },
+    {
+      "assetId": "movement",
+      "path": "public/assets/icons/movement-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14097,
+      "sha256": "54d3ca34d47fd3891fa7e9e076bfb2403dceaa2e05d19378b4e52a5c2133a26b"
+    },
+    {
+      "assetId": "habits",
+      "path": "public/assets/icons/habits-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1280,
+      "sha256": "6a6597cbe6c4da91738257615f0f1cf7a3dbebe9653523d31a8bb27e3e5f8430"
+    },
+    {
+      "assetId": "habits",
+      "path": "public/assets/icons/habits-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8703,
+      "sha256": "0bcee7c7202902dc8814992b20c0e08bcfd2bcad41dd93ba436acdd308a8552e"
+    },
+    {
+      "assetId": "rhythm",
+      "path": "public/assets/icons/rhythm-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1849,
+      "sha256": "9e34982005a75c00aad59b53140da8dc2feff746c718fe7e66326566896cd283"
+    },
+    {
+      "assetId": "rhythm",
+      "path": "public/assets/icons/rhythm-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 11830,
+      "sha256": "e3a6bec584071afac71031ffd5fbc266e7e0d78b7e0d20d31952632b9a28fe30"
+    },
+    {
+      "assetId": "book-open",
+      "path": "public/assets/icons/book-open-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1540,
+      "sha256": "b5219ff8b08c6792b8ff4b9390195089f1da125c9ff3c39b6ab05519661660b9"
+    },
+    {
+      "assetId": "book-open",
+      "path": "public/assets/icons/book-open-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 15026,
+      "sha256": "c3a76f56ed7255145d3b2cbca51d1faafb6a2dbf9270a656b9b29d238cca1bc4"
+    },
+    {
+      "assetId": "book-closed",
+      "path": "public/assets/icons/book-closed-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1001,
+      "sha256": "0c6f4c6467a8f6dbc4ca943e1962faf4c40de723da02a75b978816c7db1a3d92"
+    },
+    {
+      "assetId": "book-closed",
+      "path": "public/assets/icons/book-closed-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 7169,
+      "sha256": "57aa7525f5d8d865d3d8f814488a8be3e6ccdba61032f533768c5b7772aaec8d"
+    },
+    {
+      "assetId": "book-set",
+      "path": "public/assets/icons/book-set-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1482,
+      "sha256": "34a945c103889ff73d1f178d96ea6d388346c779206aa8325a2ceb86d40c868f"
+    },
+    {
+      "assetId": "book-set",
+      "path": "public/assets/icons/book-set-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12427,
+      "sha256": "eaf099d1c00d29fda12005ea7a75f751ca766c8688534c039479d8be5d5fb6a7"
+    },
+    {
+      "assetId": "compare",
+      "path": "public/assets/icons/compare-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1084,
+      "sha256": "68a842511759bf6c1a37d35e751fed4b8bcc31da2837330809a7dc5a446f66d3"
+    },
+    {
+      "assetId": "compare",
+      "path": "public/assets/icons/compare-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 11566,
+      "sha256": "961313ba848551311a42f4f04199c6521b3db1b40e20a083bf48c401e0c668b1"
+    },
+    {
+      "assetId": "duplicate",
+      "path": "public/assets/icons/duplicate-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1065,
+      "sha256": "e29af15cbd2d020fbc78f80b149f6396c978496402847da3fb0f076069e1b308"
+    },
+    {
+      "assetId": "duplicate",
+      "path": "public/assets/icons/duplicate-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8827,
+      "sha256": "50fc7f7a0a74ea8615707583ccad45149e9a4bee4c81c35e1f9c92483fd9bafe"
+    },
+    {
+      "assetId": "borrow",
+      "path": "public/assets/icons/borrow-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 843,
+      "sha256": "314ca4dcdb159c7f81e083a5970b78e51bbe95ffff55a1dcb87741aebacde30a"
+    },
+    {
+      "assetId": "borrow",
+      "path": "public/assets/icons/borrow-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 7225,
+      "sha256": "5a840dc63ca529efaf714ec5e294b8483e45dce5581f7ca57fa0accb40d03ea3"
+    },
+    {
+      "assetId": "return-book",
+      "path": "public/assets/icons/return-book-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 756,
+      "sha256": "aae2b95abb5fea30ba67273eaf9b752ad83cf742d463d9c210f0982bafcd4b57"
+    },
+    {
+      "assetId": "return-book",
+      "path": "public/assets/icons/return-book-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6090,
+      "sha256": "43ed1d8f5981f7f0fc8ce018954ad65c2b78c49a3a2d19a7e2a373caa4fb4687"
+    },
+    {
+      "assetId": "sparkle",
+      "path": "public/assets/icons/sparkle-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1770,
+      "sha256": "5b1549da9dcebf6c6ca8aa175dfa000fa80a13852276ca1158139a88a59df551"
+    },
+    {
+      "assetId": "sparkle",
+      "path": "public/assets/icons/sparkle-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 20011,
+      "sha256": "087ae939e9e66bb193d43bcfa5d62cb291340088aecf4b5d449cabcfdeb12f71"
+    },
+    {
+      "assetId": "leaf",
+      "path": "public/assets/icons/leaf-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3141,
+      "sha256": "f20782a7c47adb257dc5b06e5a600a30afbbd3b46bc6b92cd0d0abc43842b34e"
+    },
+    {
+      "assetId": "leaf",
+      "path": "public/assets/icons/leaf-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23556,
+      "sha256": "60ca2e76f65d6ff5d459b34f04e900c2a52cc258097469eb9d1b3b10d9d46fb6"
+    },
+    {
+      "assetId": "timeline",
+      "path": "public/assets/icons/timeline-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 941,
+      "sha256": "9d8e723d95a2c2b380cc8482c8fbd937e1c56d4e601f92c05cfbfc381adef8f8"
+    },
+    {
+      "assetId": "timeline",
+      "path": "public/assets/icons/timeline-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 6687,
+      "sha256": "d0fa75b30b126fbae792648ecccd4f4e201a53dc91f4915f449d674f0e3e278b"
+    },
+    {
+      "assetId": "observation",
+      "path": "public/assets/icons/observation-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2040,
+      "sha256": "c19c7edfa6bc3882e6bf61cd8e9efd9182374347c309110a26fe91143c1d57d1"
+    },
+    {
+      "assetId": "observation",
+      "path": "public/assets/icons/observation-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 18866,
+      "sha256": "aac6bad7a456ed0610be3e8a86cefc220881ad6541cc85cb1d1a7a7ef85425ba"
+    },
+    {
+      "assetId": "settings",
+      "path": "public/assets/icons/settings-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2314,
+      "sha256": "95c59a9dbd05315d42ab82d0c87b7026b818c26b19bb9cc5a0c8c7df2f38dc64"
+    },
+    {
+      "assetId": "settings",
+      "path": "public/assets/icons/settings-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 22725,
+      "sha256": "6eff52c2375950cc48d6394e7d33addd32769e10cedbb860b2c100cfc02b7260"
+    },
+    {
+      "assetId": "sliders",
+      "path": "public/assets/icons/sliders-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 844,
+      "sha256": "39be8506523393f154da417b38c2d06264a47d16bcd8b9f44a7d6fc454fd4122"
+    },
+    {
+      "assetId": "sliders",
+      "path": "public/assets/icons/sliders-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10436,
+      "sha256": "713b626d6dde14fb628d4d1d98e453ef29f1db1e05b8a0f56222a497b6595146"
+    },
+    {
+      "assetId": "lock",
+      "path": "public/assets/icons/lock-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1683,
+      "sha256": "eb8f5e0d3a15f21c58c8f98728d4d1316a55c70d6dfae0af40ef03e6a43522ed"
+    },
+    {
+      "assetId": "lock",
+      "path": "public/assets/icons/lock-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 13118,
+      "sha256": "737b2140678aa9da895e837e2f580838c7b3db82dd1d23a6ad3e47529368ca30"
+    },
+    {
+      "assetId": "unlock",
+      "path": "public/assets/icons/unlock-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1610,
+      "sha256": "ec4268ca7a564603408f453d72ae24f0311ea61bacafa1c46b916c1d56ff819c"
+    },
+    {
+      "assetId": "unlock",
+      "path": "public/assets/icons/unlock-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12294,
+      "sha256": "19689dc049e07bfbdeb636651bf752986b4c88f9f51c700cb4ba0457bd6c8698"
+    },
+    {
+      "assetId": "shield",
+      "path": "public/assets/icons/shield-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2766,
+      "sha256": "d3ff1aa3bd46cf26a48768d5c113150127a072a6d9910b652d80c4cc5abe8996"
+    },
+    {
+      "assetId": "shield",
+      "path": "public/assets/icons/shield-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23681,
+      "sha256": "1b50a23d78ae7d2320bfd3d93cb3d3b4acb7f41606b6f37407715b0399c0b39d"
+    },
+    {
+      "assetId": "permission",
+      "path": "public/assets/icons/permission-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2662,
+      "sha256": "f2a70ff558f225837c3d83b9cab6a7750b53d8412691eb3990d1292012cabc4a"
+    },
+    {
+      "assetId": "permission",
+      "path": "public/assets/icons/permission-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 21776,
+      "sha256": "4e4773b06ee79dd2f0e21b3d596d25be9f4da0fdad5387374be5cc0185757a5c"
+    },
+    {
+      "assetId": "user",
+      "path": "public/assets/icons/user-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2198,
+      "sha256": "255647ec8aeb62a579233a0a93418cc2f9a59fc9a5474bf5bcb70f8e06337117"
+    },
+    {
+      "assetId": "user",
+      "path": "public/assets/icons/user-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 16269,
+      "sha256": "ec3f1bcd6219875099ddaece28ca3b33391208c9d7bb1817bcc2e2297363d206"
+    },
+    {
+      "assetId": "baby",
+      "path": "public/assets/icons/baby-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3481,
+      "sha256": "b1db27bb360d5eeb4c52792553f91208e5b0e36c5da6750c277bcee4c6302a2f"
+    },
+    {
+      "assetId": "baby",
+      "path": "public/assets/icons/baby-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 27585,
+      "sha256": "e1ec5dad2fe1136e88f28b7dfdf27b98caa22941a54e79d64c160aaed8d24807"
+    },
+    {
+      "assetId": "family",
+      "path": "public/assets/icons/family-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2591,
+      "sha256": "5fb14fc32d66aa032ee6234037f8e9043bcc83426a8fa894dcaffbf2d59bcbc2"
+    },
+    {
+      "assetId": "family",
+      "path": "public/assets/icons/family-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 18723,
+      "sha256": "ad623f060bafb7eabba8c3b8329b7d21443d9b1c03eeaf1960f160143db58316"
+    },
+    {
+      "assetId": "invite",
+      "path": "public/assets/icons/invite-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2048,
+      "sha256": "8299ca9532e86b107f0df961c076751b44da4550d0d3e72eb380e93850b610af"
+    },
+    {
+      "assetId": "invite",
+      "path": "public/assets/icons/invite-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 15715,
+      "sha256": "c0e1e7b7a4d1d451fbb6b1e64451331ceea2f436a09fbfcda0a0b3f4a9714448"
+    },
+    {
+      "assetId": "mail",
+      "path": "public/assets/icons/mail-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1588,
+      "sha256": "a5ac8b262b166311436eac46f8c4bc2aa43ff3cc968d3d3ced325008bf7b3f04"
+    },
+    {
+      "assetId": "mail",
+      "path": "public/assets/icons/mail-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12456,
+      "sha256": "f6fcf427f9ce0bd31ba34db7259d9bef0765134516b5cc5ab8c47345fc211183"
+    },
+    {
+      "assetId": "logout",
+      "path": "public/assets/icons/logout-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 767,
+      "sha256": "bb5324f52c5adbbd514800d32a172f2102c3f4d2a8dbcd49c2dc76f7c55a0b32"
+    },
+    {
+      "assetId": "logout",
+      "path": "public/assets/icons/logout-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 7002,
+      "sha256": "383f442bac0df7830bfa24afa17f81a518c3c6b3a312b6e02c22d568c6e9b1e8"
+    },
+    {
+      "assetId": "device",
+      "path": "public/assets/icons/device-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1279,
+      "sha256": "81a362155fc7256836cb8057d260bde9adb0e94679593ba2327fe29baa42f29e"
+    },
+    {
+      "assetId": "device",
+      "path": "public/assets/icons/device-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10026,
+      "sha256": "a4bb8b2e01e0b1b1eb7c4aecd2a694031632aa4490c986c426ffd6fba733ca65"
+    },
+    {
+      "assetId": "notification",
+      "path": "public/assets/icons/notification-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1656,
+      "sha256": "1207eb1f1e806eb4303677ea7caa8a68e676185cfba68b985bf3bc415040656f"
+    },
+    {
+      "assetId": "notification",
+      "path": "public/assets/icons/notification-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 13129,
+      "sha256": "8a8c8d3c0da0478d75f7bcdbe3862c8f3b302d95e24ef98694660816f5ab9974"
+    },
+    {
+      "assetId": "snooze",
+      "path": "public/assets/icons/snooze-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1666,
+      "sha256": "a58a68f8c7aea53a0a33f1912a8ede9f5a5ad625415b39deb5776a71f27416cf"
+    },
+    {
+      "assetId": "snooze",
+      "path": "public/assets/icons/snooze-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12502,
+      "sha256": "631490b6f6e74a14263f9a9083a8abdc28fd3884a57ba7e4fcdfe0ecee130a0b"
+    },
+    {
+      "assetId": "task",
+      "path": "public/assets/icons/task-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1295,
+      "sha256": "8c0955e11e0240c969bc1b6425f9a63f8d7e7627d7cb50e7b16dc051b84b6a38"
+    },
+    {
+      "assetId": "task",
+      "path": "public/assets/icons/task-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10000,
+      "sha256": "fa4da4a4eff941e25f1ee5080bb16a1fedf3ccaa56f0ce7b696f8388a6c1371d"
+    },
+    {
+      "assetId": "progress",
+      "path": "public/assets/icons/progress-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2597,
+      "sha256": "ef435f0196644346a976e7680482ab67419e5aac1f992adfbcbb2490987f763a"
+    },
+    {
+      "assetId": "progress",
+      "path": "public/assets/icons/progress-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 20326,
+      "sha256": "dd487ee9394ec1a96859e4256597b561857bf1945a5d03588be55dc7785ab523"
+    },
+    {
+      "assetId": "pause",
+      "path": "public/assets/icons/pause-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 543,
+      "sha256": "960d80560932823b2dcfcd4799079c555a3c2e095d863f312c12d2e64e81c1ba"
+    },
+    {
+      "assetId": "pause",
+      "path": "public/assets/icons/pause-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3486,
+      "sha256": "b5c810685e08139347773235425f5b54c86df2a804f192125f0e5f2dbfc3efd9"
+    },
+    {
+      "assetId": "play",
+      "path": "public/assets/icons/play-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1777,
+      "sha256": "60c6168bc176a85bc19b5380a66538fca1a365aa1f3c184e4eb3528afdf329d4"
+    },
+    {
+      "assetId": "play",
+      "path": "public/assets/icons/play-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 13205,
+      "sha256": "eac32ff8b42386fb2d8f0ac50cfc2536f7672d3f0547286f423bd8248fafa0dc"
+    },
+    {
+      "assetId": "archive",
+      "path": "public/assets/icons/archive-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 684,
+      "sha256": "f8ae826e26f76f777c8fccb67791380f4251d7a363c10c5cb08fb842b872d103"
+    },
+    {
+      "assetId": "archive",
+      "path": "public/assets/icons/archive-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 5117,
+      "sha256": "858c2607d3721f638d21f2c09eefe6ce537320b26257fb0c30a0c1b71f1506a8"
+    },
+    {
+      "assetId": "restore",
+      "path": "public/assets/icons/restore-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3031,
+      "sha256": "a77b243bb0d775c09fb8e5d12fd010e3742bb8aefa5e10edc81df3c31e2756c3"
+    },
+    {
+      "assetId": "restore",
+      "path": "public/assets/icons/restore-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 21876,
+      "sha256": "cf3aa961111b790ffc30bf7c5b6a4aaa36c6b26cbd7181edfe4724f049a79b6d"
+    },
+    {
+      "assetId": "database",
+      "path": "public/assets/icons/database-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2738,
+      "sha256": "819c7f67bab88ef4ea452695a2e08229f5f60ccd4c51a6a2044107d3e66f22d3"
+    },
+    {
+      "assetId": "database",
+      "path": "public/assets/icons/database-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 21446,
+      "sha256": "df903537af230e1b58f9579cd0a32417040f733ff5850105f88987900534938a"
+    },
+    {
+      "assetId": "backup",
+      "path": "public/assets/icons/backup-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2522,
+      "sha256": "19ab7addd473b4ce6ab8e04edbd339f39d7a7760981b5c97b81d1d8713501fd5"
+    },
+    {
+      "assetId": "backup",
+      "path": "public/assets/icons/backup-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 19387,
+      "sha256": "80c5c22815478eb7214c608517e650eea7cb64e9be244d4cc294fad8450bf179"
+    },
+    {
+      "assetId": "folder",
+      "path": "public/assets/icons/folder-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 628,
+      "sha256": "bbe337ec327920891f0f7ac85f0d293db0ffa4eb1713d836ce196f234606fa70"
+    },
+    {
+      "assetId": "folder",
+      "path": "public/assets/icons/folder-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 4274,
+      "sha256": "472474ae1b9568f175682bbb694480b53a87661c9b793378f3355c75f26b5cbc"
+    },
+    {
+      "assetId": "accessibility",
+      "path": "public/assets/icons/accessibility-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1778,
+      "sha256": "b69e404d652f7ca108a10aff395cfce6285eccf84704b8bf91196028b5dc88a6"
+    },
+    {
+      "assetId": "accessibility",
+      "path": "public/assets/icons/accessibility-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 13979,
+      "sha256": "de5a635dd38076e25810d238d0d675163d2eb4382f46a39a153d5b73fbf8b418"
+    },
+    {
+      "assetId": "money",
+      "path": "public/assets/icons/money-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3249,
+      "sha256": "8ddc3352e7fc3465e7a32d364c075f26cd8788738e06b7db3dc52a1fe7fa3a83"
+    },
+    {
+      "assetId": "money",
+      "path": "public/assets/icons/money-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 25736,
+      "sha256": "487cbf06eec55eab291cca958d1ba6948849885c74213ee817ebb0adfb4386e6"
+    },
+    {
+      "assetId": "gift",
+      "path": "public/assets/icons/gift-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1843,
+      "sha256": "646270a0777bf4c2e3ba654106ea51e129d79552dc92bd5886dab9508bddcec5"
+    },
+    {
+      "assetId": "gift",
+      "path": "public/assets/icons/gift-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14107,
+      "sha256": "51a2da48bbd4a91ced0c91f03c2a97ffd0ae18fe3b5665e1a60addfc6a89129f"
+    },
+    {
+      "assetId": "refund",
+      "path": "public/assets/icons/refund-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2212,
+      "sha256": "7ce2c8329bdb1e232eac295148950baac475d16cee483241bbc2e0e806be6305"
+    },
+    {
+      "assetId": "refund",
+      "path": "public/assets/icons/refund-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 18268,
+      "sha256": "707b0b74731564883894563fc5caaf10c8e2ed3091ab5b029a75cd55365fbced"
+    },
+    {
+      "assetId": "receipt",
+      "path": "public/assets/icons/receipt-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1136,
+      "sha256": "db5563c0473e47a940ea14741e2bf3abf6201562b6931e768bad95a7fb325061"
+    },
+    {
+      "assetId": "receipt",
+      "path": "public/assets/icons/receipt-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 13591,
+      "sha256": "a5c3234d45e61e72619f94e5c5c57392671aa1023672a97f4d3525f12c6bdad7"
+    },
+    {
+      "assetId": "chart",
+      "path": "public/assets/icons/chart-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 439,
+      "sha256": "14f401e5a383fc2889c7495f60f497e4278b8a662f24aa58ce8061f01d2dc661"
+    },
+    {
+      "assetId": "chart",
+      "path": "public/assets/icons/chart-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2534,
+      "sha256": "4a4c1d0bd0182291aa37d65375ebcd2cc011c58160faebf531ca34177d0a2800"
+    },
+    {
+      "assetId": "price-unknown",
+      "path": "public/assets/icons/price-unknown-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1610,
+      "sha256": "4e40b76bf3d985aed4810126fdeff886d3e7d804d4f70b03e23ddb16bf4a75f8"
+    },
+    {
+      "assetId": "price-unknown",
+      "path": "public/assets/icons/price-unknown-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14413,
+      "sha256": "918ee2e24a3da2183ddfe5b0a0950b946d499ebc7853cb10713296e3fd74c07e"
+    },
+    {
+      "assetId": "split",
+      "path": "public/assets/icons/split-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1645,
+      "sha256": "2997220d29e199585a3a0ed7376f651ad21e681ba3cf6179a1fb92bb82ae8fd2"
+    },
+    {
+      "assetId": "split",
+      "path": "public/assets/icons/split-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 12597,
+      "sha256": "c1cf8d61c1f54e840c100cf01d1c7f086f1cf9f038dc6de290aedc9a19911714"
+    },
+    {
+      "assetId": "wallet",
+      "path": "public/assets/icons/wallet-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1445,
+      "sha256": "c289de8463eee4837bb110d80b3b5e7bcc5d20630fdb4c24f3bc08392c1b411c"
+    },
+    {
+      "assetId": "wallet",
+      "path": "public/assets/icons/wallet-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 10794,
+      "sha256": "a391ff2cd94d95e2638de02dbf52ce2b1627bf18420720b90f599be9d0dfb051"
+    },
+    {
+      "assetId": "cube",
+      "path": "public/assets/icons/cube-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1090,
+      "sha256": "cc8a81f94a94d498021ad73f4c674ffd94a18b6b9579c26ff80a0e2a066fc571"
+    },
+    {
+      "assetId": "cube",
+      "path": "public/assets/icons/cube-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 14318,
+      "sha256": "dd526cbb6104b852074111c46abd48ba2e22dc1e200c04345ddc6e3f3c83cf22"
+    },
+    {
+      "assetId": "rotate",
+      "path": "public/assets/icons/rotate-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 2001,
+      "sha256": "94e000ed8307ec497f05807a10c54481e4b785016c2deed0f38c91eb7691a049"
+    },
+    {
+      "assetId": "rotate",
+      "path": "public/assets/icons/rotate-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 17604,
+      "sha256": "9a13ee33df28d51744d5fd796d4da73b34fbd5cfeb9b9d48b6aedab1729c2e21"
+    },
+    {
+      "assetId": "layers",
+      "path": "public/assets/icons/layers-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 746,
+      "sha256": "ae4d329906f34f2bbc005b6ff36eeae5b45df9b8232baeb66788562eb9dafb1e"
+    },
+    {
+      "assetId": "layers",
+      "path": "public/assets/icons/layers-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 11899,
+      "sha256": "cf1a472acb7f0152633ec894a00657021ad2a6049eebfaf6113b8adcae43519b"
+    },
+    {
+      "assetId": "fit",
+      "path": "public/assets/icons/fit-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 793,
+      "sha256": "8e2eb5cacea234e9b20daff18d5121c6091e30435d3d4d3cfaf3e4de26ae7b28"
+    },
+    {
+      "assetId": "fit",
+      "path": "public/assets/icons/fit-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 9083,
+      "sha256": "f2db6cc6a396189d711e6365f5d4147a52f7166fda5077eeae8dd8b617d75b6b"
+    },
+    {
+      "assetId": "material",
+      "path": "public/assets/icons/material-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 1048,
+      "sha256": "d289c25102f5a65e35e1549f37327972c8db54484462cd40e5edef68ab0800d5"
+    },
+    {
+      "assetId": "material",
+      "path": "public/assets/icons/material-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 8534,
+      "sha256": "914820eb642a25de59a13a444e46f5f6490ef811448ad547e7ddb153262867ac"
+    },
+    {
+      "assetId": "stage",
+      "path": "public/assets/icons/stage-48x48.png",
+      "width": 48,
+      "height": 48,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 3181,
+      "sha256": "082fb6185ca500a4ddcc7f953d39597140e622c55fd3ed71dd03262e8244ad6e"
+    },
+    {
+      "assetId": "stage",
+      "path": "public/assets/icons/stage-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": true,
+      "bytes": 23409,
+      "sha256": "abf2c3ec3b488ee47ed280637b2c3bc7b77e7718bfcf7de6a3fcca18317a76bd"
+    },
+    {
+      "assetId": "brand-mark-light",
+      "path": "public/assets/brand/mark-light-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 12119,
+      "sha256": "7449155048d4cf6dd8739d4cb71aa140baa8c9d50bab8d618e562cc38dc55e1c"
+    },
+    {
+      "assetId": "brand-mark-light",
+      "path": "public/assets/brand/mark-light-256x256.png",
+      "width": 256,
+      "height": 256,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 12211,
+      "sha256": "17361c0dbad03243c146e8bfb4f2da6a0fe0f95d91adcd7abfe38e877267e7f9"
+    },
+    {
+      "assetId": "brand-mark-dark",
+      "path": "public/assets/brand/mark-dark-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10757,
+      "sha256": "04de8ff9095dcce33a6f9798cc9b8f69f12fc0a1ef5b6486aaf8e4d38b478f4a"
+    },
+    {
+      "assetId": "brand-mark-dark",
+      "path": "public/assets/brand/mark-dark-256x256.png",
+      "width": 256,
+      "height": 256,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10920,
+      "sha256": "1b8a5498de9490fd8bf63f84417c3848b2f2e7be581a772e002d85ffcec6e4c0"
+    },
+    {
+      "assetId": "brand-favicon",
+      "path": "public/assets/brand/favicon-96x96.png",
+      "width": 96,
+      "height": 96,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 14682,
+      "sha256": "d5322c2e3e1f7d97478da7df574a0e2f15dbaf1bb6b42fa1db1ae5e2c1c8712b"
+    },
+    {
+      "assetId": "brand-favicon",
+      "path": "public/assets/brand/favicon-256x256.png",
+      "width": 256,
+      "height": 256,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 70823,
+      "sha256": "7e4b97e8bb9c69fd9d1aa0e5a8b0625356f20bb7e495ebe628acad7359bdc68f"
+    },
+    {
+      "assetId": "brand-app-icon-maskable",
+      "path": "public/assets/brand/app-icon-maskable-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 25386,
+      "sha256": "83a27fbad985276bd061cc50d660651f68e212fcc291edfdd44a49be81be6b81"
+    },
+    {
+      "assetId": "brand-app-icon-maskable",
+      "path": "public/assets/brand/app-icon-maskable-512x512.png",
+      "width": 512,
+      "height": 512,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 72987,
+      "sha256": "27dcfb2b40f79450c794b54e52616267248b673f1dbb9721937addc0f7590a49"
+    },
+    {
+      "assetId": "ui-button-primary",
+      "path": "public/assets/ui/ui-button-primary-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 3564,
+      "sha256": "9aaebdf59d0d3068714dcccf277a7b76ca8dde66f7d8d3eefce2f5356f285cec"
+    },
+    {
+      "assetId": "ui-button-secondary",
+      "path": "public/assets/ui/ui-button-secondary-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 5622,
+      "sha256": "5ce3c793725a1977506b5592f0168eaf8abb5e213592c94b154a3105e80270a0"
+    },
+    {
+      "assetId": "ui-button-danger",
+      "path": "public/assets/ui/ui-button-danger-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 3503,
+      "sha256": "06813264ac176fd1b7b1a98f4dc46076a2a96b067221b3243ee3466bbc0baa90"
+    },
+    {
+      "assetId": "ui-button-disabled",
+      "path": "public/assets/ui/ui-button-disabled-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 5106,
+      "sha256": "0b5d76bd821f50123d4d0a79fb9bdfa046e021afd17dddd95886661ae0e10e40"
+    },
+    {
+      "assetId": "ui-button-pressed",
+      "path": "public/assets/ui/ui-button-pressed-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 3719,
+      "sha256": "ddd07d46b11ea4bd0a997294a9a8f596667ed0639cdd866f7feae16cebafd8b9"
+    },
+    {
+      "assetId": "ui-button-focus",
+      "path": "public/assets/ui/ui-button-focus-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 7045,
+      "sha256": "aabfc95c332018fe45632fd3e82696b0e92e54e496afd0e5f0559fe19c6aef2d"
+    },
+    {
+      "assetId": "ui-button-icon-button",
+      "path": "public/assets/ui/ui-button-icon-button-112x112.png",
+      "width": 112,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 6138,
+      "sha256": "836982e0f157c2ff233867853b8dbe6e463378be0dcbed31105358dd11477613"
+    },
+    {
+      "assetId": "ui-button-icon-button-selected",
+      "path": "public/assets/ui/ui-button-icon-button-selected-112x112.png",
+      "width": 112,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 6761,
+      "sha256": "94c8c8b7658ad8712c187a0413fb772bd0cbf7f9946d5283dc65a85c082aff18"
+    },
+    {
+      "assetId": "ui-button-tab-pill",
+      "path": "public/assets/ui/ui-button-tab-pill-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 5675,
+      "sha256": "5f51e252a27d71e62d871a4cbd3e47f6d98b1dffafd50dbfd2cbdaee0cc86a44"
+    },
+    {
+      "assetId": "ui-button-tab-pill-active",
+      "path": "public/assets/ui/ui-button-tab-pill-active-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 3951,
+      "sha256": "5b613cd2f1a498ac73e92777489980d871d7c93f4ff723ed21f5452e1fb6c230"
+    },
+    {
+      "assetId": "ui-button-chip",
+      "path": "public/assets/ui/ui-button-chip-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 3533,
+      "sha256": "7002cfc3e2542e6d7b00b0ef63a0d3f410549b7de680ad7b8ddd28dced56c042"
+    },
+    {
+      "assetId": "ui-button-chip-selected",
+      "path": "public/assets/ui/ui-button-chip-selected-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 3942,
+      "sha256": "86373cf2b09ce13317eb336ad16fe038e9b404d668985490760bb3d7013c48f5"
+    },
+    {
+      "assetId": "ui-button-fab",
+      "path": "public/assets/ui/ui-button-fab-112x112.png",
+      "width": 112,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 3499,
+      "sha256": "49bfee1e9f30a2c5565c1977f63f70e62ef663a0518e57527cf56c49cf19be26"
+    },
+    {
+      "assetId": "ui-button-danger-outline",
+      "path": "public/assets/ui/ui-button-danger-outline-320x112.png",
+      "width": 320,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 48,
+        "bottom": 44,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      },
+      "bytes": 5611,
+      "sha256": "91dca92ba951d2dc1440b5cd6593f0ff784ed4c693329bd0154ae5561e57c4a0"
+    },
+    {
+      "assetId": "ui-card",
+      "path": "public/assets/ui/ui-card-640x320.png",
+      "width": 640,
+      "height": 320,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 48,
+        "right": 48,
+        "bottom": 48,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      },
+      "bytes": 8731,
+      "sha256": "bf50bfd4d850f5d5edf9e86d9a84e8ab55ce9e797b9162d0237a694b274affa8"
+    },
+    {
+      "assetId": "ui-card-raised",
+      "path": "public/assets/ui/ui-card-raised-640x320.png",
+      "width": 640,
+      "height": 320,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 56,
+        "right": 56,
+        "bottom": 56,
+        "left": 56
+      },
+      "cssBorderImageWidth": {
+        "top": 28,
+        "right": 28,
+        "bottom": 28,
+        "left": 28
+      },
+      "bytes": 9163,
+      "sha256": "b3e2239aa1b13b1f10ec2e62eb54fc005de2b1c202c30a308a21236c77c24ed5"
+    },
+    {
+      "assetId": "ui-surface-inset",
+      "path": "public/assets/ui/ui-surface-inset-640x320.png",
+      "width": 640,
+      "height": 320,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 44,
+        "right": 44,
+        "bottom": 44,
+        "left": 44
+      },
+      "cssBorderImageWidth": {
+        "top": 22,
+        "right": 22,
+        "bottom": 22,
+        "left": 22
+      },
+      "bytes": 7495,
+      "sha256": "8aa421df49b1a77c782da4129c9b5772c436493fead802bb5050f7a2eaaf3430"
+    },
+    {
+      "assetId": "ui-nav-base",
+      "path": "public/assets/ui/ui-nav-base-720x160.png",
+      "width": 720,
+      "height": 160,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 52,
+        "right": 52,
+        "bottom": 8,
+        "left": 52
+      },
+      "cssBorderImageWidth": {
+        "top": 26,
+        "right": 26,
+        "bottom": 4,
+        "left": 26
+      },
+      "bytes": 4763,
+      "sha256": "8781d0fc348d3a0372fbf3b07ec107b6effe8f6d9b03a3b5cd65a6f8451f426a"
+    },
+    {
+      "assetId": "ui-upload-frame",
+      "path": "public/assets/ui/ui-upload-frame-400x480.png",
+      "width": 400,
+      "height": 480,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 48,
+        "right": 48,
+        "bottom": 48,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      },
+      "bytes": 12993,
+      "sha256": "796b9ea982dd0b8c2f539443a8d94901e6b24efffe938194dbd24c15d4b73ade"
+    },
+    {
+      "assetId": "ui-upload-selected",
+      "path": "public/assets/ui/ui-upload-selected-400x480.png",
+      "width": 400,
+      "height": 480,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 48,
+        "right": 48,
+        "bottom": 48,
+        "left": 48
+      },
+      "cssBorderImageWidth": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      },
+      "bytes": 8743,
+      "sha256": "4df72e5e5cca1c6c3e7ec3bc16694c3115471040b99b4bce13cab1866c812e49"
+    },
+    {
+      "assetId": "ui-bottom-sheet",
+      "path": "public/assets/ui/ui-bottom-sheet-720x400.png",
+      "width": 720,
+      "height": 400,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 60,
+        "right": 60,
+        "bottom": 8,
+        "left": 60
+      },
+      "cssBorderImageWidth": {
+        "top": 30,
+        "right": 30,
+        "bottom": 4,
+        "left": 30
+      },
+      "bytes": 7330,
+      "sha256": "8db007aff9a9e14384ff4985ef951760274b3ef789cf0627df57cebf3bb94c3c"
+    },
+    {
+      "assetId": "ui-input-frame",
+      "path": "public/assets/ui/ui-input-frame-640x112.png",
+      "width": 640,
+      "height": 112,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 32,
+        "right": 32,
+        "bottom": 32,
+        "left": 32
+      },
+      "cssBorderImageWidth": {
+        "top": 16,
+        "right": 16,
+        "bottom": 16,
+        "left": 16
+      },
+      "bytes": 5033,
+      "sha256": "a6c367fee685428c76a13213f5be06c0aee6f09ec5e0d5db0f82982d63c69249"
+    },
+    {
+      "assetId": "ui-notice-frame",
+      "path": "public/assets/ui/ui-notice-frame-640x192.png",
+      "width": 640,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "sliceInsets": {
+        "top": 40,
+        "right": 40,
+        "bottom": 40,
+        "left": 40
+      },
+      "cssBorderImageWidth": {
+        "top": 20,
+        "right": 20,
+        "bottom": 20,
+        "left": 20
+      },
+      "bytes": 6165,
+      "sha256": "cf40753b4cb399674171e0a9dc962476087fa9cd940cbcc3f8f988444f852e6c"
+    },
+    {
+      "assetId": "placeholder-garment-front",
+      "path": "public/assets/placeholders/placeholder-garment-front-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10743,
+      "sha256": "d78d608883890fb13382ab65b1ec405ef76be0935e1b539de9d499c79c83acd0"
+    },
+    {
+      "assetId": "placeholder-garment-back",
+      "path": "public/assets/placeholders/placeholder-garment-back-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 9393,
+      "sha256": "6c4e3a01e9af744a2e589f350607c18db25841380699b8290fde2ca6472ed4f3"
+    },
+    {
+      "assetId": "placeholder-book-cover",
+      "path": "public/assets/placeholders/placeholder-book-cover-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 5948,
+      "sha256": "3ce40201006342907fbccfa0b39972be41465035d0692686739ca82bd469445b"
+    },
+    {
+      "assetId": "placeholder-avatar",
+      "path": "public/assets/placeholders/placeholder-avatar-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10362,
+      "sha256": "5601eed53c4f8a075dcfe1cc761919e030366b14a5c9faab7d04fa575003c9e9"
+    },
+    {
+      "assetId": "placeholder-family",
+      "path": "public/assets/placeholders/placeholder-family-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 11819,
+      "sha256": "e65e369f710aa434f997d92ae00552fe49c83bcf952622d0e1066d5c31a8a461"
+    },
+    {
+      "assetId": "placeholder-photo",
+      "path": "public/assets/placeholders/placeholder-photo-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 7939,
+      "sha256": "e7671862c599d584923da5efbd01c1211ad6c3a1687b13465923f7860ef92815"
+    },
+    {
+      "assetId": "placeholder-model-3d",
+      "path": "public/assets/placeholders/placeholder-model-3d-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 7476,
+      "sha256": "50f82ebd7909e423bc96e7e56706785d6d9a3c366880c8af59db67620ffe05a4"
+    },
+    {
+      "assetId": "placeholder-no-image",
+      "path": "public/assets/placeholders/placeholder-no-image-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 8925,
+      "sha256": "ea8b7a13128a57bfad4650aff79b1f0127400cc0ee8d01ea7a2e0ebb582250d7"
+    },
+    {
+      "assetId": "placeholder-receipt",
+      "path": "public/assets/placeholders/placeholder-receipt-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 2838,
+      "sha256": "bec885416a0e57b1f3c4b6ca35f82fb0f3f6ce32eb32d2ce5b4e874fd101fb38"
+    },
+    {
+      "assetId": "placeholder-outfit",
+      "path": "public/assets/placeholders/placeholder-outfit-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10325,
+      "sha256": "1afb376b3ed6c96c4676d3d5d0188bb21fa0058295df3de9abb65f84b83a23fd"
+    },
+    {
+      "assetId": "placeholder-book-set",
+      "path": "public/assets/placeholders/placeholder-book-set-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 7403,
+      "sha256": "77b0210795d39501c6052835ea7ac6e533067ed17e997a8418cd612266bb6773"
+    },
+    {
+      "assetId": "placeholder-measurement",
+      "path": "public/assets/placeholders/placeholder-measurement-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 12184,
+      "sha256": "b7d06345ab7e5f29c1df90322cc06193dc78f51cba3237252be172b00e21d4bc"
+    },
+    {
+      "assetId": "decoration-leaf",
+      "path": "public/assets/decorations/decoration-leaf-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10016,
+      "sha256": "bf4409f7959f4edd80a76101dc8fb72b532de7b139bc93d657159f85ab4f8e85"
+    },
+    {
+      "assetId": "decoration-branch",
+      "path": "public/assets/decorations/decoration-branch-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 15319,
+      "sha256": "ac86b7a1c2a831fe764f4b6ab1da7c1dbb373260e0a5be994c645b378a7ceb2c"
+    },
+    {
+      "assetId": "decoration-flower",
+      "path": "public/assets/decorations/decoration-flower-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 16575,
+      "sha256": "c6e58e43be8bdb64f03aa2369ec2dadaeada984c6efe7b330d5d7a40da7c6114"
+    },
+    {
+      "assetId": "decoration-star",
+      "path": "public/assets/decorations/decoration-star-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 9333,
+      "sha256": "f065e42d9e57fe3e6acda809da8cbab35868e92709a0f7f8d8bb3bf142945771"
+    },
+    {
+      "assetId": "decoration-cloud",
+      "path": "public/assets/decorations/decoration-cloud-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 9277,
+      "sha256": "2b1604b3283e2be7e1b75ea40b05ea12c5e45c319bc483e3df654e9ef1103297"
+    },
+    {
+      "assetId": "decoration-tape",
+      "path": "public/assets/decorations/decoration-tape-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 2483,
+      "sha256": "81b0aa228edbc3081f5f6eca8a9a6f588388b6a59b5faae8fcff31fa4662eb08"
+    },
+    {
+      "assetId": "decoration-sticker",
+      "path": "public/assets/decorations/decoration-sticker-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 1597,
+      "sha256": "d8179eb07ba4bc3ccbc415c9391391e09014d84a424cac3cabd4b3f41dac2c95"
+    },
+    {
+      "assetId": "decoration-little-book",
+      "path": "public/assets/decorations/decoration-little-book-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 8490,
+      "sha256": "d5e925bed469257e6c3392bc674b513000ab8735db511c471e4e07ea14eaa98a"
+    },
+    {
+      "assetId": "decoration-footprints",
+      "path": "public/assets/decorations/decoration-footprints-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 14531,
+      "sha256": "502020fd780701019bbb4b1b3c1b68494edbf6b893df8b700d45549bdb344ca3"
+    },
+    {
+      "assetId": "decoration-whale",
+      "path": "public/assets/decorations/decoration-whale-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 11219,
+      "sha256": "e98d453687aa3e9784e5617e2fde500e8946e468f0c516dd9f9725af67d6f431"
+    },
+    {
+      "assetId": "decoration-bubble",
+      "path": "public/assets/decorations/decoration-bubble-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 5745,
+      "sha256": "873bcfcaa4b150d04c324d19e6eac8cff6a612ae964a6bf5f83fad7b663e9d27"
+    },
+    {
+      "assetId": "decoration-heart",
+      "path": "public/assets/decorations/decoration-heart-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10531,
+      "sha256": "fd1e31d5fc7d969dc8245805b4982ff563baba571bd318f83d368ee4d085e75d"
+    },
+    {
+      "assetId": "decoration-sun",
+      "path": "public/assets/decorations/decoration-sun-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 8244,
+      "sha256": "d6b99cef474490260c2c6c4b15ef6995c2a1e4ef85611f63c66cabc8e0c2736f"
+    },
+    {
+      "assetId": "decoration-moon",
+      "path": "public/assets/decorations/decoration-moon-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 11685,
+      "sha256": "a0f620efd944aea7ef7fcc3b5fdd8937f178c5f620e457e6e41e423dad896f9f"
+    },
+    {
+      "assetId": "decoration-sprout",
+      "path": "public/assets/decorations/decoration-sprout-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 10150,
+      "sha256": "c7d278a82012ba26d5337b990705769b419fff3d8040957b432447dc9e468f18"
+    },
+    {
+      "assetId": "decoration-sparkle",
+      "path": "public/assets/decorations/decoration-sparkle-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 9915,
+      "sha256": "ee36ac1d179aa1766c02c0a2ade4463cbb9c5d072cb8c16acd24405870e36882"
+    },
+    {
+      "assetId": "decoration-rainbow",
+      "path": "public/assets/decorations/decoration-rainbow-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 12472,
+      "sha256": "153b842fe9d813adc31e65c64d65ca8dfb445cb586908f8e684fbcb05c7611a3"
+    },
+    {
+      "assetId": "decoration-ribbon",
+      "path": "public/assets/decorations/decoration-ribbon-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 2139,
+      "sha256": "595922fd02b2722679730dda83180e057aa8c89f4c4c882ab43f5e51194c7b1d"
+    },
+    {
+      "assetId": "decoration-growth-language",
+      "path": "public/assets/decorations/decoration-growth-language-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 16111,
+      "sha256": "78415a281c11eb3e7edf4841f776a6999b11b010a50c9255661e3367b2e4a4e8"
+    },
+    {
+      "assetId": "decoration-growth-cognition",
+      "path": "public/assets/decorations/decoration-growth-cognition-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 18022,
+      "sha256": "dcc0e2815fc0f2907b4de89696cb6358ff58597197359a5e56fde348ddbbf969"
+    },
+    {
+      "assetId": "decoration-growth-social",
+      "path": "public/assets/decorations/decoration-growth-social-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 18197,
+      "sha256": "d22673852372eda335c5a7a3ada395bd4eb9a6e12ea04fbc7c048c940a51d002"
+    },
+    {
+      "assetId": "decoration-growth-sensory",
+      "path": "public/assets/decorations/decoration-growth-sensory-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 21828,
+      "sha256": "6ae3b276ba6e1a28f1a3c77094eae657d082932c2217fd7c11ed17aa6eabcaad"
+    },
+    {
+      "assetId": "decoration-growth-habits",
+      "path": "public/assets/decorations/decoration-growth-habits-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 15214,
+      "sha256": "9e53b6077cfc497256e3394b8c77503f7faba050341e39ee54a06f06d11f5ec6"
+    },
+    {
+      "assetId": "decoration-growth-arts",
+      "path": "public/assets/decorations/decoration-growth-arts-192x192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 17328,
+      "sha256": "d4262eae0b349695026a4ecf0b4c7acf3d25af11eaf753b907399e21753355d5"
+    },
+    {
+      "assetId": "guide-front",
+      "path": "public/assets/guides/guide-front-400x480.png",
+      "width": 400,
+      "height": 480,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 18565,
+      "sha256": "c0e1116a51acd26f6a20d95f52f53354d4bd434ac8702f203be9e3509cdb2fae"
+    },
+    {
+      "assetId": "guide-back",
+      "path": "public/assets/guides/guide-back-400x480.png",
+      "width": 400,
+      "height": 480,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 16484,
+      "sha256": "7806f4fbfb5fd536d59c7a542b66eece7fddce262d4166f3a672c978d0fdcaf2"
+    },
+    {
+      "assetId": "guide-label",
+      "path": "public/assets/guides/guide-label-400x480.png",
+      "width": 400,
+      "height": 480,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 7731,
+      "sha256": "5f68b6333a84eccc2a3c6cd1c3d49ac490be802f73db48936c1d34e43edbb04a"
+    },
+    {
+      "assetId": "guide-book-cover",
+      "path": "public/assets/guides/guide-book-cover-400x480.png",
+      "width": 400,
+      "height": 480,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 11739,
+      "sha256": "801586216af0e04dec108322255456988cdfb688d99cb18af74cb70a2949d210"
+    },
+    {
+      "assetId": "guide-barcode",
+      "path": "public/assets/guides/guide-barcode-400x480.png",
+      "width": 400,
+      "height": 480,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 6014,
+      "sha256": "a627dae7e18de5046a98f6a86df000e501de1b1dd2c9010d46b3c5faaf49b4f7"
+    },
+    {
+      "assetId": "ui-state-empty-wardrobe",
+      "path": "public/assets/ui/ui-state-empty-wardrobe-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 18465,
+      "sha256": "5b9ddd1c2ec2ed612915b0e0589a0de6b0427c66d077c53996b55776047f4d96"
+    },
+    {
+      "assetId": "ui-state-empty-books",
+      "path": "public/assets/ui/ui-state-empty-books-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 17518,
+      "sha256": "ab492fe9dba1baad380b884d7e968d6fc8ebf872fa07aeabc8b6ebb35538f029"
+    },
+    {
+      "assetId": "ui-state-empty-search",
+      "path": "public/assets/ui/ui-state-empty-search-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 20874,
+      "sha256": "de4eaf28596f79d8f6f4dd2d60af73766ba769146dda384f085a75f2740c488e"
+    },
+    {
+      "assetId": "ui-state-empty-reading",
+      "path": "public/assets/ui/ui-state-empty-reading-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 20252,
+      "sha256": "a06a36decfa41d9b190d9c663b707731961bed5c75672380a53ff9f30390c35f"
+    },
+    {
+      "assetId": "ui-state-empty-spending",
+      "path": "public/assets/ui/ui-state-empty-spending-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 17385,
+      "sha256": "48735f4a836b55e57813214a753083e8bf3ba157ea269177f8e5e1631b4ad8c8"
+    },
+    {
+      "assetId": "ui-state-empty-growth",
+      "path": "public/assets/ui/ui-state-empty-growth-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 21548,
+      "sha256": "083ddd365624c7b8a857de01f8ac8b8d2c3910821cad524bc2c13bf692c76f9d"
+    },
+    {
+      "assetId": "ui-state-offline",
+      "path": "public/assets/ui/ui-state-offline-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 29511,
+      "sha256": "fcb64abb0d6d5aebf68dfe392d1b55912859acc3143697ec1938251ab0e1d775"
+    },
+    {
+      "assetId": "ui-state-error",
+      "path": "public/assets/ui/ui-state-error-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 21176,
+      "sha256": "66b5dbee732ac6b875169cc2ab5324e7efe99826041388e059718bd64777fc6a"
+    },
+    {
+      "assetId": "ui-state-forbidden",
+      "path": "public/assets/ui/ui-state-forbidden-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 17923,
+      "sha256": "fca078bd85b8fd8eb984ff4ce7f793c6fee0ff8ce9b584a884b3222bbbdb9ac7"
+    },
+    {
+      "assetId": "ui-state-success",
+      "path": "public/assets/ui/ui-state-success-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 25812,
+      "sha256": "120175fda383fe41eb127955cf951fd99ec182fc31f20dd564854b2336971add"
+    },
+    {
+      "assetId": "ui-state-empty-tasks",
+      "path": "public/assets/ui/ui-state-empty-tasks-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 17342,
+      "sha256": "3be80837d9e1caaf9b848bee6b5b018dac319a58215151f6aed14565f261efbd"
+    },
+    {
+      "assetId": "ui-state-empty-archive",
+      "path": "public/assets/ui/ui-state-empty-archive-480x360.png",
+      "width": 480,
+      "height": 360,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 13163,
+      "sha256": "438dcd4eed6f555f6a23d55007dfeba7a64c79b75ee42df815baabb9d44584ed"
+    },
+    {
+      "assetId": "bg-cream",
+      "path": "public/assets/backgrounds/bg-cream-780x1386.png",
+      "width": 780,
+      "height": 1386,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 3221,
+      "sha256": "f649344be7a3ac6f6aa73b09a3f5813db6d12c1de66bf5713766c049f2d83bdd"
+    },
+    {
+      "assetId": "bg-wardrobe",
+      "path": "public/assets/backgrounds/bg-wardrobe-780x1386.png",
+      "width": 780,
+      "height": 1386,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 11352,
+      "sha256": "b8934ec1518de427032b5624c73e4ec19ba6651a96e3b8440d61424b01942c93"
+    },
+    {
+      "assetId": "bg-bookshelf",
+      "path": "public/assets/backgrounds/bg-bookshelf-780x1386.png",
+      "width": 780,
+      "height": 1386,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 11361,
+      "sha256": "b81858dbdbbf900af85d0f9d8f469af57c2b09e34ece9e2d4856c3a6e27d17a6"
+    },
+    {
+      "assetId": "bg-growth",
+      "path": "public/assets/backgrounds/bg-growth-780x1386.png",
+      "width": 780,
+      "height": 1386,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 15827,
+      "sha256": "41c3af37e3b8bd103afb6ea4c8c80aeb5e1f227293cb4e00a0a2e680560effd5"
+    },
+    {
+      "assetId": "bg-spending",
+      "path": "public/assets/backgrounds/bg-spending-780x1386.png",
+      "width": 780,
+      "height": 1386,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 7120,
+      "sha256": "a5d65f97817b7184836c17f24cfa97e4afa7bae74acbd3aca7963af4ad3a6b1a"
+    },
+    {
+      "assetId": "bg-capture",
+      "path": "public/assets/backgrounds/bg-capture-780x1386.png",
+      "width": 780,
+      "height": 1386,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 5997,
+      "sha256": "65da082a2c8a6fdb1a52198ecb84ef972747d191fdf496c45be4b25794b5e48d"
+    },
+    {
+      "assetId": "bg-stage",
+      "path": "public/assets/backgrounds/bg-stage-780x1386.png",
+      "width": 780,
+      "height": 1386,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 19489,
+      "sha256": "89d012f530f7cd3503ad53bc877993e263a22326c32c9747b466923bcc7718ec"
+    },
+    {
+      "assetId": "texture-oak",
+      "path": "public/assets/textures/texture-oak-512x512.png",
+      "width": 512,
+      "height": 512,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 7491,
+      "sha256": "2af2c95264841005d1f3cc4586eb05a88c904f6f0bf68b4ed1c2bc4f125c2004"
+    },
+    {
+      "assetId": "texture-paper",
+      "path": "public/assets/textures/texture-paper-128x128.png",
+      "width": 128,
+      "height": 128,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 155,
+      "sha256": "be48c00e18b7e64de61dafa421ef3edf7b563127d6f0976609a23af5fa862fa1"
+    },
+    {
+      "assetId": "texture-linen",
+      "path": "public/assets/textures/texture-linen-64x64.png",
+      "width": 64,
+      "height": 64,
+      "format": "png",
+      "fixedColor": false,
+      "bytes": 120,
+      "sha256": "8fd811c0dbb14d2ecab54cbeebcecdcd0ce570da62ab9a4d020103f63b9c4eb3"
+    },
+    {
+      "assetId": "brand-app-icon-maskable",
+      "path": "public/assets/brand/app-icon-192.png",
+      "width": 192,
+      "height": 192,
+      "format": "png",
+      "bytes": 25386,
+      "sha256": "83a27fbad985276bd061cc50d660651f68e212fcc291edfdd44a49be81be6b81"
+    },
+    {
+      "assetId": "brand-app-icon-maskable",
+      "path": "public/assets/brand/app-icon-512.png",
+      "width": 512,
+      "height": 512,
+      "format": "png",
+      "bytes": 72987,
+      "sha256": "27dcfb2b40f79450c794b54e52616267248b673f1dbb9721937addc0f7590a49"
+    },
+    {
+      "assetId": "brand-app-icon-maskable",
+      "path": "public/assets/brand/apple-touch-icon.png",
+      "width": 180,
+      "height": 180,
+      "format": "png",
+      "bytes": 23583,
+      "sha256": "858ee120c0a244fa9b273d5fa127a4a1ec4e6b9260162728bec24c9174d47834"
+    },
+    {
+      "assetId": "brand-favicon",
+      "path": "public/assets/brand/favicon.ico",
+      "width": 64,
+      "height": 64,
+      "format": "ico",
+      "bytes": 8872,
+      "sha256": "56f6230d87f6db522a5dafc77831d02285f48dca0fd2dca4ac5532194f935307"
+    }
+  ]
+}

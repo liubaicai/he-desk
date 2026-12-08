@@ -15,6 +15,15 @@
 - [机器可读页面清单](docs/mobile-pages.json)：页面、路由与图片的唯一映射源，逐页标明首次交付阶段和共用组件。
 - **[产品设计复核与范围收敛](docs/06-product-design-review.md)**：12项缺失修正、重复流程收敛、库存/阅读/账本口径、恢复规则与补充验收场景。
 
+## 开发图片资源
+
+已依据手机版设计制作 **280 个独立资源、755 个 SVG/PNG/WebP/ICO 文件**，包含背景、空家具、品牌、135个功能图标、按钮底图、装饰、拍摄指南、占位、空态及衣物/绘本示例。
+
+- [图片资源与接入规范](docs/07-image-assets.md)：尺寸、页面组合、透明度、CSS优先控件与示例数据边界。
+- [可搜索资源预览](assets/resources/asset-gallery.html)：查看原图与格式变体。
+- [统一资源清单](assets/resources/asset-manifest.json) / [55页资源映射](assets/resources/page-assets.json)。
+- 运行时资源位于 [public/assets](public/assets/)，素材源图和重建记录位于 [资源开发目录](assets/resources/README.md)。
+
 ## 设计图
 
 [设计资源索引](assets/design/README.md)：手机版共 55 张效果图（原有 5 张 + 新增 50 张），桌面版保留 5 张，总计 60 张。
@@ -46,7 +55,7 @@
 ## 当前仓库状态
 
 - Git 已初始化，默认分支为 `main`。
-- 仓库包含规划文档、页面与路由规格、60 张设计图、本地浏览图册及文档生成/校验脚本；产品应用尚未实现。
+- 仓库包含规划文档、页面与路由规格、60张设计图、280项开发图片资源、图册及生成/校验脚本；产品应用尚未实现。
 - 远端：`git@github.com:liubaicai/he-desk.git`，对应 [GitHub 仓库](https://github.com/liubaicai/he-desk)。
 - 校验文档与资源：`python3 scripts/build_mobile_page_spec.py --check`；修改页面清单后先运行不带 `--check` 的同一脚本重新生成规格和图册。
 - 开发顺序建议：先完成拍照入库和日常管理，再完成天气推荐与阅读成长，最后增强 3D 试穿。

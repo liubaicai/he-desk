@@ -1,0 +1,1925 @@
+{
+  "sharedAssets": [
+    "brand-mark-light",
+    "ui-button-primary",
+    "ui-button-secondary",
+    "ui-button-disabled",
+    "ui-button-focus",
+    "ui-card",
+    "ui-input-frame",
+    "placeholder-no-image",
+    "ui-state-error"
+  ],
+  "pages": [
+    {
+      "pageId": "M01",
+      "name": "今日小屋",
+      "routes": [
+        "/today"
+      ],
+      "background": "bg-nursery-room",
+      "assets": [
+        "bg-nursery-room",
+        "book-open",
+        "camera",
+        "nav-today-active",
+        "nav-today-outline",
+        "notification",
+        "prop-bunny-plush",
+        "prop-crochet-rug",
+        "prop-house-lamp",
+        "prop-oak-plank",
+        "prop-pothos",
+        "prop-rainbow",
+        "prop-whale-plush",
+        "prop-wood-pedestal",
+        "prop-woven-basket",
+        "sun"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue",
+        "sample-garment-dress-floral",
+        "sample-garment-tights-cream",
+        "sample-garment-shoes-mary-jane",
+        "sample-garment-tshirt-peach",
+        "sample-garment-trousers-sage",
+        "sample-garment-bodysuit-striped",
+        "sample-garment-raincoat-yellow",
+        "sample-garment-sweater-oat",
+        "sample-garment-leggings-pink",
+        "sample-garment-socks-cream",
+        "sample-garment-hat-blue",
+        "sample-garment-jacket-beige",
+        "sample-garment-overalls-denim",
+        "sample-garment-mittens-coral",
+        "sample-garment-bib-whale",
+        "sample-hero-toddler",
+        "sample-avatar-toddler"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M02",
+      "name": "3D 试穿舞台",
+      "routes": [
+        "/try-on"
+      ],
+      "background": "bg-stage",
+      "assets": [
+        "bg-nursery-room",
+        "bg-stage",
+        "cube",
+        "hanger",
+        "placeholder-model-3d",
+        "rotate",
+        "stage"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M03",
+      "name": "宝贝书架",
+      "routes": [
+        "/bookshelf"
+      ],
+      "background": "bg-bookshelf",
+      "assets": [
+        "bg-bookshelf",
+        "book-open",
+        "furniture-bookshelf",
+        "nav-bookshelf-active",
+        "nav-bookshelf-outline",
+        "placeholder-book-cover",
+        "prop-bunny-plush",
+        "prop-crochet-rug",
+        "prop-house-lamp",
+        "prop-oak-plank",
+        "prop-pothos",
+        "prop-rainbow",
+        "prop-whale-plush",
+        "prop-wood-pedestal",
+        "prop-woven-basket",
+        "scan",
+        "search",
+        "ui-state-empty-books"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M04",
+      "name": "成长树",
+      "routes": [
+        "/growth"
+      ],
+      "background": "bg-growth",
+      "assets": [
+        "bg-growth",
+        "decoration-growth-arts",
+        "decoration-growth-cognition",
+        "decoration-growth-habits",
+        "decoration-growth-language",
+        "decoration-growth-sensory",
+        "decoration-growth-social",
+        "discovery",
+        "habits",
+        "illustration-growth-tree",
+        "language",
+        "leaf",
+        "movement",
+        "nav-growth-active",
+        "nav-growth-outline",
+        "prop-bunny-plush",
+        "prop-crochet-rug",
+        "prop-house-lamp",
+        "prop-oak-plank",
+        "prop-pothos",
+        "prop-rainbow",
+        "prop-whale-plush",
+        "prop-wood-pedestal",
+        "prop-woven-basket",
+        "rhythm",
+        "social",
+        "ui-state-empty-growth"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M05",
+      "name": "花费概览",
+      "routes": [
+        "/spending"
+      ],
+      "background": "bg-spending",
+      "assets": [
+        "bg-spending",
+        "chart",
+        "nav-spending-active",
+        "nav-spending-outline",
+        "price-unknown",
+        "refund",
+        "ui-state-empty-spending"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M06",
+      "name": "家长登录",
+      "routes": [
+        "/auth/login"
+      ],
+      "background": "bg-login-whale",
+      "assets": [
+        "bg-login-whale",
+        "lock",
+        "mail",
+        "user"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M07",
+      "name": "首次建立小屋",
+      "routes": [
+        "/onboarding"
+      ],
+      "background": "bg-login-whale",
+      "assets": [
+        "baby",
+        "bg-login-whale",
+        "bg-nursery-room",
+        "location",
+        "nav-today-active",
+        "nav-today-outline",
+        "placeholder-avatar"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M08",
+      "name": "实体感衣柜",
+      "routes": [
+        "/wardrobe"
+      ],
+      "background": "bg-wardrobe",
+      "assets": [
+        "bg-wardrobe",
+        "dress",
+        "furniture-wardrobe",
+        "hanger",
+        "nav-wardrobe-active",
+        "nav-wardrobe-outline",
+        "prop-bunny-plush",
+        "prop-crochet-rug",
+        "prop-house-lamp",
+        "prop-oak-plank",
+        "prop-pothos",
+        "prop-rainbow",
+        "prop-whale-plush",
+        "prop-wood-pedestal",
+        "prop-woven-basket",
+        "top",
+        "trousers",
+        "ui-state-empty-wardrobe"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue",
+        "sample-garment-dress-floral",
+        "sample-garment-tights-cream",
+        "sample-garment-shoes-mary-jane",
+        "sample-garment-tshirt-peach",
+        "sample-garment-trousers-sage",
+        "sample-garment-bodysuit-striped",
+        "sample-garment-raincoat-yellow",
+        "sample-garment-sweater-oat",
+        "sample-garment-leggings-pink",
+        "sample-garment-socks-cream",
+        "sample-garment-hat-blue",
+        "sample-garment-jacket-beige",
+        "sample-garment-overalls-denim",
+        "sample-garment-mittens-coral",
+        "sample-garment-bib-whale"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M09",
+      "name": "衣物管理列表",
+      "routes": [
+        "/wardrobe/items"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-wardrobe",
+        "filter",
+        "furniture-wardrobe",
+        "laundry",
+        "list",
+        "select-all",
+        "ui-state-empty-search",
+        "ui-state-empty-wardrobe"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue",
+        "sample-garment-dress-floral",
+        "sample-garment-tights-cream",
+        "sample-garment-shoes-mary-jane",
+        "sample-garment-tshirt-peach",
+        "sample-garment-trousers-sage",
+        "sample-garment-bodysuit-striped",
+        "sample-garment-raincoat-yellow",
+        "sample-garment-sweater-oat",
+        "sample-garment-leggings-pink",
+        "sample-garment-socks-cream",
+        "sample-garment-hat-blue",
+        "sample-garment-jacket-beige",
+        "sample-garment-overalls-denim",
+        "sample-garment-mittens-coral",
+        "sample-garment-bib-whale"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M10",
+      "name": "衣服拍照录入",
+      "routes": [
+        "/wardrobe/items/new"
+      ],
+      "background": "bg-capture",
+      "assets": [
+        "bg-capture",
+        "camera",
+        "flip",
+        "guide-back",
+        "guide-front",
+        "guide-label",
+        "placeholder-garment-back",
+        "placeholder-garment-front",
+        "tag",
+        "upload"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue-back",
+        "sample-garment-dress-floral-back"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M11",
+      "name": "衣物识别确认与编辑",
+      "routes": [
+        "/wardrobe/drafts/:draftId/review",
+        "/wardrobe/items/:garmentId/edit"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "edit",
+        "placeholder-garment-back",
+        "placeholder-garment-front",
+        "recognize",
+        "ruler",
+        "save",
+        "ui-state-success"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue-back",
+        "sample-garment-dress-floral-back"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M12",
+      "name": "衣物详情",
+      "routes": [
+        "/wardrobe/items/:garmentId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-wardrobe",
+        "flip",
+        "hanger",
+        "laundry",
+        "placeholder-garment-back",
+        "placeholder-garment-front",
+        "tag"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue",
+        "sample-garment-dress-floral",
+        "sample-garment-tights-cream",
+        "sample-garment-shoes-mary-jane",
+        "sample-garment-tshirt-peach",
+        "sample-garment-trousers-sage",
+        "sample-garment-bodysuit-striped",
+        "sample-garment-raincoat-yellow",
+        "sample-garment-sweater-oat",
+        "sample-garment-leggings-pink",
+        "sample-garment-socks-cream",
+        "sample-garment-hat-blue",
+        "sample-garment-jacket-beige",
+        "sample-garment-overalls-denim",
+        "sample-garment-mittens-coral",
+        "sample-garment-bib-whale",
+        "sample-garment-cardigan-blue-back",
+        "sample-garment-dress-floral-back"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M13",
+      "name": "生成与处理任务详情",
+      "routes": [
+        "/tasks/:taskId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "pause",
+        "progress",
+        "refresh",
+        "task"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M14",
+      "name": "搭配收藏列表",
+      "routes": [
+        "/outfits"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bookmark",
+        "grid",
+        "hanger",
+        "placeholder-outfit"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M15",
+      "name": "搭配编辑器",
+      "routes": [
+        "/outfits/new",
+        "/outfits/:outfitId/edit"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "add",
+        "bg-cream",
+        "hanger",
+        "remove",
+        "save"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue",
+        "sample-garment-dress-floral",
+        "sample-garment-tights-cream",
+        "sample-garment-shoes-mary-jane",
+        "sample-garment-tshirt-peach",
+        "sample-garment-trousers-sage",
+        "sample-garment-bodysuit-striped",
+        "sample-garment-raincoat-yellow",
+        "sample-garment-sweater-oat",
+        "sample-garment-leggings-pink",
+        "sample-garment-socks-cream",
+        "sample-garment-hat-blue",
+        "sample-garment-jacket-beige",
+        "sample-garment-overalls-denim",
+        "sample-garment-mittens-coral",
+        "sample-garment-bib-whale"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M16",
+      "name": "搭配详情",
+      "routes": [
+        "/outfits/:outfitId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "edit",
+        "favorite",
+        "hanger",
+        "placeholder-outfit"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M17",
+      "name": "穿着记录与反馈",
+      "routes": [
+        "/wear-logs",
+        "/wear-logs/new",
+        "/wear-logs/:wearLogId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "calendar",
+        "laundry",
+        "thermometer",
+        "timeline"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M18",
+      "name": "天气与出行条件",
+      "routes": [
+        "/weather"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "cloud",
+        "location",
+        "partly-cloudy",
+        "rain",
+        "snow",
+        "storm",
+        "sun",
+        "thermometer",
+        "wind"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M19",
+      "name": "提醒中心",
+      "routes": [
+        "/reminders"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "laundry",
+        "notification",
+        "ruler",
+        "snooze"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M20",
+      "name": "图书管理列表",
+      "routes": [
+        "/books"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-bookshelf",
+        "bg-cream",
+        "book-set",
+        "borrow",
+        "filter",
+        "furniture-bookshelf",
+        "list",
+        "placeholder-book-cover",
+        "ui-state-empty-books",
+        "ui-state-empty-search"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M21",
+      "name": "图书拍照与扫码录入",
+      "routes": [
+        "/books/new"
+      ],
+      "background": "bg-capture",
+      "assets": [
+        "bg-capture",
+        "camera",
+        "guide-barcode",
+        "guide-book-cover",
+        "image",
+        "scan",
+        "upload"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M22",
+      "name": "书目候选与版本确认",
+      "routes": [
+        "/books/drafts/:draftId/matches"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-closed",
+        "check",
+        "duplicate"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M23",
+      "name": "图书确认与编辑",
+      "routes": [
+        "/books/drafts/:draftId/review",
+        "/books/:bookId/edit"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-closed",
+        "edit",
+        "gift",
+        "save",
+        "ui-state-success"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M24",
+      "name": "图书详情",
+      "routes": [
+        "/books/:bookId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-open",
+        "borrow",
+        "favorite",
+        "placeholder-book-cover",
+        "return-book"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M25",
+      "name": "套装详情与册目管理",
+      "routes": [
+        "/book-sets/:setId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "add",
+        "bg-bookshelf",
+        "bg-cream",
+        "book-set",
+        "furniture-bookshelf",
+        "link",
+        "placeholder-book-set"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M26",
+      "name": "买前查重与重复结果",
+      "routes": [
+        "/books/check"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "duplicate",
+        "scan",
+        "search",
+        "ui-state-empty-search",
+        "warning"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M27",
+      "name": "图书内容比较",
+      "routes": [
+        "/books/compare"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-open",
+        "compare",
+        "info"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M28",
+      "name": "图书推荐",
+      "routes": [
+        "/books/recommendations"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-open",
+        "favorite",
+        "sparkle"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M29",
+      "name": "共读记录列表",
+      "routes": [
+        "/reading-logs"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-open",
+        "calendar",
+        "timeline",
+        "ui-state-empty-reading"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M30",
+      "name": "共读记录详情与编辑",
+      "routes": [
+        "/reading-logs/new",
+        "/reading-logs/:readingLogId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-open",
+        "clock",
+        "edit",
+        "favorite"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M31",
+      "name": "成长节点详情",
+      "routes": [
+        "/growth/nodes/:nodeId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-growth",
+        "decoration-growth-arts",
+        "decoration-growth-cognition",
+        "decoration-growth-habits",
+        "decoration-growth-language",
+        "decoration-growth-sensory",
+        "decoration-growth-social",
+        "illustration-growth-tree",
+        "leaf",
+        "link",
+        "observation",
+        "ui-state-empty-growth"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-growth-kitten"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M32",
+      "name": "家长观察详情与编辑",
+      "routes": [
+        "/growth/observations/new",
+        "/growth/observations/:observationId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "calendar",
+        "camera",
+        "observation",
+        "placeholder-photo"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M33",
+      "name": "成长回忆时间线",
+      "routes": [
+        "/growth/timeline"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-growth",
+        "image",
+        "leaf",
+        "timeline"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-growth-kitten"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M34",
+      "name": "购买与退款流水",
+      "routes": [
+        "/spending/transactions"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-spending",
+        "filter",
+        "receipt",
+        "refund",
+        "ui-state-empty-spending"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M35",
+      "name": "购买记录新增与编辑",
+      "routes": [
+        "/spending/purchases/new",
+        "/spending/purchases/:purchaseId/edit"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-spending",
+        "calendar",
+        "gift",
+        "money",
+        "placeholder-receipt",
+        "receipt"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M36",
+      "name": "购买详情与退款",
+      "routes": [
+        "/spending/purchases/:purchaseId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-spending",
+        "edit",
+        "placeholder-receipt",
+        "receipt",
+        "refund"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M37",
+      "name": "补充价格",
+      "routes": [
+        "/spending/missing-prices"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-spending",
+        "money",
+        "price-unknown",
+        "split"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M38",
+      "name": "设置首页",
+      "routes": [
+        "/settings"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "baby",
+        "bg-cream",
+        "bg-login-whale",
+        "family",
+        "placeholder-family",
+        "prop-bunny-plush",
+        "prop-crochet-rug",
+        "prop-house-lamp",
+        "prop-oak-plank",
+        "prop-pothos",
+        "prop-rainbow",
+        "prop-whale-plush",
+        "prop-wood-pedestal",
+        "prop-woven-basket",
+        "settings",
+        "shield"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-avatar-toddler"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M39",
+      "name": "宝宝资料与测量记录",
+      "routes": [
+        "/settings/children/new",
+        "/settings/children/:childId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "baby",
+        "bg-cream",
+        "calendar",
+        "placeholder-avatar",
+        "placeholder-measurement",
+        "ruler"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-avatar-toddler"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M40",
+      "name": "宝宝形象与3D模型管理",
+      "routes": [
+        "/avatar"
+      ],
+      "background": "bg-stage",
+      "assets": [
+        "baby",
+        "bg-stage",
+        "cube",
+        "layers",
+        "placeholder-model-3d"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M41",
+      "name": "家庭成员与邀请管理",
+      "routes": [
+        "/settings/family"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "family",
+        "invite",
+        "permission",
+        "placeholder-family"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M42",
+      "name": "接受家庭邀请",
+      "routes": [
+        "/invite/:token"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "check",
+        "invite",
+        "mail"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M43",
+      "name": "偏好与提醒设置",
+      "routes": [
+        "/settings/preferences"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "accessibility",
+        "bg-cream",
+        "notification",
+        "sliders",
+        "thermometer"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M44",
+      "name": "隐私与AI授权",
+      "routes": [
+        "/settings/privacy"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "eye-off",
+        "lock",
+        "permission",
+        "shield"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M45",
+      "name": "数据导出与备份",
+      "routes": [
+        "/settings/data"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "backup",
+        "bg-cream",
+        "database",
+        "download",
+        "restore"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M46",
+      "name": "照片与模型资产管理",
+      "routes": [
+        "/settings/assets"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "cube",
+        "delete",
+        "image",
+        "placeholder-photo"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M47",
+      "name": "后台任务中心",
+      "routes": [
+        "/tasks"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "filter",
+        "progress",
+        "task",
+        "ui-state-empty-tasks"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M48",
+      "name": "成长收藏箱与归档",
+      "routes": [
+        "/archive"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "archive",
+        "bg-cream",
+        "delete",
+        "restore",
+        "ui-state-empty-archive"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M49",
+      "name": "家长账号与安全",
+      "routes": [
+        "/settings/account"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "device",
+        "logout",
+        "mail",
+        "user"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M50",
+      "name": "帮助与产品说明",
+      "routes": [
+        "/help"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "bg-login-whale",
+        "book-open",
+        "help",
+        "info"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M51",
+      "name": "不可访问与异常页",
+      "routes": [
+        "/not-found",
+        "/forbidden",
+        "/offline"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "back",
+        "bg-cream",
+        "lock",
+        "offline",
+        "ui-state-forbidden",
+        "ui-state-offline",
+        "warning"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M52",
+      "name": "录入草稿箱",
+      "routes": [
+        "/drafts"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "camera",
+        "edit",
+        "folder"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M53",
+      "name": "想读与待购清单",
+      "routes": [
+        "/books/wishlist"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-closed",
+        "bookmark",
+        "gift"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M54",
+      "name": "候选书目详情",
+      "routes": [
+        "/catalog/books/:editionId"
+      ],
+      "background": "bg-cream",
+      "assets": [
+        "bg-cream",
+        "book-closed",
+        "compare",
+        "sparkle"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-book-animal-friends",
+        "sample-book-moon-boat",
+        "sample-book-color-kitten",
+        "sample-book-touch-sheep",
+        "sample-book-feelings",
+        "sample-book-rainy-walk",
+        "sample-book-ocean-whale",
+        "sample-book-family-bedtime",
+        "sample-book-fruit-shapes",
+        "sample-book-forest-music",
+        "sample-book-bunny-brushing",
+        "sample-book-flower-garden",
+        "sample-book-train-adventure",
+        "sample-book-snow-bear",
+        "sample-book-puppy-sharing",
+        "sample-book-four-seasons"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    },
+    {
+      "pageId": "M55",
+      "name": "3D衣物生成与版本验收",
+      "routes": [
+        "/wardrobe/items/:garmentId/model"
+      ],
+      "background": "bg-stage",
+      "assets": [
+        "bg-stage",
+        "check",
+        "cube",
+        "fit",
+        "layers",
+        "material",
+        "placeholder-model-3d"
+      ],
+      "sharedAssets": [
+        "brand-mark-light",
+        "ui-button-primary",
+        "ui-button-secondary",
+        "ui-button-disabled",
+        "ui-button-focus",
+        "ui-card",
+        "ui-input-frame",
+        "placeholder-no-image",
+        "ui-state-error"
+      ],
+      "demoAssets": [
+        "sample-garment-cardigan-blue-back",
+        "sample-garment-dress-floral-back"
+      ],
+      "notes": "实时照片、书名、金额、状态、图表和3D模型由业务数据提供；此表不要求一次性加载所有资源。"
+    }
+  ]
+}

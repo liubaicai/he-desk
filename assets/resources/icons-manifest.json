@@ -1,0 +1,2780 @@
+{
+  "schemaVersion": "1.0",
+  "product": "he-desk",
+  "generator": "scripts/build_vector_icons.py",
+  "palette": {
+    "cream": "#FFF9F2",
+    "oak": "#DFC5A4",
+    "blue": "#477C94",
+    "pink": "#E7B2AC",
+    "ink": "#293640"
+  },
+  "counts": {
+    "icons": 135,
+    "brand": 8,
+    "svg": 143,
+    "pages": 55
+  },
+  "preview": "public/assets/brand/vector-preview.html",
+  "notes": [
+    "原创手绘几何，不含字体图标、emoji、脚本、外部引用。",
+    "普通SVG以inline方式继承currentColor；装饰图标由宿主aria-hidden，纯图标按钮应有可访问名称。",
+    "导航active采用相同轮廓加半透明填充，须同时由宿主提供aria-current。",
+    "中文和英文字标保留text，fontDependent=true；品牌名暂定，非第三方商标授权声明。",
+    "maskable SVG关键图形位于直径80%中心安全圆，PNG栅格化由集成方处理。"
+  ],
+  "assets": [
+    {
+      "id": "nav-today-outline",
+      "path": "public/assets/icons/nav-today-outline.svg",
+      "category": "navigation",
+      "label": "今日小屋·未选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "今日小屋·未选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M01",
+        "M07"
+      ],
+      "fontDependent": false,
+      "sha256": "fa0e2405815c60e3e5869659a5f27ea9380841622f849ec4c69deb4e804dee9b"
+    },
+    {
+      "id": "nav-today-active",
+      "path": "public/assets/icons/nav-today-active.svg",
+      "category": "navigation",
+      "label": "今日小屋·已选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "今日小屋·已选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M01",
+        "M07"
+      ],
+      "fontDependent": false,
+      "sha256": "9b92d458a34198e210dd8bcf9eeb227451630924ea418f3df99342a9e766fb81"
+    },
+    {
+      "id": "nav-wardrobe-outline",
+      "path": "public/assets/icons/nav-wardrobe-outline.svg",
+      "category": "navigation",
+      "label": "衣柜·未选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "衣柜·未选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M08"
+      ],
+      "fontDependent": false,
+      "sha256": "2f7cfd5b4a0fb5d96227ab177e16e54984d801823da3f649b86bae693cc154ce"
+    },
+    {
+      "id": "nav-wardrobe-active",
+      "path": "public/assets/icons/nav-wardrobe-active.svg",
+      "category": "navigation",
+      "label": "衣柜·已选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "衣柜·已选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M08"
+      ],
+      "fontDependent": false,
+      "sha256": "e3d3293eae4a6abf415ccb5fd097a28dc827c97131bfd81142e6002122cb6668"
+    },
+    {
+      "id": "nav-bookshelf-outline",
+      "path": "public/assets/icons/nav-bookshelf-outline.svg",
+      "category": "navigation",
+      "label": "书架·未选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "书架·未选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M03"
+      ],
+      "fontDependent": false,
+      "sha256": "5ced0ef78e1d288ee1e1fd61a2ed94801a3e7a9f0aca58cf24eb22f7d13240a6"
+    },
+    {
+      "id": "nav-bookshelf-active",
+      "path": "public/assets/icons/nav-bookshelf-active.svg",
+      "category": "navigation",
+      "label": "书架·已选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "书架·已选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M03"
+      ],
+      "fontDependent": false,
+      "sha256": "0303cf41711cf039fd0632033d0d24ba331a9a24d1a14e3b80b04e464e0cbdd1"
+    },
+    {
+      "id": "nav-growth-outline",
+      "path": "public/assets/icons/nav-growth-outline.svg",
+      "category": "navigation",
+      "label": "成长树·未选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "成长树·未选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "ec09700703dd6c50c323228d372cc131cbcdad6447924851c1623df0f311cc21"
+    },
+    {
+      "id": "nav-growth-active",
+      "path": "public/assets/icons/nav-growth-active.svg",
+      "category": "navigation",
+      "label": "成长树·已选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "成长树·已选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "be6f998c4e2619cfdbcfac9f4e1c39be97ef1f44a1cd99d516c67da971a2992f"
+    },
+    {
+      "id": "nav-spending-outline",
+      "path": "public/assets/icons/nav-spending-outline.svg",
+      "category": "navigation",
+      "label": "花费·未选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "花费·未选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M05"
+      ],
+      "fontDependent": false,
+      "sha256": "e1c8a89e8d776670a9e698b4c7a81a4c3e838245acc9c0ab4e8c07c4176b1aaa"
+    },
+    {
+      "id": "nav-spending-active",
+      "path": "public/assets/icons/nav-spending-active.svg",
+      "category": "navigation",
+      "label": "花费·已选中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "花费·已选中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M05"
+      ],
+      "fontDependent": false,
+      "sha256": "01ff591bcf5441ca51403182c51338d1dda07785d4542f0810cc68136ed9e25d"
+    },
+    {
+      "id": "add",
+      "path": "public/assets/icons/add.svg",
+      "category": "actions",
+      "label": "新增",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "新增操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M15",
+        "M25"
+      ],
+      "fontDependent": false,
+      "sha256": "f64def20146b262bcd042761ede0b4698c270c957288577d02a3139ff27fb610"
+    },
+    {
+      "id": "remove",
+      "path": "public/assets/icons/remove.svg",
+      "category": "actions",
+      "label": "移除",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "移除操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M15"
+      ],
+      "fontDependent": false,
+      "sha256": "8c1cd4fb8081dcdbe3d428cb510ce83d4a971075693a6515941a190bbbedc77b"
+    },
+    {
+      "id": "edit",
+      "path": "public/assets/icons/edit.svg",
+      "category": "actions",
+      "label": "编辑",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "编辑操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M11",
+        "M16",
+        "M23",
+        "M30",
+        "M36",
+        "M52"
+      ],
+      "fontDependent": false,
+      "sha256": "49cd69026b9ba1c1c3ba9a41298d04932aef05951e70beb12f8bd7246ba9d9bc"
+    },
+    {
+      "id": "delete",
+      "path": "public/assets/icons/delete.svg",
+      "category": "actions",
+      "label": "删除",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "删除操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M46",
+        "M48"
+      ],
+      "fontDependent": false,
+      "sha256": "e66b3fefc4155d3134eb353a8ee27e37eba9fc47e136ce7cd260fb697bc59a5f"
+    },
+    {
+      "id": "search",
+      "path": "public/assets/icons/search.svg",
+      "category": "actions",
+      "label": "搜索",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "搜索操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M03",
+        "M26"
+      ],
+      "fontDependent": false,
+      "sha256": "96981d80db2ac425c27faea0ad24e2f3a10c2d6ce4745829d316c2b944e04bec"
+    },
+    {
+      "id": "back",
+      "path": "public/assets/icons/back.svg",
+      "category": "actions",
+      "label": "返回",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "返回操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M51"
+      ],
+      "fontDependent": false,
+      "sha256": "b6ac69fb23ed989a05c86b05f1e76feeec314afbc89a28e8ce0adc98599d4632"
+    },
+    {
+      "id": "forward",
+      "path": "public/assets/icons/forward.svg",
+      "category": "actions",
+      "label": "前往",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "前往操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "d96b1796f2903177990f39249c19553241a2ce4ac31bfbda31a015b7560c4774"
+    },
+    {
+      "id": "close",
+      "path": "public/assets/icons/close.svg",
+      "category": "actions",
+      "label": "关闭",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "关闭操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "f43e0329f0b6433e9cb851485caf6bacf80d299f78f372be1ba8359c4cb34f80"
+    },
+    {
+      "id": "check",
+      "path": "public/assets/icons/check.svg",
+      "category": "actions",
+      "label": "确认",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "确认操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M22",
+        "M42",
+        "M55"
+      ],
+      "fontDependent": false,
+      "sha256": "8b7cdfdb8cc5d64e0a7f2e84e9afeb86185f857188bc39c5d365235ab08da7d1"
+    },
+    {
+      "id": "chevron-down",
+      "path": "public/assets/icons/chevron-down.svg",
+      "category": "actions",
+      "label": "展开",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "展开操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "81ad359a4ebefe4d07838f66759eecf8cb124f4b6ede007e5cab425b0fbf99a0"
+    },
+    {
+      "id": "chevron-up",
+      "path": "public/assets/icons/chevron-up.svg",
+      "category": "actions",
+      "label": "收起",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "收起操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "2cf50035d0b08eb364a42ae8319658b31b1468c8188d55bc52381b922482f572"
+    },
+    {
+      "id": "chevron-right",
+      "path": "public/assets/icons/chevron-right.svg",
+      "category": "actions",
+      "label": "更多详情",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "更多详情操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "174fda579b1abed8328283508b0245b7095e1d4f3ff6ae55e3f4464ffbe46ff6"
+    },
+    {
+      "id": "filter",
+      "path": "public/assets/icons/filter.svg",
+      "category": "actions",
+      "label": "筛选",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "筛选操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M09",
+        "M20",
+        "M34",
+        "M47"
+      ],
+      "fontDependent": false,
+      "sha256": "5f290558fc2f1ee6ba3f6e143b8c44e47284b308c9a63d239c610db7f45866ef"
+    },
+    {
+      "id": "sort",
+      "path": "public/assets/icons/sort.svg",
+      "category": "actions",
+      "label": "排序",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "排序操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "1730938bba1e7d0a6805b6652d7c7b56f15f912be599f5fc52db11ad27feb14f"
+    },
+    {
+      "id": "list",
+      "path": "public/assets/icons/list.svg",
+      "category": "actions",
+      "label": "列表",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "列表操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M09",
+        "M20"
+      ],
+      "fontDependent": false,
+      "sha256": "11e793a1b6db72ccbd1db48525238ad96a1e6b0ed0f260b1b8922fbb1dc97572"
+    },
+    {
+      "id": "grid",
+      "path": "public/assets/icons/grid.svg",
+      "category": "actions",
+      "label": "网格",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "网格操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M14"
+      ],
+      "fontDependent": false,
+      "sha256": "e12b843f6dede78bd519ad2078fdd981bb74f1e23031a2eba6d09481bb315058"
+    },
+    {
+      "id": "more",
+      "path": "public/assets/icons/more.svg",
+      "category": "actions",
+      "label": "更多操作",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "更多操作操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "3e5718e98a98d8a9e70b8cd7b7dd010fd03b18e9420d2d616762366a22eb6faf"
+    },
+    {
+      "id": "save",
+      "path": "public/assets/icons/save.svg",
+      "category": "actions",
+      "label": "保存",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "保存操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M11",
+        "M15",
+        "M23"
+      ],
+      "fontDependent": false,
+      "sha256": "8b55b8cd78974cd2ad725ce4c3cf88f5b0b183518900705ba16930528535a142"
+    },
+    {
+      "id": "copy",
+      "path": "public/assets/icons/copy.svg",
+      "category": "actions",
+      "label": "复制",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "复制操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "8add43e463e54779dbbbd0c1ce618f8e7420736dc3817dc15e1b1db59be7d79a"
+    },
+    {
+      "id": "undo",
+      "path": "public/assets/icons/undo.svg",
+      "category": "actions",
+      "label": "撤销",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "撤销操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "e829b62a78ca83a5858b8c5a089ba86c647256cc8da36399032ddc604d61de7e"
+    },
+    {
+      "id": "redo",
+      "path": "public/assets/icons/redo.svg",
+      "category": "actions",
+      "label": "重做",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "重做操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "c1738bae556a624309bd9f784f0951ff47dcbc91de8706f5d27936645aa050cf"
+    },
+    {
+      "id": "refresh",
+      "path": "public/assets/icons/refresh.svg",
+      "category": "actions",
+      "label": "刷新",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "刷新操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M13"
+      ],
+      "fontDependent": false,
+      "sha256": "52d40d0f76696f8b60fe56a7bdeb0acf77b5018593d8df5a8ecb19acb58c98cb"
+    },
+    {
+      "id": "share",
+      "path": "public/assets/icons/share.svg",
+      "category": "actions",
+      "label": "分享",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "分享操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "ea3cf5db117155f126103228b67ff7bf2bf809f8e6c3cdade1cae13b02c9f169"
+    },
+    {
+      "id": "link",
+      "path": "public/assets/icons/link.svg",
+      "category": "actions",
+      "label": "关联",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "关联操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M25",
+        "M31"
+      ],
+      "fontDependent": false,
+      "sha256": "b7517d298def048db1f964710c8b1d18f2e17d88e53d5690d9cbcd7b4a520eb7"
+    },
+    {
+      "id": "calendar",
+      "path": "public/assets/icons/calendar.svg",
+      "category": "actions",
+      "label": "日期",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "日期操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M17",
+        "M29",
+        "M32",
+        "M35",
+        "M39"
+      ],
+      "fontDependent": false,
+      "sha256": "b48b3dd4610710adfffa263a3ac45430f08778e9a6671cdf8e4eae2bdcb17033"
+    },
+    {
+      "id": "clock",
+      "path": "public/assets/icons/clock.svg",
+      "category": "actions",
+      "label": "时间",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "时间操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M30"
+      ],
+      "fontDependent": false,
+      "sha256": "1123ac88de55fb4cf02b347bd274a9ecd98e3697c318a18120c2be40fbbe27ec"
+    },
+    {
+      "id": "info",
+      "path": "public/assets/icons/info.svg",
+      "category": "actions",
+      "label": "说明",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "说明操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M27",
+        "M50"
+      ],
+      "fontDependent": false,
+      "sha256": "ce3dc71c8498a002a96ba7aa38f075333ec0c19c008bf9eaf98620fe0fd93c3e"
+    },
+    {
+      "id": "help",
+      "path": "public/assets/icons/help.svg",
+      "category": "actions",
+      "label": "帮助",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "帮助操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M50"
+      ],
+      "fontDependent": false,
+      "sha256": "5cfddb38c9350d196fbedd548ce6a8a931c80cbacc6fd2fb75d3eb1a1506ebff"
+    },
+    {
+      "id": "warning",
+      "path": "public/assets/icons/warning.svg",
+      "category": "actions",
+      "label": "注意",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "注意操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M26",
+        "M51"
+      ],
+      "fontDependent": false,
+      "sha256": "9856496cf59193bf7ba811bdad9fe796bdd04b8fceeac9fa6674280347b3b5f3"
+    },
+    {
+      "id": "favorite",
+      "path": "public/assets/icons/favorite.svg",
+      "category": "actions",
+      "label": "喜欢",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "喜欢操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M16",
+        "M24",
+        "M28",
+        "M30"
+      ],
+      "fontDependent": false,
+      "sha256": "de2f1715d38a5f2c333b1e3dc476ac61fea5c87959e0f87adbb712546f311be2"
+    },
+    {
+      "id": "bookmark",
+      "path": "public/assets/icons/bookmark.svg",
+      "category": "actions",
+      "label": "收藏",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "收藏操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M14",
+        "M53"
+      ],
+      "fontDependent": false,
+      "sha256": "619ba2d62c5a1d326a7e4e3a4edc2fef48388a365ead478815dad3fb906ec0bd"
+    },
+    {
+      "id": "eye",
+      "path": "public/assets/icons/eye.svg",
+      "category": "actions",
+      "label": "查看",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "查看操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "17bac77033ac5968cd532284a2ca641d55754b82a48385ca3e457539ac01180c"
+    },
+    {
+      "id": "eye-off",
+      "path": "public/assets/icons/eye-off.svg",
+      "category": "actions",
+      "label": "隐藏",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "隐藏操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M44"
+      ],
+      "fontDependent": false,
+      "sha256": "e562edde9418c24c825cc81ec0d75fc7dfa635ef1a2471146b06584795a8026d"
+    },
+    {
+      "id": "select-all",
+      "path": "public/assets/icons/select-all.svg",
+      "category": "actions",
+      "label": "多选",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "多选操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M09"
+      ],
+      "fontDependent": false,
+      "sha256": "cc3bf618a626b28b23a95a73bdd2355937af91a3bc7dbecbe974ed3459e43af1"
+    },
+    {
+      "id": "location",
+      "path": "public/assets/icons/location.svg",
+      "category": "actions",
+      "label": "城市位置",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "城市位置操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M07",
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "c77dbeb12427731b0f447319cf90c816b24bc294ffbb8fcd9b77d823db727e0f"
+    },
+    {
+      "id": "offline",
+      "path": "public/assets/icons/offline.svg",
+      "category": "actions",
+      "label": "离线",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "离线操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M51"
+      ],
+      "fontDependent": false,
+      "sha256": "3a469bdfa68836e44ccac4733e261ef38c7da70d7008aebcc1ed645e1fe51ff7"
+    },
+    {
+      "id": "camera",
+      "path": "public/assets/icons/camera.svg",
+      "category": "capture",
+      "label": "拍照",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "拍照操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M01",
+        "M10",
+        "M21",
+        "M32",
+        "M52"
+      ],
+      "fontDependent": false,
+      "sha256": "3d335d862f0242050d35a505263c4726136a021dc147570cd6ac8c6a604ffa43"
+    },
+    {
+      "id": "upload",
+      "path": "public/assets/icons/upload.svg",
+      "category": "capture",
+      "label": "上传",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "上传操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M10",
+        "M21"
+      ],
+      "fontDependent": false,
+      "sha256": "7b2872ec7335ee7e8e44c5a00db886f8e19096110395bd3247602b13c90695cf"
+    },
+    {
+      "id": "download",
+      "path": "public/assets/icons/download.svg",
+      "category": "capture",
+      "label": "下载",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "下载操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M45"
+      ],
+      "fontDependent": false,
+      "sha256": "bbec093e07b437c4acb3d6251214668f28eae8788aca83565124ba0ed9d4c789"
+    },
+    {
+      "id": "scan",
+      "path": "public/assets/icons/scan.svg",
+      "category": "capture",
+      "label": "扫码",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "扫码操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M03",
+        "M21",
+        "M26"
+      ],
+      "fontDependent": false,
+      "sha256": "4143bcc677cc7c35d21d3e1f95f134c654632530c3a7a287bc04f5da180db8b6"
+    },
+    {
+      "id": "image",
+      "path": "public/assets/icons/image.svg",
+      "category": "capture",
+      "label": "相册图片",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "相册图片操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M21",
+        "M33",
+        "M46"
+      ],
+      "fontDependent": false,
+      "sha256": "2332adf05e0b3bd349d3010b6e3c671663d1288dc2f97897bb00985b4c2354cf"
+    },
+    {
+      "id": "crop",
+      "path": "public/assets/icons/crop.svg",
+      "category": "capture",
+      "label": "裁切",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "裁切操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "3a37b28fc202b7d049593ebacfe8ed3dda0adc4210cb9d351ec1eb5aceff4cca"
+    },
+    {
+      "id": "flip",
+      "path": "public/assets/icons/flip.svg",
+      "category": "capture",
+      "label": "正背切换",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "正背切换操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M10",
+        "M12"
+      ],
+      "fontDependent": false,
+      "sha256": "2687d904af19deb2b4ee3e2108a95646255b5268625d34f14460217a40fdd46e"
+    },
+    {
+      "id": "recognize",
+      "path": "public/assets/icons/recognize.svg",
+      "category": "capture",
+      "label": "识别建议",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "识别建议操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M11"
+      ],
+      "fontDependent": false,
+      "sha256": "077392254256564b3198e476068ef515dc2ea2336f72c9b733c9aee66204db40"
+    },
+    {
+      "id": "ruler",
+      "path": "public/assets/icons/ruler.svg",
+      "category": "capture",
+      "label": "测量",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "测量操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M11",
+        "M19",
+        "M39"
+      ],
+      "fontDependent": false,
+      "sha256": "991faef138d48f4ae7fc45f125d68d204d14b473b511684b4df96325ede9e08a"
+    },
+    {
+      "id": "tag",
+      "path": "public/assets/icons/tag.svg",
+      "category": "capture",
+      "label": "标签",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "标签操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M10",
+        "M12"
+      ],
+      "fontDependent": false,
+      "sha256": "f77fdd8a0c34592aac69d39f412fb36a79506aa792e579520e57804e97e49bd2"
+    },
+    {
+      "id": "sun",
+      "path": "public/assets/icons/sun.svg",
+      "category": "weather",
+      "label": "晴",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "晴操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M01",
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "7feed1ab613cc179c998f4e5d2913a5f83770541224736af63392fb374de0530"
+    },
+    {
+      "id": "partly-cloudy",
+      "path": "public/assets/icons/partly-cloudy.svg",
+      "category": "weather",
+      "label": "多云",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "多云操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "d9262fc6edc2fa0d2b6a5c501619ae81e7b57cd6747d539fa2f8c6d9a98787c5"
+    },
+    {
+      "id": "cloud",
+      "path": "public/assets/icons/cloud.svg",
+      "category": "weather",
+      "label": "阴",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "阴操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "5f38c08c6aba37caa80dbf934ca85a4623f4e5bd572e6f13af87678ce8a9cc58"
+    },
+    {
+      "id": "rain",
+      "path": "public/assets/icons/rain.svg",
+      "category": "weather",
+      "label": "雨",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "雨操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "4b10b1edb19c2e7a9bab4b59c39bbeaeaef10a8e93a1c1ed182ccd984dc87869"
+    },
+    {
+      "id": "snow",
+      "path": "public/assets/icons/snow.svg",
+      "category": "weather",
+      "label": "雪",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "雪操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "938ca34ae72da0a6238a48ee56cf72e1dc77c8d5a6b6dcb7121f1aac66204d5b"
+    },
+    {
+      "id": "wind",
+      "path": "public/assets/icons/wind.svg",
+      "category": "weather",
+      "label": "风",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "风操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "b004a5d15c49adc29ce92759b958e8fb517f5dce463307d84b253032b1947f7b"
+    },
+    {
+      "id": "storm",
+      "path": "public/assets/icons/storm.svg",
+      "category": "weather",
+      "label": "雷雨",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "雷雨操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M18"
+      ],
+      "fontDependent": false,
+      "sha256": "cfaa6af39102c2484635c1304c9d2fa4229cb4705f262754e246e34a04973719"
+    },
+    {
+      "id": "thermometer",
+      "path": "public/assets/icons/thermometer.svg",
+      "category": "weather",
+      "label": "温度",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "温度操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M17",
+        "M18",
+        "M43"
+      ],
+      "fontDependent": false,
+      "sha256": "1c7ae8642446f84a35b7adc6ab53e2bd92d47eed3c505f6fe24f6a58fb2b04c8"
+    },
+    {
+      "id": "umbrella",
+      "path": "public/assets/icons/umbrella.svg",
+      "category": "weather",
+      "label": "雨具",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "雨具操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "50a90f9492a267d094e10da78703b041d445bb8f6e77baa121b72a1d5136cfc3"
+    },
+    {
+      "id": "top",
+      "path": "public/assets/icons/top.svg",
+      "category": "clothing",
+      "label": "上衣",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "上衣操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M08"
+      ],
+      "fontDependent": false,
+      "sha256": "2609e370f9b5e02702b8fa92e1c7f954241e577edd6b1bac381b26c5236614fb"
+    },
+    {
+      "id": "trousers",
+      "path": "public/assets/icons/trousers.svg",
+      "category": "clothing",
+      "label": "裤子",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "裤子操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M08"
+      ],
+      "fontDependent": false,
+      "sha256": "c323c5f0582fcf6b3462519ca59dcb692d35d99f0f1c3d9b9fc165d102c1f2b2"
+    },
+    {
+      "id": "skirt",
+      "path": "public/assets/icons/skirt.svg",
+      "category": "clothing",
+      "label": "半身裙",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "半身裙操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "827cf9127d4f0bb8a08861e165c0b3da96c1d8ade0dc5d9dcedbac943566ad20"
+    },
+    {
+      "id": "dress",
+      "path": "public/assets/icons/dress.svg",
+      "category": "clothing",
+      "label": "连衣裙",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "连衣裙操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M08"
+      ],
+      "fontDependent": false,
+      "sha256": "138ab6aa5255482e219fcc08eb546dfaf63fca98525e2ea4ce1c98bda69af7c6"
+    },
+    {
+      "id": "onesie",
+      "path": "public/assets/icons/onesie.svg",
+      "category": "clothing",
+      "label": "连体衣",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "连体衣操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "3a69fbc24df766a258e737eea7ebe3547c8d241064a0931a325a0769bedccda8"
+    },
+    {
+      "id": "coat",
+      "path": "public/assets/icons/coat.svg",
+      "category": "clothing",
+      "label": "外套",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "外套操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "ee9ed81251437701b26052ceca57bd158f42bfb9b274d5ba7fc3e5d7a68adebe"
+    },
+    {
+      "id": "base-layer",
+      "path": "public/assets/icons/base-layer.svg",
+      "category": "clothing",
+      "label": "内搭",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "内搭操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "d2f54f6cb5e6ed72c6bb349604762df9b441c389ab5737ab7200cd44d9e103ca"
+    },
+    {
+      "id": "socks",
+      "path": "public/assets/icons/socks.svg",
+      "category": "clothing",
+      "label": "袜子",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "袜子操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "eac862db1da3519163b3f0dc79cbc5cd78b3b03a02f40f3726b72751cea276cc"
+    },
+    {
+      "id": "shoes",
+      "path": "public/assets/icons/shoes.svg",
+      "category": "clothing",
+      "label": "鞋子",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "鞋子操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "438e553edcedcedcc469dd4ef8547d342752d859869f39b41a1c34a53a572071"
+    },
+    {
+      "id": "hat",
+      "path": "public/assets/icons/hat.svg",
+      "category": "clothing",
+      "label": "帽子",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "帽子操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "45789cf00a73e00cd6483fe56549b196f22cff408e0edee7028a8bb5bbd0b0ce"
+    },
+    {
+      "id": "accessory",
+      "path": "public/assets/icons/accessory.svg",
+      "category": "clothing",
+      "label": "配饰围巾",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "配饰围巾操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "14b7e79c61e5cfd9df9debb18d7688bde7b0191fcbd42a548e25166c25fe4121"
+    },
+    {
+      "id": "hanger",
+      "path": "public/assets/icons/hanger.svg",
+      "category": "clothing",
+      "label": "衣架",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "衣架操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M02",
+        "M08",
+        "M12",
+        "M14",
+        "M15",
+        "M16"
+      ],
+      "fontDependent": false,
+      "sha256": "86742a8e92cf9e4394d5b61add8853f5e18ccead4d35d89d75912a167e79c39a"
+    },
+    {
+      "id": "laundry",
+      "path": "public/assets/icons/laundry.svg",
+      "category": "clothing",
+      "label": "待洗",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "待洗操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M09",
+        "M12",
+        "M17",
+        "M19"
+      ],
+      "fontDependent": false,
+      "sha256": "00716f17e46ae182483da1c2469d8146ab011d4efa5c3d347eba3b842b103a5a"
+    },
+    {
+      "id": "drying",
+      "path": "public/assets/icons/drying.svg",
+      "category": "clothing",
+      "label": "晾晒",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "晾晒操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "2048025515acdd472a44902a3ce267d3f094e0e318aa654b42d1022d334f8f99"
+    },
+    {
+      "id": "language",
+      "path": "public/assets/icons/language.svg",
+      "category": "growth-theme",
+      "label": "语言交流",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "语言交流操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "064f540e5ffe8b9b26151d7cd18c59ee9da2cc4b181dc59620c7e01b984eaa5c"
+    },
+    {
+      "id": "discovery",
+      "path": "public/assets/icons/discovery.svg",
+      "category": "growth-theme",
+      "label": "认知探索",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "认知探索操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "58c0d23843bc5cf5b988e5652830cfc6d29613321a6b07624a6b58cf2a076f0c"
+    },
+    {
+      "id": "social",
+      "path": "public/assets/icons/social.svg",
+      "category": "growth-theme",
+      "label": "情绪社交",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "情绪社交操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "a7e695b7dc7917e48710c3e4c2cb00f01aca169e8483d2a662b5b024c03f1709"
+    },
+    {
+      "id": "movement",
+      "path": "public/assets/icons/movement.svg",
+      "category": "growth-theme",
+      "label": "感官动作",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "感官动作操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "bb6f29dd721789b69b4b80fa817b2282ec575479412d69de499a1e8f4eacff24"
+    },
+    {
+      "id": "habits",
+      "path": "public/assets/icons/habits.svg",
+      "category": "growth-theme",
+      "label": "生活习惯",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "生活习惯操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "847b2180f59ff6f0083a3117df6cc67b9cc88ca426da8b694306d85976340922"
+    },
+    {
+      "id": "rhythm",
+      "path": "public/assets/icons/rhythm.svg",
+      "category": "growth-theme",
+      "label": "艺术节奏",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "艺术节奏操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04"
+      ],
+      "fontDependent": false,
+      "sha256": "af11300aab65f942e3ad063a1a46e5763482823207c9ced9955c58b6f11f27c2"
+    },
+    {
+      "id": "book-open",
+      "path": "public/assets/icons/book-open.svg",
+      "category": "reading",
+      "label": "共读",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "共读操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M01",
+        "M03",
+        "M24",
+        "M27",
+        "M28",
+        "M29",
+        "M30",
+        "M50"
+      ],
+      "fontDependent": false,
+      "sha256": "38d58b8edc4bcdfd64c350edd7d3b5797f5b5824f013858f1fa3e9bffe614646"
+    },
+    {
+      "id": "book-closed",
+      "path": "public/assets/icons/book-closed.svg",
+      "category": "reading",
+      "label": "单册图书",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "单册图书操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M22",
+        "M23",
+        "M53",
+        "M54"
+      ],
+      "fontDependent": false,
+      "sha256": "610cbdaa3758b2e0ac783f87389505e2f6c3431fd17bc765ddb326263ecddc0e"
+    },
+    {
+      "id": "book-set",
+      "path": "public/assets/icons/book-set.svg",
+      "category": "reading",
+      "label": "套装图书",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "套装图书操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M20",
+        "M25"
+      ],
+      "fontDependent": false,
+      "sha256": "bc8e9398035700b9b4707f4d4518571894840c3cdb039d38a190f20a6e5847aa"
+    },
+    {
+      "id": "compare",
+      "path": "public/assets/icons/compare.svg",
+      "category": "reading",
+      "label": "内容比较",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "内容比较操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M27",
+        "M54"
+      ],
+      "fontDependent": false,
+      "sha256": "ff30be36ecb89287579893e28daebd23876bd48e3369f14380cf6a11647d9872"
+    },
+    {
+      "id": "duplicate",
+      "path": "public/assets/icons/duplicate.svg",
+      "category": "reading",
+      "label": "重复提示",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "重复提示操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M22",
+        "M26"
+      ],
+      "fontDependent": false,
+      "sha256": "7eb4b9605ef29e72a88cf737083a068f2cdde97abe52d8d6bf53dc0746918a72"
+    },
+    {
+      "id": "borrow",
+      "path": "public/assets/icons/borrow.svg",
+      "category": "reading",
+      "label": "借出借入",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "借出借入操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M20",
+        "M24"
+      ],
+      "fontDependent": false,
+      "sha256": "073d319c7f622c8a47c4a58ac990b567489f310982206fceae7e0c7999f8d880"
+    },
+    {
+      "id": "return-book",
+      "path": "public/assets/icons/return-book.svg",
+      "category": "reading",
+      "label": "归还图书",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "归还图书操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M24"
+      ],
+      "fontDependent": false,
+      "sha256": "136a7d6cb97ff9ccdd45dc8db9b48effd1c65389faac60dba85a1cbca0f94c01"
+    },
+    {
+      "id": "sparkle",
+      "path": "public/assets/icons/sparkle.svg",
+      "category": "reading",
+      "label": "推荐",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "推荐操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M28",
+        "M54"
+      ],
+      "fontDependent": false,
+      "sha256": "3c86c166cecd0459378454a9261cf55bce0d8d89031441fd9bd0221704080d1c"
+    },
+    {
+      "id": "leaf",
+      "path": "public/assets/icons/leaf.svg",
+      "category": "reading",
+      "label": "接触过",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "接触过操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M04",
+        "M31",
+        "M33"
+      ],
+      "fontDependent": false,
+      "sha256": "d9994521702af09378b51d90efb6ad1de3f2d264eadec5abb55c7127d4e09176"
+    },
+    {
+      "id": "timeline",
+      "path": "public/assets/icons/timeline.svg",
+      "category": "reading",
+      "label": "时间线",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "时间线操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M17",
+        "M29",
+        "M33"
+      ],
+      "fontDependent": false,
+      "sha256": "eae24f98b44946c5f8ce446b044aab5cdc3bd617cdaf1590a56382f92cbca7b5"
+    },
+    {
+      "id": "observation",
+      "path": "public/assets/icons/observation.svg",
+      "category": "reading",
+      "label": "家长观察",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "家长观察操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M31",
+        "M32"
+      ],
+      "fontDependent": false,
+      "sha256": "e8b63d82f30b9f3c3ebf3e6900117ec20d38e4be9b1f129797b8587c36a23809"
+    },
+    {
+      "id": "settings",
+      "path": "public/assets/icons/settings.svg",
+      "category": "system",
+      "label": "设置",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "设置操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M38"
+      ],
+      "fontDependent": false,
+      "sha256": "a15ae935fbda90322480500e86af3b9b87f1af3158f9c992122e36636decfa63"
+    },
+    {
+      "id": "sliders",
+      "path": "public/assets/icons/sliders.svg",
+      "category": "system",
+      "label": "偏好",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "偏好操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M43"
+      ],
+      "fontDependent": false,
+      "sha256": "6156e74ce993c7a95b99ef9618524f95ad4e23283e4d3b8bca11e94d93b69b60"
+    },
+    {
+      "id": "lock",
+      "path": "public/assets/icons/lock.svg",
+      "category": "system",
+      "label": "锁定",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "锁定操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M06",
+        "M44",
+        "M51"
+      ],
+      "fontDependent": false,
+      "sha256": "45ad9de8caf92611ec93d9ab5979ece45aea31a895482205652d9d7eacfe1e75"
+    },
+    {
+      "id": "unlock",
+      "path": "public/assets/icons/unlock.svg",
+      "category": "system",
+      "label": "解锁",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "解锁操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "072840f9e42620b3871e3a95a80486c780fe5452ad8c1cf05d4fb501e9d72ffd"
+    },
+    {
+      "id": "shield",
+      "path": "public/assets/icons/shield.svg",
+      "category": "system",
+      "label": "隐私保护",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "隐私保护操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M38",
+        "M44"
+      ],
+      "fontDependent": false,
+      "sha256": "00d2471acf5e0b136a6efcc6c4df8bf0738f8739f1f0006334dc5da408afd4a6"
+    },
+    {
+      "id": "permission",
+      "path": "public/assets/icons/permission.svg",
+      "category": "system",
+      "label": "权限角色",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "权限角色操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M41",
+        "M44"
+      ],
+      "fontDependent": false,
+      "sha256": "a6b7d1b4b3c2c6d296352aecf65eee0fe696160a64136ad309a1dd0c8524b45f"
+    },
+    {
+      "id": "user",
+      "path": "public/assets/icons/user.svg",
+      "category": "system",
+      "label": "家长账号",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "家长账号操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M06",
+        "M49"
+      ],
+      "fontDependent": false,
+      "sha256": "af13186207a60793d387d3ac87fdee591ef3df59c146a6241370fa20a808627e"
+    },
+    {
+      "id": "baby",
+      "path": "public/assets/icons/baby.svg",
+      "category": "system",
+      "label": "宝宝资料",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "宝宝资料操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M07",
+        "M38",
+        "M39",
+        "M40"
+      ],
+      "fontDependent": false,
+      "sha256": "03f162e1ff7e1fc6522f16cf4bf9c171f569fa38ddcc15aaf4cacf209b20cc85"
+    },
+    {
+      "id": "family",
+      "path": "public/assets/icons/family.svg",
+      "category": "system",
+      "label": "家庭成员",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "家庭成员操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M38",
+        "M41"
+      ],
+      "fontDependent": false,
+      "sha256": "9d1064a04de809062eeb747459868cfcd4cefd2b1ecdf3c0f92b6f6224fe64e1"
+    },
+    {
+      "id": "invite",
+      "path": "public/assets/icons/invite.svg",
+      "category": "system",
+      "label": "邀请成员",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "邀请成员操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M41",
+        "M42"
+      ],
+      "fontDependent": false,
+      "sha256": "051df2dfdea5cc5f5c38c4b90d161538340380d06027c084419760e1d429ea8f"
+    },
+    {
+      "id": "mail",
+      "path": "public/assets/icons/mail.svg",
+      "category": "system",
+      "label": "邮箱验证码",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "邮箱验证码操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M06",
+        "M42",
+        "M49"
+      ],
+      "fontDependent": false,
+      "sha256": "9f55eaea55bf47b5379a9d3cf9754e6a95b5bea7b7ec018c095509608b78fda7"
+    },
+    {
+      "id": "logout",
+      "path": "public/assets/icons/logout.svg",
+      "category": "system",
+      "label": "退出登录",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "退出登录操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M49"
+      ],
+      "fontDependent": false,
+      "sha256": "c9d04991df234d3b1d3ba3e0dcb683b28eb358b6b6349f3f3a994b42324e5529"
+    },
+    {
+      "id": "device",
+      "path": "public/assets/icons/device.svg",
+      "category": "system",
+      "label": "会话设备",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "会话设备操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M49"
+      ],
+      "fontDependent": false,
+      "sha256": "fe669c0205a5b780c434df793f7d9c9b75e1d8d9d3083406fb5993709304a450"
+    },
+    {
+      "id": "notification",
+      "path": "public/assets/icons/notification.svg",
+      "category": "system",
+      "label": "提醒",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "提醒操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M01",
+        "M19",
+        "M43"
+      ],
+      "fontDependent": false,
+      "sha256": "702414c06c08800b9c55a6550d4af07aa4c890bdff60cd602c8d9bb2da9ae4f7"
+    },
+    {
+      "id": "snooze",
+      "path": "public/assets/icons/snooze.svg",
+      "category": "system",
+      "label": "暂缓提醒",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "暂缓提醒操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M19"
+      ],
+      "fontDependent": false,
+      "sha256": "4d869dfc8c8068e0d9a05174e5a00bcf1d0bd85ad5637062c169b5ecaec9c736"
+    },
+    {
+      "id": "task",
+      "path": "public/assets/icons/task.svg",
+      "category": "system",
+      "label": "后台任务",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "后台任务操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M13",
+        "M47"
+      ],
+      "fontDependent": false,
+      "sha256": "ab96ebd299bc640ec9cd3b14c133368800fb5aef2ed755341c71de5a25cdebfb"
+    },
+    {
+      "id": "progress",
+      "path": "public/assets/icons/progress.svg",
+      "category": "system",
+      "label": "处理中",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "处理中操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M13",
+        "M47"
+      ],
+      "fontDependent": false,
+      "sha256": "ab386d8b34b9395e2c4442a3f33ac19d41927ef70baef3b1c25424462b2f8399"
+    },
+    {
+      "id": "pause",
+      "path": "public/assets/icons/pause.svg",
+      "category": "system",
+      "label": "暂停",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "暂停操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M13"
+      ],
+      "fontDependent": false,
+      "sha256": "005f2e28299ecbcb8de4994604f90f182a934d392e04991a33ebf08ac3cd5247"
+    },
+    {
+      "id": "play",
+      "path": "public/assets/icons/play.svg",
+      "category": "system",
+      "label": "继续",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "继续操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "ca22e472e1545d280aabb487b4cf3aef7b32cc184844e79f2a5afb0468223a9c"
+    },
+    {
+      "id": "archive",
+      "path": "public/assets/icons/archive.svg",
+      "category": "system",
+      "label": "归档",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "归档操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M48"
+      ],
+      "fontDependent": false,
+      "sha256": "7de3f5ba75cfb38fc41a448ef9181fb7fbbb268303a16436f28525f2972e4ef7"
+    },
+    {
+      "id": "restore",
+      "path": "public/assets/icons/restore.svg",
+      "category": "system",
+      "label": "恢复",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "恢复操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M45",
+        "M48"
+      ],
+      "fontDependent": false,
+      "sha256": "a97fc84382fae21d34f7941afa947d41ebcb6a70e4127697ef57950ee87d5109"
+    },
+    {
+      "id": "database",
+      "path": "public/assets/icons/database.svg",
+      "category": "system",
+      "label": "数据",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "数据操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M45"
+      ],
+      "fontDependent": false,
+      "sha256": "a269f2054a71346e3f373d24908d04bbf70116d22d3253ea328243ad8524764c"
+    },
+    {
+      "id": "backup",
+      "path": "public/assets/icons/backup.svg",
+      "category": "system",
+      "label": "备份",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "备份操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M45"
+      ],
+      "fontDependent": false,
+      "sha256": "d36bcf41a224b38d044112c8585d7e73876e4ae24a4e4147c54ce6775eec8250"
+    },
+    {
+      "id": "folder",
+      "path": "public/assets/icons/folder.svg",
+      "category": "system",
+      "label": "草稿箱",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "草稿箱操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M52"
+      ],
+      "fontDependent": false,
+      "sha256": "bf34ecb70339798f761b381bcf7d5cde5620ecc495c622c953c8e780f349875a"
+    },
+    {
+      "id": "accessibility",
+      "path": "public/assets/icons/accessibility.svg",
+      "category": "system",
+      "label": "无障碍",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "无障碍操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M43"
+      ],
+      "fontDependent": false,
+      "sha256": "95a3327482e5dc8d7066ca8c816020c026b0803eced142a9327756403ee6269b"
+    },
+    {
+      "id": "money",
+      "path": "public/assets/icons/money.svg",
+      "category": "finance",
+      "label": "金额",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "金额操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M35",
+        "M37"
+      ],
+      "fontDependent": false,
+      "sha256": "1e445b9897bf233a00b7d5c6f212792ddc299e027e447156c3cd3297dff1518d"
+    },
+    {
+      "id": "gift",
+      "path": "public/assets/icons/gift.svg",
+      "category": "finance",
+      "label": "礼物",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "礼物操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M23",
+        "M35",
+        "M53"
+      ],
+      "fontDependent": false,
+      "sha256": "15ed3337e506d5222f4ec13939338e116e57b28ae6003140fd55bccb0fa6f4e3"
+    },
+    {
+      "id": "refund",
+      "path": "public/assets/icons/refund.svg",
+      "category": "finance",
+      "label": "退款",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "退款操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M05",
+        "M34",
+        "M36"
+      ],
+      "fontDependent": false,
+      "sha256": "8262683501b432a148d45ea8436da5ff6706d901f8ea14086220b529d0c584ce"
+    },
+    {
+      "id": "receipt",
+      "path": "public/assets/icons/receipt.svg",
+      "category": "finance",
+      "label": "购买凭据",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "购买凭据操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M34",
+        "M35",
+        "M36"
+      ],
+      "fontDependent": false,
+      "sha256": "bc4cd89cc5b5a27d143e9cde2aee4e96d3aa79590f702fc7afc1f26ee82341d2"
+    },
+    {
+      "id": "chart",
+      "path": "public/assets/icons/chart.svg",
+      "category": "finance",
+      "label": "花费统计",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "花费统计操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M05"
+      ],
+      "fontDependent": false,
+      "sha256": "265ec8d78640fb89726b90be5d2580d949ee2155587313ee5facca66f7c613ca"
+    },
+    {
+      "id": "price-unknown",
+      "path": "public/assets/icons/price-unknown.svg",
+      "category": "finance",
+      "label": "价格待补",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "价格待补操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M05",
+        "M37"
+      ],
+      "fontDependent": false,
+      "sha256": "b41446edb421279d92612a6be7a230f044267dc418485c874052d2ff92390223"
+    },
+    {
+      "id": "split",
+      "path": "public/assets/icons/split.svg",
+      "category": "finance",
+      "label": "金额分摊",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "金额分摊操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M37"
+      ],
+      "fontDependent": false,
+      "sha256": "249c64a280092a01d742019d52dffea293fbd77e5e14ac7fcb6982b2b2c83116"
+    },
+    {
+      "id": "wallet",
+      "path": "public/assets/icons/wallet.svg",
+      "category": "finance",
+      "label": "账户余额",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "账户余额操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [],
+      "fontDependent": false,
+      "sha256": "6b3821fd914cc474d09e2e5b09b0cdaf7360c87f44ebc739b81e31a8cdb47371"
+    },
+    {
+      "id": "cube",
+      "path": "public/assets/icons/cube.svg",
+      "category": "model",
+      "label": "三维模型",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "三维模型操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M02",
+        "M40",
+        "M46",
+        "M55"
+      ],
+      "fontDependent": false,
+      "sha256": "bf4966a4ef489ba9bb7fce67beb7e3d30a224a4cd3f6e8adf164bd8c472145dd"
+    },
+    {
+      "id": "rotate",
+      "path": "public/assets/icons/rotate.svg",
+      "category": "model",
+      "label": "旋转视角",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "旋转视角操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M02"
+      ],
+      "fontDependent": false,
+      "sha256": "00559f5482358c8941504d8a9e96bee4a136065ba5b3bb445d31f03dd0a4b8e2"
+    },
+    {
+      "id": "layers",
+      "path": "public/assets/icons/layers.svg",
+      "category": "model",
+      "label": "版本管理",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "版本管理操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M40",
+        "M55"
+      ],
+      "fontDependent": false,
+      "sha256": "072710e78b392c50b1995e6559838a53f9c70785953f5edafabfea58091a4100"
+    },
+    {
+      "id": "fit",
+      "path": "public/assets/icons/fit.svg",
+      "category": "model",
+      "label": "适配检查",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "适配检查操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M55"
+      ],
+      "fontDependent": false,
+      "sha256": "2d8dd9e5e26cdaac5572d4e65163a0e7c200862abf2c45e4ab8b5c81c3be8bb4"
+    },
+    {
+      "id": "material",
+      "path": "public/assets/icons/material.svg",
+      "category": "model",
+      "label": "材质纹理",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "材质纹理操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M55"
+      ],
+      "fontDependent": false,
+      "sha256": "74ee98bcf0cd7b1857214bbe2cb57efe775e5019380ddeb576ff197576f0393a"
+    },
+    {
+      "id": "stage",
+      "path": "public/assets/icons/stage.svg",
+      "category": "model",
+      "label": "试穿舞台",
+      "viewBox": "0 0 24 24",
+      "currentColor": true,
+      "usage": "试穿舞台操作、分类或状态；24px显示；推荐inline SVG继承CSS color，外链img不能继承父元素currentColor；按钮触控区域至少44px",
+      "pages": [
+        "M02"
+      ],
+      "fontDependent": false,
+      "sha256": "bebe36dfb26747fd83f4b71cc96d6a5ddb6d841ae260ae501d50a0c7156989cf"
+    },
+    {
+      "id": "brand-mark-light",
+      "path": "public/assets/brand/mark-light.svg",
+      "category": "brand",
+      "label": "鲸鱼小屋符号·light",
+      "viewBox": "0 0 128 128",
+      "currentColor": false,
+      "usage": "透明背景纯符号；用于浅色#FFF9F2表面，不依赖字体",
+      "fontDependent": false,
+      "sha256": "f57c1c963d2b867d067022a58ad17960396992c3e7cd9c883febc71033feff64"
+    },
+    {
+      "id": "brand-wordmark-zh-light",
+      "path": "public/assets/brand/wordmark-zh-light.svg",
+      "category": "brand",
+      "label": "小鲸成长屋横版·light",
+      "viewBox": "0 0 440 128",
+      "currentColor": false,
+      "usage": "横版标志；font dependent，部署需提供授权字体或由设计师转曲；纯符号版本不依赖字体",
+      "fontDependent": true,
+      "sha256": "cc5937c7eec6728f25053863fc2f4bb42ddfc2e950944acff8ee8942fc70cd88"
+    },
+    {
+      "id": "brand-wordmark-en-light",
+      "path": "public/assets/brand/wordmark-en-light.svg",
+      "category": "brand",
+      "label": "Little Whale Home横版·light",
+      "viewBox": "0 0 610 128",
+      "currentColor": false,
+      "usage": "横版标志；font dependent，部署需提供授权字体或由设计师转曲；纯符号版本不依赖字体",
+      "fontDependent": true,
+      "sha256": "838c276193ec04ce0d7f9178c38631c47fde14b6ac833f7c0a70d00a7afb693a"
+    },
+    {
+      "id": "brand-mark-dark",
+      "path": "public/assets/brand/mark-dark.svg",
+      "category": "brand",
+      "label": "鲸鱼小屋符号·dark",
+      "viewBox": "0 0 128 128",
+      "currentColor": false,
+      "usage": "透明背景纯符号；用于深色#293640表面，不依赖字体",
+      "fontDependent": false,
+      "sha256": "5d7df5b4d69728d5ba66aba6ff7941456ed97c84573e6018a4807cc8857c1ee4"
+    },
+    {
+      "id": "brand-wordmark-zh-dark",
+      "path": "public/assets/brand/wordmark-zh-dark.svg",
+      "category": "brand",
+      "label": "小鲸成长屋横版·dark",
+      "viewBox": "0 0 440 128",
+      "currentColor": false,
+      "usage": "横版标志；font dependent，部署需提供授权字体或由设计师转曲；纯符号版本不依赖字体",
+      "fontDependent": true,
+      "sha256": "58b4d216731f6ced53c253d1187b10832bda389663c4f546572e7f9357fc18b0"
+    },
+    {
+      "id": "brand-wordmark-en-dark",
+      "path": "public/assets/brand/wordmark-en-dark.svg",
+      "category": "brand",
+      "label": "Little Whale Home横版·dark",
+      "viewBox": "0 0 610 128",
+      "currentColor": false,
+      "usage": "横版标志；font dependent，部署需提供授权字体或由设计师转曲；纯符号版本不依赖字体",
+      "fontDependent": true,
+      "sha256": "b4708a49823172dd607d2a0e387d705b92920fa6b72dd47ae80e1231eaf650ac"
+    },
+    {
+      "id": "brand-favicon",
+      "path": "public/assets/brand/favicon.svg",
+      "category": "brand",
+      "label": "鲸鱼小屋网站图标",
+      "viewBox": "0 0 64 64",
+      "currentColor": false,
+      "usage": "浏览器favicon SVG；无需字体",
+      "fontDependent": false,
+      "sha256": "ce9ea4852a97209e6c7db3dd3af9a67f1c56a775bf0d884b923814174c2938ec"
+    },
+    {
+      "id": "brand-app-icon-maskable",
+      "path": "public/assets/brand/app-icon-maskable.svg",
+      "category": "brand",
+      "label": "鲸鱼小屋可遮罩应用图标",
+      "viewBox": "0 0 512 512",
+      "currentColor": false,
+      "usage": "maskable应用图标；全画布不透明背景，关键内容位于中心80%直径安全圆内；可栅格化为192/512 PNG",
+      "fontDependent": false,
+      "sha256": "b9ea990374151d70d5869f4f3632a033fab62f7f3cd9e342a96a1df10bf87a61",
+      "safeZone": {
+        "center": [
+          256,
+          256
+        ],
+        "diameter": 409.6,
+        "essentialContentRadiusMax": 170,
+        "backgroundOpaque": true
+      }
+    }
+  ],
+  "pageCoverage": [
+    {
+      "pageId": "M01",
+      "name": "今日小屋",
+      "routes": [
+        "/today"
+      ],
+      "icons": [
+        "nav-today-outline",
+        "sun",
+        "camera",
+        "notification",
+        "book-open"
+      ]
+    },
+    {
+      "pageId": "M02",
+      "name": "3D 试穿舞台",
+      "routes": [
+        "/try-on"
+      ],
+      "icons": [
+        "stage",
+        "rotate",
+        "cube",
+        "hanger"
+      ]
+    },
+    {
+      "pageId": "M03",
+      "name": "宝贝书架",
+      "routes": [
+        "/bookshelf"
+      ],
+      "icons": [
+        "nav-bookshelf-outline",
+        "book-open",
+        "search",
+        "scan"
+      ]
+    },
+    {
+      "pageId": "M04",
+      "name": "成长树",
+      "routes": [
+        "/growth"
+      ],
+      "icons": [
+        "nav-growth-outline",
+        "leaf",
+        "language",
+        "discovery",
+        "social",
+        "movement",
+        "habits",
+        "rhythm"
+      ]
+    },
+    {
+      "pageId": "M05",
+      "name": "花费概览",
+      "routes": [
+        "/spending"
+      ],
+      "icons": [
+        "nav-spending-outline",
+        "chart",
+        "refund",
+        "price-unknown"
+      ]
+    },
+    {
+      "pageId": "M06",
+      "name": "家长登录",
+      "routes": [
+        "/auth/login"
+      ],
+      "icons": [
+        "mail",
+        "lock",
+        "user"
+      ]
+    },
+    {
+      "pageId": "M07",
+      "name": "首次建立小屋",
+      "routes": [
+        "/onboarding"
+      ],
+      "icons": [
+        "nav-today-outline",
+        "baby",
+        "location"
+      ]
+    },
+    {
+      "pageId": "M08",
+      "name": "实体感衣柜",
+      "routes": [
+        "/wardrobe"
+      ],
+      "icons": [
+        "nav-wardrobe-outline",
+        "hanger",
+        "top",
+        "trousers",
+        "dress"
+      ]
+    },
+    {
+      "pageId": "M09",
+      "name": "衣物管理列表",
+      "routes": [
+        "/wardrobe/items"
+      ],
+      "icons": [
+        "list",
+        "filter",
+        "select-all",
+        "laundry"
+      ]
+    },
+    {
+      "pageId": "M10",
+      "name": "衣服拍照录入",
+      "routes": [
+        "/wardrobe/items/new"
+      ],
+      "icons": [
+        "camera",
+        "upload",
+        "flip",
+        "tag"
+      ]
+    },
+    {
+      "pageId": "M11",
+      "name": "衣物识别确认与编辑",
+      "routes": [
+        "/wardrobe/drafts/:draftId/review",
+        "/wardrobe/items/:garmentId/edit"
+      ],
+      "icons": [
+        "edit",
+        "recognize",
+        "ruler",
+        "save"
+      ]
+    },
+    {
+      "pageId": "M12",
+      "name": "衣物详情",
+      "routes": [
+        "/wardrobe/items/:garmentId"
+      ],
+      "icons": [
+        "hanger",
+        "flip",
+        "laundry",
+        "tag"
+      ]
+    },
+    {
+      "pageId": "M13",
+      "name": "生成与处理任务详情",
+      "routes": [
+        "/tasks/:taskId"
+      ],
+      "icons": [
+        "task",
+        "progress",
+        "pause",
+        "refresh"
+      ]
+    },
+    {
+      "pageId": "M14",
+      "name": "搭配收藏列表",
+      "routes": [
+        "/outfits"
+      ],
+      "icons": [
+        "bookmark",
+        "grid",
+        "hanger"
+      ]
+    },
+    {
+      "pageId": "M15",
+      "name": "搭配编辑器",
+      "routes": [
+        "/outfits/new",
+        "/outfits/:outfitId/edit"
+      ],
+      "icons": [
+        "hanger",
+        "add",
+        "remove",
+        "save"
+      ]
+    },
+    {
+      "pageId": "M16",
+      "name": "搭配详情",
+      "routes": [
+        "/outfits/:outfitId"
+      ],
+      "icons": [
+        "hanger",
+        "favorite",
+        "edit"
+      ]
+    },
+    {
+      "pageId": "M17",
+      "name": "穿着记录与反馈",
+      "routes": [
+        "/wear-logs",
+        "/wear-logs/new",
+        "/wear-logs/:wearLogId"
+      ],
+      "icons": [
+        "calendar",
+        "thermometer",
+        "laundry",
+        "timeline"
+      ]
+    },
+    {
+      "pageId": "M18",
+      "name": "天气与出行条件",
+      "routes": [
+        "/weather"
+      ],
+      "icons": [
+        "sun",
+        "partly-cloudy",
+        "cloud",
+        "rain",
+        "snow",
+        "wind",
+        "storm",
+        "location",
+        "thermometer"
+      ]
+    },
+    {
+      "pageId": "M19",
+      "name": "提醒中心",
+      "routes": [
+        "/reminders"
+      ],
+      "icons": [
+        "notification",
+        "snooze",
+        "laundry",
+        "ruler"
+      ]
+    },
+    {
+      "pageId": "M20",
+      "name": "图书管理列表",
+      "routes": [
+        "/books"
+      ],
+      "icons": [
+        "list",
+        "filter",
+        "book-set",
+        "borrow"
+      ]
+    },
+    {
+      "pageId": "M21",
+      "name": "图书拍照与扫码录入",
+      "routes": [
+        "/books/new"
+      ],
+      "icons": [
+        "camera",
+        "scan",
+        "image",
+        "upload"
+      ]
+    },
+    {
+      "pageId": "M22",
+      "name": "书目候选与版本确认",
+      "routes": [
+        "/books/drafts/:draftId/matches"
+      ],
+      "icons": [
+        "book-closed",
+        "duplicate",
+        "check"
+      ]
+    },
+    {
+      "pageId": "M23",
+      "name": "图书确认与编辑",
+      "routes": [
+        "/books/drafts/:draftId/review",
+        "/books/:bookId/edit"
+      ],
+      "icons": [
+        "edit",
+        "book-closed",
+        "gift",
+        "save"
+      ]
+    },
+    {
+      "pageId": "M24",
+      "name": "图书详情",
+      "routes": [
+        "/books/:bookId"
+      ],
+      "icons": [
+        "book-open",
+        "favorite",
+        "borrow",
+        "return-book"
+      ]
+    },
+    {
+      "pageId": "M25",
+      "name": "套装详情与册目管理",
+      "routes": [
+        "/book-sets/:setId"
+      ],
+      "icons": [
+        "book-set",
+        "link",
+        "add"
+      ]
+    },
+    {
+      "pageId": "M26",
+      "name": "买前查重与重复结果",
+      "routes": [
+        "/books/check"
+      ],
+      "icons": [
+        "search",
+        "scan",
+        "duplicate",
+        "warning"
+      ]
+    },
+    {
+      "pageId": "M27",
+      "name": "图书内容比较",
+      "routes": [
+        "/books/compare"
+      ],
+      "icons": [
+        "compare",
+        "book-open",
+        "info"
+      ]
+    },
+    {
+      "pageId": "M28",
+      "name": "图书推荐",
+      "routes": [
+        "/books/recommendations"
+      ],
+      "icons": [
+        "sparkle",
+        "book-open",
+        "favorite"
+      ]
+    },
+    {
+      "pageId": "M29",
+      "name": "共读记录列表",
+      "routes": [
+        "/reading-logs"
+      ],
+      "icons": [
+        "timeline",
+        "calendar",
+        "book-open"
+      ]
+    },
+    {
+      "pageId": "M30",
+      "name": "共读记录详情与编辑",
+      "routes": [
+        "/reading-logs/new",
+        "/reading-logs/:readingLogId"
+      ],
+      "icons": [
+        "book-open",
+        "clock",
+        "edit",
+        "favorite"
+      ]
+    },
+    {
+      "pageId": "M31",
+      "name": "成长节点详情",
+      "routes": [
+        "/growth/nodes/:nodeId"
+      ],
+      "icons": [
+        "leaf",
+        "observation",
+        "link"
+      ]
+    },
+    {
+      "pageId": "M32",
+      "name": "家长观察详情与编辑",
+      "routes": [
+        "/growth/observations/new",
+        "/growth/observations/:observationId"
+      ],
+      "icons": [
+        "observation",
+        "camera",
+        "calendar"
+      ]
+    },
+    {
+      "pageId": "M33",
+      "name": "成长回忆时间线",
+      "routes": [
+        "/growth/timeline"
+      ],
+      "icons": [
+        "timeline",
+        "leaf",
+        "image"
+      ]
+    },
+    {
+      "pageId": "M34",
+      "name": "购买与退款流水",
+      "routes": [
+        "/spending/transactions"
+      ],
+      "icons": [
+        "receipt",
+        "filter",
+        "refund"
+      ]
+    },
+    {
+      "pageId": "M35",
+      "name": "购买记录新增与编辑",
+      "routes": [
+        "/spending/purchases/new",
+        "/spending/purchases/:purchaseId/edit"
+      ],
+      "icons": [
+        "receipt",
+        "money",
+        "gift",
+        "calendar"
+      ]
+    },
+    {
+      "pageId": "M36",
+      "name": "购买详情与退款",
+      "routes": [
+        "/spending/purchases/:purchaseId"
+      ],
+      "icons": [
+        "receipt",
+        "refund",
+        "edit"
+      ]
+    },
+    {
+      "pageId": "M37",
+      "name": "补充价格",
+      "routes": [
+        "/spending/missing-prices"
+      ],
+      "icons": [
+        "price-unknown",
+        "money",
+        "split"
+      ]
+    },
+    {
+      "pageId": "M38",
+      "name": "设置首页",
+      "routes": [
+        "/settings"
+      ],
+      "icons": [
+        "settings",
+        "baby",
+        "family",
+        "shield"
+      ]
+    },
+    {
+      "pageId": "M39",
+      "name": "宝宝资料与测量记录",
+      "routes": [
+        "/settings/children/new",
+        "/settings/children/:childId"
+      ],
+      "icons": [
+        "baby",
+        "ruler",
+        "calendar"
+      ]
+    },
+    {
+      "pageId": "M40",
+      "name": "宝宝形象与3D模型管理",
+      "routes": [
+        "/avatar"
+      ],
+      "icons": [
+        "baby",
+        "cube",
+        "layers"
+      ]
+    },
+    {
+      "pageId": "M41",
+      "name": "家庭成员与邀请管理",
+      "routes": [
+        "/settings/family"
+      ],
+      "icons": [
+        "family",
+        "invite",
+        "permission"
+      ]
+    },
+    {
+      "pageId": "M42",
+      "name": "接受家庭邀请",
+      "routes": [
+        "/invite/:token"
+      ],
+      "icons": [
+        "invite",
+        "check",
+        "mail"
+      ]
+    },
+    {
+      "pageId": "M43",
+      "name": "偏好与提醒设置",
+      "routes": [
+        "/settings/preferences"
+      ],
+      "icons": [
+        "sliders",
+        "thermometer",
+        "notification",
+        "accessibility"
+      ]
+    },
+    {
+      "pageId": "M44",
+      "name": "隐私与AI授权",
+      "routes": [
+        "/settings/privacy"
+      ],
+      "icons": [
+        "shield",
+        "lock",
+        "permission",
+        "eye-off"
+      ]
+    },
+    {
+      "pageId": "M45",
+      "name": "数据导出与备份",
+      "routes": [
+        "/settings/data"
+      ],
+      "icons": [
+        "database",
+        "backup",
+        "download",
+        "restore"
+      ]
+    },
+    {
+      "pageId": "M46",
+      "name": "照片与模型资产管理",
+      "routes": [
+        "/settings/assets"
+      ],
+      "icons": [
+        "image",
+        "cube",
+        "delete"
+      ]
+    },
+    {
+      "pageId": "M47",
+      "name": "后台任务中心",
+      "routes": [
+        "/tasks"
+      ],
+      "icons": [
+        "task",
+        "progress",
+        "filter"
+      ]
+    },
+    {
+      "pageId": "M48",
+      "name": "成长收藏箱与归档",
+      "routes": [
+        "/archive"
+      ],
+      "icons": [
+        "archive",
+        "restore",
+        "delete"
+      ]
+    },
+    {
+      "pageId": "M49",
+      "name": "家长账号与安全",
+      "routes": [
+        "/settings/account"
+      ],
+      "icons": [
+        "user",
+        "mail",
+        "device",
+        "logout"
+      ]
+    },
+    {
+      "pageId": "M50",
+      "name": "帮助与产品说明",
+      "routes": [
+        "/help"
+      ],
+      "icons": [
+        "help",
+        "info",
+        "book-open"
+      ]
+    },
+    {
+      "pageId": "M51",
+      "name": "不可访问与异常页",
+      "routes": [
+        "/not-found",
+        "/forbidden",
+        "/offline"
+      ],
+      "icons": [
+        "warning",
+        "offline",
+        "lock",
+        "back"
+      ]
+    },
+    {
+      "pageId": "M52",
+      "name": "录入草稿箱",
+      "routes": [
+        "/drafts"
+      ],
+      "icons": [
+        "folder",
+        "edit",
+        "camera"
+      ]
+    },
+    {
+      "pageId": "M53",
+      "name": "想读与待购清单",
+      "routes": [
+        "/books/wishlist"
+      ],
+      "icons": [
+        "bookmark",
+        "book-closed",
+        "gift"
+      ]
+    },
+    {
+      "pageId": "M54",
+      "name": "候选书目详情",
+      "routes": [
+        "/catalog/books/:editionId"
+      ],
+      "icons": [
+        "book-closed",
+        "compare",
+        "sparkle"
+      ]
+    },
+    {
+      "pageId": "M55",
+      "name": "3D衣物生成与版本验收",
+      "routes": [
+        "/wardrobe/items/:garmentId/model"
+      ],
+      "icons": [
+        "cube",
+        "material",
+        "fit",
+        "layers",
+        "check"
+      ]
+    }
+  ]
+}

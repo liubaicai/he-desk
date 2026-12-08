@@ -1,0 +1,1396 @@
+{
+  "version": "1.0",
+  "sourceDesignVersion": "1.1",
+  "generator": "scripts/build_ui_assets.py",
+  "palette": {
+    "cream": "#FFF9F2",
+    "wood": "#DFC5A4",
+    "blue": "#477C94",
+    "pink": "#E7B2AC",
+    "ink": "#293640",
+    "danger": "#A24742",
+    "sage": "#8DA88A"
+  },
+  "pathBase": "repository-root",
+  "publicUrlRule": "Remove the leading public/ and prepend /; e.g. /assets/ui/ui-button-primary.svg",
+  "total": 76,
+  "counts": {
+    "button": 14,
+    "capture-guide": 5,
+    "decoration": 18,
+    "empty-state": 12,
+    "growth-node": 6,
+    "placeholder": 12,
+    "surface": 9
+  },
+  "usageNotes": [
+    "全部为自绘透明矢量，无文字、emoji、外部图片、字体、动态脚本；画布不铺不透明背景。",
+    "按钮/表面优先CSS；资源为兼容底图，不含标签、触控处理或ARIA语义。实际控件至少44px，禁用与焦点仍由HTML/CSS表达。",
+    "nine-slice使用sliceInsets作为源viewBox像素；CSS示例border-image-source:url(...); border-image-slice:22 24 22 24 fill; border-image-width:22px 24px 22px 24px; border-style:solid。目标至少保留两侧切片总尺寸，内容留白另设padding。复杂虚线优先CSS border。",
+    "contain资源保持viewBox比例，禁止用cover裁掉衣物轮廓、指南四角或状态符号。装饰可等比缩放但不承担唯一状态信息。",
+    "decorative=true表示装饰性底图/装饰；img使用alt=\"\"，inline使用aria-hidden=true。decorative=false须由应用根据上下文提供本地化alt或所在按钮名称，邻接同义文案时可用空alt。",
+    "指南front/back独立绘制：前领深且有胸袋，后领浅且有后肩缝/中褶；不是翻转图片。条码仅几何定位示意，不应当作可扫描的ISBN。",
+    "所有label及usage为开发元数据，不烘焙进SVG；文案、金额、进度和成长状态由应用提供。"
+  ],
+  "assets": [
+    {
+      "id": "ui-button-primary",
+      "path": "public/assets/ui/ui-button-primary.svg",
+      "category": "button",
+      "label": "主按钮",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "349728970d6d096f51ac3bd996d3ce876fb57a50a664f50fd87bbf4c0cbaf7cf",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-secondary",
+      "path": "public/assets/ui/ui-button-secondary.svg",
+      "category": "button",
+      "label": "次按钮",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "b349f6268c96c52d14eefe8ce0ba002da3af764cbb10d9e58922b52d073547a5",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-danger",
+      "path": "public/assets/ui/ui-button-danger.svg",
+      "category": "button",
+      "label": "危险按钮",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "6c41163ceca5d13620cd4df42d7dba543cce250c993e2e3fd42f3ed05d340df5",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-disabled",
+      "path": "public/assets/ui/ui-button-disabled.svg",
+      "category": "button",
+      "label": "禁用按钮",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "44a13282942222a3c624068ca6b713b2c1d1dfcc363d07cb50d535dd237f81c9",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-pressed",
+      "path": "public/assets/ui/ui-button-pressed.svg",
+      "category": "button",
+      "label": "主按钮按下",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "0e9581e941b9a20a6596e6a703620196715a5e40a0e2af46d3a7d2d4926cdfe1",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-focus",
+      "path": "public/assets/ui/ui-button-focus.svg",
+      "category": "button",
+      "label": "键盘焦点叠层",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先：真实<button>承载文案/图标、disabled与focus-visible语义；此无文字底图仅用于兼容主题。焦点图叠加于按钮外，不代替主底图。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "ba104673e6155630da20097714fbd6df0a3ed1dd7986096a9027ea575e9ffa11",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-icon-button",
+      "path": "public/assets/ui/ui-button-icon-button.svg",
+      "category": "button",
+      "label": "图标按钮",
+      "size": {
+        "width": 56,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "d0865f86f28e4e3ef9e41d8d30604153c4d4e3b7f5bb3ec570470cceeb9e9dfb"
+    },
+    {
+      "id": "ui-button-icon-button-selected",
+      "path": "public/assets/ui/ui-button-icon-button-selected.svg",
+      "category": "button",
+      "label": "图标按钮选中",
+      "size": {
+        "width": 56,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "c51cb9eeee5a57592607fac3905400dcec7322a6c685550bdf067eef924781a9"
+    },
+    {
+      "id": "ui-button-tab-pill",
+      "path": "public/assets/ui/ui-button-tab-pill.svg",
+      "category": "button",
+      "label": "分段标签未选",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "7c6b05f97bd9d67a823b1224cfe6ea274310f66e1603213637cc918e0fe67363",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-tab-pill-active",
+      "path": "public/assets/ui/ui-button-tab-pill-active.svg",
+      "category": "button",
+      "label": "分段标签选中",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "60a38e2359654effca604bf08bbb4ef42924aaa7d87e1f81f15b5ab313c1d1ad",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-chip",
+      "path": "public/assets/ui/ui-button-chip.svg",
+      "category": "button",
+      "label": "筛选筹码",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "4064936f241bd4707cfc4f52c651101477cb033e3fec0e37cf960b38dc29ecf9",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-chip-selected",
+      "path": "public/assets/ui/ui-button-chip-selected.svg",
+      "category": "button",
+      "label": "筛选筹码选中",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "737f17eb4cf416db04df24166689be0d0f4932d94be8b26d90e8404ea11115fb",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-button-fab",
+      "path": "public/assets/ui/ui-button-fab.svg",
+      "category": "button",
+      "label": "浮动主操作底图",
+      "size": {
+        "width": 56,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "b89be5ec79c0bda942c84025d4b185a290445067275775b34254e18c42327cfb"
+    },
+    {
+      "id": "ui-button-danger-outline",
+      "path": "public/assets/ui/ui-button-danger-outline.svg",
+      "category": "button",
+      "label": "危险操作次按钮",
+      "size": {
+        "width": 160,
+        "height": 56
+      },
+      "usage": "CSS优先；无文字兼容底图，不是交互组件。文案、图标和ARIA状态由应用提供，触控区域至少44px。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "6d287dead529cd4fd860e1c8998440a395caabd5700506c42c404fbc385c9ea1",
+      "sliceInsets": {
+        "top": 22,
+        "right": 24,
+        "bottom": 22,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-card",
+      "path": "public/assets/ui/ui-card.svg",
+      "category": "surface",
+      "label": "基础卡片",
+      "size": {
+        "width": 320,
+        "height": 160
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "17c600484cbbff0865e3dc01c116d696eaceedd85bb1f82b79a5bd1440f476af",
+      "sliceInsets": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-card-raised",
+      "path": "public/assets/ui/ui-card-raised.svg",
+      "category": "surface",
+      "label": "浮起卡片",
+      "size": {
+        "width": 320,
+        "height": 160
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "609ceee214f2dc69b71efa0e3dcc0a72746c46393abc1af1e5384b5d104f1316",
+      "sliceInsets": {
+        "top": 28,
+        "right": 28,
+        "bottom": 28,
+        "left": 28
+      }
+    },
+    {
+      "id": "ui-surface-inset",
+      "path": "public/assets/ui/ui-surface-inset.svg",
+      "category": "surface",
+      "label": "内凹分组",
+      "size": {
+        "width": 320,
+        "height": 160
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "d0ac3e5b26ea23d9569896d6e1ab71e323ef018541ad776a8308e033b080a2d2",
+      "sliceInsets": {
+        "top": 22,
+        "right": 22,
+        "bottom": 22,
+        "left": 22
+      }
+    },
+    {
+      "id": "ui-nav-base",
+      "path": "public/assets/ui/ui-nav-base.svg",
+      "category": "surface",
+      "label": "底部导航背景",
+      "size": {
+        "width": 360,
+        "height": 80
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "c6a287cff5a052e52a8c0e47ba5a2b56a5958c5248f30127e4052713fd21b83c",
+      "sliceInsets": {
+        "top": 26,
+        "right": 26,
+        "bottom": 4,
+        "left": 26
+      }
+    },
+    {
+      "id": "ui-upload-frame",
+      "path": "public/assets/ui/ui-upload-frame.svg",
+      "category": "surface",
+      "label": "上传照片框",
+      "size": {
+        "width": 200,
+        "height": 240
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "0c2cd9d7a196aabaf5ae8120e2db340a88ba0f95b40fbae9a66675e0afd13076",
+      "sliceInsets": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-upload-selected",
+      "path": "public/assets/ui/ui-upload-selected.svg",
+      "category": "surface",
+      "label": "已选上传框",
+      "size": {
+        "width": 200,
+        "height": 240
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "3f679894a98d16065a10b507d109b910bb9250c2c01b951083baec93e91c72c6",
+      "sliceInsets": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      }
+    },
+    {
+      "id": "ui-bottom-sheet",
+      "path": "public/assets/ui/ui-bottom-sheet.svg",
+      "category": "surface",
+      "label": "底部面板",
+      "size": {
+        "width": 360,
+        "height": 200
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "99048b3dc65ef370b26b2bb765976d37ceae18cf3707aeddafe6142c60de96aa",
+      "sliceInsets": {
+        "top": 30,
+        "right": 30,
+        "bottom": 4,
+        "left": 30
+      }
+    },
+    {
+      "id": "ui-input-frame",
+      "path": "public/assets/ui/ui-input-frame.svg",
+      "category": "surface",
+      "label": "输入框",
+      "size": {
+        "width": 320,
+        "height": 56
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "406ac9dcf73ceeb5f6d0969c2c3c01ac03065863a9071ff6083bfbcac7481c1c",
+      "sliceInsets": {
+        "top": 16,
+        "right": 16,
+        "bottom": 16,
+        "left": 16
+      }
+    },
+    {
+      "id": "ui-notice-frame",
+      "path": "public/assets/ui/ui-notice-frame.svg",
+      "category": "surface",
+      "label": "提示框",
+      "size": {
+        "width": 320,
+        "height": 96
+      },
+      "usage": "CSS优先；中间区域留给真实内容；9-slice保持圆角与描边，禁止直接非等比缩放轮廓。nav/sheet底部留白和安全区由CSS处理；上传虚线需CSS时可改用border: dashed。",
+      "scaleMode": "nine-slice",
+      "decorative": true,
+      "pages": [],
+      "sha256": "7e9d5ae40cd2a8bc21a279fdf2f7cc9d4d33f32efa0624bfdddc41f3ab112566",
+      "sliceInsets": {
+        "top": 20,
+        "right": 20,
+        "bottom": 20,
+        "left": 20
+      }
+    },
+    {
+      "id": "placeholder-garment-front",
+      "path": "public/assets/placeholders/placeholder-garment-front.svg",
+      "category": "placeholder",
+      "label": "衣物正面",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M10",
+        "M11",
+        "M12"
+      ],
+      "sha256": "5bee8e7ff1ed123600306caaddae8c18f32fd93cb9162db3c2fb1f4eab973298"
+    },
+    {
+      "id": "placeholder-garment-back",
+      "path": "public/assets/placeholders/placeholder-garment-back.svg",
+      "category": "placeholder",
+      "label": "衣物背面",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M10",
+        "M11",
+        "M12"
+      ],
+      "sha256": "9d29a59aaac86c2033d137e5f0b43eb9146f2f29c792d7d093fad23853cb598a"
+    },
+    {
+      "id": "placeholder-book-cover",
+      "path": "public/assets/placeholders/placeholder-book-cover.svg",
+      "category": "placeholder",
+      "label": "书封",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M03",
+        "M20",
+        "M24"
+      ],
+      "sha256": "107a9238f0d1f351c2d352e42ca936f138bad5c6d3c1389487e4862cde5e6869"
+    },
+    {
+      "id": "placeholder-avatar",
+      "path": "public/assets/placeholders/placeholder-avatar.svg",
+      "category": "placeholder",
+      "label": "宝宝头像",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M07",
+        "M39"
+      ],
+      "sha256": "2241e9d6af60e4e0a4cb6734c79b3f65a8317a4fc3be3ee7cef3d56576483bbd"
+    },
+    {
+      "id": "placeholder-family",
+      "path": "public/assets/placeholders/placeholder-family.svg",
+      "category": "placeholder",
+      "label": "家庭头像",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M38",
+        "M41"
+      ],
+      "sha256": "9ad36b79586c3efea9b196be28a860986a756f864860d15926294cc0618cc6c7"
+    },
+    {
+      "id": "placeholder-photo",
+      "path": "public/assets/placeholders/placeholder-photo.svg",
+      "category": "placeholder",
+      "label": "照片",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M32",
+        "M46"
+      ],
+      "sha256": "4bb10112fb03b16f48f5cd4bf414f1128cc83062487541b4b0a6a56fe4b34f2d"
+    },
+    {
+      "id": "placeholder-model-3d",
+      "path": "public/assets/placeholders/placeholder-model-3d.svg",
+      "category": "placeholder",
+      "label": "三维模型",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M02",
+        "M40",
+        "M55"
+      ],
+      "sha256": "e1c2a88de76a4d327d142f92d1afa5ffbfea10366e56ed2cc9e84d8038303ab2"
+    },
+    {
+      "id": "placeholder-no-image",
+      "path": "public/assets/placeholders/placeholder-no-image.svg",
+      "category": "placeholder",
+      "label": "无图片",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M09",
+        "M20",
+        "M46"
+      ],
+      "sha256": "b85fa4005aa951a14547590c06a1f728d8c2dd5d40db25740e197dbdedccd2a0"
+    },
+    {
+      "id": "placeholder-receipt",
+      "path": "public/assets/placeholders/placeholder-receipt.svg",
+      "category": "placeholder",
+      "label": "购买凭据",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M35",
+        "M36"
+      ],
+      "sha256": "5b4a193f1d93aa9740a76130575207b11387e706c7fa0ae52462b1cb30567447"
+    },
+    {
+      "id": "placeholder-outfit",
+      "path": "public/assets/placeholders/placeholder-outfit.svg",
+      "category": "placeholder",
+      "label": "搭配预览",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M14",
+        "M16"
+      ],
+      "sha256": "fc0165fb2dfd723d811ebc2617213cb77f31205e1fa2f9af4360cf21804c0785"
+    },
+    {
+      "id": "placeholder-book-set",
+      "path": "public/assets/placeholders/placeholder-book-set.svg",
+      "category": "placeholder",
+      "label": "套装封面",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M25"
+      ],
+      "sha256": "85243826657fc10b4c3bad148003f64fcc7b8e1f27bd417be21521b6f20bfc5d"
+    },
+    {
+      "id": "placeholder-measurement",
+      "path": "public/assets/placeholders/placeholder-measurement.svg",
+      "category": "placeholder",
+      "label": "身体测量",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "仅在缺失对应素材时显示；不是识别结果或真实家庭数据。应用提供本地化alt；旁边已有等价说明时alt为空。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M39"
+      ],
+      "sha256": "98907f46484d3c59697de07b4a781a591243ce0d386f24270c0de5b0c8cc8986"
+    },
+    {
+      "id": "decoration-leaf",
+      "path": "public/assets/decorations/decoration-leaf.svg",
+      "category": "decoration",
+      "label": "叶片",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "96f9c8f600352fec1435356d64bbce800a104b41576eaf8e0766b571b2a56db6"
+    },
+    {
+      "id": "decoration-branch",
+      "path": "public/assets/decorations/decoration-branch.svg",
+      "category": "decoration",
+      "label": "叶枝",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "31bba389777323d45e82c1e91a8bdc95116596bbcb739fc9f4a547115aef5734"
+    },
+    {
+      "id": "decoration-flower",
+      "path": "public/assets/decorations/decoration-flower.svg",
+      "category": "decoration",
+      "label": "小花",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "0eed1a73ce85e2f9439c8212cd4e4bfff296905324fc81c8af0328f8e3b71c19"
+    },
+    {
+      "id": "decoration-star",
+      "path": "public/assets/decorations/decoration-star.svg",
+      "category": "decoration",
+      "label": "小星星",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "6ef244b955c21ee83998318c2867141dd245c74c751ffb332b815bb2091bf17b"
+    },
+    {
+      "id": "decoration-cloud",
+      "path": "public/assets/decorations/decoration-cloud.svg",
+      "category": "decoration",
+      "label": "小云彩",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "deff345de7199a5f14a97992185d4da9f654ad079b39e7f10bcda5c487510321"
+    },
+    {
+      "id": "decoration-tape",
+      "path": "public/assets/decorations/decoration-tape.svg",
+      "category": "decoration",
+      "label": "纸胶带",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "1f680c020475a3e6996183aed96660c1cb442e20370fc5930f2007d3881fd672"
+    },
+    {
+      "id": "decoration-sticker",
+      "path": "public/assets/decorations/decoration-sticker.svg",
+      "category": "decoration",
+      "label": "翘角贴纸",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "0c227092381aa51369d112738eddb9e9135eecce1a80efd516607dac857f4288"
+    },
+    {
+      "id": "decoration-little-book",
+      "path": "public/assets/decorations/decoration-little-book.svg",
+      "category": "decoration",
+      "label": "小书",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "4e7bfd206601b7839015d3074ab96d12c5a2ba662934d285fa048261ef4ab3a7"
+    },
+    {
+      "id": "decoration-footprints",
+      "path": "public/assets/decorations/decoration-footprints.svg",
+      "category": "decoration",
+      "label": "小脚印",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "928a32f52412390ea44d258f1a8a1ee43e11d5bf7413a9404b2ce80c25fb0805"
+    },
+    {
+      "id": "decoration-whale",
+      "path": "public/assets/decorations/decoration-whale.svg",
+      "category": "decoration",
+      "label": "小鲸",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "4d1b95e4ad3adf1c5248eb33c0ad8f7a7219e9b33409c51cb1e6df02761cb2fd"
+    },
+    {
+      "id": "decoration-bubble",
+      "path": "public/assets/decorations/decoration-bubble.svg",
+      "category": "decoration",
+      "label": "气泡",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "cf69fc249198b97b47f1b3e8d254f336e38c980ba31ea40244ce004ab7505100"
+    },
+    {
+      "id": "decoration-heart",
+      "path": "public/assets/decorations/decoration-heart.svg",
+      "category": "decoration",
+      "label": "爱心",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "d8c85f69e083830d58176273a4ce3b0c727ff35a02cb2092e664a3d9057308b9"
+    },
+    {
+      "id": "decoration-sun",
+      "path": "public/assets/decorations/decoration-sun.svg",
+      "category": "decoration",
+      "label": "小太阳",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "4e3895fe0bd6f1d34e3f5f9dbb07d03f016a916ea987dcbfc02de38580c8c05a"
+    },
+    {
+      "id": "decoration-moon",
+      "path": "public/assets/decorations/decoration-moon.svg",
+      "category": "decoration",
+      "label": "月亮",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "ab2c5a0780db6ff595a73959bf4261649741a8a2deda076172415e32c843853d"
+    },
+    {
+      "id": "decoration-sprout",
+      "path": "public/assets/decorations/decoration-sprout.svg",
+      "category": "decoration",
+      "label": "幼芽",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "2880e5aef62ded6ccf048ebdbf325cd940dfb5459934a2572a619b9cdfc257e6"
+    },
+    {
+      "id": "decoration-sparkle",
+      "path": "public/assets/decorations/decoration-sparkle.svg",
+      "category": "decoration",
+      "label": "闪光",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "491b9f12e2bed7fcdb1e97c249edcc392383ab25f579803791641b26190774eb"
+    },
+    {
+      "id": "decoration-rainbow",
+      "path": "public/assets/decorations/decoration-rainbow.svg",
+      "category": "decoration",
+      "label": "小彩虹",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "ee5baf062b0fae06b92e1978a478d313638785fa9301362adabce0a95ad613b6"
+    },
+    {
+      "id": "decoration-ribbon",
+      "path": "public/assets/decorations/decoration-ribbon.svg",
+      "category": "decoration",
+      "label": "书签丝带",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "轻量静态装饰；aria-hidden=true或img alt=\"\"，不承载状态、计数或唯一操作含义。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "pages": [],
+      "sha256": "0be109d87ae1bdf1dd7a193bcf17223f8522b2c307886190709280e950ce6da0"
+    },
+    {
+      "id": "decoration-growth-language",
+      "path": "public/assets/decorations/decoration-growth-language.svg",
+      "category": "growth-node",
+      "label": "语言交流",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "成长树主题节点图；主题名称、接触/观察状态和计数由应用提供；不表示能力达标。作为按钮子图时alt为空，由按钮提供名称。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "sha256": "5e2da0c8bab1e35a5bba34c2e8f93b25b85ebd019fca9e8f8e9a4805ce88cb65"
+    },
+    {
+      "id": "decoration-growth-cognition",
+      "path": "public/assets/decorations/decoration-growth-cognition.svg",
+      "category": "growth-node",
+      "label": "认知探索",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "成长树主题节点图；主题名称、接触/观察状态和计数由应用提供；不表示能力达标。作为按钮子图时alt为空，由按钮提供名称。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "sha256": "4213c61b908cf47cf670695e166ca7baa9b7b2d81f872f8b5252f6cd781f26e2"
+    },
+    {
+      "id": "decoration-growth-social",
+      "path": "public/assets/decorations/decoration-growth-social.svg",
+      "category": "growth-node",
+      "label": "情绪与社交",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "成长树主题节点图；主题名称、接触/观察状态和计数由应用提供；不表示能力达标。作为按钮子图时alt为空，由按钮提供名称。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "sha256": "dd3a4490b67cfaec93573de3a4e20b2a375beabde8829b80d0c46ea47b47b80d"
+    },
+    {
+      "id": "decoration-growth-sensory",
+      "path": "public/assets/decorations/decoration-growth-sensory.svg",
+      "category": "growth-node",
+      "label": "感官与动作",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "成长树主题节点图；主题名称、接触/观察状态和计数由应用提供；不表示能力达标。作为按钮子图时alt为空，由按钮提供名称。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "sha256": "5bd97dd4b4267d37e885daee1288fd951e69eb1562e07f859c77ebc52c2579ef"
+    },
+    {
+      "id": "decoration-growth-habits",
+      "path": "public/assets/decorations/decoration-growth-habits.svg",
+      "category": "growth-node",
+      "label": "生活习惯",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "成长树主题节点图；主题名称、接触/观察状态和计数由应用提供；不表示能力达标。作为按钮子图时alt为空，由按钮提供名称。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "sha256": "7079f143dfba24c03a81b024dc88e2e1670d70f770abe7fc67e4b203140d70de"
+    },
+    {
+      "id": "decoration-growth-arts",
+      "path": "public/assets/decorations/decoration-growth-arts.svg",
+      "category": "growth-node",
+      "label": "艺术与节奏",
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "usage": "成长树主题节点图；主题名称、接触/观察状态和计数由应用提供；不表示能力达标。作为按钮子图时alt为空，由按钮提供名称。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "sha256": "72a88ecf5714a4dba986db4d3fa4b86dc61989023ae28339e383cdc82f98b407"
+    },
+    {
+      "id": "guide-front",
+      "path": "public/assets/guides/guide-front.svg",
+      "category": "capture-guide",
+      "label": "衣物正面：深领口与前胸口袋",
+      "size": {
+        "width": 200,
+        "height": 240
+      },
+      "usage": "相机叠加参考；轮廓与四角留出拍摄余量，应用提供当前步骤、重拍及补拍说明。图形不是识别结论或强制裁切边界。保持纵横比，不镜像。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M10"
+      ],
+      "sha256": "684c03fe3ef78a0ba815a6dfd0aaea6f7310355625d8a4e336474ae5a3dccc6b"
+    },
+    {
+      "id": "guide-back",
+      "path": "public/assets/guides/guide-back.svg",
+      "category": "capture-guide",
+      "label": "衣物背面：浅后领、后肩缝与中褶；独立绘制非镜像",
+      "size": {
+        "width": 200,
+        "height": 240
+      },
+      "usage": "相机叠加参考；轮廓与四角留出拍摄余量，应用提供当前步骤、重拍及补拍说明。图形不是识别结论或强制裁切边界。保持纵横比，不镜像。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M10"
+      ],
+      "sha256": "c9bbdb4fc2610cb735f44cfc07ef8003f7badec2adcc325e212d242259e725d0"
+    },
+    {
+      "id": "guide-label",
+      "path": "public/assets/guides/guide-label.svg",
+      "category": "capture-guide",
+      "label": "尺码/洗护标签",
+      "size": {
+        "width": 200,
+        "height": 240
+      },
+      "usage": "相机叠加参考；轮廓与四角留出拍摄余量，应用提供当前步骤、重拍及补拍说明。图形不是识别结论或强制裁切边界。保持纵横比，不镜像。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M10"
+      ],
+      "sha256": "18a26394e70c07ebba36e5ae4c6f803583808de34c1bfe59d7bdf74a08a21d0d"
+    },
+    {
+      "id": "guide-book-cover",
+      "path": "public/assets/guides/guide-book-cover.svg",
+      "category": "capture-guide",
+      "label": "整本书封及书脊轮廓",
+      "size": {
+        "width": 200,
+        "height": 240
+      },
+      "usage": "相机叠加参考；轮廓与四角留出拍摄余量，应用提供当前步骤、重拍及补拍说明。图形不是识别结论或强制裁切边界。保持纵横比，不镜像。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M21"
+      ],
+      "sha256": "abe4007779654d00e72a2908bca962e7989363f592f042670929ada7d2008b7c"
+    },
+    {
+      "id": "guide-barcode",
+      "path": "public/assets/guides/guide-barcode.svg",
+      "category": "capture-guide",
+      "label": "ISBN条码定位示意，不可扫描的虚构条纹",
+      "size": {
+        "width": 200,
+        "height": 240
+      },
+      "usage": "相机叠加参考；轮廓与四角留出拍摄余量，应用提供当前步骤、重拍及补拍说明。图形不是识别结论或强制裁切边界。保持纵横比，不镜像。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M21"
+      ],
+      "sha256": "d9bb7c879b4dfd45e56584e0ba1f7a1ab8a4258a9dbefd122fa25fd45d3ff2d7"
+    },
+    {
+      "id": "ui-state-empty-wardrobe",
+      "path": "public/assets/ui/ui-state-empty-wardrobe.svg",
+      "category": "empty-state",
+      "label": "空衣柜",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M08",
+        "M09"
+      ],
+      "sha256": "f9628dc62fe6566e11b898092b6c5122fe27ebb08e03f6069fc0a857f4da080d"
+    },
+    {
+      "id": "ui-state-empty-books",
+      "path": "public/assets/ui/ui-state-empty-books.svg",
+      "category": "empty-state",
+      "label": "空书架",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M03",
+        "M20"
+      ],
+      "sha256": "743701123d417b5c9a3a610c62e33c469bad1807a52224a4886b165def562890"
+    },
+    {
+      "id": "ui-state-empty-search",
+      "path": "public/assets/ui/ui-state-empty-search.svg",
+      "category": "empty-state",
+      "label": "无搜索结果",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M09",
+        "M20",
+        "M26"
+      ],
+      "sha256": "5683bc691834876acfe123a2e327318a8e642f4896bf44a61d21c9e97d558f83"
+    },
+    {
+      "id": "ui-state-empty-reading",
+      "path": "public/assets/ui/ui-state-empty-reading.svg",
+      "category": "empty-state",
+      "label": "暂无共读",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M29"
+      ],
+      "sha256": "fe4d5d9c85a3aa069441fe8fc4f3b2b3ffae2d94c9f1e2f803569338c4fac40c"
+    },
+    {
+      "id": "ui-state-empty-spending",
+      "path": "public/assets/ui/ui-state-empty-spending.svg",
+      "category": "empty-state",
+      "label": "暂无花费",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M05",
+        "M34"
+      ],
+      "sha256": "8770211e82de585addb198a5ea4263f24f64b6528e4536abfd90ad62d5452cbe"
+    },
+    {
+      "id": "ui-state-empty-growth",
+      "path": "public/assets/ui/ui-state-empty-growth.svg",
+      "category": "empty-state",
+      "label": "成长待探索",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "sha256": "cd994186cd8194b9c4551c5e5945768cf1a498907e132d3022e5a88cba4dc160"
+    },
+    {
+      "id": "ui-state-offline",
+      "path": "public/assets/ui/ui-state-offline.svg",
+      "category": "empty-state",
+      "label": "网络离线",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M51"
+      ],
+      "sha256": "0c918a28b979e0940537c4a8d2777d6a833631f3ff38f3fcc2183be00274357c"
+    },
+    {
+      "id": "ui-state-error",
+      "path": "public/assets/ui/ui-state-error.svg",
+      "category": "empty-state",
+      "label": "操作出错",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M13",
+        "M51"
+      ],
+      "sha256": "f921a605b604e1c582992ee57ef4d4941cbbcfde2258b08bdf3fa4233f057bb3"
+    },
+    {
+      "id": "ui-state-forbidden",
+      "path": "public/assets/ui/ui-state-forbidden.svg",
+      "category": "empty-state",
+      "label": "无访问权限",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M51"
+      ],
+      "sha256": "d4497c75d6b6e666f34b66e375595561153bff0a4796f6eeb369839f30b27612"
+    },
+    {
+      "id": "ui-state-success",
+      "path": "public/assets/ui/ui-state-success.svg",
+      "category": "empty-state",
+      "label": "操作成功",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M11",
+        "M23"
+      ],
+      "sha256": "27f3c6ca5f26bdcbfe339c92bb6d053370dc2fed1db7395435d2bef99f3a77f2"
+    },
+    {
+      "id": "ui-state-empty-tasks",
+      "path": "public/assets/ui/ui-state-empty-tasks.svg",
+      "category": "empty-state",
+      "label": "暂无任务",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M47"
+      ],
+      "sha256": "f2f334052657e0687f3877e73f4ce7d8522c823749f0f3b868da277ea3e92c66"
+    },
+    {
+      "id": "ui-state-empty-archive",
+      "path": "public/assets/ui/ui-state-empty-archive.svg",
+      "category": "empty-state",
+      "label": "暂无归档",
+      "size": {
+        "width": 240,
+        "height": 180
+      },
+      "usage": "状态插画；应用另行提供真实标题、说明和操作按钮，不含动态文案。若相邻文案已说明状态，img alt为空；否则提供准确alt。仅用success表示已确认成功。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "pages": [
+        "M48"
+      ],
+      "sha256": "c37667f09936cbfcd1982786279de621e6b8cb46ece90d1bda24f1b0b99dd782"
+    }
+  ]
+}

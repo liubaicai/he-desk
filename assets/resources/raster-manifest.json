@@ -1,0 +1,3049 @@
+{
+  "version": "1.0",
+  "generator": "scripts/build_raster_assets.py",
+  "sources": [
+    {
+      "id": "nursery-room",
+      "generatedPath": "dsh-image-gen/image-9629d5eb.png",
+      "archivePath": "assets/resources/sources/nursery-room.png",
+      "reference": "assets/design/mobile/01-today.png",
+      "instructions": "Remove all UI and people; cream wall, warm oak furniture and daylight, empty center",
+      "sha256": "9629d5eb93437d4def5ee65f7763f08a3e9c78e4e07a09214ec1ab04f86a372f",
+      "nativeSize": [
+        1448,
+        1086
+      ]
+    },
+    {
+      "id": "empty-bookshelf",
+      "generatedPath": "dsh-image-gen/image-55ea35c8.png",
+      "archivePath": "assets/resources/sources/empty-bookshelf.png",
+      "reference": "assets/design/mobile/03-bookshelf.png",
+      "instructions": "Standalone front elevation empty rounded oak three-tier bookcase, no books or words",
+      "sha256": "55ea35c87982a94132e18c2a8b0f92e97a102113836e7f21698a2c3514d3d6b8",
+      "nativeSize": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "id": "garment-sheet",
+      "generatedPath": "dsh-image-gen/image-3d771f46.png",
+      "archivePath": "assets/resources/sources/garment-sheet.png",
+      "reference": "assets/design/mobile/01-today.png",
+      "instructions": "4x4 grid of 16 original sample baby clothing products, front view, no people or brands",
+      "sha256": "3d771f46f8c6ad9689e012e7e769448e93d2387c90df2de9317ece8a397a485e",
+      "nativeSize": [
+        1262,
+        1246
+      ]
+    },
+    {
+      "id": "book-sheet",
+      "generatedPath": "dsh-image-gen/image-35be7436.png",
+      "archivePath": "assets/resources/sources/book-sheet.png",
+      "reference": "assets/design/mobile/03-bookshelf.png",
+      "instructions": "4x4 grid of 16 fictional illustrated book covers without any text, ISBN or real publication metadata",
+      "sha256": "35be7436e5b6c350163b83a18bbd151d0cc685adb75a0543b969525ec10b85c0",
+      "nativeSize": [
+        1262,
+        1246
+      ]
+    },
+    {
+      "id": "growth-tree",
+      "generatedPath": "dsh-image-gen/image-a76cba7c.png",
+      "archivePath": "assets/resources/sources/growth-tree.png",
+      "reference": "assets/design/mobile/04-growth-tree.png",
+      "instructions": "Standalone tree, flowers and grassy island, remove all labels and achievement nodes",
+      "sha256": "a76cba7ce58f5f6e7f3251a9137694c6455b5baf9f0d90ca92b27fc8487cd447",
+      "nativeSize": [
+        1312,
+        1199
+      ]
+    },
+    {
+      "id": "empty-wardrobe",
+      "generatedPath": "dsh-image-gen/image-dbd8ecec.png",
+      "archivePath": "assets/resources/sources/empty-wardrobe.png",
+      "reference": "assets/design/mobile/pages/m08-wardrobe.png",
+      "instructions": "Standalone front-facing empty oak wardrobe with rail, cubbies and drawers",
+      "sha256": "dbd8ecec1caf590f7d96eb559df6c7f6af0966dd2230ee504a77ea71fe1c566a",
+      "nativeSize": [
+        1312,
+        1199
+      ]
+    },
+    {
+      "id": "prop-sheet",
+      "generatedPath": "dsh-image-gen/image-d01855cb.png",
+      "archivePath": "assets/resources/sources/prop-sheet.png",
+      "reference": "assets/design/mobile/01-today.png",
+      "instructions": "3x3 independent decorative nursery objects, whale, pothos, lamp, bunny, basket, rainbow, plank, rug, pedestal",
+      "sha256": "d01855cb9d714f8370841823432021ccb414f49ecfa7ac5008b45c3f497ac20b",
+      "nativeSize": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "id": "login-background",
+      "generatedPath": "dsh-image-gen/image-8ff06cd9.png",
+      "archivePath": "assets/resources/sources/login-background.png",
+      "reference": "assets/design/mobile/pages/m06-login.png",
+      "instructions": "Cream 9:16 background, leaf corner and whale near floor, central 75% blank, no UI or text",
+      "sha256": "8ff06cd9969102bb476b24ada88c4236ec79e15f3866ced8b2606939732030e6",
+      "nativeSize": [
+        941,
+        1672
+      ]
+    },
+    {
+      "id": "cardigan-blue-back",
+      "generatedPath": "dsh-image-gen/image-65ae052d.png",
+      "archivePath": "assets/resources/sources/cardigan-blue-back.png",
+      "reference": "public/assets/samples/garments/sample-garment-cardigan-blue.png",
+      "instructions": "Same sample garment, AI inferred back view, independent generation not a mirrored front, white background; demo-only",
+      "sha256": "65ae052d0f9f0c50a4c6e3a51dbab2ca5ac5a37b21a7d40668f26c4b7a48f078",
+      "nativeSize": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "id": "dress-floral-back",
+      "generatedPath": "dsh-image-gen/image-453da92f.png",
+      "archivePath": "assets/resources/sources/dress-floral-back.png",
+      "reference": "public/assets/samples/garments/sample-garment-dress-floral.png",
+      "instructions": "Same sample garment, AI inferred back view, independent generation not a mirrored front, white background; demo-only",
+      "sha256": "453da92f4254e9b4b75dcb655df8bdafe78613bd48b3033110ffed09cdb5e137",
+      "nativeSize": [
+        1254,
+        1254
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "bg-nursery-room",
+      "label": "小屋空场景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-nursery-room.png",
+      "size": {
+        "width": 1448,
+        "height": 1086
+      },
+      "pages": [
+        "M01",
+        "M02",
+        "M07"
+      ],
+      "usage": "无人物房间；主体内容由应用叠加。手机端宜使用mobile版并居中裁切，家具可能移出视口。",
+      "scaleMode": "cover",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": false,
+      "source": "nursery-room",
+      "cropRect": null,
+      "variants": [
+        {
+          "path": "public/assets/backgrounds/bg-nursery-room.png",
+          "role": "master",
+          "width": 1448,
+          "height": 1086,
+          "bytes": 1462890,
+          "sha256": "9fc2cc97adb919630e66f5e5b2b33d0c7bbd5ecb447ea709c56d3d1272dca36b"
+        },
+        {
+          "path": "public/assets/backgrounds/bg-nursery-room.webp",
+          "role": "optimized",
+          "width": 1448,
+          "height": 1086,
+          "bytes": 86712,
+          "sha256": "a941c3db1883a397fc1edb8a71e98679fe185ee2a5c33be2cc3a429533b07472"
+        },
+        {
+          "path": "public/assets/backgrounds/bg-nursery-room-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 120,
+          "bytes": 3500,
+          "sha256": "78c61c6f3d4c80f6582f9b1eeecd09189cc237cfadaea982d3b688f156ef7442"
+        },
+        {
+          "path": "public/assets/backgrounds/bg-nursery-room-mobile.webp",
+          "role": "mobile",
+          "width": 480,
+          "height": 360,
+          "bytes": 18250,
+          "sha256": "9720552b889811d6d0af9f70c62a1401d8f84c614447c3a78268faa95dd6f75a"
+        }
+      ]
+    },
+    {
+      "id": "bg-login-whale",
+      "label": "鲸鱼留白背景",
+      "category": "backgrounds",
+      "path": "public/assets/backgrounds/bg-login-whale.png",
+      "size": {
+        "width": 941,
+        "height": 1672
+      },
+      "pages": [
+        "M06",
+        "M07",
+        "M38",
+        "M50"
+      ],
+      "usage": "表单背景，中心留白；装饰在底部，长页面不要纵向拉伸。",
+      "scaleMode": "cover",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": false,
+      "source": "login-background",
+      "cropRect": null,
+      "variants": [
+        {
+          "path": "public/assets/backgrounds/bg-login-whale.png",
+          "role": "master",
+          "width": 941,
+          "height": 1672,
+          "bytes": 829088,
+          "sha256": "d45ab8578a93e6f98b247210e9ba38866982de1633243b31fb3a462574772138"
+        },
+        {
+          "path": "public/assets/backgrounds/bg-login-whale.webp",
+          "role": "optimized",
+          "width": 941,
+          "height": 1672,
+          "bytes": 25204,
+          "sha256": "3961f738f80ed3537a01c6f490c3f68b2e6ca9f59c0060dc960d1fd2f98c2eef"
+        },
+        {
+          "path": "public/assets/backgrounds/bg-login-whale-thumb.webp",
+          "role": "thumbnail",
+          "width": 90,
+          "height": 160,
+          "bytes": 1126,
+          "sha256": "7cd322c6f69c5fa371b98042cb44b78d2eee2ba5d391f4128daa783fa15bbac8"
+        },
+        {
+          "path": "public/assets/backgrounds/bg-login-whale-mobile.webp",
+          "role": "mobile",
+          "width": 480,
+          "height": 853,
+          "bytes": 9746,
+          "sha256": "07fea43ba2fca9ce39821acebcfad81ae6c04e61436bb49581eb5a62d6bd338f"
+        }
+      ]
+    },
+    {
+      "id": "furniture-bookshelf",
+      "label": "空三层书架",
+      "category": "furniture",
+      "path": "public/assets/furniture/furniture-bookshelf.png",
+      "size": {
+        "width": 1200,
+        "height": 880
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M25"
+      ],
+      "usage": "书封叠加到槽位；槽位为0..1归一化坐标。图片不承载真实册数；可访问列表作为等价入口。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "empty-bookshelf",
+      "cropRect": [
+        166,
+        90,
+        1366,
+        936
+      ],
+      "variants": [
+        {
+          "path": "public/assets/furniture/furniture-bookshelf.png",
+          "role": "master",
+          "width": 1200,
+          "height": 880,
+          "bytes": 957054,
+          "sha256": "bf9e02678818cb786928ffec16a89e9e67b3bfa062219669dd0690492c3b4945"
+        },
+        {
+          "path": "public/assets/furniture/furniture-bookshelf.webp",
+          "role": "optimized",
+          "width": 1200,
+          "height": 880,
+          "bytes": 41104,
+          "sha256": "8ba2819db110b4a94b6a0973c3b2af1f52ea63d956eca95bc91cc42a0b1e8e78"
+        },
+        {
+          "path": "public/assets/furniture/furniture-bookshelf-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 117,
+          "bytes": 2090,
+          "sha256": "b0f587d21074b1e5691dcee9f45f2746432bbf435a09209d843e5a5380939a11"
+        },
+        {
+          "path": "public/assets/furniture/furniture-bookshelf-mobile.webp",
+          "role": "mobile",
+          "width": 480,
+          "height": 352,
+          "bytes": 8482,
+          "sha256": "03824469ee9acfe141ce6173bddd32e3fc205c13331d1f4388da6129ae36d155"
+        }
+      ],
+      "layout": {
+        "slots": [
+          [
+            0.09,
+            0.12,
+            0.91,
+            0.355
+          ],
+          [
+            0.09,
+            0.405,
+            0.91,
+            0.625
+          ],
+          [
+            0.09,
+            0.68,
+            0.91,
+            0.9
+          ]
+        ],
+        "coordinates": "normalized x1,y1,x2,y2 on output canvas"
+      }
+    },
+    {
+      "id": "furniture-wardrobe",
+      "label": "空衣柜",
+      "category": "furniture",
+      "path": "public/assets/furniture/furniture-wardrobe.png",
+      "size": {
+        "width": 1100,
+        "height": 1100
+      },
+      "pages": [
+        "M08",
+        "M09"
+      ],
+      "usage": "左侧挂衣，右侧叠放；抽屉作为装饰，交互热区由HTML实现。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "empty-wardrobe",
+      "cropRect": null,
+      "variants": [
+        {
+          "path": "public/assets/furniture/furniture-wardrobe.png",
+          "role": "master",
+          "width": 1100,
+          "height": 1100,
+          "bytes": 984762,
+          "sha256": "b0797b39ee4b154d69b8399dfbb3b947aaa952e6e72157afe3bde7ba776dadce"
+        },
+        {
+          "path": "public/assets/furniture/furniture-wardrobe.webp",
+          "role": "optimized",
+          "width": 1100,
+          "height": 1100,
+          "bytes": 41996,
+          "sha256": "7d24b1f4a875e09179a20e0f35c264aebf270802e5b4766d353f3de20a9f0f8d"
+        },
+        {
+          "path": "public/assets/furniture/furniture-wardrobe-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3706,
+          "sha256": "7e1a1a3cf80e03f88090e7763c27103c973daa181c7e9f89d82dce52f66a8c6b"
+        },
+        {
+          "path": "public/assets/furniture/furniture-wardrobe-mobile.webp",
+          "role": "mobile",
+          "width": 480,
+          "height": 480,
+          "bytes": 12406,
+          "sha256": "7b0e527d764632d734b0d05fddc5b8416bff4670469320d6bb420db41f7ee6ea"
+        }
+      ],
+      "layout": {
+        "hanging": [
+          0.12,
+          0.22,
+          0.58,
+          0.66
+        ],
+        "cubbies": [
+          [
+            0.64,
+            0.15,
+            0.87,
+            0.29
+          ],
+          [
+            0.64,
+            0.35,
+            0.87,
+            0.47
+          ],
+          [
+            0.64,
+            0.53,
+            0.87,
+            0.66
+          ]
+        ],
+        "coordinates": "normalized x1,y1,x2,y2 on output canvas"
+      }
+    },
+    {
+      "id": "illustration-growth-tree",
+      "label": "成长树无节点底图",
+      "category": "illustrations",
+      "path": "public/assets/illustrations/illustration-growth-tree.png",
+      "size": {
+        "width": 1200,
+        "height": 1100
+      },
+      "pages": [
+        "M04",
+        "M31"
+      ],
+      "usage": "只作树形背景；六主题节点、状态、统计与点击区域由应用叠加，不按叶片数量计算成长。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "growth-tree",
+      "cropRect": null,
+      "variants": [
+        {
+          "path": "public/assets/illustrations/illustration-growth-tree.png",
+          "role": "master",
+          "width": 1200,
+          "height": 1100,
+          "bytes": 1353091,
+          "sha256": "40cfa82b1cd1acbe45902d170879b12f531502c1757b2fca44e78699a5a37343"
+        },
+        {
+          "path": "public/assets/illustrations/illustration-growth-tree.webp",
+          "role": "optimized",
+          "width": 1200,
+          "height": 1100,
+          "bytes": 208702,
+          "sha256": "84941ae81922a2180759240c69fe5dc056345bbb1a9c61848eada78970b4a666"
+        },
+        {
+          "path": "public/assets/illustrations/illustration-growth-tree-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 147,
+          "bytes": 13402,
+          "sha256": "a190bcc443846c97e737e6343c2c197914b5487938f563f4605c53b3b62bf380"
+        },
+        {
+          "path": "public/assets/illustrations/illustration-growth-tree-mobile.webp",
+          "role": "mobile",
+          "width": 480,
+          "height": 440,
+          "bytes": 60104,
+          "sha256": "6c109ba0c22d6401b1f012e2abaa1ac0b6a8179aeb6d7a93eb3394154d13c044"
+        }
+      ],
+      "layout": {
+        "nodeAnchors": {
+          "language": [
+            0.28,
+            0.29
+          ],
+          "cognition": [
+            0.72,
+            0.29
+          ],
+          "emotion": [
+            0.24,
+            0.48
+          ],
+          "sensory": [
+            0.76,
+            0.48
+          ],
+          "life": [
+            0.28,
+            0.67
+          ],
+          "art": [
+            0.72,
+            0.67
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-garment-cardigan-blue",
+      "label": "雾蓝针织开衫",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-cardigan-blue.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        35,
+        55,
+        342,
+        303
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-cardigan-blue.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 171341,
+          "sha256": "a97edf653a87d8be812661b5d87b6d3ca60da3def9cf209a9063fcf32dc61798"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-cardigan-blue.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 20342,
+          "sha256": "610e96c73400c0c3e7bf39c61c72570e3255ce96d600b24ed1d68b87d4e13afb"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-cardigan-blue-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 4998,
+          "sha256": "78118a7e90eaab2c9edd73f65e664ef1ebb0bb2c21ca1bab4972d3ba666783f0"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-dress-floral",
+      "label": "奶油碎花裙",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-dress-floral.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        350,
+        42,
+        629,
+        307
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-dress-floral.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 180984,
+          "sha256": "feebef02c64140f89d0141251b6eb57cbbc005168e5b7c357e4da4bc3108d6ef"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-dress-floral.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 19644,
+          "sha256": "3c01ae925b83c87d6001a67f5a535f08f15c8ab84f8f8fa06cddfc0998c825e4"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-dress-floral-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 6134,
+          "sha256": "6586b3961b301e50306cc705e7b2f495726fab1e14265c29245cb8ee12637fa7"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-tights-cream",
+      "label": "奶油连裤袜",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-tights-cream.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        685,
+        40,
+        879,
+        310
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-tights-cream.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 96314,
+          "sha256": "4486a23700c23a9d9d5e920e27b3da1c8fb886044ead0db7d578e30707b50f71"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-tights-cream.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 6726,
+          "sha256": "37fb88b61ec20eb248e3944303e17a5a3d9471ed8959eb85879e7f69315aa266"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-tights-cream-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 1664,
+          "sha256": "4e1abadc93aa02571df0c68e3ca2528e053635df1b7e91d3657751063e458b34"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-shoes-mary-jane",
+      "label": "米白搭扣鞋",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-shoes-mary-jane.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        937,
+        76,
+        1212,
+        300
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-shoes-mary-jane.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 120206,
+          "sha256": "f177538f0db680f812819b294e241795986dbe0ac9551ecceb59cf15ee53c2cc"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-shoes-mary-jane.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 9898,
+          "sha256": "3c9a946b2dc7d2dd669400a648bd4a18102efcf7e1b400079cb3a69134f99f04"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-shoes-mary-jane-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3192,
+          "sha256": "179e6d57eb95fc252759f5253ee8c895e933539bbc678fe657d087f5c9cc386b"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-tshirt-peach",
+      "label": "杏桃短袖",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-tshirt-peach.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        43,
+        345,
+        333,
+        609
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-tshirt-peach.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 127611,
+          "sha256": "2a9e615818bfaca72db6aaaca4a4adc98cc027b229967263a00f82c7da3cf864"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-tshirt-peach.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 8924,
+          "sha256": "3a3ec97a62418c79028ad94b9dee38aac180ec7fb0ddf795825853298063d03b"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-tshirt-peach-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 2010,
+          "sha256": "8fba587fa9db04149e7376f44ccb4ac8e50f0b2b93dc5a9c81810cd9b0238499"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-trousers-sage",
+      "label": "鼠尾草绿长裤",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-trousers-sage.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        371,
+        330,
+        608,
+        615
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-trousers-sage.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 140996,
+          "sha256": "0177e3b12299a1e34741deffd3aacd10c587f643104aef785f3331b3cabab46f"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-trousers-sage.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 10834,
+          "sha256": "760339cb35541d48b482dc97108ada6f321d2c5b8a5089ee315226f5d276080c"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-trousers-sage-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 2968,
+          "sha256": "194b114e8d804c8f4e040f3d46e8d110b928e6b59d76ad3f2f16b6e0efb04fbd"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-bodysuit-striped",
+      "label": "蓝白条纹连体衣",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-bodysuit-striped.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        635,
+        329,
+        931,
+        615
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-bodysuit-striped.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 143609,
+          "sha256": "6680a5144ef346c9fe5124191c9b253984d7d1b02c38d8c191e126bb274ef105"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-bodysuit-striped.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 11698,
+          "sha256": "366b0906c4e8e3b2fbe80286c2e8fe8697c6e0e429dadb44ff886fe46e833e2b"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-bodysuit-striped-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3582,
+          "sha256": "a6b8ea7da97007fc04794c7b6ade2d1d4d4c759e6b52e7ff8b072e9d90d629a4"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-raincoat-yellow",
+      "label": "鹅黄雨衣",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-raincoat-yellow.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        934,
+        317,
+        1222,
+        619
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-raincoat-yellow.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 147351,
+          "sha256": "0dd7273bf9dea1c1ea989bf26954a5a5f5d5fba66251e71564d0f550ab684dc5"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-raincoat-yellow.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 11512,
+          "sha256": "409a41b36afa3d9f8925d212382667f0b1aaac5cc381a3d2324452c4fea7ea51"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-raincoat-yellow-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3832,
+          "sha256": "9738abb6f0a60d741250cee170be8d673d13261ee32158c462be06a77a72460d"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-sweater-oat",
+      "label": "燕麦毛衣",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-sweater-oat.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        26,
+        636,
+        344,
+        901
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-sweater-oat.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 165748,
+          "sha256": "3be771629c20f086a1de8afa501048c46039e7907021d797e3696b7213acce3b"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-sweater-oat.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 17874,
+          "sha256": "bcb388c5d8708ca5e3aac230911d133bb286c6e06de1d2c4f358f2bcdda69ca8"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-sweater-oat-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 4578,
+          "sha256": "ea0b1841ffb8ac60d8734bbce1eb94ac0238a84e9aac22504a6ad31570ab0edb"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-leggings-pink",
+      "label": "杏粉打底裤",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-leggings-pink.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        394,
+        628,
+        598,
+        904
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-leggings-pink.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 112640,
+          "sha256": "329156b80098cf203c0f4e18c09f85fb28069b12e553ce72aa0f80fdaa4ce063"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-leggings-pink.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 7278,
+          "sha256": "8bb9ad80dc699fc5ebf38e106c1b3e55c92a0cf0f8fc330009d6edb8bdd7b555"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-leggings-pink-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 1812,
+          "sha256": "207c87d2572f6e17cb5fd2c3f8763974b72793387d6408422232f1fc3ca362aa"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-socks-cream",
+      "label": "奶油袜子",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-socks-cream.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        655,
+        658,
+        895,
+        891
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-socks-cream.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 142102,
+          "sha256": "2ba6a2026e9f75ecab72531b386c3bf2cc8c26b08c3f138b3873bb1ea43b67c9"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-socks-cream.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 11782,
+          "sha256": "bfb733c6b1068d7af5bedcb927eb6120855a931b2eb1481efe0717446477cd5d"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-socks-cream-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3372,
+          "sha256": "0c1ec1a75aaa90933edd5716bc0db91f508aac0bdd8e869a749c03077487e1c2"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-hat-blue",
+      "label": "浅蓝遮阳帽",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-hat-blue.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        920,
+        651,
+        1221,
+        891
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-hat-blue.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 129875,
+          "sha256": "5af29d888cae1f92cde955e281f7a4e16c30ddf298b30c119fc573817136086f"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-hat-blue.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 10466,
+          "sha256": "b065b44bbc57151b35fb3c5098c44bade2fff1ab4a6ceb04d49c1a7dad4741f3"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-hat-blue-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 2626,
+          "sha256": "f2d04b377acf20b9eac39f44ce2f1a6aab5cd13e410658d532abe887cb9805a7"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-jacket-beige",
+      "label": "米色外套",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-jacket-beige.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        30,
+        919,
+        349,
+        1206
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-jacket-beige.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 144492,
+          "sha256": "33958ce6587641d04b642c427e98945dccfabbf6b1740ba0d59b1cee3dd384ed"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-jacket-beige.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 10946,
+          "sha256": "9acfb4c8fd3c34f854ce855002a8e373693ba8f52ba447fb9ac84916cb2133a2"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-jacket-beige-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3354,
+          "sha256": "7033e909561b4e605b6318eded432b8a31dcc832b0a42872f8aaff8bfe769e5d"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-overalls-denim",
+      "label": "牛仔背带裤",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-overalls-denim.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        372,
+        904,
+        611,
+        1221
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-overalls-denim.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 146706,
+          "sha256": "3ad23387ccce0e4049f394e1a2fad85411a0eaef84cab9732c83cd56fc12a7e0"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-overalls-denim.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 16902,
+          "sha256": "19fed174784ddd92c5d11fba1997e4984a582a9daf18b09f460085bc0ae8c173"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-overalls-denim-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3848,
+          "sha256": "89da86d7073de71c313339451ae23ace1cc20029d5f4d5e19c184dec6402d603"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-mittens-coral",
+      "label": "珊瑚手套",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-mittens-coral.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        632,
+        951,
+        897,
+        1181
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-mittens-coral.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 149493,
+          "sha256": "17d84faa681b5d9678521ccab9458f758adb9d27173e0498412bca3a7c6fa92d"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-mittens-coral.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 16304,
+          "sha256": "6a6a1c42793e29f66ea367007f206d79e688db3b35373e9c7e2ce95d908c1212"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-mittens-coral-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 4402,
+          "sha256": "123b27eb406983f0175d4751258c02207e053f43a570a9437deddec48b5d2fda"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-bib-whale",
+      "label": "小鲸围兜",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-bib-whale.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M01",
+        "M08",
+        "M09",
+        "M12",
+        "M15"
+      ],
+      "usage": "虚构衣物正面示例；白底产品卡，非透明抠图。无真实尺码、价格或库存，不用正面翻转冒充背面。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "garment-sheet",
+      "cropRect": [
+        946,
+        929,
+        1214,
+        1212
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-bib-whale.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 144334,
+          "sha256": "2ee5beb04666cb30cd9b68f8f301d5061b0e65ece44bf320c49f94ad57ab62a4"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-bib-whale.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 11046,
+          "sha256": "e2959e961b7313ec9546b13ccac50b32128c307ee9dfca449b6d9128d6b63f3b"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-bib-whale-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 2574,
+          "sha256": "19918406e819fee0736e08fa4f9b8378862ef5a8f89c78382a8265f53dfc72fb"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-cardigan-blue-back",
+      "label": "雾蓝开衫背面",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-cardigan-blue-back.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M10",
+        "M11",
+        "M12",
+        "M55"
+      ],
+      "usage": "独立生成的同款背面示例；由AI推测，不是实拍背面，不作为真实商品识别或3D还原依据。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "cardigan-blue-back",
+      "cropRect": null,
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-cardigan-blue-back.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 179265,
+          "sha256": "2f0d9b8ccaaac4cba04dba06663c6e46249b3d3ae06c2ad97469521ff7d7aa22"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-cardigan-blue-back.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 22004,
+          "sha256": "bc11c5149e1c7f37f200a5f2573e18a131c8c90af35de709b5e4d3ced455c72c"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-cardigan-blue-back-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3196,
+          "sha256": "61188672044c84fcf92f2a506269539a2f5b6cb26ce480c300ef749d9e17dc32"
+        }
+      ]
+    },
+    {
+      "id": "sample-garment-dress-floral-back",
+      "label": "奶油碎花裙背面",
+      "category": "samples/garments",
+      "path": "public/assets/samples/garments/sample-garment-dress-floral-back.png",
+      "size": {
+        "width": 384,
+        "height": 384
+      },
+      "pages": [
+        "M10",
+        "M11",
+        "M12",
+        "M55"
+      ],
+      "usage": "独立生成的同款背面示例；由AI推测，不是实拍背面，不作为真实商品识别或3D还原依据。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "dress-floral-back",
+      "cropRect": null,
+      "variants": [
+        {
+          "path": "public/assets/samples/garments/sample-garment-dress-floral-back.png",
+          "role": "master",
+          "width": 384,
+          "height": 384,
+          "bytes": 166132,
+          "sha256": "635eb625344edc2d9df0f81f64d07287d99ea5dbd142fddc267bbcc9c5571296"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-dress-floral-back.webp",
+          "role": "optimized",
+          "width": 384,
+          "height": 384,
+          "bytes": 17714,
+          "sha256": "642a2b8ff22b8d2ef2e7df512bf6786c83a79e6862c7b95e7c80a0c392954c42"
+        },
+        {
+          "path": "public/assets/samples/garments/sample-garment-dress-floral-back-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 4444,
+          "sha256": "3fff318ada3cb706fe4e40cf8818cdcf78d9c623246a35045daf014b3bec4c4e"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-animal-friends",
+      "label": "动物朋友",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-animal-friends.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        61,
+        53,
+        299,
+        302
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-animal-friends.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 174452,
+          "sha256": "d2a0c6f2154b1c3bf4b75eee5572b7e1710c7e05d88db54460c96a163fb2fa27"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-animal-friends.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 24770,
+          "sha256": "19b20bc44e48f09441179b349151b232c850432362d7359bdbde8ba7f100013a"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-animal-friends-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 9712,
+          "sha256": "aa8d9d70f59bde0e4708631ce326c0b26285605175e7c92f5ed4d6f937aef57b"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-moon-boat",
+      "label": "月亮小船",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-moon-boat.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        367,
+        53,
+        596,
+        302
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-moon-boat.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 171638,
+          "sha256": "891437ee899a2c6815c05a553052e5c793606c5f67646e431890857a7088029c"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-moon-boat.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 26276,
+          "sha256": "35a883043506a1bfcb08329699adc304ef29ef9255a4f86af32173bc7cd9adb1"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-moon-boat-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 10024,
+          "sha256": "013fdd68d52a32100c28b8c35072449d6b74d97f66d74792e6b9688ca9341174"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-color-kitten",
+      "label": "颜色小猫",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-color-kitten.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        667,
+        53,
+        898,
+        302
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-color-kitten.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 167647,
+          "sha256": "d50c45b0f2c18ca0a360e89c6df6b0f48ecfb6972b9c7a7cefee59f74d61b849"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-color-kitten.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 22580,
+          "sha256": "26c2effe4c873917efbb887ec80652b14717e4917d3680070aefd7bd37a81ac6"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-color-kitten-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 9168,
+          "sha256": "ab50e4a2189db2f823d0cd921aa9dc21cb440c06991245a05b19359dc8ae77c7"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-touch-sheep",
+      "label": "绵羊花园",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-touch-sheep.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        967,
+        53,
+        1199,
+        302
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-touch-sheep.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 176711,
+          "sha256": "816b098d8f5a06ea2c45aada83be8db9272bd535095b90aa3b026a71bed52150"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-touch-sheep.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 24668,
+          "sha256": "1a27e2a5848c967f75f01b1ca7b02aadbfaef862047cc85623aa56440b2fbba8"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-touch-sheep-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 9988,
+          "sha256": "c4e941dc767bfaa239f36c1389dc58e02f45fd643b4fc25336d56287576173af"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-feelings",
+      "label": "我的心情",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-feelings.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        61,
+        355,
+        299,
+        603
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-feelings.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 158106,
+          "sha256": "13c611975a82387798686df38a446440d2adbe31763ec948a3e5611ef1e13a28"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-feelings.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 19328,
+          "sha256": "aa3bd03612df6f400caac7b11e78dc63dee900d1eaaf2a0529a189e09c0e5944"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-feelings-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 7646,
+          "sha256": "3287b7551f7456d1fcbebbf6f2aa148d2a587e7d16f41fb0a8d2899b19dbf568"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-rainy-walk",
+      "label": "雨天散步",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-rainy-walk.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        367,
+        355,
+        596,
+        603
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-rainy-walk.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 182448,
+          "sha256": "e7c11d176eda17ea9ab21c608a3457049992fa312c08cdaed165510950446d18"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-rainy-walk.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 28928,
+          "sha256": "257b088d5b31dfb4cf08f19298e07c2bd3b34a5f6695995e5e60bd58f1462109"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-rainy-walk-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 11208,
+          "sha256": "9eb7ba1a6a86cb52f1221319eb567585f717227e1d28d54952dfb017ae06843d"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-ocean-whale",
+      "label": "海洋小鲸",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-ocean-whale.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        667,
+        355,
+        898,
+        603
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-ocean-whale.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 176063,
+          "sha256": "260ef9699d4c8a8b4167f0f175a54de2091be28b6bc47d7d6d5334a300e94690"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-ocean-whale.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 27644,
+          "sha256": "97c737127cce73080c8738ec1b47bcc8f8552e558ccbe8f275ea9e0fc5d18e2d"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-ocean-whale-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 10838,
+          "sha256": "b0298ee4ecd39e32837b27da0733d0a3b00957e971f4672c346ec9ba972da249"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-family-bedtime",
+      "label": "晚安小屋",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-family-bedtime.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        967,
+        355,
+        1199,
+        603
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-family-bedtime.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 176953,
+          "sha256": "6e7e2c5f067937f7d6bb6260b8fd640402900e628af2ecc1c57f720d40b1a70e"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-family-bedtime.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 26408,
+          "sha256": "59a57d84bcdd34ef75a48f27022fe63d831e32d604af86d0bfe587d551f02a58"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-family-bedtime-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 10130,
+          "sha256": "e4cd526096c53013058f6a3e7f47357197990a1667d6ba32bcd5ba70769ecf9d"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-fruit-shapes",
+      "label": "水果形状",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-fruit-shapes.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        61,
+        657,
+        299,
+        902
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-fruit-shapes.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 161668,
+          "sha256": "8849f2b011789d008eca7f497127f42b6d3b4b03e05bedf7527cdd7c96c2668b"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-fruit-shapes.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 20136,
+          "sha256": "df6a33f949dc350e751c539550723aaa439a62ce7a2ae7daded586f3a68769b5"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-fruit-shapes-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 8028,
+          "sha256": "b80ee5466a569ae5eef0ebc11b49071e29e211a12fb29992a3fae3c67d7351f5"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-forest-music",
+      "label": "森林音乐",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-forest-music.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        367,
+        657,
+        596,
+        902
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-forest-music.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 178672,
+          "sha256": "c82cbb5f40008dbb2b4b7bec94b853b7e300cf65340eddde52f4dd41578ff83a"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-forest-music.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 26592,
+          "sha256": "fae8efcb7299b3933f9901025dfe543ba73994a9d853bf05393e4121ca05c634"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-forest-music-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 10500,
+          "sha256": "00da3e7e9ee9a294fbedcd547524c77df502f3382ce769760febd3210b9e2cdb"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-bunny-brushing",
+      "label": "兔兔刷牙",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-bunny-brushing.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        667,
+        657,
+        898,
+        902
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-bunny-brushing.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 153897,
+          "sha256": "7af317357ce2d8c37baac2fc185f68f4413eec645fa7f1d2e6812e2f295cd670"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-bunny-brushing.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 18652,
+          "sha256": "1fd2df78847ee6befa1fee819e91d629da351b8a6720b00af1071e9d31ea3072"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-bunny-brushing-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 7244,
+          "sha256": "ffca050676bb845d3b66d71652874ae7232cf92985ea881f6d10c7ffa76a5ccd"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-flower-garden",
+      "label": "花园蝴蝶",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-flower-garden.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        967,
+        657,
+        1199,
+        902
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-flower-garden.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 183073,
+          "sha256": "ff8de005148221667e223d2ed8803570aa3394589318cf4f7a1e44d4ccec6bf4"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-flower-garden.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 27898,
+          "sha256": "2aca9f6124bef6c751951d3a2a35c68279c450d8e24ac13545c701539de7e4e3"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-flower-garden-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 11072,
+          "sha256": "b594cbc947c8144dd98b4b42a02634df1e9d91f9703d2093f25c592fb5ac8b24"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-train-adventure",
+      "label": "小火车旅行",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-train-adventure.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        61,
+        958,
+        299,
+        1201
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-train-adventure.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 177184,
+          "sha256": "fc026eef4fa4edaa8c91b858f9ca1119e541ded209fb7cabe121aba9fe84f674"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-train-adventure.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 27706,
+          "sha256": "667fc2cc2476da7eb176092d63aec81e6b413019ca6d624b3c47b54c561d3d52"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-train-adventure-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 10946,
+          "sha256": "500ca29bacfcb165bff5b9a84b378f45b0c931b9e6ffc05c4aef4afff5efd243"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-snow-bear",
+      "label": "雪地小熊",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-snow-bear.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        367,
+        958,
+        596,
+        1201
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-snow-bear.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 174312,
+          "sha256": "9b01d52f4d1d07c4f3cb6f3a223ae09563359a597e44211f8f82230279fad0f4"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-snow-bear.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 25136,
+          "sha256": "2e1b26c8f8f05aa3da1e6a3fef8aaf09ff88ce0b4b6a9ff569ec5a68d01f5ab3"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-snow-bear-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 9956,
+          "sha256": "d396d8d8691057205ddc56111d3027dbe2ea46128281a197d1fe142c32759836"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-puppy-sharing",
+      "label": "小狗分享",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-puppy-sharing.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        667,
+        958,
+        898,
+        1201
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-puppy-sharing.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 166702,
+          "sha256": "01c75f57500e8d35067d01056f2c0437b8b13f99cc7e72c1e1013400aa775ff5"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-puppy-sharing.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 22860,
+          "sha256": "011a6f2b0bcc7cbfb47f42729f926482c306efe914ff671f6ab3edff6e4e893d"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-puppy-sharing-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 8904,
+          "sha256": "2aef046b87a2c767c80f2e09aeb44bc3731664f89cff689044548a393dab2176"
+        }
+      ]
+    },
+    {
+      "id": "sample-book-four-seasons",
+      "label": "四季大树",
+      "category": "samples/books",
+      "path": "public/assets/samples/books/sample-book-four-seasons.png",
+      "size": {
+        "width": 300,
+        "height": 320
+      },
+      "pages": [
+        "M03",
+        "M20",
+        "M24",
+        "M25",
+        "M28",
+        "M30",
+        "M53",
+        "M54"
+      ],
+      "usage": "原创虚构绘本示例，无烘焙标题；显示名称由示例JSON提供。无ISBN、作者、出版社或在售价格，不接真实查重/推荐目录。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "book-sheet",
+      "cropRect": [
+        967,
+        958,
+        1199,
+        1201
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/books/sample-book-four-seasons.png",
+          "role": "master",
+          "width": 300,
+          "height": 320,
+          "bytes": 186546,
+          "sha256": "22342c954d8bae77a8237bfc7a7b39082dad5527b6e40fbb61fc25029bb6cdf7"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-four-seasons.webp",
+          "role": "optimized",
+          "width": 300,
+          "height": 320,
+          "bytes": 29348,
+          "sha256": "5fe066f827ee9f1902cf0d07804d198df416680b7eaa6fc147a3f9e3dba9cc0f"
+        },
+        {
+          "path": "public/assets/samples/books/sample-book-four-seasons-thumb.webp",
+          "role": "thumbnail",
+          "width": 150,
+          "height": 160,
+          "bytes": 11864,
+          "sha256": "5b0d8b8eb17ab9fd6547ab179d139d0a5a8fd21838533142022fba170e44e78e"
+        }
+      ]
+    },
+    {
+      "id": "prop-whale-plush",
+      "label": "蓝鲸玩偶",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-whale-plush.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        0,
+        0,
+        512,
+        341
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-whale-plush.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 171865,
+          "sha256": "b6caaed293f4b70c9dedc17c985406f0c18d3551772c610ddba8f8e50442b497"
+        },
+        {
+          "path": "public/assets/decorations/prop-whale-plush.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 30608,
+          "sha256": "c5eb4f9ed88b889ec97b026ceb9962477b418571c4c6b0a26d0871853e2c230a"
+        },
+        {
+          "path": "public/assets/decorations/prop-whale-plush-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 6612,
+          "sha256": "93f9fc78082bd7445907bacd6eb54eecebf9eaecbad15f58ec9286abdf737709"
+        }
+      ]
+    },
+    {
+      "id": "prop-pothos",
+      "label": "绿萝盆栽",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-pothos.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        512,
+        0,
+        1024,
+        341
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-pothos.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 190278,
+          "sha256": "55789b34433adf6d8d267804a908819daeb291ce783df8af2b9129280347c61d"
+        },
+        {
+          "path": "public/assets/decorations/prop-pothos.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 43384,
+          "sha256": "99e78f169c06a289ffafc2b555b64ff219dd3418bfc9f719df308ce443cf6ba5"
+        },
+        {
+          "path": "public/assets/decorations/prop-pothos-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 10576,
+          "sha256": "4f9100aef88b8b03d725f15138a8ff3c6a273a379687c579d93b35a6fb0b67a5"
+        }
+      ]
+    },
+    {
+      "id": "prop-house-lamp",
+      "label": "小屋夜灯",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-house-lamp.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        1024,
+        0,
+        1536,
+        341
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-house-lamp.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 199744,
+          "sha256": "d7301a5be8ee2c1d5539dec54476d02c7bb2b8195db9843444482e5739b48c0c"
+        },
+        {
+          "path": "public/assets/decorations/prop-house-lamp.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 25178,
+          "sha256": "07e5f1c902d729a7caa1ec551dfcf947f6268af088bf07b7de6e87a188b1a9b6"
+        },
+        {
+          "path": "public/assets/decorations/prop-house-lamp-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 5954,
+          "sha256": "3551a008f7632201824cb29909615e17e93fa321b97c163f614c51c349d61e9d"
+        }
+      ]
+    },
+    {
+      "id": "prop-bunny-plush",
+      "label": "兔子玩偶",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-bunny-plush.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        0,
+        341,
+        512,
+        683
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-bunny-plush.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 238417,
+          "sha256": "b00dfc0e740536e663dd0bb7ee63238ea9ae4f3ae7e6563d29c48d10236a82a2"
+        },
+        {
+          "path": "public/assets/decorations/prop-bunny-plush.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 35908,
+          "sha256": "7432790c2a407b5051e261157159e8cead6f05509025dcebbb86290ea3339ea9"
+        },
+        {
+          "path": "public/assets/decorations/prop-bunny-plush-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 7500,
+          "sha256": "e46e6855665161e221b6da2a85ee7749f988721c0c6480f950cd844eadefe6c4"
+        }
+      ]
+    },
+    {
+      "id": "prop-woven-basket",
+      "label": "编织收纳篮",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-woven-basket.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        512,
+        341,
+        1024,
+        683
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-woven-basket.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 262447,
+          "sha256": "bae302338d8ae71b9ed8f8ce41dc2192d32355c72e043f670f6b73af3aa2e03b"
+        },
+        {
+          "path": "public/assets/decorations/prop-woven-basket.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 41712,
+          "sha256": "9442c1d4c94b50c43ed0aa70c4450c641aef1a0e7d39e8c75db3c871e3661902"
+        },
+        {
+          "path": "public/assets/decorations/prop-woven-basket-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 9510,
+          "sha256": "a93070ca35e984efffb97444e96948ec134a68cf99417588a2e48ad0abd7d8da"
+        }
+      ]
+    },
+    {
+      "id": "prop-rainbow",
+      "label": "编织彩虹",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-rainbow.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        1024,
+        341,
+        1536,
+        683
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-rainbow.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 175641,
+          "sha256": "c709c7d31d10d95699df37f27e81a14de72f0a2964542abbebdf049cfba8817c"
+        },
+        {
+          "path": "public/assets/decorations/prop-rainbow.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 34332,
+          "sha256": "f8710e6cfaf34666535835c8a04eaae5df6a76a5f163d88f07123fe41844caab"
+        },
+        {
+          "path": "public/assets/decorations/prop-rainbow-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 7814,
+          "sha256": "116044651e4f3163f1a6f09edcced9dc0db41200b46bbaf0ebf40d49f5ee368b"
+        }
+      ]
+    },
+    {
+      "id": "prop-oak-plank",
+      "label": "橡木层板",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-oak-plank.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        0,
+        683,
+        512,
+        1024
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-oak-plank.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 45959,
+          "sha256": "e96199fdbea37b20879604caf55348b4164b8f66528a55a24aaf4a53fdc92f26"
+        },
+        {
+          "path": "public/assets/decorations/prop-oak-plank.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 7960,
+          "sha256": "2010c01c7a62cf7b7ffd37e26d962a51131abe25347d783ce32806d15cb1c38d"
+        },
+        {
+          "path": "public/assets/decorations/prop-oak-plank-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 2532,
+          "sha256": "f73e3d83aa38a6724746b55ec956b68e2c5b2ce5db3a036939efe47890ba1cb5"
+        }
+      ]
+    },
+    {
+      "id": "prop-crochet-rug",
+      "label": "编织地毯",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-crochet-rug.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        512,
+        683,
+        1024,
+        1024
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-crochet-rug.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 145815,
+          "sha256": "7f2b714f219b978f5cbaa12812084aff801fd2642a826af43ddaf6ca7eb61ccc"
+        },
+        {
+          "path": "public/assets/decorations/prop-crochet-rug.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 21672,
+          "sha256": "4b41d3edd7728e00b9f0ea6a2c1dff41475fc999dec0447befe6d7b8f4c703a8"
+        },
+        {
+          "path": "public/assets/decorations/prop-crochet-rug-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 4980,
+          "sha256": "2ac1a4462bded00f5dc899f37a8dec46c04172da7f0549a29c8842dda3f2e728"
+        }
+      ]
+    },
+    {
+      "id": "prop-wood-pedestal",
+      "label": "木质圆台",
+      "category": "decorations",
+      "path": "public/assets/decorations/prop-wood-pedestal.png",
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "pages": [
+        "M01",
+        "M03",
+        "M04",
+        "M08",
+        "M38"
+      ],
+      "usage": "独立装饰物，透明边缘已去淡色晕染并留安全边距；不作为唯一操作或状态指示。",
+      "scaleMode": "contain",
+      "decorative": true,
+      "demoOnly": false,
+      "alpha": true,
+      "source": "prop-sheet",
+      "cropRect": [
+        1024,
+        683,
+        1536,
+        1024
+      ],
+      "variants": [
+        {
+          "path": "public/assets/decorations/prop-wood-pedestal.png",
+          "role": "master",
+          "width": 512,
+          "height": 512,
+          "bytes": 95371,
+          "sha256": "26610a4d90089f4c0dbfb27b5a48583cc95f2a578f3106584e29897bcefcc664"
+        },
+        {
+          "path": "public/assets/decorations/prop-wood-pedestal.webp",
+          "role": "optimized",
+          "width": 512,
+          "height": 512,
+          "bytes": 13014,
+          "sha256": "7e516ca3aef7c9ddaa90f48902ae9c372ca0f758b8f56b0309cda27cd689b341"
+        },
+        {
+          "path": "public/assets/decorations/prop-wood-pedestal-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 3310,
+          "sha256": "65824ea203108bce417827a85519523a073a097d03a665d8ad753e8e86d2f2cc"
+        }
+      ]
+    },
+    {
+      "id": "sample-hero-toddler",
+      "label": "原效果图小屋与宝宝",
+      "category": "samples/scenes",
+      "path": "public/assets/samples/scenes/sample-hero-toddler.png",
+      "size": {
+        "width": 941,
+        "height": 586
+      },
+      "pages": [
+        "M01"
+      ],
+      "usage": "从效果图裁切的演示小屋场景，含通用生成宝宝；不是3D、不是实际家庭照片，不应作为真实用户资料。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "assets/design/mobile/01-today.png",
+      "cropRect": [
+        0,
+        279,
+        941,
+        865
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/scenes/sample-hero-toddler.png",
+          "role": "master",
+          "width": 941,
+          "height": 586,
+          "bytes": 734717,
+          "sha256": "619748f14b464f86b361bc3c9e77adee994c27d7678bd8751c3266f48a24cddf"
+        },
+        {
+          "path": "public/assets/samples/scenes/sample-hero-toddler.webp",
+          "role": "optimized",
+          "width": 941,
+          "height": 586,
+          "bytes": 74748,
+          "sha256": "9070db033eac0a62f5b861a2a0f57b450d46c7da48f7f3effd07934612d6895b"
+        },
+        {
+          "path": "public/assets/samples/scenes/sample-hero-toddler-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 100,
+          "bytes": 5678,
+          "sha256": "74a77141d84f35b3099e71e7f4a7c2de164fbd48b3d4c0b6fd0d9d0e155e8b2a"
+        }
+      ]
+    },
+    {
+      "id": "sample-avatar-toddler",
+      "label": "原效果图宝宝头像",
+      "category": "samples/avatars",
+      "path": "public/assets/samples/avatars/sample-avatar-toddler.png",
+      "size": {
+        "width": 256,
+        "height": 256
+      },
+      "pages": [
+        "M01",
+        "M38",
+        "M39"
+      ],
+      "usage": "原效果图通用宝宝头像，仅用于演示；正式无头像时使用placeholder-avatar。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": true,
+      "source": "assets/design/mobile/01-today.png",
+      "cropRect": [
+        367,
+        286,
+        643,
+        554
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/avatars/sample-avatar-toddler.png",
+          "role": "master",
+          "width": 256,
+          "height": 256,
+          "bytes": 128185,
+          "sha256": "464246d23e00a0130ff9f5d886af22b2f7c21855e431a05bb2751d56c1ece2ef"
+        },
+        {
+          "path": "public/assets/samples/avatars/sample-avatar-toddler.webp",
+          "role": "optimized",
+          "width": 256,
+          "height": 256,
+          "bytes": 15100,
+          "sha256": "beaeb5e9c48f4f2c4d618a64c9eeb494469ca4ef82972a23c8744ea9f24f30e5"
+        },
+        {
+          "path": "public/assets/samples/avatars/sample-avatar-toddler-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 160,
+          "bytes": 9358,
+          "sha256": "7fbcf6bb2f43c5e6607c8c181a470e1dac5811ba4e25ab6c61ed754969c8675a"
+        }
+      ]
+    },
+    {
+      "id": "sample-growth-kitten",
+      "label": "原效果图小猫主题",
+      "category": "samples/scenes",
+      "path": "public/assets/samples/scenes/sample-growth-kitten.png",
+      "size": {
+        "width": 154,
+        "height": 153
+      },
+      "pages": [
+        "M31",
+        "M33"
+      ],
+      "usage": "原效果图小猫插画裁切，仅为演示主题缩略图，不携带成长状态。",
+      "scaleMode": "contain",
+      "decorative": false,
+      "demoOnly": true,
+      "alpha": false,
+      "source": "assets/design/mobile/04-growth-tree.png",
+      "cropRect": [
+        71,
+        1080,
+        225,
+        1233
+      ],
+      "variants": [
+        {
+          "path": "public/assets/samples/scenes/sample-growth-kitten.png",
+          "role": "master",
+          "width": 154,
+          "height": 153,
+          "bytes": 36743,
+          "sha256": "e2c36e7f3d80c41b042bfa0fc60822cc98f7583b837c04a710ffa5bc2953a7fc"
+        },
+        {
+          "path": "public/assets/samples/scenes/sample-growth-kitten.webp",
+          "role": "optimized",
+          "width": 154,
+          "height": 153,
+          "bytes": 5390,
+          "sha256": "9af5ff51c3208a9155d38aeffb16f2d7695e26ba64a3c36f2aeaad58dfb36516"
+        },
+        {
+          "path": "public/assets/samples/scenes/sample-growth-kitten-thumb.webp",
+          "role": "thumbnail",
+          "width": 160,
+          "height": 159,
+          "bytes": 5352,
+          "sha256": "0aef643d08732cdc3b14a0d87d515ebacbba253cdf4f0bfa6858786f36dc28f0"
+        }
+      ]
+    }
+  ]
+}

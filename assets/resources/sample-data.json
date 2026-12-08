@@ -1,0 +1,247 @@
+{
+  "demoOnly": true,
+  "books": [
+    {
+      "id": "demo-book-animal-friends",
+      "displayTitle": "动物朋友",
+      "coverAsset": "sample-book-animal-friends",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-moon-boat",
+      "displayTitle": "月亮小船",
+      "coverAsset": "sample-book-moon-boat",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-color-kitten",
+      "displayTitle": "颜色小猫",
+      "coverAsset": "sample-book-color-kitten",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-touch-sheep",
+      "displayTitle": "绵羊花园",
+      "coverAsset": "sample-book-touch-sheep",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-feelings",
+      "displayTitle": "我的心情",
+      "coverAsset": "sample-book-feelings",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-rainy-walk",
+      "displayTitle": "雨天散步",
+      "coverAsset": "sample-book-rainy-walk",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-ocean-whale",
+      "displayTitle": "海洋小鲸",
+      "coverAsset": "sample-book-ocean-whale",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-family-bedtime",
+      "displayTitle": "晚安小屋",
+      "coverAsset": "sample-book-family-bedtime",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-fruit-shapes",
+      "displayTitle": "水果形状",
+      "coverAsset": "sample-book-fruit-shapes",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-forest-music",
+      "displayTitle": "森林音乐",
+      "coverAsset": "sample-book-forest-music",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-bunny-brushing",
+      "displayTitle": "兔兔刷牙",
+      "coverAsset": "sample-book-bunny-brushing",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-flower-garden",
+      "displayTitle": "花园蝴蝶",
+      "coverAsset": "sample-book-flower-garden",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-train-adventure",
+      "displayTitle": "小火车旅行",
+      "coverAsset": "sample-book-train-adventure",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-snow-bear",
+      "displayTitle": "雪地小熊",
+      "coverAsset": "sample-book-snow-bear",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-puppy-sharing",
+      "displayTitle": "小狗分享",
+      "coverAsset": "sample-book-puppy-sharing",
+      "isbn": null,
+      "price": null
+    },
+    {
+      "id": "demo-book-four-seasons",
+      "displayTitle": "四季大树",
+      "coverAsset": "sample-book-four-seasons",
+      "isbn": null,
+      "price": null
+    }
+  ],
+  "garments": [
+    {
+      "id": "demo-garment-cardigan-blue",
+      "displayName": "雾蓝针织开衫",
+      "frontAsset": "sample-garment-cardigan-blue",
+      "backAsset": "sample-garment-cardigan-blue-back",
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-dress-floral",
+      "displayName": "奶油碎花裙",
+      "frontAsset": "sample-garment-dress-floral",
+      "backAsset": "sample-garment-dress-floral-back",
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-tights-cream",
+      "displayName": "奶油连裤袜",
+      "frontAsset": "sample-garment-tights-cream",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-shoes-mary-jane",
+      "displayName": "米白搭扣鞋",
+      "frontAsset": "sample-garment-shoes-mary-jane",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-tshirt-peach",
+      "displayName": "杏桃短袖",
+      "frontAsset": "sample-garment-tshirt-peach",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-trousers-sage",
+      "displayName": "鼠尾草绿长裤",
+      "frontAsset": "sample-garment-trousers-sage",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-bodysuit-striped",
+      "displayName": "蓝白条纹连体衣",
+      "frontAsset": "sample-garment-bodysuit-striped",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-raincoat-yellow",
+      "displayName": "鹅黄雨衣",
+      "frontAsset": "sample-garment-raincoat-yellow",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-sweater-oat",
+      "displayName": "燕麦毛衣",
+      "frontAsset": "sample-garment-sweater-oat",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-leggings-pink",
+      "displayName": "杏粉打底裤",
+      "frontAsset": "sample-garment-leggings-pink",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-socks-cream",
+      "displayName": "奶油袜子",
+      "frontAsset": "sample-garment-socks-cream",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-hat-blue",
+      "displayName": "浅蓝遮阳帽",
+      "frontAsset": "sample-garment-hat-blue",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-jacket-beige",
+      "displayName": "米色外套",
+      "frontAsset": "sample-garment-jacket-beige",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-overalls-denim",
+      "displayName": "牛仔背带裤",
+      "frontAsset": "sample-garment-overalls-denim",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-mittens-coral",
+      "displayName": "珊瑚手套",
+      "frontAsset": "sample-garment-mittens-coral",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    },
+    {
+      "id": "demo-garment-bib-whale",
+      "displayName": "小鲸围兜",
+      "frontAsset": "sample-garment-bib-whale",
+      "backAsset": null,
+      "size": null,
+      "price": null
+    }
+  ]
+}

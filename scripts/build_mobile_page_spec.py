@@ -386,7 +386,7 @@ def validate_links(path):
         if target.startswith(('#','http:','https:','mailto:')):
             continue
         dest = path.parent / target.split('#')[0]
-        if not dest.is_file():
+        if not (dest.is_file() or (target.endswith('/') and dest.is_dir())):
             errors.append(f'{path.name}: broken link {target}')
     return errors
 

@@ -1,0 +1,78 @@
+{
+  "version": "1.0",
+  "date": "2026-12-08",
+  "provider": "configured openai-compat",
+  "purpose": "Generated reusable 2D assets based on the approved mobile design; not 3D models or actual family data",
+  "sources": [
+    {
+      "id": "nursery-room",
+      "generatedPath": "dsh-image-gen/image-9629d5eb.png",
+      "archivePath": "assets/resources/sources/nursery-room.png",
+      "reference": "assets/design/mobile/01-today.png",
+      "instructions": "Remove all UI and people; cream wall, warm oak furniture and daylight, empty center"
+    },
+    {
+      "id": "empty-bookshelf",
+      "generatedPath": "dsh-image-gen/image-55ea35c8.png",
+      "archivePath": "assets/resources/sources/empty-bookshelf.png",
+      "reference": "assets/design/mobile/03-bookshelf.png",
+      "instructions": "Standalone front elevation empty rounded oak three-tier bookcase, no books or words"
+    },
+    {
+      "id": "garment-sheet",
+      "generatedPath": "dsh-image-gen/image-3d771f46.png",
+      "archivePath": "assets/resources/sources/garment-sheet.png",
+      "reference": "assets/design/mobile/01-today.png",
+      "instructions": "4x4 grid of 16 original sample baby clothing products, front view, no people or brands"
+    },
+    {
+      "id": "book-sheet",
+      "generatedPath": "dsh-image-gen/image-35be7436.png",
+      "archivePath": "assets/resources/sources/book-sheet.png",
+      "reference": "assets/design/mobile/03-bookshelf.png",
+      "instructions": "4x4 grid of 16 fictional illustrated book covers without any text, ISBN or real publication metadata"
+    },
+    {
+      "id": "growth-tree",
+      "generatedPath": "dsh-image-gen/image-a76cba7c.png",
+      "archivePath": "assets/resources/sources/growth-tree.png",
+      "reference": "assets/design/mobile/04-growth-tree.png",
+      "instructions": "Standalone tree, flowers and grassy island, remove all labels and achievement nodes"
+    },
+    {
+      "id": "empty-wardrobe",
+      "generatedPath": "dsh-image-gen/image-dbd8ecec.png",
+      "archivePath": "assets/resources/sources/empty-wardrobe.png",
+      "reference": "assets/design/mobile/pages/m08-wardrobe.png",
+      "instructions": "Standalone front-facing empty oak wardrobe with rail, cubbies and drawers"
+    },
+    {
+      "id": "prop-sheet",
+      "generatedPath": "dsh-image-gen/image-d01855cb.png",
+      "archivePath": "assets/resources/sources/prop-sheet.png",
+      "reference": "assets/design/mobile/01-today.png",
+      "instructions": "3x3 independent decorative nursery objects, whale, pothos, lamp, bunny, basket, rainbow, plank, rug, pedestal"
+    },
+    {
+      "id": "login-background",
+      "generatedPath": "dsh-image-gen/image-8ff06cd9.png",
+      "archivePath": "assets/resources/sources/login-background.png",
+      "reference": "assets/design/mobile/pages/m06-login.png",
+      "instructions": "Cream 9:16 background, leaf corner and whale near floor, central 75% blank, no UI or text"
+    },
+    {
+      "id": "cardigan-blue-back",
+      "generatedPath": "dsh-image-gen/image-65ae052d.png",
+      "archivePath": "assets/resources/sources/cardigan-blue-back.png",
+      "reference": "public/assets/samples/garments/sample-garment-cardigan-blue.png",
+      "instructions": "Same sample garment, AI inferred back view, independent generation not a mirrored front, white background; demo-only"
+    },
+    {
+      "id": "dress-floral-back",
+      "generatedPath": "dsh-image-gen/image-453da92f.png",
+      "archivePath": "assets/resources/sources/dress-floral-back.png",
+      "reference": "public/assets/samples/garments/sample-garment-dress-floral.png",
+      "instructions": "Same sample garment, AI inferred back view, independent generation not a mirrored front, white background; demo-only"
+    }
+  ]
+}
