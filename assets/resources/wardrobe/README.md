@@ -1,0 +1,64 @@
+# 小鲸成长屋 · 五种 3D 换装模板
+
+[组合与换贴图预览](preview.jpg) · [可编辑 Blender 工程](wardrobe-v1.blend) · [运行时文件目录](../../../public/assets/models/try-on/wardrobe-v1/)
+
+原 [3D 试穿女孩](../character/README.md)原样保留。换装另用同一女孩的模块化底模和同一套 20 骨骼，保留原头脸、双马尾、手、鞋和动画。不是给每张服装照片单独建模。
+
+| 文件 | 槽位 | 哪些部位可换色/贴图 |
+| --- | --- | --- |
+| `short-sleeve.glb` 短袖 | 上装 | `TEE_Fabric` |
+| `long-sleeve.glb` 长袖 | 上装 | `LONG_Fabric` |
+| `skirt.glb` A 字裙 | 下装 | `SKIRT_Fabric` |
+| `trousers.glb` 长裤 | 下装 | `PANTS_Fabric` |
+| `puffer.glb` 厚外套 | 外装 | `PUFFER_Fabric` |
+
+各版型的主体与领口、袖口、腰头、拉链等辅料分材质。主体有 UV，可换底色或应用裁好的重复布纹；图集中的裙子两种外观使用同一份网格。直接上传一张完整衣服照片并不会自动生成正确 UV，第一版应使用纯色或裁好的局部纹理。
+
+## 组合规则
+
+- 一次只显示一件上装和一件下装。厚外套是拉链闭合款，穿上时隐藏被包住的上装；脱外套后使用原先选择的上装。
+- 短袖隐藏上臂底层，保留前臂；长袖和厚外套隐藏上下臂底层，但保留手。长裤隐藏被遮住的短裤和腿部，裙子保留打底短裤。原鞋袜始终保留。
+- 这是衣柜搭配预览资产，不是布料模拟、量体合身或任意多层叠穿系统。未接入产品页面，也未做手机性能测试。
+
+## 运行时接入示例
+
+以现有 `GLTFLoader` 和 Three.js 场景为例。加载后将五件衣服的各自蒙皮重绑到底模骨架；不要把五份骨架各自放进最终场景。碰到不匹配的关节或逆绑定矩阵，接口会拒绝，避免骨骼错位。
+
+```js
+const dir = '/assets/models/try-on/wardrobe-v1/';
+const { createWardrobe } = await import(dir + 'wardrobe.mjs');
+const manifest = await fetch(dir + 'manifest.json').then(r => r.json());
+const avatar = await loader.loadAsync(dir + manifest.base);
+const wardrobe = createWardrobe(avatar.scene, manifest);
+for (const [id, item] of Object.entries(manifest.templates)) {
+  wardrobe.add(id, (await loader.loadAsync(dir + item.file)).scene);
+}
+wardrobe.setOutfit({top: 'short-sleeve', bottom: 'skirt', outer: null});
+scene.add(avatar.scene);
+
+// 换成秋衣、长裤和厚外套；脱外套时只把 outer 改回 null。
+wardrobe.setOutfit({top: 'long-sleeve', bottom: 'trousers', outer: 'puffer'});
+
+// 或者给同一条裙子换贴图。THREE 来自项目自己的 Three.js 版本。
+const swatch = await new THREE.TextureLoader().loadAsync(dir + manifest.textureExample);
+swatch.flipY = false;
+swatch.colorSpace = THREE.SRGBColorSpace;
+wardrobe.setFabric('skirt', {color: '#ffffff', map: swatch});
+// 动画只播放 avatar.animations 中的 Idle / Wave，由同一套骨架带动服装。
+```
+
+也可在 Blender 中打开 `wardrobe-v1.blend`，默认显示短袖配裙子；各模板对象以 `Garment_` 命名，基底以 `Base_` 或 `Body_` 命名。手动显示/隐藏时同样遵循上面的槽位遮挡规则。
+
+## 重建与验证
+
+从仓库根目录运行，使用 Blender 4.3、Python 3/Pillow 和 Node.js。
+
+```sh
+python3 scripts/wardrobe_swatch.py
+blender -b -t 6 --python-exit-code 1 --python scripts/build_tryon_wardrobe.py -- --render
+python3 scripts/preview_tryon_wardrobe.py
+blender -b -t 4 --python-exit-code 1 --python scripts/check_tryon_wardrobe.py
+node scripts/check_tryon_wardrobe.mjs
+```
+
+验证覆盖导出 UV、权重归一、20 骨骼及逆绑定矩阵，五件服装重新导入后由同一套骨架驱动。组合测试覆盖两件上装 × 两件下装 × 穿/脱外套，以及贴图替换。已检查静态搭配、挥手与厚外套背面的 Blender 渲染。三维遮挡规则在 JS 层测试，浏览器端集成尚未验收。

@@ -27,6 +27,7 @@
 ## 3D 试穿原型
 
 已提供独立的[按三视图重建的 3D 试穿女孩](assets/resources/character/README.md)：含生成的三视图、四角度渲染对照、GLB、蒙皮骨架、待机和挥手动画、UV 贴图及 Blender 源文件。可先在 Blender 中预览，尚未接入产品页面。
+另提供[五种可拆换的服装模板](assets/resources/wardrobe/README.md)：短袖、长袖、A 字裙、长裤、厚外套，包含叠穿遮挡规则和组合预览。
 
 ## 设计图
 
