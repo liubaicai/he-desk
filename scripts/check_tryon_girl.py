@@ -20,9 +20,9 @@ images={}
 for im in d['images']:
     v=d['bufferViews'][im['bufferView']]; off=v.get('byteOffset',0)
     images[im['name']]=data[off:off+v['byteLength']]
-for tex in sorted((p.parent/'textures').glob('*.png')):
+for tex in sorted((p.parent/'textures').glob('reference-basecolor.jpg')):
     assert images[tex.stem]==tex.read_bytes(), tex
-assert len(images)==3
+assert len(images)==1
 triangles=0
 for mesh in d['meshes']:
     for prim in mesh['primitives']:
@@ -58,4 +58,4 @@ def samples(clip,bone):
     return max(a.rotation_difference(b).angle for a in vals for b in vals)
 assert samples('Idle','head')>.01, [t.name for t in tracks]
 assert samples('Wave','hand.L')>.7, [t.name for t in tracks]
-print(f'PASS | Blender re-import: {len(d["meshes"])} meshes, {triangles} triangles, 20 joints, 3 embedded PNGs, Idle + Wave pose motion, {len(raw)} bytes')
+print(f'PASS | Blender re-import: {len(d["meshes"])} meshes, {triangles} triangles, 20 joints, 1 embedded RGB atlas, Idle + Wave pose motion, {len(raw)} bytes')

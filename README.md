@@ -26,7 +26,7 @@
 
 ## 3D 试穿原型
 
-已提供独立的[试穿女孩 v1](assets/resources/character/README.md)：含 GLB、蒙皮骨架、待机和挥手动画、UV 贴图及 Blender 源文件。可先在 Blender 中预览，尚未接入产品页面。
+已提供独立的[按手机版试穿图重制的 3D 女孩](assets/resources/character/README.md)：含原图对照、GLB、蒙皮骨架、待机和挥手动画、UV 贴图及 Blender 源文件。可先在 Blender 中预览，尚未接入产品页面。
 
 ## 设计图
 

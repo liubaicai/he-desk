@@ -1,27 +1,24 @@
-# 试穿舞台 · 小鲸女孩 v1
+# 小鲸成长屋 · 试穿女孩（按效果图重制）
 
-通用绘本风角色，不基于真人脸或照片。可作为 M02 试穿舞台的资产原型，不是已经接入产品的试穿功能。
+[原设计与新版渲染对比](preview.jpg) · [下载 GLB](../../../public/assets/models/try-on/girl-v1/girl.glb) · [Blender 源文件](girl-v1.blend) · [UV 底色贴图](../../../public/assets/models/try-on/girl-v1/textures/reference-basecolor.jpg)
 
-- [运行版 girl.glb](../../../public/assets/models/try-on/girl-v1/girl.glb)：glTF 2.0，网格、骨架、动画和贴图嵌入一个文件，不依赖外部图片或 Draco 解码器。浏览器运行时路径：`/assets/models/try-on/girl-v1/girl.glb`。
-- [Blender 源文件](girl-v1.blend)：Blender 4.3，贴图已打包，可编辑骨架、权重、网格、动画、材质。
-- [贴图目录](../../../public/assets/models/try-on/girl-v1/textures)：暖桃肤色、上衣棉布和雾蓝背带裙的 128×128 sRGB UV 底色贴图；其他部件使用 Principled/glTF PBR 常量底色和粗糙度。眼睛、腮红、发带和鲸鱼刺绣是几何与独立材质，不是拍扁的立绘。
-- [四视图](preview.jpg)：正面、四分之三侧面、背面和挥手姿势。台座仅用于本图，不在 GLB 内。
+角色以[手机版试穿效果图](../../design/mobile/02-wardrobe-try-on.png)为正面基准。桌面图中的衣服细节不同，因此不混用两个正面版本。新版按手机图重建幼儿的头身比例、笑脸、斜刘海、低双马尾、奶油色发夹，以及蓝色针织开衫、蕾丝领碎花裙和浅色玛丽珍鞋。开衫与裙子的背面来自仓库原有衣物背面素材；参考图看不到的后脑和侧脸为推定外形。五官和针织细节以贴图为主，保留头脸、身体和衣物的有厚度网格，不是始终朝向镜头的图片平面。
 
-## 接入约定
+## 接入
 
-- GLB 为 Y-up、正脸朝 +Z、脚底近 Y=0，角色约 0.99 m 高；尺寸是示意比例，不用于估算童装合身度。
-- 共有 20 个骨骼，主干 `root → hips → spine → chest → neck → head`，两侧有锁骨、上臂、前臂、手、大腿、小腿及脚。骨骼名 `.L` / `.R` 以角色自身方向为准。
-- `Girl_Body`、`Girl_BaseLayers`、`Girl_Outfit`、`Girl_Shoes` 是独立蒙皮部件，共用骨架。`Girl_Outfit` 为示例背带裙；切换时保留基础上衣和内搭。同骨架的替换衣物仍需单独制作和验收。
-- `Idle` 和 `Wave` 为约 2 秒的演示动作。加载时建议停在静止姿势，用户触发再播放；可用相机围绕角色原点上方约 0.48 m 旋转。
-- 不包含照片生成衣物、布料模拟、精确试穿、五指骨或当前仓库尚未实现的应用界面。
+- 保留原路径 `/assets/models/try-on/girl-v1/girl.glb`。GLB 内嵌 UV 底色贴图和材质，无需 Draco 或外部文件。Blender 源文件同样已打包贴图。
+- Y-up，角色面朝 +Z，脚底近 Y=0，角色约 1 m 高。
+- 四个蒙皮网格：`Girl_Body`、`Girl_BaseLayers`、`Girl_Outfit`、`Girl_Shoes`。同一套 20 节点骨架，含约 2 秒的 `Idle` 与 `Wave`。针织开衫和裙摆属于当前示例搭配，不是自动生成的贴合资产。
+- 设计图里的房间、台座和界面没有打包进 GLB。模型尚未接入产品页面；不提供表情骨骼或实际量体试穿。
 
-## 复现和校验
+## 重建与检查
 
-从仓库根目录执行：
+从仓库根目录运行，需要 Python 3、Pillow、NumPy，以及 Blender 4.3：
 
 ```sh
-blender -b -t 4 --python-exit-code 1 --python scripts/build_tryon_girl.py
-blender -b -t 2 --python-exit-code 1 --python scripts/check_tryon_girl.py
+python3 scripts/bake_tryon_reference.py
+blender -b -t 6 --python-exit-code 1 --python scripts/build_tryon_girl.py
+blender -b -t 4 --python-exit-code 1 --python scripts/check_tryon_girl.py
 ```
 
-加 `-- --render` 可额外渲染预览。校验脚本检查 GLB 结构、内嵌贴图与 PNG 一致性、蒙皮权重、骨骼数量，并在 Blender 重新导入后验证两个动画确实驱动骨骼。
+构建命令加 `-- --render` 可输出正面、侧转、背面和挥手的透明 PNG。校验包含 GLB 内嵌贴图字节、归一蒙皮权重、骨架和两个动画的重新导入测试。
