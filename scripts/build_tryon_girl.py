@@ -5,7 +5,7 @@ import bpy, sys, math
 from pathlib import Path
 from mathutils import Quaternion, Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from tryon_girl_shape import P,surface,tile
+from tryon_girl_shape import P,surface,tile,AW,AH,DEPTH_CENTER
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 out=Path('public/assets/models/try-on/girl-v1').resolve()
@@ -20,13 +20,14 @@ t=tr.nodes.new('ShaderNodeTexImage');t.image=im
 tr.links.new(t.outputs['Color'],p.inputs['Base Color'])
 tr.links.new(t.outputs['Color'],p.inputs['Emission Color'])
 p.inputs['Emission Strength'].default_value=.24
-unit=1/635
-def pos(x,y,d=0):return ((x-175)*unit,d*unit,(651-y)*unit)
+unit=1/955
+def pos(x,y,d=DEPTH_CENTER):return ((x-283)*unit,(d-DEPTH_CENTER)*unit,(982-y)*unit)
+def bonepos(x,y,d=0):return pos(283+(x-175)*1.52,y*1.51,d*1.50+DEPTH_CENTER)
 bpy.ops.object.armature_add(enter_editmode=True)
 rig=bpy.context.object;rig.name='GirlRig';rig.data.name='GirlRig_Concept';rig.show_in_front=True
 bs=rig.data.edit_bones;bs.remove(bs[0])
 def bone(n,h,t,p=None):
-    b=bs.new(n);b.head=pos(*h);b.tail=pos(*t)
+    b=bs.new(n);b.head=bonepos(*h);b.tail=bonepos(*t)
     if p:b.parent=bs[p]
     return b
 bone('root',(175,651),(175,591)).use_deform=False
@@ -53,21 +54,21 @@ def mix(a,b,v,lo,hi):
 def weights(n,y,x):
     side=n[-1];p=lambda b:f'{b}.{side}'
     if n=='head' or n.startswith('tail'):return {'head':1}
-    if n=='neck':return mix('head','neck',y,181,210)
+    if n=='neck':return mix('head','neck',y,270,316)
     if n.startswith('sleeve'):
-        if y<256:return mix('chest',p('upper_arm'),y,218,257)
-        return mix(p('upper_arm'),p('forearm'),y,285,330)
-    if n.startswith('hand'):return mix(p('forearm'),p('hand'),y,377 if side=='R' else 382,397 if side=='R' else 402)
-    if n.startswith('leg'):return mix(p('thigh'),p('shin'),y,477,525)
-    if n.startswith('sock'):return mix(p('shin'),p('foot'),y,575,606)
+        if y<369:return mix('chest',p('upper_arm'),y,324,370)
+        return mix(p('upper_arm'),p('forearm'),y,423,495)
+    if n.startswith('hand'):return mix(p('forearm'),p('hand'),y,553,597)
+    if n.startswith('leg'):return mix(p('thigh'),p('shin'),y,727,792)
+    if n.startswith('sock'):return mix(p('shin'),p('foot'),y,863,915)
     if n.startswith('shoe'):return {p('foot'):1}
-    if n=='skirt':return mix('spine','hips',y,335,411)
-    if y<330:return mix('chest','spine',y,270,343)
-    return mix('spine','hips',y,349,405)
+    if n=='skirt':return mix('spine','hips',y,485,617)
+    if y<493:return mix('chest','spine',y,407,514)
+    return mix('spine','hips',y,526,612)
 parts={}
 for idx,(n,(_,group,profile,_,gap)) in enumerate(P.items()):
-    na=72 if n in ('head','skirt','jacket') else 36
-    ny=round((profile[-1][0]-profile[0][0])/4.6)+6
+    na=96 if n in ('head','skirt','jacket') else 48
+    ny=round((profile[-1][0]-profile[0][0])/7.0)+6
     # Include each measured cross-section exactly, even across cuff or hem transitions.
     length=profile[-1][0]-profile[0][0]
     vs=sorted(set([i/ny for i in range(ny+1)]+[(k[0]-profile[0][0])/length for k in profile]))
@@ -81,12 +82,12 @@ for idx,(n,(_,group,profile,_,gap)) in enumerate(P.items()):
             x,y,d,a,c=surface(n,u,v)
             if n.startswith('leg'):
                 # Keep the lower calf hidden inside the sock without changing UVs.
-                cuff=min(1,max(0,(y-561)/8))
+                cuff=min(1,max(0,(y-851)/11))
                 x=c+(x-c)*(1-.20*cuff)
                 # Lower calf's cross-section center is near zero depth.
-                d*=1-.29*cuff
+                d=DEPTH_CENTER+(d-DEPTH_CENTER)*(1-.26*cuff)
             verts.append(pos(x,y,d))
-            uv.append(((tx+.5+(tw-1)*u)/1920,1-(ty+.5+(th-1)*v)/1848))
+            uv.append(((tx+.5+(tw-1)*u)/AW,1-(ty+.5+(th-1)*v)/AH))
     for j in range(len(vs)-1):
         for i in range(na):
             k=j*(na+1)+i;faces.append((k,k+na+1,k+na+2,k+1))
@@ -107,7 +108,7 @@ for idx,(n,(_,group,profile,_,gap)) in enumerate(P.items()):
     bm.to_mesh(data);bm.free()
     groups={}
     for v in data.vertices:
-        for bn,w in weights(n,651-v.co.z/unit,175+v.co.x/unit).items():
+        for bn,w in weights(n,982-v.co.z/unit,283+v.co.x/unit).items():
             if w<1e-7:continue
             if bn not in groups:groups[bn]=o.vertex_groups.new(name=bn)
             groups[bn].add([v.index],w,'REPLACE')
@@ -163,7 +164,7 @@ if '--render' in sys.argv:
     lamp((-1.1,2.2,1.6),65,2.4,(1,.9,.81))
     bpy.ops.object.camera_add();cam=bpy.context.object;sc.camera=cam
     cam.data.type='ORTHO';cam.data.ortho_scale=1.10
-    for n,deg,f in [('front',0,1),('three-quarter',35,1),('back',180,1),('wave',18,26)]:
+    for n,deg,f in [('front',0,1),('profile',90,1),('back',180,1),('opposite',270,1),('three-quarter',40,1),('wave',18,26)]:
         idle.mute=n=='wave';wave.mute=n!='wave';sc.frame_set(f)
         cam.data.ortho_scale=1.19 if n=='wave' else 1.10
         cam.data.shift_x=.068 if n=='wave' else 0
