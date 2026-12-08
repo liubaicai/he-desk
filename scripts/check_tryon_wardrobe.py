@@ -2,7 +2,7 @@
 import json, math, struct
 from pathlib import Path
 import bpy
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 base=Path('public/assets/models/try-on/wardrobe-v1')
 man=json.loads((base/'manifest.json').read_text())
 def read(p):
@@ -35,13 +35,17 @@ def validate(path,template=None):
             assert len(inds)==len(weights)
             for ii,ww in zip(inds,weights):
                 assert all(i<n for i in ii) and abs(sum(ww)-1)<1e-4 and all(math.isfinite(x) and 0<=x<=1 for x in ww), path
+                used={names[i] for i,w in zip(ii,ww) if w>.0001}
+                if path.stem=='knit-beanie':assert used=={'head'},used
+                if path.stem in {'mary-jane','canvas-sneaker'}:
+                    assert len(used)==1 and used<={'foot.L','foot.R'},used
     if template:
         assert len(j['meshes'])==1 and not j.get('animations'),path
         assert template['fabric'] in {m['name'] for m in j['materials']},path
     else:
         assert {a['name'] for a in j['animations']}==set(man['clips'])
         parts={n['name'] for n in j['nodes'] if 'mesh' in n}
-        assert {'Body_Core','Body_OriginalCalves','Body_Shoes','Base_Top','Base_UpperArms','Base_ForeArms','Base_Shorts'}==parts
+        assert {'Body_Core','Body_OriginalCalves','Body_Socks','Base_SockedFeet','Base_Top','Base_UpperArms','Base_ForeArms','Base_Shorts'}==parts
     return dict(zip(names,mats)),tris
 canonical,_=validate(base/'base.glb')
 for id,t in man['templates'].items():
@@ -85,4 +89,21 @@ for name in ['short-sleeve','long-sleeve','puffer']:
     delta=max((u-v).length for u,v in zip(a[name],b[name]))
     assert delta>.10,(name,delta)
 assert all(math.isfinite(float(c)) for aa in b.values() for v in aa for c in v)
-print('PASS: 5 exported skins, normalized weights, base rig + Idle/Wave; re-bound all five to one imported rig, verified Wave drives each sleeve.')
+assert max((u-v).length for u,v in zip(a['knit-beanie'],b['knit-beanie']))>.008
+# Idle/Wave intentionally do not move the feet. Pose each foot separately and
+# check that both shoe designs follow it and the other foot stays put.
+for track in rig.animation_data.nla_tracks:track.mute=True
+sc.frame_set(1)
+before=snapshot(1)
+for side,sign in [('L',1),('R',-1)]:
+    foot=rig.pose.bones['foot.'+side]
+    foot.rotation_mode='QUATERNION'
+    foot.rotation_quaternion=Quaternion((1,0,0),.43)
+    bpy.context.view_layer.update()
+    changed=snapshot(1)
+    for id in ('mary-jane','canvas-sneaker'):
+        for want in (True,False):
+            deltas=[(u-v).length for u,v in zip(before[id],changed[id]) if (u.x*sign>0)==want]
+            assert deltas and ((max(deltas)>.025) if want else (max(deltas)<.0001)),(side,id,want,max(deltas))
+    foot.rotation_quaternion=Quaternion((1,0,0,0))
+print('PASS: eight skins re-bound to the same rig; Wave moves sleeves and hat; both independent foot poses drive each matching shoe only.')

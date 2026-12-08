@@ -13,6 +13,13 @@ for(const top of ['short-sleeve','long-sleeve'])for(const bottom of ['skirt','tr
 }
 assert.throws(()=>planOutfit(m,{top:'trousers'}));
 assert.throws(()=>planOutfit(m,{shoes:'skirt'}));
+assert.throws(()=>planOutfit(m,{headwear:'puffer'}));
+for (const shoes of ['mary-jane','canvas-sneaker',null]) for (const headwear of ['knit-beanie',null]){
+  const plan=planOutfit(m,{...m.defaultOutfit,shoes,headwear});
+  assert.equal(plan.hideBase.has('Base_SockedFeet'),!!shoes);
+  assert.equal(plan.visible.includes('knit-beanie'),!!headwear);
+  assert(plan.visible.includes('short-sleeve')&&plan.visible.includes('skirt'));
+}
 // Exercise the integration contract without assuming a browser or GPU in CI.
 const mat=(name)=>({name,clone(){return mat(name)},color:{set(v){this.val=v}}});
 const matrix={elements:[1],clone(){return this}};
@@ -23,7 +30,9 @@ const msh=(n,s,metadata={})=>({name:n,isSkinnedMesh:true,skeleton:s,visible:true
 const baseSkin=skin('base');
 const top=msh('top_primitive',baseSkin,{wardrobePart:'Base_Top'});
 const calf=msh('calf',baseSkin,{avatarPart:'Body_OriginalCalves'});
-const arr=[top,calf]; const scene={traverse(f){arr.forEach(f)},add(o){arr.push(o)}};
+const feet=msh('feet',baseSkin,{avatarPart:'Base_SockedFeet'});
+const socks=msh('socks',baseSkin,{avatarPart:'Body_Socks'});
+const arr=[top,calf,feet,socks]; const scene={traverse(f){arr.forEach(f)},add(o){arr.push(o)}};
 const w=createWardrobe(scene,m);
 const added={};
 for(const [id,data] of Object.entries(ids)){
@@ -35,5 +44,11 @@ w.setOutfit(m.defaultOutfit);assert(!top.visible&&calf.visible);
 assert(added.skirt.visible&&!added.trousers.visible);
 w.setOutfit({top:'long-sleeve',bottom:'trousers',outer:'puffer'});
 assert(!added['long-sleeve'].visible&&added.puffer.visible&&!calf.visible);
+w.setOutfit({...m.defaultOutfit,shoes:'canvas-sneaker',headwear:'knit-beanie'});
+assert(added['canvas-sneaker'].visible&&!added['mary-jane'].visible&&!feet.visible&&socks.visible);
+assert(added['knit-beanie'].visible);
+w.setOutfit({...m.defaultOutfit,shoes:null,headwear:null});
+assert(!added['canvas-sneaker'].visible&&!added['mary-jane'].visible&&feet.visible&&socks.visible);
+assert(!added['knit-beanie'].visible);
 const map={};w.setFabric('puffer',{color:'#ffffff',map});assert.equal(added.puffer.material.map,map);
-console.log('PASS: 8 outfit permutations, hide rules, adapter rebind and sample texture replacement');
+console.log('PASS: outfit permutations, shoe and hat swaps, feet hide rules, adapter rebind and texture replacement');

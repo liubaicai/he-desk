@@ -9,6 +9,7 @@ import bpy, bmesh
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from tryon_girl_shape import P,at
+from tryon_wardrobe_accessories import accessories
 root=Path.cwd()
 asset=root/'public/assets/models/try-on/wardrobe-v1'
 art=root/'assets/resources/wardrobe'
@@ -36,7 +37,6 @@ isleg=lambda n,co:any(k.startswith(('thigh.','shin.')) for k in n)
 core=subset(body,'Body_Core',lambda n,co:not isleg(n,co) and (not any(k.startswith(('forearm.','hand.')) for k in n) or 982-co.z*955>=575))
 legs=subset(body,'Body_OriginalCalves',isleg)
 bpy.data.objects.remove(body,do_unlink=True)
-shoes.name='Body_Shoes';shoes['avatarPart']=shoes.name
 
 def color(hex):
     a=[int(hex[i:i+2],16)/255 for i in (0,2,4)]
@@ -276,6 +276,8 @@ for s,side in [('L',1),('R',-1)]:
     loft('Rolled cuff '+s,[(878,l-2,r+2,f-1,b+1),(884,l-3,r+3,f-2,b+2),
         (895,l-3,r+3,f-2,b+2),(899,l-1,r+1,f,b)],denrim,w,'trousers',around=56,cap=False)
 
+socks,mary=accessories(shoes,mat,color,loft,line,bind,pos,asset,sc)
+
 # Join each independent asset into one named skin, retaining material slots and UVs.
 built={}
 for name,items in groups.items():
@@ -291,9 +293,10 @@ for name,items in groups.items():
     o.parent=rig;o.modifiers.new('Shared GirlRig skin','ARMATURE').object=rig
     o['wardrobePart']=name
     built[name]=o
-baseobjs=[core,legs,shoes,*[o for n,o in built.items() if n.startswith('Base_')]]
+baseobjs=[core,legs,socks,*[o for n,o in built.items() if n.startswith('Base_')]]
 garments={n:o for n,o in built.items() if not n.startswith('Base_')}
-assert len(garments)==5
+garments['mary-jane']=mary
+assert len(garments)==8
 sc.frame_set(1)
 tracks={t.name:t for t in rig.animation_data.nla_tracks}
 for n,t in tracks.items():t.mute=n!='Idle'
@@ -309,11 +312,11 @@ def export(path,objects,anim):
 export(asset/'base.glb',baseobjs,True)
 for n,o in garments.items():export(asset/(n+'.glb'),[o],False)
 
-def look(top,bottom,outer=None):
+def look(top,bottom,outer=None,shoes='mary-jane',hat=None):
     for n,o in garments.items():
-        o.hide_render=n not in {bottom,outer if outer else top};o.hide_set(o.hide_render)
+        o.hide_render=n not in {bottom,outer if outer else top,shoes,hat};o.hide_set(o.hide_render)
     layers={'Base_Top':bool(top or outer),'Base_UpperArms':bool(top or outer),
-            'Base_ForeArms':bool(outer or top=='long-sleeve'),'Base_Shorts':bottom=='trousers'}
+            'Base_ForeArms':bool(outer or top=='long-sleeve'),'Base_Shorts':bottom=='trousers','Base_SockedFeet':bool(shoes)}
     for n,h in layers.items():built[n].hide_render=h;built[n].hide_set(h)
     legs.hide_render=bottom=='trousers';legs.hide_set(legs.hide_render)
 look('short-sleeve','skirt')
@@ -337,9 +340,16 @@ if '--render' in sys.argv:
         ('long-skirt','long-sleeve','skirt',None,-14,1),('long-trousers','long-sleeve','trousers',None,18,1),
         ('puffer-front','long-sleeve','trousers','puffer',18,1),('puffer-wave','short-sleeve','trousers','puffer',25,26),
         ('puffer-back','long-sleeve','trousers','puffer',170,1),('tee-wave','short-sleeve','skirt',None,-18,26),
-        ('long-wave','long-sleeve','trousers',None,18,26),('floral-swatch','short-sleeve','skirt',None,-13,1)]
-    for nm,top,bottom,outer,az,fr in looks:
-        look(top,bottom,outer)
+        ('long-wave','long-sleeve','trousers',None,18,26),('floral-swatch','short-sleeve','skirt',None,-13,1),
+        ('hat-front','long-sleeve','trousers','puffer',0,1,'canvas-sneaker','knit-beanie'),
+        ('hat-profile','long-sleeve','trousers','puffer',90,1,'canvas-sneaker','knit-beanie'),
+        ('hat-back','long-sleeve','trousers','puffer',180,1,'canvas-sneaker','knit-beanie'),
+        ('hat-wave','short-sleeve','skirt',None,17,26,'canvas-sneaker','knit-beanie'),
+        ('shoe-mary','short-sleeve','skirt',None,35,1,'mary-jane',None),
+        ('shoe-canvas','short-sleeve','skirt',None,35,1,'canvas-sneaker',None),
+        ('shoe-socks','short-sleeve','skirt',None,35,1,None,None)]
+    for nm,top,bottom,outer,az,fr,*extras in looks:
+        look(top,bottom,outer,*extras)
         # Same skirt mesh; change only its fabric channel in the last preview.
         if nm=='floral-swatch':
             nt=gold.node_tree
@@ -352,4 +362,11 @@ if '--render' in sys.argv:
         c.location=(2.8*math.sin(ang),-2.8*math.cos(ang),.63);aim(c,(0,0,.51))
         c.data.ortho_scale=1.21 if fr!=1 else 1.10
         c.data.shift_x=.06 if fr!=1 else 0
+        if nm in ('hat-front','hat-profile','hat-back'):
+            c.location.z=.947;aim(c,(0,0,.947));c.data.ortho_scale=.45
+            sc.render.resolution_x=460;sc.render.resolution_y=475
+        elif nm.startswith('shoe-'):
+            c.location.z=.115;aim(c,(0,0,.115));c.data.ortho_scale=.36
+            sc.render.resolution_x=460;sc.render.resolution_y=365
+        else:sc.render.resolution_x=335;sc.render.resolution_y=540
         sc.render.filepath=str(art/f'view-{nm}.png');bpy.ops.render.render(write_still=True)

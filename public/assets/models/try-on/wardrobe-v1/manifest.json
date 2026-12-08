@@ -3,15 +3,102 @@
   "base": "base.glb",
   "rig": "GirlRig",
   "jointCount": 20,
-  "clips": ["Idle", "Wave"],
-  "defaultOutfit": {"top":"short-sleeve","bottom":"skirt","outer":null},
-  "slots": ["top", "bottom", "outer"],
+  "clips": [
+    "Idle",
+    "Wave"
+  ],
+  "defaultOutfit": {
+    "top": "short-sleeve",
+    "bottom": "skirt",
+    "outer": null,
+    "shoes": "mary-jane",
+    "headwear": null
+  },
+  "slots": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "headwear"
+  ],
   "templates": {
-    "short-sleeve": {"name":"短袖","slot":"top","file":"short-sleeve.glb","fabric":"TEE_Fabric","hideBase":["Base_Top","Base_UpperArms"]},
-    "long-sleeve": {"name":"长袖","slot":"top","file":"long-sleeve.glb","fabric":"LONG_Fabric","hideBase":["Base_Top","Base_UpperArms","Base_ForeArms"]},
-    "skirt": {"name":"裙子","slot":"bottom","file":"skirt.glb","fabric":"SKIRT_Fabric","hideBase":[]},
-    "trousers": {"name":"长裤","slot":"bottom","file":"trousers.glb","fabric":"PANTS_Fabric","hideBase":["Base_Shorts","Body_OriginalCalves"]},
-    "puffer": {"name":"厚外套","slot":"outer","file":"puffer.glb","fabric":"PUFFER_Fabric","hideBase":["Base_Top","Base_UpperArms","Base_ForeArms"],"hideSlots":["top"]}
+    "short-sleeve": {
+      "name": "短袖",
+      "slot": "top",
+      "file": "short-sleeve.glb",
+      "fabric": "TEE_Fabric",
+      "hideBase": [
+        "Base_Top",
+        "Base_UpperArms"
+      ]
+    },
+    "long-sleeve": {
+      "name": "长袖",
+      "slot": "top",
+      "file": "long-sleeve.glb",
+      "fabric": "LONG_Fabric",
+      "hideBase": [
+        "Base_Top",
+        "Base_UpperArms",
+        "Base_ForeArms"
+      ]
+    },
+    "skirt": {
+      "name": "裙子",
+      "slot": "bottom",
+      "file": "skirt.glb",
+      "fabric": "SKIRT_Fabric",
+      "hideBase": []
+    },
+    "trousers": {
+      "name": "长裤",
+      "slot": "bottom",
+      "file": "trousers.glb",
+      "fabric": "PANTS_Fabric",
+      "hideBase": [
+        "Base_Shorts",
+        "Body_OriginalCalves"
+      ]
+    },
+    "puffer": {
+      "name": "厚外套",
+      "slot": "outer",
+      "file": "puffer.glb",
+      "fabric": "PUFFER_Fabric",
+      "hideBase": [
+        "Base_Top",
+        "Base_UpperArms",
+        "Base_ForeArms"
+      ],
+      "hideSlots": [
+        "top"
+      ]
+    },
+    "mary-jane": {
+      "name": "玛丽珍鞋",
+      "slot": "shoes",
+      "file": "mary-jane.glb",
+      "fabric": "MARY_Fabric",
+      "hideBase": [
+        "Base_SockedFeet"
+      ]
+    },
+    "canvas-sneaker": {
+      "name": "帆布鞋",
+      "slot": "shoes",
+      "file": "canvas-sneaker.glb",
+      "fabric": "SNEAKER_Fabric",
+      "hideBase": [
+        "Base_SockedFeet"
+      ]
+    },
+    "knit-beanie": {
+      "name": "麻花针织帽",
+      "slot": "headwear",
+      "file": "knit-beanie.glb",
+      "fabric": "BEANIE_Fabric",
+      "hideBase": []
+    }
   },
   "textureExample": "swatch-floral.png"
 }
