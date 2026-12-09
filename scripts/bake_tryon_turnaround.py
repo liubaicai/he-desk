@@ -87,29 +87,32 @@ for i,(name,(sty,_,p,rear,gap)) in enumerate(P.items()):
         back=projection(0,307+(x-c)*.18,np.clip(y,514,563))
     
     if name=='head':
-        # Preserve the nose and teeth straight-on, then switch to the actual photo of
-        # the profile around the cheek. Rear texture includes hair growth and nape.
-        # Keep the central face and lashes in one view. Feather only broad cheek
-        # tones when transitioning to the true side, so features aren't doubled.
-        face=smooth(137,162,y)*(1-smooth(263,283,y))
-        fw=smooth(.28,.78,co)*(1-face)+smooth(.58,.92,co)*face
-        bw=smooth(.39,.88,-co)
-        # Cheek transition spans skin only. Ear stays from the profile and the
-        # mouth and eyelids come from one dominant projection, not a double image.
-        cheek=smooth(688,709,dx)*(1-smooth(756,782,dx))*smooth(174,191,y)*(1-smooth(248,269,y))
-        mixed=smooth(.16,.44,co)*(1-smooth(.73,.94,co))
-        def even_skin(c):
-            # Smooth low-resolution color patches in the inter-view seam, not lashes or lips.
-            return gaussian_filter(c,(23,15,0))
-        side=average(side,even_skin(side),cheek*.84)
-        front=average(front,even_skin(front),cheek*mixed*.87)
-        # Neutralize the local warm strip caused by differing baked lights in the views.
-        region=cheek*mixed
-        sl=even_skin(side);fl=even_skin(front)
-        tint=np.clip(sl-fl,-16,16)
-        front=np.clip(front+region[...,None]*tint*.62,0,255)
-        no_twice=(sn>.65)&(y<112)&(side[...,0]>170)&(side[...,1]>130)
-        side=np.where(no_twice[...,None],side*np.array([.69,.62,.49]),side)
+        # Register eyes/nose/lip landmarks in the neutral pose. Decouple the UVs
+        # from the original asymmetric cheek/ear outline and tiny source head tilt.
+        center_shift=np.interp(y,[85,128,153,187,218,241,269,292],[0,4,7,9,13,11,5,0])
+        tilt=smooth(108,142,y)*(1-smooth(236,272,y))
+        fx=283+center_shift+(sx-283)*np.interp(y,[55,111,163,218,264,291],[.94,.92,.93,.90,.91,.93])
+        front=projection(0,fx,fy-(fx-290)*.064*tilt)
+        # Align the profile face with the mesh's local relief. The contour does
+        # not borrow any original ear/pigtail pixels from the frontal photograph.
+        shape_front=section(p,y,3)
+        source_front=np.interp(y,[80,127,150,168,186,195,206,221,244,267,288],
+                                [678,657,660,661,652,647,654,650,664,666,706])
+        ds=dx+(source_front-shape_front)*(1-smooth(675,746,dx))
+        side=projection(1,ds,sy)
+        fw=smooth(.31,.82,co)
+        bw=smooth(.39,.89,-co)
+        # Match only broad skin color in the seam. Do not blend a second mouth
+        # or eye into the 3/4 view; the front owns features ahead of the temple.
+        skin=smooth(156,178,y)*(1-smooth(261,283,y))
+        fw=np.maximum(fw,skin*smooth(.37,.72,co))
+        seam=skin*smooth(.18,.41,co)*(1-smooth(.69,.91,co))
+        sl=gaussian_filter(side,(19,13,0));fl=gaussian_filter(front,(19,13,0))
+        front=np.clip(front+seam[...,None]*np.clip(sl-fl,-24,24)*.70,0,255)
+        # The profile includes the bow on one temple. Fade that specific
+        # cream patch on the unadorned side, with no horizontal cutoff.
+        bow=smooth(.55,.88,sn)*(1-smooth(86,132,y))*smooth(149,207,side[...,0])*smooth(121,174,side[...,1])
+        side=average(side,side*np.array([.63,.54,.43]),bow*.83)
     else:
         fw=smooth(.32,.83,co)
         bw=smooth(.32,.83,-co)
@@ -144,6 +147,11 @@ for i,(name,(sty,_,p,rear,gap)) in enumerate(P.items()):
         front=average(front,rootfront,rootmix)
         side=average(side,rootprofile,rootmix)
         back=average(back,rootrear,rootmix)
+        def despill(rgb):
+            r,g,b=rgb.transpose(2,0,1)
+            clean=smooth(-30,-6,g-r)*smooth(40,125,g)
+            return average(rgb,rgb*np.array([1.04,.76,.68]),clean*.75)
+        front,side,back=map(despill,(front,side,back))
     if name=='neck':
         # Useful only on the small strip between head and lace.
         front=projection(0,284+(x-c)*.54,np.clip(fy,280,314))

@@ -16,13 +16,15 @@ P={}
 def add(n,style,group,profile,rear,gap=None):
     P[n]=(style,group,profile,rear,gap)
 add('head','head','Body',[
- (25,268,294,767,791),(31,226,329,729,826),(45,195,350,702,861),
- (60,178,365,685,878),(81,164,378,677,893),(105,151,389,666,905),
- (127,149,396,659,912),(151,151,401,663,916),(167,158,396,663,917),
- (183,169,395,652,914),(194,166,396,647,913),(205,167,395,653,911),
- (219,171,392,650,898),(230,180,389,654,888),(242,191,378,662,870),
- (254,208,369,665,846),(265,215,353,664,832),(275,226,342,673,817),
- (283,241,330,689,803),(288,269,315,715,782)],
+ # Model the head mass, not the silhouette of the ears and pigtails.
+ # X is balanced against the neck. Profile values describe the unsculpted head;
+ # nose, sockets, cheeks and lips are added on the front only below.
+ (25,281.5,284.5,772,780),(30,242,324,743,824),(42,209,357,718,852),
+ (59,190,376,696,875),(80,178,388,681,891),(104,168,398,670,903),
+ (127,169,397,664,911),(149,172,394,663,915),(169,178,388,666,917),
+ (189,181,385,667,915),(209,183,383,669,908),(225,189,377,671,896),
+ (241,199,367,675,880),(255,213,353,681,862),(268,228,338,690,842),
+ (278,242,324,703,822),(286,259,307,719,803),(292,278,288,743,782)],
  [(25,1240,1274),(42,1191,1333),(65,1167,1351),(95,1145,1370),
  (130,1135,1381),(170,1136,1381),(198,1148,1374),(228,1157,1363),
  (247,1164,1350),(272,1190,1322),(289,1229,1287)])
@@ -116,7 +118,7 @@ def head_interp(rows,y):
 def surface(name,u,v):
     style,_,rows,_,gap=P[name]
     y=rows[0][0]+(rows[-1][0]-rows[0][0])*v
-    left,right,fr,ba=head_interp(rows,y) if name=='head' else at(rows,y)
+    left,right,fr,ba=head_interp(rows,y) if name=='head' or name.startswith('tail') else at(rows,y)
     cx=(left+right)*.5; rx=(right-left)*.5
     if gap and y>gap[0][0]:
         l,r=at(gap,y)
@@ -133,15 +135,18 @@ def surface(name,u,v):
     x=cx+rx*s
     d=(fr+ba)*.5-(ba-fr)*.5*q
     if name=='head':
-        # Localize nose and mouth profile relief to the middle of the forward arc.
-        def bell(y0,w):return math.exp(-((y-y0)/w)**2)
-        raw=13*bell(193,10)+7*bell(219,8)
-        d+=raw*max(0,q)*(1-math.exp(-((x-cx)/30)**2))
-        # cheek/eye relief without losing the exact centerline profile extrema
+        # Keep the forehead-to-cheek surface flatter than the cranial arc.
+        # Add facial relief locally, not as full-width rings at mouth/nose height.
+        qplus=max(0,q)
+        d-=.38*(ba-fr)*.5*(qplus**.91-qplus**2.4) * (1-math.exp(-((y-25)/65)**2))
         d+=sculpt(x,y,q)
+        # Modest lobes outside the cheeks; a head-on silhouette now includes
+        # ears rather than having the hair tie end at the cheek edge.
+        ear=10*math.exp(-((y-204)/19)**4-((q-.12)/.23)**2)
+        x+=ear*s
     if name.startswith('tail'):
         # Curl the tips off the head; avoid the old disconnected hanging balls.
-        d+=(2+6*v)*math.sin(3*a+v*9)
+        d+=(1.5+3*v)*math.sin(3*a+v*9)*math.sin(math.pi*v)**.6
     if name=='skirt':
         y-=19*abs(s)**2*max(0,(v-.53)/.47)**1.4
         pleat=1+.035*math.cos(16*a+.33)+.025*math.cos(8*a)

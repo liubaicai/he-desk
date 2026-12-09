@@ -207,14 +207,15 @@ if '--render' in sys.argv:
     views=[('front',0,1),('profile',90,1),('back',180,1),('opposite',270,1),
            ('three-quarter',40,1),('wave',18,26),
            ('face-front',0,1),('face-45',45,1),('face-profile',90,1),
-           ('face-other',-50,1),('face-blink',0,15),('face-soft-smile',12,59)]
+           ('face-other',-45,1),('face-blink',0,15),('face-soft-smile',12,59),('face-back',180,1)]
+    if '--face-only' in sys.argv: views=[t for t in views if t[0].startswith('face-')]
     for n,deg,f in views:
         wav=n in ('wave','face-soft-smile')
         idle.mute=fi.mute=wav;wave.mute=fw.mute=not wav;sc.frame_set(f)
         close=n.startswith('face-')
         sc.render.resolution_x=480 if close else 420;sc.render.resolution_y=520 if close else 680
         z=.874 if close else .502
-        cam.data.ortho_scale=.39 if close else (1.19 if n=='wave' else 1.10)
+        cam.data.ortho_scale=.43 if close else (1.19 if n=='wave' else 1.10)
         cam.data.shift_x=.06 if n=='wave' else 0
         a=math.radians(deg);cam.location=(3*math.sin(a),-3*math.cos(a),z)
         aim(cam,(0,0,z));sc.render.filepath=str(src/f'view-{n}.png')
