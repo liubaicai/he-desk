@@ -2,7 +2,7 @@
 
 [服装组合预览](preview.jpg) · [鞋帽效果](accessories-preview.jpg) · [戴帽设计三视图](hat-turnaround.webp) · [可编辑 Blender 工程](wardrobe-v1.blend) · [运行时文件目录](../../../public/assets/models/try-on/wardrobe-v1/)
 
-原 [3D 试穿女孩](../character/README.md)原样保留。换装另用同一女孩的模块化底模和同一套 20 骨骼，保留原头脸、双马尾、手和动画；鞋从底模中拆出，袜子保留。不是给每张服装照片单独建模。
+原 [3D 试穿女孩](../character/README.md)原样保留。换装另用同一女孩的模块化底模和同一套 20 骨骼，沿用女孩的脸、双马尾和手，直接使用精修后的 Idle/Wave；鞋从底模中拆出，袜子保留。不是给每张服装照片单独建模。
 
 | 文件 | 槽位 | 哪些部位可换色/贴图 |
 | --- | --- | --- |
@@ -64,6 +64,8 @@ blender -b -t 6 --python-exit-code 1 --python scripts/build_tryon_wardrobe.py --
 python3 scripts/preview_tryon_wardrobe.py
 python3 scripts/preview_wardrobe_accessories.py
 blender -b -t 4 --python-exit-code 1 --python scripts/check_tryon_wardrobe.py
+blender -b -t 4 --python-exit-code 1 --python scripts/check_tryon_face.py
+python3 scripts/preview_tryon_face.py
 node scripts/check_tryon_wardrobe.mjs
 ```
 
@@ -72,3 +74,6 @@ node scripts/check_tryon_wardrobe.mjs
 ## 帽子造型来源
 
 先用女孩原三视图作为参考，生成 [戴帽三视图](hat-turnaround.webp)，再按图重建帽冠、翻边和奶油色毛球。帽子材质从设计图中的针织区域取样；帽冠和翻边是具有厚度和轮廓的网格。女孩的脸、发型和骨架未重做。 [完整生图提示词](hat-prompt.txt)。
+
+
+模块底模的 `Body_Face` 保留四个表情变形。播放底模的 Idle/Wave 即同时驱动骨骼与表情。[脸部和换装动作渲染](../character/face-motion-preview.jpg)有短袖、长袖、厚外套和戴帽案例。脸部、服装和配饰应使用同一次提交中的资源，避免混用缓存。

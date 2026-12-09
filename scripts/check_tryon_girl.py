@@ -15,7 +15,7 @@ data=raw[28+js:]
 assert all(v.get('byteOffset',0)+v['byteLength']<=len(data) for v in d['bufferViews'])
 assert {a['name'] for a in d['animations']}=={'Idle','Wave'}
 assert len(d['skins'])==1 and len(d['skins'][0]['joints'])==20
-assert {n['extras']['avatarPart'] for n in d['nodes'] if 'avatarPart' in n.get('extras',{})}=={'Body','BaseLayers','Outfit','Shoes'}
+assert {n['extras']['avatarPart'] for n in d['nodes'] if 'avatarPart' in n.get('extras',{})}=={'Body','Face','BaseLayers','Outfit','Shoes'}
 images={}
 for im in d['images']:
     v=d['bufferViews'][im['bufferView']]; off=v.get('byteOffset',0)

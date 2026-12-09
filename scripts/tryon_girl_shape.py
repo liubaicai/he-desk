@@ -5,6 +5,7 @@ and profile x. Mesh cross-sections are paired from both silhouettes.
 """
 import math
 from bisect import bisect_right
+from tryon_face_detail import sculpt
 
 def at(rows,y):
     i=max(0,min(len(rows)-2,bisect_right([r[0] for r in rows],y)-1))
@@ -97,10 +98,25 @@ for side,sl,wr,le,so,sh,rs,rh,rl,ro,rj in [
         (927,707,825),(944,679,825),(960,661,825),(980,661,826),(983,666,826)]),rj)
 
 DEPTH_CENTER=776
+def head_interp(rows,y):
+    # Monotone cubic interpolation removes hard horizontal bands at face landmarks
+    # without overshooting the measured profile silhouette.
+    j=max(0,min(len(rows)-2,bisect_right([r[0] for r in rows],y)-1))
+    a,b=rows[j:j+2];lo=rows[max(0,j-1)];hi=rows[min(len(rows)-1,j+2)]
+    t=max(0,min(1,(y-a[0])/(b[0]-a[0])));h=b[0]-a[0]
+    def slope(u,v):
+        return 0 if u*v<=0 else 2*u*v/(u+v)
+    out=[]
+    for q in range(1,5):
+        d=(b[q]-a[q])/h
+        l=d if a[0]==lo[0] else slope((a[q]-lo[q])/(a[0]-lo[0]),d)
+        r=d if hi[0]==b[0] else slope(d,(hi[q]-b[q])/(hi[0]-b[0]))
+        out.append((2*t**3-3*t*t+1)*a[q]+(t**3-2*t*t+t)*h*l+(-2*t**3+3*t*t)*b[q]+(t**3-t*t)*h*r)
+    return out
 def surface(name,u,v):
     style,_,rows,_,gap=P[name]
     y=rows[0][0]+(rows[-1][0]-rows[0][0])*v
-    left,right,fr,ba=at(rows,y)
+    left,right,fr,ba=head_interp(rows,y) if name=='head' else at(rows,y)
     cx=(left+right)*.5; rx=(right-left)*.5
     if gap and y>gap[0][0]:
         l,r=at(gap,y)
@@ -122,8 +138,7 @@ def surface(name,u,v):
         raw=13*bell(193,10)+7*bell(219,8)
         d+=raw*max(0,q)*(1-math.exp(-((x-cx)/30)**2))
         # cheek/eye relief without losing the exact centerline profile extrema
-        d-=5*bell(222,24)*max(0,q)*math.exp(-((abs(x-cx)-64)/24)**2)
-        d+=4*bell(165,13)*max(0,q)*math.exp(-((abs(x-cx)-45)/22)**2)
+        d+=sculpt(x,y,q)
     if name.startswith('tail'):
         # Curl the tips off the head; avoid the old disconnected hanging balls.
         d+=(2+6*v)*math.sin(3*a+v*9)

@@ -4,7 +4,7 @@ Requires NumPy and SciPy. Usage: python3 scripts/bake_tryon_turnaround.py
 from pathlib import Path
 from PIL import Image
 import numpy as np
-from scipy.ndimage import binary_erosion,distance_transform_edt
+from scipy.ndimage import binary_erosion,distance_transform_edt,gaussian_filter
 from tryon_girl_shape import P,surface,tile,AW,AH
 
 root=Path('assets/resources/character')
@@ -89,9 +89,25 @@ for i,(name,(sty,_,p,rear,gap)) in enumerate(P.items()):
     if name=='head':
         # Preserve the nose and teeth straight-on, then switch to the actual photo of
         # the profile around the cheek. Rear texture includes hair growth and nape.
-        fw=smooth(.33,.83,co)
-        bw=smooth(.25,.76,-co)
-        # The back of the opposite bow is inferred instead of stamping the far bow onto both ears.
+        # Keep the central face and lashes in one view. Feather only broad cheek
+        # tones when transitioning to the true side, so features aren't doubled.
+        face=smooth(137,162,y)*(1-smooth(263,283,y))
+        fw=smooth(.28,.78,co)*(1-face)+smooth(.58,.92,co)*face
+        bw=smooth(.39,.88,-co)
+        # Cheek transition spans skin only. Ear stays from the profile and the
+        # mouth and eyelids come from one dominant projection, not a double image.
+        cheek=smooth(688,709,dx)*(1-smooth(756,782,dx))*smooth(174,191,y)*(1-smooth(248,269,y))
+        mixed=smooth(.16,.44,co)*(1-smooth(.73,.94,co))
+        def even_skin(c):
+            # Smooth low-resolution color patches in the inter-view seam, not lashes or lips.
+            return gaussian_filter(c,(23,15,0))
+        side=average(side,even_skin(side),cheek*.84)
+        front=average(front,even_skin(front),cheek*mixed*.87)
+        # Neutralize the local warm strip caused by differing baked lights in the views.
+        region=cheek*mixed
+        sl=even_skin(side);fl=even_skin(front)
+        tint=np.clip(sl-fl,-16,16)
+        front=np.clip(front+region[...,None]*tint*.62,0,255)
         no_twice=(sn>.65)&(y<112)&(side[...,0]>170)&(side[...,1]>130)
         side=np.where(no_twice[...,None],side*np.array([.69,.62,.49]),side)
     else:

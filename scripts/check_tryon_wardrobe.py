@@ -45,7 +45,7 @@ def validate(path,template=None):
     else:
         assert {a['name'] for a in j['animations']}==set(man['clips'])
         parts={n['name'] for n in j['nodes'] if 'mesh' in n}
-        assert {'Body_Core','Body_OriginalCalves','Body_Socks','Base_SockedFeet','Base_Top','Base_UpperArms','Base_ForeArms','Base_Shorts'}==parts
+        assert {'Body_Core','Body_OriginalCalves','Body_Socks','Base_SockedFeet','Body_Face','Base_Top','Base_UpperArms','Base_ForeArms','Base_Shorts'}==parts
     return dict(zip(names,mats)),tris
 canonical,_=validate(base/'base.glb')
 for id,t in man['templates'].items():

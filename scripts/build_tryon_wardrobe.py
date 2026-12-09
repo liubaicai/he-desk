@@ -22,6 +22,7 @@ base={o.name:o for o in sc.objects if o.type=='MESH'}
 for key in ('Girl_Outfit','Girl_BaseLayers'):
     bpy.data.objects.remove(base.pop(key),do_unlink=True)
 body=base['Girl_Body']; shoes=base['Girl_Shoes']
+avatar_face=base['Girl_Face']; avatar_face.name='Body_Face'; avatar_face['avatarPart']='Body_Face'
 
 # Split the old character mesh by its existing skin weights; preserve all original UVs.
 def subset(source,name,predicate):
@@ -63,9 +64,9 @@ def blend(a,b,y,lo,hi):
     t=max(0,min(1,(y-lo)/(hi-lo)));t=t*t*(3-2*t)
     return {a:1-t,b:t}
 def armw(s,y):
-    if y<370:return blend('chest','upper_arm.'+s,y,332,370)
-    if y>548:return blend('forearm.'+s,'hand.'+s,y,553,597)
-    return blend('upper_arm.'+s,'forearm.'+s,y,423,495)
+    if y<391:return blend('chest','upper_arm.'+s,y,322,392)
+    if y>529:return blend('forearm.'+s,'hand.'+s,y,551,597)
+    return blend('upper_arm.'+s,'forearm.'+s,y,416,514)
 def bodyw(y):
     if y<490:return blend('chest','spine',y,407,514)
     return blend('spine','hips',y,526,612)
@@ -293,22 +294,22 @@ for name,items in groups.items():
     o.parent=rig;o.modifiers.new('Shared GirlRig skin','ARMATURE').object=rig
     o['wardrobePart']=name
     built[name]=o
-baseobjs=[core,legs,socks,*[o for n,o in built.items() if n.startswith('Base_')]]
+baseobjs=[core,legs,socks,avatar_face,*[o for n,o in built.items() if n.startswith('Base_')]]
 garments={n:o for n,o in built.items() if not n.startswith('Base_')}
 garments['mary-jane']=mary
 assert len(garments)==8
 sc.frame_set(1)
-tracks={t.name:t for t in rig.animation_data.nla_tracks}
-for n,t in tracks.items():t.mute=n!='Idle'
+tracks=[t for owner in (rig,avatar_face.data.shape_keys) for t in owner.animation_data.nla_tracks]
+for t in tracks:t.mute=t.name!='Idle'
 def export(path,objects,anim):
     bpy.ops.object.select_all(action='DESELECT')
     for o in [rig,*objects]:o.select_set(True)
     bpy.context.view_layer.objects.active=rig
     if anim:
-        for t in tracks.values():t.mute=False
+        for t in tracks:t.mute=False
     bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,
         export_animations=anim,export_animation_mode='NLA_TRACKS',export_extras=True)
-    for n,t in tracks.items():t.mute=n!='Idle'
+    for t in tracks:t.mute=t.name!='Idle'
 export(asset/'base.glb',baseobjs,True)
 for n,o in garments.items():export(asset/(n+'.glb'),[o],False)
 
@@ -356,7 +357,7 @@ if '--render' in sys.argv:
             tx=nt.nodes.new('ShaderNodeTexImage')
             tx.image=bpy.data.images.load(str(asset/'swatch-floral.png'))
             nt.links.new(tx.outputs['Color'],nt.nodes.get('Principled BSDF').inputs['Base Color'])
-        for n,t in tracks.items():t.mute=n!=('Idle' if fr==1 else 'Wave')
+        for t in tracks:t.mute=t.name!=('Idle' if fr==1 else 'Wave')
         sc.frame_set(fr)
         ang=math.radians(az)
         c.location=(2.8*math.sin(ang),-2.8*math.cos(ang),.63);aim(c,(0,0,.51))

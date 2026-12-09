@@ -6,6 +6,7 @@ from pathlib import Path
 from mathutils import Quaternion, Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from tryon_girl_shape import P,surface,tile,AW,AH,DEPTH_CENTER
+from tryon_face_detail import morph_delta
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 out=Path('public/assets/models/try-on/girl-v1').resolve()
@@ -56,8 +57,9 @@ def weights(n,y,x):
     if n=='head' or n.startswith('tail'):return {'head':1}
     if n=='neck':return mix('head','neck',y,270,316)
     if n.startswith('sleeve'):
-        if y<369:return mix('chest',p('upper_arm'),y,324,370)
-        return mix(p('upper_arm'),p('forearm'),y,423,495)
+        if y<391:return mix('chest',p('upper_arm'),y,323,391)
+        if y>526:return mix(p('forearm'),p('hand'),y,551,590)
+        return mix(p('upper_arm'),p('forearm'),y,416,512)
     if n.startswith('hand'):return mix(p('forearm'),p('hand'),y,553,597)
     if n.startswith('leg'):return mix(p('thigh'),p('shin'),y,727,792)
     if n.startswith('sock'):return mix(p('shin'),p('foot'),y,863,915)
@@ -67,8 +69,9 @@ def weights(n,y,x):
     return mix('spine','hips',y,526,612)
 parts={}
 for idx,(n,(_,group,profile,_,gap)) in enumerate(P.items()):
-    na=96 if n in ('head','skirt','jacket') else 48
-    ny=round((profile[-1][0]-profile[0][0])/7.0)+6
+    if n=='head':group='Face'
+    na=144 if n=='head' else (96 if n in ('skirt','jacket') else 48)
+    ny=round((profile[-1][0]-profile[0][0])/(3.0 if n=='head' else 7.0))+6
     # Include each measured cross-section exactly, even across cuff or hem transitions.
     length=profile[-1][0]-profile[0][0]
     vs=sorted(set([i/ny for i in range(ny+1)]+[(k[0]-profile[0][0])/length for k in profile]))
@@ -121,7 +124,18 @@ for name, group in parts.items():
     sc.cursor.location=(0,0,0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
     o.parent=rig; o['avatarPart']=name
     o.modifiers.new('Avatar skin','ARMATURE').object=rig
-sc.render.fps=30; sc.frame_start=1; sc.frame_end=60
+face=bpy.data.objects['Girl_Face']
+basis=face.shape_key_add(name='Basis',from_mix=False)
+features=('Blink_R','Blink_L','SoftSmile','CheekLift')
+for feature in features:
+    k=face.shape_key_add(name=feature,from_mix=False)
+    for i,v in enumerate(basis.data):
+        x=283+v.co.x/unit;y=982-v.co.z/unit;d=DEPTH_CENTER+v.co.y/unit
+        dx,dy,dd=morph_delta(feature,x,y,d)
+        k.data[i].co=v.co+Vector((dx*unit,dd*unit,-dy*unit))
+    k.slider_min=0;k.slider_max=1
+face['expressionControls']='Blink_R, Blink_L, SoftSmile, CheekLift'
+sc.render.fps=30; sc.frame_start=1; sc.frame_end=72
 def clip(name,keys):
     rig.animation_data_create(); action=bpy.data.actions.new(name); rig.animation_data.action=action
     for f,values in keys:
@@ -131,20 +145,46 @@ def clip(name,keys):
     rig.animation_data.action=None
     t=rig.animation_data.nla_tracks.new(); t.name=name; t.strips.new(name,1,action)
     return t
-idle=clip('Idle',[(1,{}),(30,{'spine':(-2,0,1),'head':(2,0,-3)}),(60,{})])
-def plane_rotation(name,degrees):
-    axis=rig.data.bones[name].matrix_local.to_3x3().inverted() @ Vector((0,1,0))
-    return tuple(math.degrees(v) for v in Quaternion(axis,math.radians(degrees)).to_euler('XYZ'))
-def raise_hand(w):
-    return {'upper_arm.L':plane_rotation('upper_arm.L',-71),
-            'forearm.L':plane_rotation('forearm.L',-37),
-            'hand.L':plane_rotation('hand.L',-w),'head':(0,-5,-5)}
-wave=clip('Wave',[(1,{}),(16,raise_hand(0)),(26,raise_hand(22)),(36,raise_hand(-18)),(46,raise_hand(17)),(60,{})])
+idle=clip('Idle',[(1,{}),(18,{'chest':(-.6,0,.5),'neck':(.7,-.5,.4)}),
+    (36,{'spine':(-1.1,1.3,1),'chest':(-.9,-.4,.5),'head':(1.6,2.8,-2.2)}),
+    (53,{'chest':(-.35,.2,-.4),'neck':(.5,.2,-.3)}),(72,{})])
+def axis_quat(name,axis,degrees):
+    axis=rig.data.bones[name].matrix_local.to_3x3().inverted() @ Vector(axis)
+    return Quaternion(axis,math.radians(degrees))
+def oriented(name,lift,twist=0):
+    q=axis_quat(name,(0,1,0),lift)
+    q=q @ Quaternion((0,1,0),math.radians(twist))
+    return tuple(math.degrees(v) for v in q.to_euler('XYZ'))
+def wave_pose(rise,wrist,turn):
+    return {'clavicle.L':oriented('clavicle.L',-7*rise),
+            'upper_arm.L':oriented('upper_arm.L',-59*rise,-8*rise),
+            'forearm.L':oriented('forearm.L',-49*rise,13*rise),
+            'hand.L':oriented('hand.L',-wrist,-7*rise),
+            'spine':(-.5*rise,1.1*rise,-1.1*rise),'chest':(-1.3*rise,1.1*rise,-1.3*rise),
+            'neck':(.5*rise,-1.1*rise,.5*rise),'head':(1.2*rise,turn,-4.0*rise)}
+wave=clip('Wave',[(1,{}),(8,wave_pose(.27,2,1)),(17,wave_pose(1,-9,-2)),
+    (25,wave_pose(1,16,-4)),(34,wave_pose(.98,-16,-3)),(43,wave_pose(.93,11,-3)),
+    (51,wave_pose(.78,-4,-2)),(61,wave_pose(.32,1,-.7)),(72,{})])
+def face_take(name,keys):
+    key=face.data.shape_keys;key.animation_data_create()
+    act=bpy.data.actions.new(name+'_Facial');key.animation_data.action=act
+    for f,vals in keys:
+        for feature in features:
+            k=key.key_blocks[feature];k.value=vals.get(feature,0.)
+            k.keyframe_insert('value',frame=f)
+    key.animation_data.action=None
+    t=key.animation_data.nla_tracks.new();t.name=name;t.strips.new(name,1,act)
+    return t
+fi=face_take('Idle',[(1,{}),(13,{}),(15,{'Blink_R':1,'Blink_L':1}),
+    (18,{}),(35,{'SoftSmile':.19,'CheekLift':.28}),(53,{'CheekLift':.11}),(72,{})])
+fw=face_take('Wave',[(1,{}),(13,{'CheekLift':.20}),(21,{'CheekLift':.70}),
+    (27,{'CheekLift':.75}),(29,{'CheekLift':.75,'Blink_R':1,'Blink_L':1}),
+    (32,{'CheekLift':.76}),(44,{'CheekLift':.44}),(59,{'SoftSmile':.46}),(72,{})])
 sc.frame_set(1)
 bpy.ops.object.select_all(action='SELECT'); bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.gltf(filepath=str(out/'girl.glb'),export_format='GLB',use_selection=True,
     export_animations=True,export_animation_mode='NLA_TRACKS',export_extras=True)
-wave.mute=True
+wave.mute=True;fw.mute=True
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(src/'girl-v1.blend'),compress=True)
 if '--render' in sys.argv:
@@ -164,10 +204,18 @@ if '--render' in sys.argv:
     lamp((-1.1,2.2,1.6),65,2.4,(1,.9,.81))
     bpy.ops.object.camera_add();cam=bpy.context.object;sc.camera=cam
     cam.data.type='ORTHO';cam.data.ortho_scale=1.10
-    for n,deg,f in [('front',0,1),('profile',90,1),('back',180,1),('opposite',270,1),('three-quarter',40,1),('wave',18,26)]:
-        idle.mute=n=='wave';wave.mute=n!='wave';sc.frame_set(f)
-        cam.data.ortho_scale=1.19 if n=='wave' else 1.10
-        cam.data.shift_x=.068 if n=='wave' else 0
-        a=math.radians(deg);cam.location=(3*math.sin(a),-3*math.cos(a),.502)
-        aim(cam,(0,0,.502));sc.render.filepath=str(src/f'view-{n}.png')
+    views=[('front',0,1),('profile',90,1),('back',180,1),('opposite',270,1),
+           ('three-quarter',40,1),('wave',18,26),
+           ('face-front',0,1),('face-45',45,1),('face-profile',90,1),
+           ('face-other',-50,1),('face-blink',0,15),('face-soft-smile',12,59)]
+    for n,deg,f in views:
+        wav=n in ('wave','face-soft-smile')
+        idle.mute=fi.mute=wav;wave.mute=fw.mute=not wav;sc.frame_set(f)
+        close=n.startswith('face-')
+        sc.render.resolution_x=480 if close else 420;sc.render.resolution_y=520 if close else 680
+        z=.874 if close else .502
+        cam.data.ortho_scale=.39 if close else (1.19 if n=='wave' else 1.10)
+        cam.data.shift_x=.06 if n=='wave' else 0
+        a=math.radians(deg);cam.location=(3*math.sin(a),-3*math.cos(a),z)
+        aim(cam,(0,0,z));sc.render.filepath=str(src/f'view-{n}.png')
         bpy.ops.render.render(write_still=True)
