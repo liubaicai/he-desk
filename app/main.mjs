@@ -1,0 +1,129 @@
+import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
+import {view,icon,btn,control} from './views.mjs';
+
+const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
+const manifest=await fetch('/api/pages').then(r=>r.json());
+let context,stage,stageToken=0,slot='photo',photos={},noticeTimer;
+const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
+const routes=manifest.pages.flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
+function match(u){
+ const bits=u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+ for(const r of routes){if(bits.length!==r.bits.length)continue;const p={};if(r.bits.every((t,i)=>t.startsWith(':')?(p[t.slice(1)]=bits[i],true):t===bits[i]))return {page:r.page,path:r.path,params:p,id:Object.values(p)[0],url:u};}
+ return {page:manifest.pages.find(x=>x.id==='M51'),url:u};
+}
+function tab(path){return /^(\/wardrobe|\/try-on|\/outfits|\/wear-logs)/.test(path)?'wardrobe':/^(\/book|\/reading|\/catalog)/.test(path)?'bookshelf':path.startsWith('/growth')?'growth':path.startsWith('/spending')?'spending':'today';}
+function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
+function go(href,{replace=false}={}){
+ const to=new URL(href,location.href);if(to.origin!==location.origin)return;
+ history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search);
+ render(true);
+}
+function brand(){return `<a class="brand" href="/today"><img src="${A}brand/mark-light.svg" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
+function render(scroll=false){
+ if(location.pathname==='/'){history.replaceState({},'','/today');}
+ context=match(new URL(location.href));stage?.dispose();stage=null;stageToken++;
+ if(sheet.open)sheet.close();
+ const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
+ slot='photo';photos={};
+ document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
+ app.innerHTML=`<header class="apphead">${top?brand():`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
+ <a class="iconbtn" href="/settings" aria-label="设置">${context.page?.id==='M01'?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>
+ <main>${view(context)}</main><nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><img src="${A}icons/nav-${n}-${active===n?'active':'outline'}.svg" alt="">${name}</a>`).join('')}</nav>`;
+ if(scroll)scrollTo(0,0);
+}
+window.addEventListener('popstate',()=>render(true));
+function modal(title,body){
+ sheet.innerHTML=`<div class="line between"><h2>${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
+ if(!sheet.open)sheet.showModal();
+}
+async function imageFile(file){
+ if(!file?.type?.startsWith('image/'))throw Error('请选择图像文件');
+ if(file.size>20*1024*1024)throw Error('请选 20 MB 以内的照片');
+ const map=await createImageBitmap(file);const cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(map.width,map.height));
+ cv.width=Math.round(map.width*s);cv.height=Math.round(map.height*s);cv.getContext('2d').drawImage(map,0,0,cv.width,cv.height);map.close();return cv.toDataURL('image/jpeg',.82);
+}
+function showPhoto(){const f=document.querySelector('#photo-frame');if(f&&photos[slot]){f.textContent='';const i=document.createElement('img');i.src=photos[slot];i.alt='当前录入照片';f.append(i);}else if(f){f.textContent='还没有这一面的照片';}}
+document.addEventListener('change',async e=>{
+ if(!e.target.matches('[data-photo]'))return;
+ try{const f=e.target.files[0];if(!f)return;const current=slot;photos[current]=await imageFile(f);if(slot===current)showPhoto();pop('照片已添加');}catch(e){pop(e.message||'照片格式暂不支持');}
+});
+async function click(e){
+ const link=e.target.closest('a[href]');
+ if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();go(link.href);return;}
+ const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,v=b.dataset.value;
+ switch(a){
+  case 'back':if(history.state?.internal)history.back();else go('/today');break;
+  case 'close':sheet.close();break;
+  case 'care':modal('更新洗护状态',['可穿','待洗','晾晒','收纳'].map(s=>control(s,'set-care',v+':'+s)).join(''));break;
+  case 'set-care':{const [id,s]=v.split(':');const g=one('garments',id);if(g)await save('garments',{...g,care:s});pop('洗护状态已更新');render();break;}
+  case 'archive':case 'restore':case 'delete':{
+   const [kind,id]=v.split(':');const x=one(kind,id)||list(kind,{archive:true}).find(k=>k.id===id);if(!x)return;
+   if(a==='delete'){if(!confirm('确定删除这条记录？'))return;await remove(kind,x);}
+   else await save(kind,{...x,archived:a==='archive'});
+   if(a==='restore'){render();pop('已恢复');}else {go(kind==='garments'?'/wardrobe':kind==='books'?'/bookshelf':kind==='reading'?'/reading-logs':'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
+  }
+  case 'capture-slot':
+   if(v==='manual'){await draft('books');break;}
+   if(v==='isbn'){modal('输入 ISBN','<form class="stack" data-form="isbn"><label class="field">ISBN<input name="isbn" type="text" inputmode="numeric" required placeholder="输入背面条形码数字"></label><button class="btn primary">使用 ISBN</button></form>');break;}
+   slot=v;document.querySelectorAll('[data-action=capture-slot]').forEach(x=>x.classList.toggle('on',v===x.dataset.value));showPhoto();break;
+  case 'capture-review':case 'capture-manual':
+   if(a==='capture-review')pop('尚未连接识别服务，先手动确认。');await draft(v);break;
+  case 'open-stage': {
+   if(stage)return;const anchor=document.querySelector('#tryon-stage');if(!anchor)return;
+   const opt=JSON.parse(anchor.dataset.models);if(!opt.length){pop('当前衣服没有兼容的模板，继续使用二维预览。');return;}
+   const token=++stageToken;b.disabled=true;b.textContent='正在加载…';
+   try {const lib=await import('./stage.mjs');const c=await lib.createStage(anchor,opt);if(token!==stageToken||!anchor.isConnected){c.dispose();return;}stage=c;b.textContent='已打开 3D';}
+   catch{if(token===stageToken){b.disabled=false;b.textContent='重试 3D';pop('3D 暂不可用，仍可换衣和记录。');}}
+   break;
+  }
+  case 'stage-angle':if(stage)stage.angle(Number(v));else pop('先打开 3D');break;
+  case 'pick-garment':modal('从衣柜换一件',list('garments').filter(x=>x.care==='可穿').map(g=>btn(tx(g.name),'/try-on?garmentId='+g.id)).join('')||'当前没有可穿衣物');break;
+  case 'download':{
+   const a=document.createElement('a');const href=URL.createObjectURL(new Blob([JSON.stringify(state.list,null,2)],{type:'application/json'}));a.href=href;a.download='小鲸成长屋-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);break;
+  }
+ }
+}
+document.addEventListener('click',e=>click(e).catch(x=>pop(x.message)));
+async function draft(kind,extra={}){
+ if(!['garments','books'].includes(kind))return;
+ const d=await save('drafts',{name:kind==='books'?'新图书':'新衣物',kind,...photos,...extra,created:day()});go((kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+d.id+'/review');
+}
+const cash=v=>v===''||v==null?null:Math.round(Number(v)*100);
+const isbn=v=>String(v??'').replace(/[-\s]/g,'').toUpperCase();
+function validISBN(v){return /^\d{13}$/.test(v)&&Array.from(v).reduce((a,x,i)=>a+Number(x)*(i%2?3:1),0)%10===0||/^\d{9}[\dX]$/.test(v)&&Array.from(v).reduce((a,x,i)=>a+(x==='X'?10:Number(x))*(10-i),0)%11===0;}
+async function submitted(e){
+ const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
+ if(m==='search'){let u=new URL(location.href);o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
+ const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
+ try{
+  if(m==='isbn'){const x=isbn(o.isbn);if(!validISBN(x))throw Error('ISBN 校验不通过，请检查位数和末位');await draft('books',{isbn:x});return;}
+  if(m==='garment'||m==='book'){
+   const kind=m==='book'?'books':'garments',old=one(kind,id),d=one('drafts',id);
+   if(!o.name.trim())throw Error('请输入名称');
+   if(m==='book'){
+    o.isbn=isbn(o.isbn);if(o.isbn&&!validISBN(o.isbn))throw Error('ISBN 格式不正确，可留空后再补');
+    if(!old&&list('books').some(x=>x.isbn&&x.isbn===o.isbn||x.name.toLowerCase()===o.name.trim().toLowerCase())&&!confirm('书架已有同名或同 ISBN 的图书。作为另一册保存吗？'))return;
+   }
+   const x=await save(kind,{...d,...old,...o,id:id||uid(),name:o.name.trim(),...(m==='garment'?{price:cash(o.cost)}:{})});
+   if(d)await remove('drafts',d);go((m==='book'?'/books/':'/wardrobe/items/')+x.id);
+  }else if(m==='reading'){
+   const b=one('books',o.bookId);if(!b)throw Error('请选择一本在书架里的图书');
+   const r=await save('reading',{...o,id,name:b.name,minutes:o.minutes?Number(o.minutes):null});go('/reading-logs?bookId='+encodeURIComponent(r.bookId));
+  }else if(m==='observation'){await save('observations',{...o,id});go('/growth/timeline');}
+  else if(m==='purchase'){await save('purchases',{...one('purchases',id),...o,id,amount:o.source==='礼物'?null:cash(o.amount),gift:o.source==='礼物'});go('/spending/transactions');}
+  else if(m==='refund'){
+   const p=one('purchases',id);if(!p||cash(o.refund)>p.amount)throw Error('退款不能超出实付金额');
+   await save('purchases',{...p,refund:cash(o.refund),refundDate:o.refundDate});render();
+  }else if(m==='outfit'){
+   const ids=data.getAll('garmentIds');if(!ids.length)throw Error('至少选择一件衣服');
+   const chosen=ids.map(v=>one('garments',v));const groups=chosen.map(x=>x.category);if(new Set(groups).size!==groups.length||groups.includes('连体衣')&&(groups.includes('上装')||groups.includes('下装')))throw Error('一套搭配不能有同槽位衣服，连体衣不能再叠上装和下装。');
+   const x=await save('outfits',{...o,id,garmentIds:ids});go('/outfits/'+x.id);
+  }else if(m==='wear'){await save('wear',{...one('wear',id),...o,id,garmentIds:(context.url.searchParams.get('ids')??'').split(',').filter(Boolean)});go('/wear-logs');}
+  else if(m==='weather'){await save('weather',{...o,id:'home',updated:day()});go('/today');}
+  else if(m==='settings'||m==='preferences'){await save('settings',{...state.settings,...o,id:'home',demo:m==='preferences'?o.demo==='yes':state.settings.demo});go('/settings');}
+  pop('已保存');
+ }finally{if(button.isConnected)button.disabled=false;}
+}
+document.addEventListener('submit',e=>submitted(e).catch(x=>pop(x.message)));
+try{await init();render();}catch{app.textContent='没能载入小屋，刷新页面试试。';}

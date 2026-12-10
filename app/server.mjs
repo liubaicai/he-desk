@@ -1,0 +1,68 @@
+import { createServer } from 'node:http';
+import { readFile, mkdir, stat } from 'node:fs/promises';
+import { resolve, sep, extname, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const routes = catalog.pages.flatMap(page => page.routes.map(path => ({
+  page, path, rx: new RegExp('^' + path.split('/').map(s => s.startsWith(':') ? '[^/]+' : esc(s)).join('/') + '/?$')
+})));
+const types = {'.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.glb':'model/gltf-binary','.html':'text/html; charset=utf-8'};
+const kinds = new Set(['garments','books','reading','purchases','outfits','wear','observations','drafts','settings','weather','reminders','wishlist']);
+const json = (res,n,data) => {res.writeHead(n,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
+const cap = 6*1024*1024;
+async function body(req) {
+  let n=0;const chunks=[];
+  for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
+  try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
+}
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite')}={}) {
+  if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id))');
+  const all=db.prepare('SELECT kind,id,data FROM records ORDER BY updated DESC');
+  const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
+  const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
+  const server=createServer(async(req,res)=>{
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
+    try{
+      const u=new URL(req.url,'http://localhost');const p=decodeURIComponent(u.pathname);
+      if(p==='/api/pages' && req.method==='GET')return json(res,200,catalog);
+      if(p==='/api/records' && req.method==='GET')return json(res,200,all.all().reduce((o,row)=>{(o[row.kind]??=[]).push(JSON.parse(row.data));return o;},{}));
+      const m=/^\/api\/records\/([a-z]+)\/([a-zA-Z0-9_-]{1,100})$/.exec(p);
+      if(m && kinds.has(m[1])){
+        if(req.method==='DELETE'){del.run(m[1],m[2]);return json(res,200,{ok:true});}
+        if(req.method==='PUT'){
+          if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
+          const x=await body(req);if(!x||Array.isArray(x)||typeof x!=='object')return json(res,400,{error:'记录格式不正确'});
+          x.id=m[2];put.run(m[1],m[2],JSON.stringify(x),new Date().toISOString());return json(res,200,x);
+        }
+      }
+      if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'方式不支持'});
+      const prefixes={'/assets/':'public/assets','/app/':'app','/vendor/three/':'node_modules/three'};
+      const pre=Object.keys(prefixes).find(k=>p.startsWith(k));
+      let target, code=200;
+      if(pre){
+        const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+      } else {
+        if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
+        target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
+      }
+      const st=await stat(target);if(!st.isFile())return json(res,404,{error:'文件不存在'});
+      res.writeHead(code,{'Content-Type':types[extname(target)],'Content-Length':st.size,'Cache-Control':pre==='\/assets\/'?'public, max-age=3600':'no-cache'});
+      res.end(req.method==='HEAD'?undefined:await readFile(target));
+    } catch(e){if(!res.headersSent)json(res,typeof e.code==='number'?e.code:e.code==='ENOENT'?404:500,{error:typeof e.code==='number'?e.message:'未能加载内容'});else res.destroy();}
+  });
+  server.on('close',()=>db.close());
+  return server;
+}
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const app=await createApp();
+  const port=Number(process.env.PORT || 4173);
+  app.listen(port,process.env.HOST || '127.0.0.1',()=>console.log(`小鲸成长屋 http://${process.env.HOST || '127.0.0.1'}:${port}`));
+}

@@ -1,0 +1,19 @@
+{
+  "name": "he-desk-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "dev": "node --watch app/server.mjs",
+    "start": "node app/server.mjs",
+    "test": "npm run test:api && npm run test:mobile",
+    "test:mobile": "node test/mobile-smoke.mjs",
+    "test:api": "node --test test/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "0.183.2"
+  }
+}

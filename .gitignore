@@ -33,3 +33,7 @@ exports/
 *.sqlite
 *.sqlite3
 *.db
+
+# 本机运行数据与可选验收截图
+data/
+preview/

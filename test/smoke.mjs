@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createApp} from '../app/server.mjs';
+import {spend} from '../app/store.mjs';
+
+test('66 URL contracts, record write/read/delete and manual-cost semantics', async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));
+ const base='http://127.0.0.1:'+app.address().port;
+ const request=(path,init)=>fetch(base+path,init);
+ const routes=await request('/api/pages').then(r=>r.json());
+ assert.equal(routes.pages.length,55);
+ const paths=routes.pages.flatMap(p=>p.routes);
+ assert.equal(paths.length,66);
+ for(const p of paths)assert.equal((await request(p.replace(/:[a-z]+/ig,'demo-id'))).status,200,p);
+ assert.equal((await request('/nonexistent')).status,404);
+ assert.equal((await request('/app/server.mjs')).status,404);
+ const input={name:'小外套',size:'90',care:'可穿'};
+ const r=await request('/api/records/garments/test',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
+ assert.equal(r.status,200);
+ assert.deepEqual((await request('/api/records').then(r=>r.json())).garments[0],{...input,id:'test'});
+ assert.equal((await request('/api/records/garments/test',{method:'DELETE'})).status,200);
+ assert.deepEqual(await request('/api/records').then(r=>r.json()),{});
+ const tx=[{amount:7000,date:'2026-12-08',refund:1500,refundDate:'2027-01-01',category:'衣物'}, {amount:2500,date:'',category:'图书'}, {amount:null,date:'2026-12-10',category:'图书'},{gift:true,amount:null,date:'2026-12-10',category:'图书'}];
+ assert.equal(spend(tx,'month','2026-12-10').net,7000);
+ assert.equal(spend(tx,'month','2027-01-01').net,-1500);
+ assert.equal(spend(tx,'all').net,8000);
+ assert.equal(spend(tx,'month','2026-12-10').unknown,1);
+});

@@ -1,0 +1,53 @@
+export const A='/assets/';
+export const tx = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const day = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+export const uid = () => crypto.randomUUID();
+export const bookPic = p => A+'samples/books/sample-book-'+p+'-thumb.webp';
+export const garmentPic = p => A+'samples/garments/sample-garment-'+p+'-thumb.webp';
+const today=day();
+const seeded = {
+ garments:[
+ ['cardigan-blue','雾蓝针织开衫','上装','春秋',8900,'long-sleeve'],['dress-floral','奶油碎花裙','下装','春秋',9900,'skirt'],['shoes-mary-jane','奶油玛丽珍鞋','鞋袜','四季',6900,'mary-jane'],['sweater-oat','奶油针织衫','上装','秋冬',12900,'long-sleeve'],['trousers-sage','鼠尾草休闲裤','下装','四季',7900,'trousers'],['jacket-beige','杏色外套','外套','秋冬',18000,'puffer'],['tshirt-peach','蜜桃短袖','上装','夏季',3900,'short-sleeve'],['hat-blue','雾蓝针织帽','帽子','秋冬',4900,'knit-beanie'],
+ ].map(([id,name,category,season,price,model],i)=>({id:'demo-'+id,name,category,season,price,size:'90',care:i===5?'待洗':'可穿',fit:'合身',photo:garmentPic(id),model,demo:true})),
+ books:[
+ ['animal-friends','动物朋友','认知'],['moon-boat','晚安小月亮','语言'],['color-kitten','颜色小猫','艺术'],['bunny-brushing','小手刷一刷','生活'],['feelings','我的情绪书','情绪'],['rainy-walk','雨天散步','感官'],['forest-music','森林朋友套装','认知'],['ocean-whale','小鲸去散步','语言'],['four-seasons','小熊的四季','认知'],['train-adventure','声音的小旅行','感官'],
+ ].map(([id,name,tag],i)=>({id:'demo-'+id,name,tag,photo:bookPic(id),status:i<2?'常读':'想读',demo:true})),
+ reading:[{id:'demo-read',bookId:'demo-animal-friends',name:'动物朋友',date:today,minutes:12,mood:'很喜欢',notes:'一起找藏在森林里的小动物。',demo:true}],
+ purchases:[{id:'demo-purchase-1',name:'雾蓝毛开衫',category:'衣物',amount:8900,date:today,demo:true},{id:'demo-purchase-2',name:'动物绘本套装',category:'图书',amount:12000,date:today,demo:true},{id:'demo-purchase-3',name:'保暖外套',category:'衣物',amount:18000,refund:4000,refundDate:today,date:today,demo:true}],
+};
+let live={};
+export const state={
+ get settings(){return live.settings?.find(x=>x.id==='home')??{demo:true,nickname:'宝贝',household:'小鲸成长屋',city:''};},
+ get weather(){return live.weather?.[0];},
+ get list(){return live;}
+};
+export function list(kind,{archive=false}={}){
+ const saved=live[kind]||[];
+ const ids=new Set(saved.map(x=>x.id));
+ const seed=state.settings.demo===false?[]:(seeded[kind]||[]).filter(x=>!ids.has(x.id));
+ return [...saved,...seed].filter(x=>!x.deleted && (archive?!!x.archived:!x.archived));
+}
+export const one=(kind,id)=>list(kind).find(x=>x.id===id);
+export async function init(){live=await (await fetch('/api/records')).json();}
+export async function save(kind,x){
+ x={...x,id:x.id||uid()};
+ const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(x)});
+ const record=await r.json();if(!r.ok)throw Error(record.error);
+ live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
+ return record;
+}
+export async function remove(kind,x){if(x.demo)return save(kind,{...x,deleted:true});const r=await fetch('/api/records/'+kind+'/'+x.id,{method:'DELETE'});if(!r.ok)throw Error('删除失败');live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
+export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,)/.test(url||'')?tx(url):'';}
+export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
+export function spend(records,period,asof=day()){
+ const match = d => period==='all' || !!d&&d.startsWith(asof.slice(0,period==='year'?4:7));
+ const z={paid:0,refund:0,clothes:0,books:0,gifts:0,unknown:0,undated:0};
+ for(const x of records){
+  if(x.gift)z.gifts++;
+  else if(x.amount==null)z.unknown++;
+  else if(!x.date)z.undated+=x.amount;
+  if(match(x.date)&&x.amount!=null&&!x.gift){z.paid+=x.amount;z[x.category==='图书'?'books':'clothes']+=x.amount;}
+  if(x.refund && x.refundDate && match(x.refundDate)){z.refund+=x.refund;z[x.category==='图书'?'books':'clothes']-=x.refund;}
+ }
+ return {...z,net:z.paid-z.refund};
+}
