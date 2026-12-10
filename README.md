@@ -17,6 +17,16 @@ npm start
 
 `npm test` 运行一组 API 和手机视口冒烟测试（安装 Chromium；Windows/Mac 或非默认路径时设置 `CHROME_BIN` 为 Chrome 可执行文件路径）。测试不需要联网、API 密钥或真机，不作为推送门禁。实现范围、剩下的工作和截图验收方式见[手机版开发进度](docs/mobile-v1-progress.md)。
 
+## 试用家庭登录与邀请
+
+默认的本机模式不用邮箱，已有记录继续保留。首页可以建小屋或先看演示。多人家庭使用独立的账号数据，不会自动搬运本机小屋。邮箱模式需自行配置能投递的 Sendmail 兼容程序；不设置则界面明确显示服务未配置，没有演示验证码。只发登录或账号验证用的验证码，邀请链接由家长自行分享。
+
+```sh
+HE_DESK_MODE=mail HE_DESK_SENDMAIL=/usr/sbin/sendmail HE_DESK_MAIL_FROM=no-reply@example.com npm start
+```
+
+上例只在回环地址启动。若日后自行配置 HTTPS 反向代理，设置 `HE_DESK_PUBLIC_ORIGIN` 为准确的 HTTPS 站点地址（不要加尾斜杠），会话 Cookie 才使用 HTTPS 安全标记；不开公网即可开发和验证。代理也不要记录邀请路径。配置邮件投递前先以自己的测试邮箱验证实际收信；不要使用真孩童资料做测试。
+
 ## 文档导航
 
 - [产品需求与验收](docs/01-product-requirements.md)：需求范围、业务规则、优先级与验收场景。

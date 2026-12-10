@@ -9,6 +9,10 @@ const root=await mkdtemp(join(tmpdir(),'he-desk-smoke-'));
 const app=await createApp({file:':memory:'});
 await new Promise(r=>app.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+app.address().port;
+const codes=new Map();
+const family=await createApp({file:':memory:',mode:'mail',deliver:(email,code)=>codes.set(email,code)});
+await new Promise(r=>family.listen(0,'127.0.0.1',r));
+const familyOrigin='http://127.0.0.1:'+family.address().port;
 const opt=['--headless=new','--disable-dev-shm-usage','--remote-debugging-port=0','--disable-background-networking','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--user-data-dir='+root];
 if(process.platform==='linux'&&process.env.CHROME_SANDBOX!=='1')opt.push('--no-sandbox');
 const browser=spawn(process.env.CHROME_BIN||'chromium',[...opt,'about:blank'],{stdio:'ignore'});
@@ -29,7 +33,7 @@ try{
  const c=(method,params={})=>new Promise((ok,no)=>{const i=++id;pending.set(i,[ok,no]);ws.send(JSON.stringify({id:i,method,params}));setTimeout(()=>{if(pending.delete(i))no(Error('CDP timeout: '+method));},12000).unref();});
  const js=async e=>{const x=await c('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true});if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description||x.exceptionDetails.text);return x.result.value;};
  const wait=async(expr,n=6000)=>{const end=Date.now()+n;while(Date.now()<end){try{if(await js(expr))return;}catch{}await nap(80);}throw Error('Missing expected state: '+expr+(await js('document.body?.innerText?.slice(0,360)').catch(()=>'')));};
- const open=async(p,expected)=>{await c('Page.navigate',{url:origin+p});await wait(`location.pathname===${JSON.stringify(p.split('?')[0])}&&!!document.querySelector('main')&&document.querySelector('main').textContent.includes(${JSON.stringify(expected)})`);};
+ const open=async(p,expected,host=origin)=>{await c('Page.navigate',{url:host+p});await wait(`location.pathname===${JSON.stringify(p.split('?')[0])}&&!!document.querySelector('main')&&document.querySelector('main').textContent.includes(${JSON.stringify(expected)})`);};
  const click=sel=>js(`document.querySelector(${JSON.stringify(sel)}).click()`);
  const fill=(sel,v)=>js(`document.querySelector(${JSON.stringify(sel)}).value=${JSON.stringify(v)}`);
  const submit=()=>js("document.querySelector('main form').requestSubmit()");
@@ -92,10 +96,39 @@ try{
  await open('/reminders?status=snoozed','提醒中心');await wait('!!document.querySelector("[data-action=alert-clear]")');await click('[data-action=alert-clear]');
  await wait('!document.querySelector("[data-action=alert-clear]")');
  await open('/settings/preferences','偏好与提醒');await js('document.querySelector("#inventory").open=true');await snap('inventory-preferences');
+ await open('/auth/login','当前是本机模式');
+ await click('a[href="/onboarding"]');await wait('location.pathname==="/onboarding"');
+ await fill('[name=name]','本机小屋');await submit();await wait('location.search.includes("step=child")');
+ await fill('[name=nickname]','本机宝贝');await fill('[name=birth]','2024-06');
+ await click('[data-action=family-draft]');await wait('document.querySelector("#notice").textContent.includes("已保存")');
+ await open('/onboarding?step=child','宝贝资料');assert.equal(await js('document.querySelector("[name=nickname]").value'),'本机宝贝');await snap('family-setup');
+ await submit();await wait('location.search.includes("preferences")');await fill('[name=city]','杭州');await submit();
+ await wait('location.pathname==="/today"');await open('/settings/family','本机小屋');
+ await open('/auth/login','欢迎回到小鲸成长屋',familyOrigin);
+ assert.equal(codes.size,0);await snap('family-login');
+ const address='parent@example.test';
+ await fill('[name=email]',address);await click('[data-action=family-code]');await wait('document.querySelector(".family-code-status").textContent.includes("验证码已发送")');
+ await fill('[name=code]',codes.get(address));await click('[name=consent]');await submit();await wait('location.pathname==="/onboarding"');
+ await fill('[name=name]','小鲸之家');await submit();await wait('location.search.includes("step=child")');
+ await fill('[name=nickname]','小鲸');await fill('[name=birth]','2024-06');await submit();
+ await wait('location.search.includes("preferences")');await submit();await wait('location.pathname==="/today"');
+ await open('/settings/family','邀请新成员',familyOrigin);await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
+ const invite=await js('new URL(document.querySelector("#family-share").value).pathname');
+ await open('/settings/family','待接受邀请（1）',familyOrigin);await snap('family-members');
+ await open('/settings/account','登录设备',familyOrigin);await snap('family-account');
+ await c('Network.clearBrowserCookies');
+ await open(invite,'先登录家长账号',familyOrigin);await click('a[href^="/auth/login?returnTo="]');await wait('location.pathname==="/auth/login"');
+ const guest='viewer@example.test';await fill('[name=email]',guest);await click('[data-action=family-code]');await wait('document.querySelector(".family-code-status").textContent.includes("验证码已发送")');
+ await fill('[name=code]',codes.get(guest));await click('[name=consent]');await submit();
+ await wait('!!document.querySelector("[data-action=family-accept]")');await snap('family-invite');
+ await click('[data-action=family-accept]');await wait('location.pathname==="/today"');
+ for(const p of ['/settings/account','/settings/family',invite]){
+  const r=await fetch(familyOrigin+p);assert.equal(r.status,200);
+ }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup and email family flows; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
- ws?.close();browser.kill();app.close();
+ ws?.close();browser.kill();app.close();family.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
 }

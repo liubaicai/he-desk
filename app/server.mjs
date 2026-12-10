@@ -3,6 +3,7 @@ import { readFile, mkdir, stat } from 'node:fs/promises';
 import { resolve, sep, extname, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import {familyAPI,sendmail} from './family-server.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
@@ -19,31 +20,66 @@ async function body(req) {
   for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
   try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
 }
-export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite')}={}) {
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id))');
-  const all=db.prepare('SELECT kind,id,data FROM records ORDER BY updated DESC');
+  const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
   const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
+  const pref=scope=>scope?scope+':':'';
+  const family=familyAPI(db,{mode,deliver,secure,now,setHome(scope,form){
+    const kind=pref(scope)+'settings', old=get.get(kind,'home');
+    const prior=old?JSON.parse(old.data):{};
+    put.run(kind,'home',JSON.stringify({...prior,...form,id:'home',_rev:(prior._rev||0)+1}),new Date().toISOString());
+  }});
   const server=createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     try{
       const u=new URL(req.url,'http://localhost');const p=decodeURIComponent(u.pathname);
       if(p==='/api/pages' && req.method==='GET')return json(res,200,catalog);
-      if(p==='/api/records' && req.method==='GET')return json(res,200,all.all().reduce((o,row)=>{(o[row.kind]??=[]).push(JSON.parse(row.data));return o;},{}));
+      if(p.startsWith('/api/')&&!['GET','HEAD'].includes(req.method)){
+        const allowed=publicOrigin||'http://'+req.headers.host;
+        if((req.headers.origin&&req.headers.origin!==allowed)||req.headers['sec-fetch-site']==='cross-site')return json(res,403,{error:'请从小屋页面发起操作'});
+        if(!family.local&&req.headers.origin!==allowed)return json(res,403,{error:'请求来源不正确'});
+      }
+      if(await family.handle(p,req,res,body,json))return;
+      let scope='', access;
+      if(p==='/api/records'||p.startsWith('/api/records/')){
+        access=family.session(req);
+        if(!family.local&&!access?.home)return json(res,access?403:401,{error:access?'请先建立或加入小屋':'请先登录'});
+        scope=pref(access?.home);
+        if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
+      }
+      if(p==='/api/records' && req.method==='GET'){
+        const records=all.all(scope+'%',scope).reduce((o,row)=>{(o[row.kind.slice(scope.length)]??=[]).push(JSON.parse(row.data));return o;},{});
+        if(access?.role==='viewer')for(const k of ['drafts','purchases','settings','observations'])delete records[k];
+        if(!family.local&&access?.role!=='admin')records.settings=[{id:'home',demo:false,household:access.name,nickname:'宝贝'}];
+        return json(res,200,records);
+      }
       const m=/^\/api\/records\/([a-z]+)\/([a-zA-Z0-9_-]{1,100})$/.exec(p);
       if(m && kinds.has(m[1])){
-        if(req.method==='DELETE'){del.run(m[1],m[2]);return json(res,200,{ok:true});}
+        if(req.method==='DELETE'){del.run(scope+m[1],m[2]);return json(res,200,{ok:true});}
         if(req.method==='PUT'){
           if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
           const x=await body(req);if(!x||Array.isArray(x)||typeof x!=='object')return json(res,400,{error:'记录格式不正确'});
-          const previous=get.get(m[1],m[2]);
+          if(!family.local){
+            const current=family.session(req);
+            if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role)||m[1]==='settings'&&current.role!=='admin')return json(res,403,{error:'家庭访问权限已变更，请重新打开页面'});
+          }
+          const previous=get.get(scope+m[1],m[2]);
           const revision=previous?(JSON.parse(previous.data)._rev||1):0;
           if(req.headers['if-match']!=null && req.headers['if-match']!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
-          x.id=m[2];x._rev=revision+1;put.run(m[1],m[2],JSON.stringify(x),new Date().toISOString());return json(res,200,x);
+          if(m[1]==='settings'&&m[2]==='home'){
+            if(!family.local){x.household=access.name;x.demo=false;}
+            else if(access.name&&typeof x.household==='string'&&x.household.trim()){
+              x.household=x.household.trim().slice(0,40);
+              db.prepare('UPDATE homes SET name=? WHERE id=?').run(x.household,access.id);
+            }
+          }
+          x.id=m[2];x._rev=revision+1;put.run(scope+m[1],m[2],JSON.stringify(x),new Date().toISOString());return json(res,200,x);
         }
       }
       if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'方式不支持'});
@@ -52,7 +88,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
@@ -66,7 +102,12 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   return server;
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const app=await createApp();
+  const host=process.env.HOST||'127.0.0.1',mode=process.env.HE_DESK_MODE||'local';
+  const publicOrigin=process.env.HE_DESK_PUBLIC_ORIGIN;
+  const loopback=['127.0.0.1','::1','localhost'].includes(host);
+  if(!loopback&&(mode!=='mail'||!publicOrigin?.startsWith('https://')))throw Error('非回环地址只允许配置 HTTPS 站点地址的邮箱模式');
+  if(publicOrigin&&new URL(publicOrigin).origin!==publicOrigin)throw Error('HE_DESK_PUBLIC_ORIGIN 必须是无尾斜杠的站点 origin');
+  const app=await createApp({mode,publicOrigin,secure:publicOrigin?.startsWith('https://'),deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
   const port=Number(process.env.PORT || 4173);
-  app.listen(port,process.env.HOST || '127.0.0.1',()=>console.log(`小鲸成长屋 http://${process.env.HOST || '127.0.0.1'}:${port}`));
+  app.listen(port,host,()=>console.log(`小鲸成长屋 · ${host}:${port} · ${mode}`));
 }

@@ -28,7 +28,7 @@ export function list(kind,{archive=false}={}){
  return [...saved,...seed].filter(x=>!x.deleted && (archive?!!x.archived:!x.archived));
 }
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);
-export async function init(){live=await (await fetch('/api/records')).json();}
+export async function init(allow=true){live={};if(!allow)return;const r=await fetch('/api/records');if(!r.ok)throw Error('没能载入小屋资料');live=await r.json();}
 export async function save(kind,x,{optimistic=false}={}){
  x={...x,id:x.id||uid()};
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});

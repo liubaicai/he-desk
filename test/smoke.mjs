@@ -68,3 +68,79 @@ test('manual weather keeps unwearable clothes out; reminder follows the inventor
  assert.deepEqual(wardrobeAlerts([shirt,{...laundry,care:'可穿'}],p,[held],day),[]);
  assert.equal(wardrobeAlerts([shirt],p,[held],day)[0].type,'shortage');
 });
+
+test('verified email, family boundaries, scoped invitations and account ownership',async t=>{
+ const sent=new Map();let clock=Date.parse('2026-12-10T13:00:00Z');
+ const app=await createApp({file:':memory:',mode:'mail',now:()=>clock,deliver:(address,code)=>sent.set(address,code)});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>app.close(r)));
+ const base='http://127.0.0.1:'+app.address().port;
+ async function get(path,cookie=''){return fetch(base+path,{headers:{cookie}});}
+ async function post(path,payload,cookie='',method='POST',origin=base){
+  return fetch(base+path,{method,headers:{cookie,origin,'content-type':'application/json'},body:JSON.stringify(payload)});
+ }
+ const api='/api/family/', record='/api/records',ownerAddress='owner@example.test',guestAddress='guest@example.test',otherAddress='other@example.test';
+ async function login(email){
+  assert.equal((await post(api+'code',{email})).status,200);
+  const r=await post(api+'verify',{email,code:sent.get(email)});assert.equal(r.status,200);
+  assert.match(r.headers.get('set-cookie'),/HttpOnly; SameSite=Lax/);
+  assert.equal((await post(api+'verify',{email,code:sent.get(email)})).status,400);
+  return r.headers.get('set-cookie').split(';')[0];
+ }
+ assert.equal((await get(record)).status,401);
+ assert.equal((await post(api+'code',{email:ownerAddress},'','POST','https://other.example')).status,403);
+ const owner=await login(ownerAddress);
+ assert.equal((await post(api+'code',{email:ownerAddress})).status,429);
+ assert.equal((await get(record,owner)).status,403);
+ assert.equal((await post(api+'setup',{name:'测试之家'},owner)).status,200);
+ assert.equal((await (await get(api+'session',owner)).json()).draft.name,'测试之家');
+ assert.equal((await post(api+'setup',{finish:true,nickname:'宝宝',birth:'2027-05'},owner)).status,400);
+ const setup=await post(api+'setup',{finish:true,nickname:'宝宝',birth:'2024-05',city:'杭州'},owner);
+ assert.equal(setup.status,200,await setup.text());
+ assert.equal((await post(record+'/garments/same',{name:'家庭一号'},owner,'PUT')).status,200);
+ assert.equal((await post(record+'/purchases/p1',{amount:4200},owner,'PUT')).status,200);
+ const other=await login(otherAddress);
+ assert.equal((await post(api+'setup',{finish:true,name:'别的小屋',nickname:'另一个宝宝',birth:'2024-06'},other)).status,200);
+ assert.equal((await post(record+'/garments/same',{name:'家庭二号'},other,'PUT')).status,200);
+ assert.equal((await (await get(record,other)).json()).garments[0].name,'家庭二号');
+ assert.equal((await (await get(record,owner)).json()).garments[0].name,'家庭一号');
+ const issued=await (await post(api+'new-invite',{role:'viewer',email:guestAddress},owner)).json();
+ const key=issued.path.split('/').pop(), lookup=api+'invite/'+key;
+ assert.equal((await (await get(lookup)).json()).status,'valid');
+ assert.equal((await (await get(lookup,other)).json()).status,'other');
+ const mismatchAddr='wrong@example.test',mismatch=await login(mismatchAddr);
+ assert.equal((await (await get(lookup,mismatch)).json()).status,'mismatch');
+ assert.equal((await post(api+'accept',{token:key},mismatch)).status,409);
+ const guest=await login(guestAddress);
+ assert.equal((await post(api+'accept',{token:key},guest)).status,200);
+ assert.equal((await (await get(lookup,mismatch)).json()).status,'used');
+ const guestData=await (await get(record,guest)).json();
+ assert.equal(guestData.garments[0].name,'家庭一号');assert.equal(guestData.purchases,undefined);
+ assert.equal((await post(record+'/garments/same',{name:'不能改'},guest,'PUT')).status,403);
+ const mine=await (await get(api+'session',guest)).json(), members=await (await get(api+'members',guest)).json();
+ assert.equal(members.members.length,1);
+ assert.equal((await post(api+'member',{id:mine.account.id,role:'editor'},owner)).status,200);
+ assert.equal((await post(record+'/garments/same',{name:'编辑可改'},guest,'PUT')).status,200);
+ assert.equal((await post(api+'member',{id:mine.account.id,role:'remove'},owner)).status,200);
+ assert.equal((await get(record,guest)).status,403);
+ assert.equal((await post(api+'leave',{},owner)).status,409);
+ const pending=await (await post(api+'new-invite',{role:'editor',days:'1'},owner)).json();
+ const invitations=await (await get(api+'members',owner)).json();
+ assert.equal((await post(api+'revoke-invite',{id:invitations.invites[0].id},owner)).status,200);
+ assert.equal((await (await get(api+'invite/'+pending.path.split('/').pop())).json()).status,'revoked');
+ const expired=await (await post(api+'new-invite',{role:'viewer',days:'1'},owner)).json();
+ clock+=86500000;
+ assert.equal((await (await get(api+'invite/'+expired.path.split('/').pop())).json()).status,'expired');
+ assert.equal((await post(api+'code',{purpose:'confirm'},guest)).status,200);
+ const old=sent.get(guestAddress);
+ const next='new@example.test';
+ assert.equal((await post(api+'code',{purpose:'change',email:next},guest)).status,200);
+ assert.equal((await post(api+'change-email',{email:next,code:old,newCode:sent.get(next)},guest)).status,200);
+ assert.equal((await (await get(api+'session',guest)).json()).account.email,next);
+ clock+=61000;
+ assert.equal((await post(api+'code',{purpose:'confirm'},guest)).status,200);
+ assert.equal((await post(api+'delete-account',{code:sent.get(next)},guest)).status,200);
+ assert.equal((await (await get(api+'session',guest)).json()).account,null);
+ assert.equal((await (await get(record,owner)).json()).garments[0].name,'编辑可改');
+ assert.equal((await post(api+'logout',{},owner)).status,200);
+ assert.equal((await get(record,owner)).status,401);
+});

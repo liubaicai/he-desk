@@ -3,9 +3,11 @@ import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from 
 import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots} from './wardrobe.mjs';
 import {candidates,isbnKey,normText} from './books.mjs';
 import {view,icon,btn,control} from './views.mjs';
+import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination} from './family-ui.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 const manifest=await fetch('/api/pages').then(r=>r.json());
+let familyLoad,codeTimer;
 let context,stage,stageToken=0,slot='photo',photos={},noticeTimer,uploading=0,draftBusy=false;
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const routes=manifest.pages.flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
@@ -23,9 +25,26 @@ function go(href,{replace=false}={}){
 }
 function brand(){return `<a class="brand" href="/today"><img src="${A}brand/mark-light.svg" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
 function render(scroll=false){
- if(location.pathname==='/'){history.replaceState({},'','/today');}
- context=match(new URL(location.href));stage?.dispose();stage=null;stageToken++;
+ familyLoad?.abort();clearInterval(codeTimer);
+ let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
+ if(redirect){history.replaceState({},'',redirect);target=match(new URL(location.href));}
+ context=target;stage?.dispose();stage=null;stageToken++;
  if(sheet.open)sheet.close();
+ if(isFamily(context)){
+  const current=context;userFlow.page=null;
+  const ctl=new AbortController();familyLoad=ctl;
+  app.innerHTML=familyView(current);
+  if(scroll)scrollTo(0,0);
+  if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
+  if(['M41','M42','M49'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
+    if(context===current){userFlow.page=data;app.innerHTML=familyView(current);}
+  }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
+  return;
+ }
+ if(userFlow.session.mode==='mail'&&userFlow.session.account?.role!=='admin'&&['M44','M45','M46','M47'].includes(context.page?.id)){
+  app.innerHTML='<header class="family-header"><a href="/settings">‹ 返回</a><b>权限说明</b></header><main><p class="family-soft">此页面仅向家庭管理员开放。</p></main>';
+  return;
+ }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
  slot=['photo','back','label'].includes(context.url.searchParams.get('slot'))?context.url.searchParams.get('slot'):'photo';
  const stored=one('drafts',context.url.searchParams.get('draftId'))||one('garments',context.url.searchParams.get('update'));
@@ -67,10 +86,76 @@ function updateSelection(){
  const fields=[...document.querySelectorAll('input[name=selected]')],tag=document.querySelector('[data-count]');
  if(tag)tag.textContent='已选 '+fields.filter(x=>x.checked).length+' 件';
 }
+function updateCode(){
+ const b=document.querySelector('[data-action=family-code]');
+ if(!b)return;
+ const left=Math.max(0,Math.ceil((userFlow.retry-Date.now())/1000));
+ b.disabled=!!left||b.dataset.busy==='yes'||!userFlow.session.mailAvailable;
+ if(b.dataset.busy!=='yes')b.textContent=left?left+' 秒后重发':'发送验证码';
+}
+async function reloadFamily(){
+ const s=await refreshUser();await init(s.mode==='local'||!!s.account?.home);
+}
+async function saveStep(form,next){
+ const values=Object.fromEntries(new FormData(form));
+ const d=await familyRequest('setup',{...values,finish:next==='done'});
+ if(next==='done'){await reloadFamily();go('/today',{replace:true});pop('小屋已经准备好了');}
+ else{userFlow.session.draft=d.draft;if(next)go('/onboarding?step='+next);}
+}
+async function familyAction(a,b,v){
+ switch(a){
+ case 'family-code':{
+  const email=b.closest('form').elements.email;
+  if(!email.reportValidity())return;
+  const scope=context;userFlow.address=email.value;b.dataset.busy='yes';updateCode();
+  try{
+   const x=await familyRequest('code',{email:email.value});
+   userFlow.retry=x.retryAt;
+   if(scope===context){document.querySelector('.family-code-status').textContent='验证码已发送，10 分钟内有效';document.querySelector('[name=code]').focus();}
+  } finally{delete b.dataset.busy;updateCode();}return;
+ }
+ case 'family-back': return saveStep(document.querySelector('[data-form=family-setup]'),v);
+ case 'family-draft':await saveStep(document.querySelector('[data-form=family-setup]'));pop('已保存，下次可继续');return;
+ case 'family-paste':modal('打开家庭邀请','<form class="family-form" data-form="family-paste"><label class="field">粘贴邀请链接<input name="url" required placeholder="粘贴邀请链接"></label><button type="submit" class="btn primary">查看邀请</button></form>');return;
+ case 'family-revoke':if(confirm('撤销后此邀请将不能使用。继续？')){await familyRequest('revoke-invite',{id:v});userFlow.inviteLink=null;render();}return;
+ case 'family-role':{
+  const member=userFlow.page?.members.find(x=>x.id===v);if(!member)return;
+  modal('管理 '+tx(member.nickname),'<form class="family-form" data-form="family-role" data-id="'+tx(v)+'"><label class="field">角色<select name="role">'+[['admin','管理员'],['editor','编辑'],['viewer','只读'],['remove','移除成员']].map(([r,n])=>'<option value="'+r+'" '+(r===member.role?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button type="submit" class="btn primary">确认修改</button></form>');return;
+ }
+ case 'family-copy':{
+  const field=document.getElementById('family-share');
+  try{await navigator.clipboard.writeText(field.value);pop('链接已复制');}catch{field.focus();field.select();pop('请长按复制已选中的链接');}return;
+ }
+ case 'family-leave':
+  if(confirm('退出后将不能再访问小屋记录。共享记录会保留。继续？')){await familyRequest('leave',{});await reloadFamily();go('/onboarding',{replace:true});}return;
+ case 'family-security':{
+  const change=v==='change-email';
+  modal(change?'更换登录邮箱':'注销本人账号',
+   '<form class="family-form" data-form="family-security"><input name="operation" type="hidden" value="'+tx(v)+'"><p>'+
+    (change?'修改后，其他设备会退出。请验证当前与新邮箱。':'只注销本人账号并退出会话。家庭共享数据不会被删除。唯一管理员需先转交管理权。')+'</p>'+
+    '<label class="field">当前邮箱验证码<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>'+control('发到当前邮箱','family-security-code','confirm','tiny')+
+    (change?'<label class="field">新邮箱<input type="email" name="email" required maxlength="254"></label><label class="field">新邮箱验证码<input name="newCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>'+control('发到新邮箱','family-security-code','change','tiny'):'')+
+    '<button class="btn '+(change?'primary':'danger')+'" type="submit">'+(change?'确认更换':'确认注销本人账号')+'</button></form>');return;
+ }
+ case 'family-security-code':{
+  const email=v==='change'?b.closest('form').elements.email:null;
+  if(email&&!email.reportValidity())return;
+  b.disabled=true;try{await familyRequest('code',{purpose:v,email:email?.value});pop('验证码已发送');}
+  finally{b.disabled=false;}return;
+ }
+ case 'family-accept':await familyRequest('accept',{token:v});await reloadFamily();go('/today',{replace:true});pop('已加入家庭');return;
+ case 'family-devices':if(confirm('退出其他设备，当前设备继续使用？')){await familyRequest('revoke-devices',{});render();pop('其他设备已退出');}return;
+ case 'family-logout':case 'family-switch':
+  if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;
+  await familyRequest('logout',{});userFlow.address='';userFlow.inviteLink=null;await reloadFamily();
+  go('/auth/login'+(v?'?returnTo='+encodeURIComponent(v):''),{replace:true});return;
+ }
+}
 async function click(e){
  const link=e.target.closest('a[href]');
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();go(link.href);return;}
  const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,v=b.dataset.value;
+ if(a.startsWith('family-'))return familyAction(a,b,v);
  switch(a){
   case 'back':if(history.state?.internal)history.back();else go('/today');break;
   case 'close':sheet.close();break;
@@ -174,6 +259,7 @@ async function click(e){
   case 'stage-angle':if(stage)stage.angle(Number(v));else pop('先打开 3D');break;
   case 'pick-garment':modal('从衣柜换一件',list('garments').filter(x=>x.care==='可穿').map(g=>btn(tx(g.name),'/try-on?garmentId='+g.id)).join('')||'当前没有可穿衣物');break;
   case 'download':{
+   if(userFlow.session.account?.role!=='admin')throw Error('仅家庭管理员可导出完整记录');
    const a=document.createElement('a');const href=URL.createObjectURL(new Blob([JSON.stringify(state.list,null,2)],{type:'application/json'}));a.href=href;a.download='小鲸成长屋-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);break;
   }
  }
@@ -209,6 +295,30 @@ async function submitted(e){
  if(m==='search'){let u=new URL(location.href);o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
  try{
+  if(m==='family-login'){
+   await familyRequest('verify',{email:o.email,code:o.code});userFlow.address='';userFlow.retry=0;await reloadFamily();go(loginDestination(routes,o.returnTo),{replace:true});return;
+  }
+  if(m==='family-setup'){await saveStep(f,({family:'child',child:'preferences',preferences:'done'})[o.step]);return;}
+  if(m==='family-invite'){
+   const x=await familyRequest('new-invite',o);userFlow.inviteLink=new URL(x.path,location.origin).href;render();return;
+  }
+  if(m==='family-role'){
+   if(o.role==='remove'&&!confirm('移除后，此家长将立即失去对小屋的访问权限。继续？'))return;
+   await familyRequest('member',{...o,id});await reloadFamily();render();pop('成员权限已更新');return;
+  }
+  if(m==='family-paste'){
+   let u;try{u=new URL(o.url,location.origin);}catch{throw Error('请粘贴有效的家庭邀请链接');}
+   if(u.origin!==location.origin||!/^\/invite\/[\w-]{43}$/.test(u.pathname))throw Error('请粘贴属于当前小屋服务的邀请链接');
+   go(u.pathname);return;
+  }
+  if(m==='family-rename'){await familyRequest('rename',o);await reloadFamily();render();pop('小屋名称已保存');return;}
+  if(m==='family-security'){
+   if(o.operation==='delete-account'&&!confirm('确定注销本站的本人账号？'))return;
+   await familyRequest(o.operation,o);await reloadFamily();
+   if(o.operation==='delete-account')go('/auth/login',{replace:true});else render();
+   pop(o.operation==='delete-account'?'本人账号已注销':'登录邮箱已更换');return;
+  }
+  if(m==='family-nickname'){await familyRequest('nickname',o);await refreshUser();render();pop('昵称已保存');return;}
   if(m==='garment-filter'){
    const q=new URL(context.url);for(const k of garmentFilters)if(k in o){o[k]?q.searchParams.set(k,o[k]):q.searchParams.delete(k);}
    go(q.pathname+q.search);return;
@@ -295,7 +405,7 @@ async function submitted(e){
   }
   else if(m==='weather'){
    const w=weatherInput(o,day());await save('weather',{...w,id:'home',updated:day(),recordedAt:new Date().toISOString()});
-   if(state.settings.city!==w.city)await save('settings',{...state.settings,id:'home',city:w.city});
+   if(state.settings.city!==w.city&&userFlow.session.account?.role==='admin')await save('settings',{...state.settings,id:'home',city:w.city});
    go('/weather',{replace:true});return;
   }
   else if(m==='settings'||m==='preferences'){
@@ -312,4 +422,4 @@ async function submitted(e){
  }finally{if(button.isConnected)button.disabled=false;}
 }
 document.addEventListener('submit',e=>submitted(e).catch(x=>pop(x.message)));
-try{await init();render();}catch{app.textContent='没能载入小屋，刷新页面试试。';}
+try{await reloadFamily();render();}catch{app.textContent='没能载入小屋，刷新页面试试。';}

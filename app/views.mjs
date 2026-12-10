@@ -372,7 +372,7 @@ function outfit({id}){
 }
 function settings(){
  return heading('设置')+card(`<div class="line">${img(A+'samples/avatars/sample-avatar-toddler-thumb.webp','','avatar')}<div><h2>${tx(state.settings.household)}</h2><small>${tx(state.settings.nickname)} · 本机资料</small></div></div>`)+linkRows([
- ['宝宝资料','/settings/children/home','昵称、出生月份'],['宝宝形象','/avatar','通用角色与换装预览'],['家庭成员','/settings/family','家庭与邀请'],['偏好与提醒','/settings/preferences','演示数据与天气入口'],['隐私与 AI 授权','/settings/privacy','本机照片不会外发'],['数据导出与备份','/settings/data','导出本地 JSON'],['后台任务','/tasks'],['录入草稿','/drafts'],['收藏箱与归档','/archive'],['帮助','/help']]);
+ ['宝宝资料','/settings/children/home','昵称、出生月份'],['宝宝形象','/avatar','通用角色与换装预览'],['家庭成员','/settings/family','家庭与邀请'],['家长账号','/settings/account','邮箱与登录设备'],['偏好与提醒','/settings/preferences','演示数据与天气入口'],['隐私与 AI 授权','/settings/privacy','本机照片不会外发'],['数据导出与备份','/settings/data','导出本地 JSON'],['后台任务','/tasks'],['录入草稿','/drafts'],['收藏箱与归档','/archive'],['帮助','/help']]);
 }
 function archive(){
  const x=['garments','books'].flatMap(k=>list(k,{archive:true}).map(r=>card(`<div class="line between"><b>${tx(r.name)}</b>${control('恢复','restore',k+':'+r.id,'tiny')}</div>`)));
@@ -426,7 +426,7 @@ export const views={
  M44:()=>heading('隐私与 AI 授权')+card('<h2>只在当前本机处理</h2><p>第一阶段没有外部图片接口。拍摄的图片在浏览器压缩后保存到本机数据库，不会发送给模型供应商。请勿把开发服务暴露给公网。</p>'),
  M45:()=>heading('数据导出与备份')+note('导出当前本机录入的 JSON，不包含未修改的虚构示例。不会覆盖现有数据。')+control('导出本机 JSON','download','','primary'),
  M48:archive,
- M50:()=>heading('帮助与产品说明')+card('<h2>这里可以做什么</h2><p>录入衣物和图书、保存搭配、记共读和花费。3D 使用仓库里的衣物模板，只做样式示意，不判断合身。</p>')+item('建议从今日小屋开始','/today')+item('看所有手机版规格','/settings'),
+ M50:()=>heading('帮助与产品说明')+card('<h2>这里可以做什么</h2><p>录入衣物和图书、保存搭配、记共读和花费。3D 使用仓库里的衣物模板，只做样式示意，不判断合身。</p>')+card('<h2>隐私及服务说明</h2><p>家庭内容保存在小屋服务的数据库；当前没有外部图片识别。邮箱模式仅发送一次性登录验证码。邀请链接只在家长明确复制分享后传播。请勿把登录验证码或邀请链接发给陌生人。</p>')+item('建议从今日小屋开始','/today')+item('看所有手机版规格','/settings'),
  M51:fallback,
  M53:wishlist,
  M52:()=>heading('录入草稿箱')+note('草稿保存在本机，未确认不会进入库存。')+

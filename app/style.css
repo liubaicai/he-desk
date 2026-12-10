@@ -68,3 +68,61 @@ dialog{background:#fff9f0;border:1px solid #e6ceb0;border-radius:20px 20px 0 0;w
 html[data-scale=large]{font-size:16px}
 html[data-scale=large] .muted,html[data-scale=large] small{font-size:13px}
 html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+/* Family entry, setup, invitations and account: editable screens over project artwork. */
+.family-header{min-height:49px;justify-content:space-between;padding:6px 15px;background:#fff6e9;box-shadow:0 1px 0 #dcc8ae68}
+.family-header a{min-height:36px;display:grid;align-items:center;font-size:12px;color:#795840}
+.family-header>b{color:#4c3326}
+.family-header .family-avatar{width:27px;height:27px;padding:2px;border:0}
+.family-main{background:#fff5e8;gap:10px;min-height:calc(100dvh - 49px);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.family-main h1,.family-main h2{font-family:"Songti SC","Noto Serif CJK SC",serif}
+.family-M06{isolation:isolate;background:#fff7ec url('/assets/backgrounds/bg-login-whale-mobile.webp') center bottom/100% 100% no-repeat;grid-auto-rows:max-content}
+.family-login-art{margin:-8px -15px 0;height:clamp(126px,39vw,178px);background:linear-gradient(0deg,#fff7ed,transparent 22%),url('/assets/backgrounds/bg-nursery-room-mobile.webp') center 37%/cover}
+.family-welcome{text-align:center;padding:1px 0 7px}
+.family-welcome h1{color:#533323;font-size:clamp(21px,6.9vw,33px);font-weight:850;letter-spacing:.01em}
+.family-welcome p{color:#786149;margin-top:6px;font-size:13px}
+.family-form{display:grid;gap:10px;min-width:0}
+.family-inputs{display:grid;gap:8px}
+.family-inputs .line{align-items:end}
+.family-inputs .line>.field{flex:1}
+.family-inputs .line>.btn{min-height:42px;min-width:95px}
+.family-code-status{font-size:12px;color:#657950;min-height:20px}
+.family-consent{display:flex;align-items:center;gap:8px;font-size:12px;min-height:38px}
+.family-main input:is([type=checkbox],[type=radio]){accent-color:#3c8196;width:17px;height:17px}
+.family-local,.family-soft{display:grid;gap:4px;padding:11px 12px;background:#fff0d9;color:#71543c;border:1px solid #edd8ba;border-radius:13px;font-size:13px;overflow-wrap:anywhere}
+.family-help{text-align:center;font-size:12px;color:#426d83;text-decoration:underline}
+.family-main .family-cta{border-radius:28px;width:100%;min-height:45px;font-size:15px}
+.family-secondary{border-color:#648b99;color:#3b657b;background:#fffaf3}
+.family-hero{position:relative;min-height:146px;margin:-8px -15px 0;padding:70px 18px 12px;display:grid;place-items:end center;background:linear-gradient(0deg,#fff5e8 3%,#fff5e8a2 21%,transparent 84%),url('/assets/backgrounds/bg-nursery-room-mobile.webp') center 37%/cover}
+.family-hero h1{z-index:1;text-align:center;color:#452d21;text-shadow:0 2px 2px #fff}
+.family-whale{width:62px;aspect-ratio:1;object-fit:contain}
+.family-hero .family-whale{position:absolute;left:12px;bottom:16px;width:54px}
+.family-steps{padding:5px;list-style:none;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center;background:#f3e4d1;border-radius:20px}
+.family-steps li{border-radius:18px;color:#745944;font-size:12px;padding:5px 2px}
+.family-steps .on{color:white;background:#457d91;font-weight:750}
+.family-card{border:1px solid #eddbc7;border-radius:13px;background:#fffaf2;padding:0 10px 9px;min-width:0;overflow:hidden}
+.family-card h2{font-size:15px;color:#315970;background:#dce9ed;padding:5px 10px;margin:0 -10px 7px}
+.family-card p{padding:4px 0}
+.family-card .family-form{padding:3px 0 2px}
+.family-card .family-form .tiny{justify-self:start}
+details.family-card{padding-block:7px}
+details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor:pointer}
+.family-child{align-items:start;margin-bottom:7px}
+.family-avatar{width:44px;height:44px;object-fit:cover;border-radius:50%;border:2px solid #f0ddca;flex-shrink:0;background:#fff7eb}
+.family-child .family-avatar{width:83px;height:83px;margin-top:9px}
+.family-child .grow{display:grid;gap:5px}
+.family-home{display:flex;align-items:center;gap:10px;padding:10px;border-radius:13px;background:linear-gradient(120deg,#f5e3c9,#f9f5e8,#dceaf0)}
+.family-home h1{font-size:clamp(19px,6vw,26px)}
+.family-home h1:nth-child(2){flex:1}
+.family-row{display:flex;align-items:center;gap:8px;min-height:43px;padding:5px 0;border-bottom:1px solid #eadbc9;overflow-wrap:anywhere}
+.family-row:last-child{border-bottom:0}
+.family-row .family-avatar{width:34px;height:34px}
+.family-row small,.family-roles small{display:block}
+.family-row b:last-child:not(:first-child){margin-left:auto;color:#667887}
+.family-roles label{display:block;padding:7px;background:#eaf2f3;border:1px solid #cedfe4;border-radius:10px}
+.family-roles input{vertical-align:middle}
+.family-main .field :is(input,select){font-size:16px}
+.family-login-art{position:relative}
+.family-login-art .family-whale{position:absolute;left:32px;bottom:8px;width:85px;filter:drop-shadow(1px 4px 6px #69472246)}
+.family-M07{background:#fff5e8 url('/assets/backgrounds/bg-login-whale-mobile.webp') center bottom/100% 100% no-repeat}
+@media (max-width:360px){.family-child .family-avatar{width:61px;height:61px}.family-home .family-whale{width:43px}}
