@@ -7,7 +7,7 @@ const button=(name,action,id='',cls='')=>`<button type="button" class="btn ${cls
 const link=(name,url,cls='')=>`<a href="${tx(url)}" class="btn ${cls}">${name}</a>`;
 const stamp=s=>new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date(s));
 const kb=n=>n<1024*1024?Math.round(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
-export const isMedia=c=>['M13','M46','M47'].includes(c.page?.id);
+export const isMedia=c=>['M13','M46','M47','M55'].includes(c.page?.id);
 export async function info(path,data,signal){
  const r=await fetch('/api/'+path,data===undefined?{signal}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
  const x=await r.json();if(!r.ok)throw Error(x.error);return x;
@@ -49,7 +49,7 @@ function task(j,role){
   (j.events?.length?`<section class="card stack"><h2>任务处理进度</h2><ol class="media-steps">${j.events.map(x=>`<li><strong>${label[x.status]}</strong><small>${tx(x.step)}</small></li>`).join('')}</ol></section>`:'')+
   (j.pins.length?`<section class="card stack"><h2>本次固定的照片</h2><div class="media-pin">${j.pins.map(x=>`<div>${cover(x.preview,x.label)}<b>${tx(x.label)}</b><small>快照 ${tx(x.sha.slice(0,9))}</small>${role==='admin'?'<a download class="btn tiny" href="'+tx(x.preview.replace('/preview','/source'))+'">下载原图</a>':''}</div>`).join('')}</div></section>`:'')+
   (edit&&['queued','running'].includes(j.status)?button('请求取消','media-cancel',j.id,'danger'):edit&&j.status==='failed'?button('重试','media-retry',j.id,'primary'):
-   ['needs_review','succeeded'].includes(j.status)?`<div class="stack">${link(j.kind==='drafts'?'去手动确认衣物':'打开衣物详情',to,'primary')}${j.type==='template-input'?link('预览仓库试穿模板','/try-on?garmentId='+encodeURIComponent(j.target),'')+'<small>模板预览不是新生成的衣物模型，不影响当前试穿。</small>':''}${edit&&j.status==='needs_review'?button('确认素材核对完成','media-confirm',j.id,'tiny'):''}</div>`:'');
+   ['needs_review','succeeded'].includes(j.status)?`<div class="stack">${link(j.kind==='drafts'?'去手动确认衣物':'打开衣物详情',to,'primary')}${j.type==='template-input'?link('去配置并验收 3D 衣物','/wardrobe/items/'+encodeURIComponent(j.target)+'/model?mode=configure','')+'<small>原图核对不是生成新网格，不影响当前试穿。</small>':''}${edit&&j.status==='needs_review'?button('确认素材核对完成','media-confirm',j.id,'tiny'):''}</div>`:'');
 }
 export function mediaView(c,data,role){
  if(c.page.id==='M46')return assets(data,c.url);
@@ -57,7 +57,7 @@ export function mediaView(c,data,role){
  return task(data,role);
 }
 export async function loadMedia(c,signal){
- return info(c.page.id==='M46'?'media':c.page.id==='M13'?'jobs/'+encodeURIComponent(c.id):'jobs',undefined,signal);
+ return info(c.page.id==='M55'?'models/'+encodeURIComponent(c.id):c.page.id==='M46'?'media':c.page.id==='M13'?'jobs/'+encodeURIComponent(c.id):'jobs',undefined,signal);
 }
 export function assetPanel(x){
  return `<div class="media-current">${cover(x.preview,'当前预览')}</div><p>原图 ${kb(x.bytes)} · 预览 ${kb(x.previewBytes)} · ${tx(x.mime)}</p>

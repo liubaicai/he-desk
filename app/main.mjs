@@ -6,6 +6,7 @@ import {view,icon,btn,control} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,storeImage,assetPanel} from './media-ui.mjs';
+import {modelPage} from './model-ui.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 const manifest=await fetch('/api/pages').then(r=>r.json());
@@ -62,7 +63,7 @@ function render(scroll=false){
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
   mediaRows=null;mediaBusy=false;
-  if(context.page.id!=='M46')mediaTimer=setInterval(fetchMedia,2500);
+  if(['M13','M47'].includes(context.page.id))mediaTimer=setInterval(fetchMedia,2500);
   void fetchMedia();
  }
  if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}}
@@ -76,7 +77,7 @@ async function fetchMedia(){
   if(context!==current)return;
   const main=app.querySelector('main');
   if(JSON.stringify(mediaRows)!==JSON.stringify(x)||main.querySelector('[data-media-error]')){
-   mediaRows=x;main.innerHTML=mediaView(current,x,userFlow.session.account?.role);
+   mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id)):mediaView(current,x,userFlow.session.account?.role);
   }
  }catch(e){
   if(context!==current||e.name==='AbortError')return;
@@ -298,11 +299,28 @@ async function click(e){
    if(stage)return;const anchor=document.querySelector('#tryon-stage');if(!anchor)return;
    const opt=JSON.parse(anchor.dataset.models);if(!opt.length){pop('当前衣服没有兼容的模板，继续使用二维预览。');return;}
    const token=++stageToken;b.disabled=true;b.textContent='正在加载…';
-   try {const lib=await import('./stage.mjs');const c=await lib.createStage(anchor,opt,{reducedMotion:state.settings.motion==='reduce'});if(token!==stageToken||!anchor.isConnected){c.dispose();return;}stage=c;b.textContent='已打开 3D';}
-   catch{if(token===stageToken){b.disabled=false;b.textContent='重试 3D';pop('3D 暂不可用，仍可换衣和记录。');}}
+   try {
+    const lib=await import('./stage.mjs');
+    const c=await lib.createStage(anchor,opt,{reducedMotion:state.settings.motion==='reduce',fixed:anchor.dataset.review==='yes'});
+    if(token!==stageToken||!anchor.isConnected){c.dispose();return;}
+    stage=c;b.textContent='已打开 3D';
+    const ready=document.querySelector('[data-model-enable]');if(ready)ready.disabled=false;
+   }catch(e){if(token===stageToken){
+    b.disabled=false;b.textContent='重试 3D';
+    anchor.querySelector('#stage-label').textContent='3D 未加载 · 保留二维示意';
+    document.querySelector('#stage-hint').textContent='版本、素材或图形设备未能加载，没有替换成其他模板。';
+    pop('3D 暂不可用，仍可使用二维功能。');
+   }}
    break;
   }
   case 'stage-angle':if(stage)stage.angle(Number(v));else pop('先打开 3D');break;
+  case 'stage-isolate':{
+   if(!stage){pop('先打开 3D');break;}
+   const solo=b.dataset.solo!=='yes';stage.isolate(solo);b.dataset.solo=solo?'yes':'no';b.textContent=solo?'穿在宝宝身上':'仅看衣物';break;
+  }
+  case 'model-keep':{
+   await info('models/'+encodeURIComponent(context.id)+'/keep',{version:v});go('/wardrobe/items/'+encodeURIComponent(context.id)+'/model?mode=view');pop('当前试穿保持不变');break;
+  }
   case 'pick-garment':modal('从衣柜换一件',list('garments').filter(x=>x.care==='可穿').map(g=>btn(tx(g.name),'/try-on?garmentId='+g.id)).join('')||'当前没有可穿衣物');break;
   case 'download':{
    if(userFlow.session.account?.role!=='admin')throw Error('仅家庭管理员可导出完整记录');
@@ -354,6 +372,18 @@ async function submitted(e){
  if(m==='search'){let u=new URL(location.href);o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
  try{
+  if(m==='model-prepare'){
+   const x=await info('models/'+encodeURIComponent(id)+'/prepare',o);
+   go('/wardrobe/items/'+encodeURIComponent(id)+'/model?mode=review&versionId='+encodeURIComponent(x.id));return;
+  }
+  if(m==='model-activate'){
+   const scope=context,anchor=document.querySelector('#tryon-stage');
+   if(!stage||!JSON.parse(anchor?.dataset.mounted||'[]').some(x=>x.version===o.version))throw Error('请先加载并检查这个 3D 版本');
+   await info('models/'+encodeURIComponent(id)+'/activate',{version:o.version,reviewed:o.reviewed==='on',expected:mediaRows.active});
+   await reloadFamily();
+   if(context===scope){go('/wardrobe/items/'+encodeURIComponent(id)+'/model?mode=view&versionId='+encodeURIComponent(o.version),{replace:true});pop('已启用，试穿将使用此版本');}
+   return;
+  }
   if(m==='family-login'){
    await familyRequest('verify',{email:o.email,code:o.code});userFlow.address='';userFlow.retry=0;await reloadFamily();go(loginDestination(routes,o.returnTo),{replace:true});return;
   }

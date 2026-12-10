@@ -1,4 +1,6 @@
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
+import {resolveModel,baseRevision} from './model-spec.mjs';
+import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters} from './wardrobe.mjs';
 import {candidates,compareBooks,isbnKey,normText,ownedPicks} from './books.mjs';
@@ -108,7 +110,8 @@ function garmentDetail({id,url:u}){
  note(`尺码 ${tx(g.size||'待补')} · ${tx(g.fit||'待复查')} · ${tx(g.season)}`)+
  card(`<div class="line between"><strong>尺码核实</strong>${control('确认尺码','fit-check',g.id,'tiny')}</div>${g.fitCheckedAt?'<small>上次核实 '+tx(g.fitCheckedAt)+'</small>':''}`)+
  card(`<div class="line between"><strong>洗护状态 <span class="pillcount">${tx(g.care)}</span></strong>${control('更多状态','care',g.id,'tiny')}</div>`)+
- (g.model?note('此类衣物可使用 3D 模板示意','/try-on?garmentId='+g.id):note('暂无兼容模型，可继续用二维搭配'))+
+ (resolveModel(g).model?note('此类衣物可使用 3D 模板示意','/try-on?garmentId='+g.id):note('暂无兼容模型，可继续用二维搭配'))+
+ item('3D 衣物验收',garmentURL(g)+'/model?mode='+ (g.modelVersion?'view':'configure'),g.modelVersion?.tag?'当前 '+g.modelVersion.tag:'核对、预览和启用模板')+
  (g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',g.id,'tiny'):
  note('3D 素材核对需要正背两张独立原图；旧预览可保留，需用时再补拍。','/wardrobe/items/new?update='+g.id+'&slot=back'))+
  item('购买摘要',purchase?'/spending/purchases/'+purchase.id:'/spending/purchases/new?garmentId='+g.id,purchase?yuan(purchase.amount):g.price!=null?yuan(g.price)+' · 备注，未计账':'待补')+
@@ -298,11 +301,14 @@ function tryon({url:u}){
  if(outfitId&&id)return blank('搭配和衣物不能同时指定',btn('返回试穿舞台','/try-on'));
  const choose=one('garments',id),out=one('outfits',outfitId),ids=out?.garmentIds||(u.searchParams.get('ids')||'').split(',').filter(Boolean);
  const use=choose?[choose]:ids.length?ids.map(x=>one('garments',x)).filter(canWear):demo()?list('garments').filter(g=>['demo-tshirt-peach','demo-dress-floral','demo-shoes-mary-jane'].includes(g.id)):[];
+ const resolved=use.map(g=>[g,resolveModel(g)]),problems=resolved.filter(([,x])=>!x.model);
+ const stale=(id&&!choose)||(outfitId&&!out)||ids.length>use.length;
+ const stage=problems.length||stale?[]:resolved.map(([,x])=>x.model);
  return heading('我的衣柜',btn(icon('camera')+' 拍照','/wardrobe/items/new','tiny'))+
  `<div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿','/try-on',true)}${chip('形象','/avatar')}</div>
- <div class="stage" id="tryon-stage" data-models="${tx(JSON.stringify(use.map(g=>g.model).filter(Boolean)))}">${media('samples/scenes/sample-hero-toddler.webp','fallback-stage')}<span class="pillcount stage-label" id="stage-label">二维预览</span></div>
- <div class="line between"><small id="stage-hint">照片仅用于二维预览，3D 使用模板示意。</small>${control('打开 3D','open-stage','','tiny')}</div>
- <div class="chips">${control('正面','stage-angle','0','tiny')}${control('背面','stage-angle','180','tiny')}${control('重置','stage-angle','15','tiny')}</div>
+ ${stageControls(stage)}
+ ${stale?note('缺少记录或衣物目前不可穿，保留二维示意。'):''}
+ ${problems.map(([g,x])=>note(tx(g.name)+'：'+tx(x.issue)+'。可继续看二维。',garmentURL(g)+'/model?mode=view')).join('')}
  ${card(`<h2>今日搭配</h2><div class="scene-list">${use.map(g=>`<a href="${garmentURL(g)}">${img(g.photo,g.name)}<span>${tx(g.name)}</span></a>`).join('')||'<small>先从衣柜选一件衣物</small>'}</div>`)}
  <div class="actions">${control('换一件','pick-garment')}${btn('今天穿这套','/wear-logs/new?ids='+encodeURIComponent(use.map(x=>x.id).join(',')),'primary')}</div>`;
 }
@@ -312,7 +318,7 @@ function weatherPage({url:u}){
  const dateKey=w?.date||w?.updated,outdated=!!w&&dateKey<day();
  const current=w&&!outdated?outfitAdvice(list('garments'),{...w,minutes:w.minutes||60,space:w.space||'室外',activity:scene},prefs,manualIds(u)):null;
  const ids=current?.rows.map(x=>x.item.id).join(',')||'';
- const stage=current?.rows.some(x=>x.item.model);
+ const stage=current?.rows.length&&current.rows.every(x=>resolveModel(x.item).model);
  const shortPeriod=times.find(x=>x[0]===w?.period)?.[1]||'任意时段';
  const iso=timestamp=>{const d=new Date(timestamp||'');return Number.isFinite(d.valueOf())?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(d):'本机记录';};
  return heading('天气与出行',btn('偏好','/settings/preferences','tiny'))+
@@ -423,7 +429,7 @@ export const views={
  M37:()=>heading('补充价格')+(list('purchases').filter(x=>x.amount==null&&!x.gift).map(x=>item(x.name,'/spending/purchases/'+x.id+'/edit','金额待补')).join('')||blank('没有待补价格的购买记录')),
  M38:settings,
  M39:()=>heading('宝宝资料')+form('settings','home',field('宝宝昵称','nickname',state.settings.nickname,'text','required')+field('出生月份','birth',state.settings.birth,'month')+field('小屋名称','household',state.settings.household,'text','required'),'保存资料'),
- M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>使用仓库中的可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),
+ M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>固定版本 ${baseRevision} · 使用仓库可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),
  M43:preferences,
  M44:()=>heading('隐私与 AI 授权')+card('<h2>只在当前本机处理</h2><p>第一阶段没有外部图片接口。拍摄的图片在浏览器压缩后保存到本机数据库，不会发送给模型供应商。请勿把开发服务暴露给公网。</p>'),
  M45:()=>heading('数据导出与备份')+note('导出当前本机录入的 JSON，不包含未修改的虚构示例。不会覆盖现有数据。')+control('导出本机 JSON','download','','primary'),

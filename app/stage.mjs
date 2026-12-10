@@ -2,40 +2,84 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {createWardrobe,planOutfit} from '/assets/models/try-on/wardrobe-v1/wardrobe.mjs';
+import {assetDir as dir,baseHash,baseRevision,getTemplate,isColor} from './model-spec.mjs';
 
-const dir='/assets/models/try-on/wardrobe-v1/';
 const loader=new GLTFLoader();
-let manifest;
-export async function createStage(el,models,{reducedMotion=false}={}){
- const m=manifest??=await fetch(dir+'manifest.json').then(r=>{if(!r.ok)throw Error('missing manifest');return r.json();});
- const outfit={};
- for(const id of models)if(m.templates[id])outfit[m.templates[id].slot]=id;
+let manifest,baseBytes;
+function readBase(file){
+ if(!baseBytes)baseBytes=(async()=>{
+  const r=await fetch(dir+file+'?v='+baseHash);
+  if(!r.ok)throw Error('固定的宝宝底模下载失败');
+  const b=await r.arrayBuffer(),sum=await crypto.subtle.digest('SHA-256',b);
+  if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==baseHash)throw Error('宝宝底模版本不一致');
+  return b;
+ })().catch(e=>{baseBytes=null;throw e;});
+ return baseBytes;
+}
+export async function createStage(el,options,{reducedMotion=false,fixed=false}={}){
+ const m=manifest??=await fetch(dir+'manifest.json').then(r=>{if(!r.ok)throw Error('缺少模板清单');return r.json();});
+ if(!options?.length)throw Error('当前没有可用的模板');
+ const outfit={},byTemplate=new Map();
+ for(const x of options){
+  const t=getTemplate(x?.template),slot=t?.slot;
+  if(!slot||x.base!==baseRevision||m.templates[x.template]?.slot!==slot||x.version&&!isColor(x.color))throw Error('有衣物版本与当前底模不兼容');
+  if(outfit[slot])throw Error('同一槽位只能试穿一件');
+  outfit[slot]=x.template;byTemplate.set(x.template,x);
+ }
  const visible=planOutfit(m,outfit).visible;
+ if(!visible.length)throw Error('当前没有可显示的衣物模板');
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- let base, disposed=false, frame, resize, controls;
+ let disposed=false,frame,resize,controls;
  try{
-   const [loaded,...assets]=await Promise.all([loader.loadAsync(dir+m.base),...visible.map(i=>loader.loadAsync(dir+m.templates[i].file))]);base=loaded;
-   const scene=new T.Scene();const manager=createWardrobe(base.scene,m);
-   visible.forEach((id,i)=>manager.add(id,assets[i].scene));manager.setOutfit(outfit);
-   scene.add(base.scene,new T.HemisphereLight(0xfff7eb,0xc5a990,2.15));
-   const key=new T.DirectionalLight(0xfff1e6,2.2);key.position.set(2,3,4);scene.add(key);
-   const fill=new T.DirectionalLight(0xddefff,.8);fill.position.set(-2,1,2);scene.add(fill);
-   const camera=new T.PerspectiveCamera(34,1,.03,30);
-   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
-   controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableZoom=false;controls.enableDamping=true;
-   controls.target.set(0,.52,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
-   function angle(a){const r=T.MathUtils.degToRad(a);camera.position.set(1.98*Math.sin(r),.56,1.98*Math.cos(r));controls.update();}
-   angle(15);
-   const size=()=>{const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
-   resize=new ResizeObserver(size);resize.observe(el);size();
-   const mixer=new T.AnimationMixer(base.scene);
-   const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();
-   let last=performance.now();
-   el.querySelector('.fallback-stage').hidden=true;el.classList.add('live');el.prepend(renderer.domElement);
-   el.querySelector('#stage-label').textContent='可旋转 3D · 模板示意';
-   renderer.domElement.setAttribute('aria-label','拖动旋转试穿形象');
-   const tick=now=>{if(disposed)return;mixer.update(Math.min(.067,(now-last)/1000));last=now;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(tick);};
-   frame=requestAnimationFrame(tick);
-   return {angle,dispose(){disposed=true;cancelAnimationFrame(frame);resize.disconnect();controls.dispose();mixer.stopAllAction();scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat().filter(Boolean)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});renderer.dispose();renderer.domElement.remove();}};
+  const [base,...garments]=await Promise.all([readBase(m.base).then(b=>loader.parseAsync(b,dir)),...visible.map(i=>loader.loadAsync(dir+m.templates[i].file))]);
+  const scene=new T.Scene(),manager=createWardrobe(base.scene,m),baseMeshes=[],meshSets=new Map();
+  base.scene.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)baseMeshes.push(o);});
+  visible.forEach((id,i)=>{
+   const meshes=[];garments[i].scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
+   meshSets.set(id,meshes);
+   manager.add(id,garments[i].scene);
+   const v=byTemplate.get(id);if(v.color)manager.setFabric(id,{color:v.color});
+  });
+  manager.setOutfit(outfit);
+  scene.add(base.scene,new T.HemisphereLight(0xfff7eb,0xc5a990,2.15));
+  const key=new T.DirectionalLight(0xfff1e6,2.2);key.position.set(2,3,4);scene.add(key);
+  const fill=new T.DirectionalLight(0xddefff,.8);fill.position.set(-2,1,2);scene.add(fill);
+  const camera=new T.PerspectiveCamera(34,1,.03,30);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
+  controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableZoom=false;controls.enableDamping=true;
+  controls.target.set(0,.52,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
+  function angle(a){
+   const r=T.MathUtils.degToRad(a);camera.position.set(1.98*Math.sin(r),.56,1.98*Math.cos(r));controls.update();
+   el.dataset.angle=String(a);
+  }
+  angle(fixed?0:15);
+  const size=()=>{const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  resize=new ResizeObserver(size);resize.observe(el);size();
+  const mixer=new T.AnimationMixer(base.scene);
+  const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!fixed&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();
+  const mounted=visible.map(id=>{
+   const x=byTemplate.get(id),meshes=meshSets.get(id).filter(o=>o.visible),color=meshes.flatMap(o=>[o.material].flat()).find(mat=>mat.name===m.templates[id].fabric)?.color;
+   if(!meshes.length||x.color&&'#'+color?.getHexString()!==x.color)throw Error('未装载预期的布料或网格');
+   return {template:id,version:x.version||null,base:baseRevision,color:color?'#'+color.getHexString():null,meshes:meshes.length};
+  });
+  renderer.render(scene,camera);
+  el.dataset.mounted=JSON.stringify(mounted);
+  el.querySelector('.fallback-stage').hidden=true;el.classList.add('live');el.prepend(renderer.domElement);
+  el.querySelector('#stage-label').textContent='可旋转 3D · 模板示意';
+  renderer.domElement.setAttribute('aria-label','拖动旋转试穿形象');
+  function isolate(on){
+   manager.setOutfit(outfit);
+   if(on)for(const o of baseMeshes)o.visible=false;
+   el.dataset.presentation=on?'garment':'avatar';
+   renderer.render(scene,camera);
+  }
+  let last=performance.now();
+  const tick=now=>{if(disposed)return;mixer.update(Math.min(.067,(now-last)/1000));last=now;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(tick);};
+  frame=requestAnimationFrame(tick);
+  return {angle,isolate,dispose(){
+   disposed=true;cancelAnimationFrame(frame);resize.disconnect();controls.dispose();mixer.stopAllAction();
+   scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat().filter(Boolean)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});
+   renderer.dispose();renderer.domElement.remove();delete el.dataset.mounted;
+  }};
  }catch(e){resize?.disconnect();controls?.dispose();renderer.dispose();throw e;}
 }

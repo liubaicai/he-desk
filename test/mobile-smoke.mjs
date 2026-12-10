@@ -109,6 +109,54 @@ try{
  await open('/reminders?status=snoozed','提醒中心');await wait('!!document.querySelector("[data-action=alert-clear]")');await click('[data-action=alert-clear]');
  await wait('!document.querySelector("[data-action=alert-clear]")');
  await open('/settings/preferences','偏好与提醒');await js('document.querySelector("#inventory").open=true');await snap('inventory-preferences');
+ await open('/wardrobe/items/new?update='+wornId+'&slot=back','录入一件衣服');
+ const backPhoto=JSON.stringify(origin+'/assets/samples/garments/sample-garment-cardigan-blue-back-thumb.webp');
+ await js(`(async()=>{const b=await (await fetch(${backPhoto})).blob();const dt=new DataTransfer();dt.items.add(new File([b],'back.webp',{type:b.type}));const el=document.querySelector('[data-photo]');el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');await click('[data-action=capture-save]');
+ await wait('!!document.querySelector("[data-form=garment]")');
+ const modelPath='/wardrobe/items/'+wornId+'/model', tryPath='/try-on?garmentId='+wornId;
+ await open(modelPath+'?mode=configure','选择版型和布料颜色');
+ await click('[data-action=media-template]');await wait('location.pathname.startsWith("/tasks/")&&document.querySelector("main").textContent.includes("等待模板验收")',7000);
+ await click('a[href$="model?mode=configure"]');await wait('document.querySelector("main").textContent.includes("已核对当前两张原图")');
+ const getModel=async()=>(await (await fetch(origin+'/api/models/'+wornId)).json());
+ const fillVariant=async(color)=>{
+  await fill('[name=template]','long-sleeve');await fill('[name=color]',color);await submit();
+  await wait('!!document.querySelector("[data-form=model-activate]")');
+  return js('new URL(location.href).searchParams.get("versionId")');
+ };
+ const mounted=()=>js('JSON.parse(document.querySelector("#tryon-stage").dataset.mounted||"[]")');
+ const draw=async(id,color)=>{
+  await click('[data-action=open-stage]');
+  await wait('!!document.querySelector("#tryon-stage")?.dataset.mounted',18500);
+  const x=(await mounted())[0];assert.equal(x.version,id);assert.equal(x.template,'long-sleeve');assert.equal(x.color,color);assert.equal(x.base,'wardrobe-v1@8490fd77');assert(x.meshes>0);
+ };
+ const approve=async()=>{
+  await click('[name=reviewed]');await submit();
+  await wait('location.search.includes("mode=view")&&!!document.querySelector("a[href*=try-on]")');
+ };
+ const a=await fillVariant('#386e95');
+ await draw(a,'#386e95');await approve();
+ assert.equal((await getModel()).active,a);
+ await open(modelPath+'?mode=configure','选择版型和布料颜色');
+ const b=await fillVariant('#b35d84');
+ assert.notEqual(a,b);assert.equal((await getModel()).active,a);
+ await draw(b,'#b35d84');
+ await js('document.querySelector("#tryon-stage").scrollIntoView({block:"center"})');await nap(130);await snap('model-front');
+ await click('[data-action=stage-angle][data-value="90"]');await nap(130);await snap('model-side');
+ await click('[data-action=stage-angle][data-value="180"]');await nap(130);await snap('model-back');
+ await click('[data-action=stage-isolate]');await wait('document.querySelector("#tryon-stage").dataset.presentation==="garment"');await snap('model-garment');
+ assert.equal((await getModel()).active,a);
+ const stale=await fetch(origin+'/api/models/'+wornId+'/activate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({version:b,reviewed:true,expected:null})});assert.equal(stale.status,409);
+ await approve();assert.equal((await getModel()).active,b);
+ await open(tryPath,'我的衣柜');await draw(b,'#b35d84');
+ const stored=(await (await fetch(origin+'/api/records')).json()).garments.find(g=>g.id===wornId);
+ const writePhoto=(photo)=>fetch(origin+'/api/records/garments/'+wornId,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({...stored,photo})});
+ assert.equal((await writePhoto(null)).status,200);
+ await open(tryPath,'原图已清理或替换');assert.equal(await js('!!document.querySelector("#tryon-stage canvas")'),false);await snap('model-fallback');
+ assert.equal((await writePhoto(stored.photo)).status,200);
+ await open(modelPath+'?mode=view&versionId='+a,'历史版本');await draw(a,'#386e95');await approve();
+ assert.equal((await getModel()).active,a);
+ await open(tryPath,'我的衣柜');await draw(a,'#386e95');await snap('model-active-restored');
  await open('/auth/login','当前是本机模式');
  await click('a[href="/onboarding"]');await wait('location.pathname==="/onboarding"');
  await fill('[name=name]','本机小屋');await submit();await wait('location.search.includes("step=child")');
@@ -140,7 +188,7 @@ try{
  }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview and tasks; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D version preview/activation/fallback/restore; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

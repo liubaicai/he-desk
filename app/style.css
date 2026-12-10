@@ -151,3 +151,12 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .media-steps li{position:relative;display:grid;margin:0 0 7px}
 .media-steps li:before{content:"";position:absolute;left:-16px;top:.4em;width:8px;height:8px;border-radius:50%;background:#558ca1}
 .media-steps li:last-child{margin:0}
+.model-hero{display:flex;align-items:center;gap:9px;padding:8px;border-radius:13px;background:linear-gradient(95deg,#f4e9db,#e5f0f3)}
+.model-hero img{width:68px;height:52px;object-fit:contain;border-radius:9px}
+.model-hero small,.model-cell b{display:block}
+.model-version-card{padding:7px 11px;background:#e5eef1;border:1px solid #d1e0e5;border-radius:11px}
+.model-chip{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:var(--fabric);border:1px solid #aeac9a;margin-left:auto}
+.model-cell{padding:7px;border-radius:9px;background:#f5eee0;font-size:12px}
+.model-color input{padding:3px;max-width:100px}
+.model-angles .btn{min-width:57px}
+[data-model-enable]:disabled{opacity:.65}

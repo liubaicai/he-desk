@@ -9,7 +9,7 @@ const mediaRx=new RegExp('^/api/media/('+uuid+')/(preview|source)$');
 const assetRx=new RegExp('^/api/media/('+uuid+')/preview$');
 const idRx=new RegExp('^'+uuid+'$');
 const entity=/^[\w-]{1,100}$/;
-const baseRevision='wardrobe-v1@8490fd77';
+import {baseRevision} from './model-spec.mjs';
 const mimeOf=b=>{
  if(b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217)return 'image/jpeg';
  if(b.length>=33&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&b.subarray(12,16).toString()==='IHDR')return 'image/png';
@@ -218,5 +218,17 @@ export function mediaAPI(db,{family,all,put,get,delay=180}){
   else throw error(409,'当前状态不能执行此操作');
   return reply(publicJob(findJob(s,j.id),a,true));
  }
- return {handle,checkPhotos,checkJobs,close(){for(const timer of timers.values())clearTimeout(timer);timers.clear();}};
+ function matchesSources(s,g,pins){
+  return ['photo','back'].every(slot=>pins.some(x=>x.slot===slot&&g[slot]===assetURL(x.id)&&meta(s,x.id)?.sha===x.sha));
+ }
+ function readyTemplate(s,id){
+  const g=record(s,'garments',id);
+  if(!g)return null;
+  for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND target=? AND kind='garments' AND type='template-input' AND base=? AND status IN ('needs_review','succeeded') ORDER BY updated DESC").all(s,id,baseRevision)){
+   const pins=JSON.parse(row.pins).filter(x=>x.slot==='photo'||x.slot==='back');
+   if(matchesSources(s,g,pins))return pins;
+  }
+  return null;
+ }
+ return {handle,checkPhotos,checkJobs,matchesSources,readyTemplate,close(){for(const timer of timers.values())clearTimeout(timer);timers.clear();}};
 }

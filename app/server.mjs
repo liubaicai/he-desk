@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import {familyAPI,sendmail} from './family-server.mjs';
 import {mediaAPI} from './media-server.mjs';
+import {modelAPI} from './model-server.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
@@ -36,6 +37,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
     put.run(kind,'home',JSON.stringify({...prior,...form,id:'home',_rev:(prior._rev||0)+1}),new Date().toISOString());
   }});
   const media=mediaAPI(db,{family,all,put,get,delay:jobDelay});
+  const model=modelAPI(db,{family,get,media});
   const server=createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -49,6 +51,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       }
       if(await family.handle(p,req,res,body,json))return;
       if(await media.handle(p,req,res,body,json))return;
+      if(await model.handle(p,req,res,body,json))return;
       let scope='', access;
       if(p==='/api/records'||p.startsWith('/api/records/')){
         access=family.session(req);
@@ -58,13 +61,14 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       }
       if(p==='/api/records' && req.method==='GET'){
         const records=all.all(scope+'%',scope).reduce((o,row)=>{(o[row.kind.slice(scope.length)]??=[]).push(JSON.parse(row.data));return o;},{});
+        if(records.garments)records.garments=records.garments.map(g=>model.project(scope,g));
         if(access?.role==='viewer')for(const k of ['drafts','purchases','settings','observations'])delete records[k];
         if(!family.local&&access?.role!=='admin')records.settings=[{id:'home',demo:false,household:access.name,nickname:'宝贝'}];
         return json(res,200,records);
       }
       const m=/^\/api\/records\/([a-z]+)\/([a-zA-Z0-9_-]{1,100})$/.exec(p);
       if(m && kinds.has(m[1])){
-        if(req.method==='DELETE'){del.run(scope+m[1],m[2]);media.checkJobs(scope,m[1],m[2]);return json(res,200,{ok:true});}
+        if(req.method==='DELETE'){del.run(scope+m[1],m[2]);if(m[1]==='garments')model.clear(scope,m[2]);media.checkJobs(scope,m[1],m[2]);return json(res,200,{ok:true});}
         if(req.method==='PUT'){
           if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
           const x=await body(req);if(!x||Array.isArray(x)||typeof x!=='object')return json(res,400,{error:'记录格式不正确'});
@@ -82,8 +86,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               db.prepare('UPDATE homes SET name=? WHERE id=?').run(x.household,access.id);
             }
           }
+          if(m[1]==='garments')delete x.modelVersion;
           media.checkPhotos(scope,x);
-          x.id=m[2];x._rev=revision+1;put.run(scope+m[1],m[2],JSON.stringify(x),new Date().toISOString());media.checkJobs(scope,m[1],m[2]);return json(res,200,x);
+          x.id=m[2];x._rev=revision+1;put.run(scope+m[1],m[2],JSON.stringify(x),new Date().toISOString());media.checkJobs(scope,m[1],m[2]);return json(res,200,m[1]==='garments'?model.project(scope,x):x);
         }
       }
       if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'方式不支持'});
@@ -92,7 +97,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
