@@ -33,6 +33,10 @@ export function createWardrobe(avatar, manifest) {
     ref ??= o;
   });
   if (!ref || ref.skeleton.bones.length !== manifest.jointCount) throw new Error('Wrong base rig');
+  // A standalone preview has the same rig but no switchable wardrobe layers.
+  const required = new Set(Object.values(manifest.templates).flatMap(item=>item.hideBase ?? []));
+  const missing = [...required].filter(part=>!base.has(part));
+  if (missing.length) throw new Error(`Missing base parts: ${missing.join(', ')}`);
   const src = new Map(ref.skeleton.bones.map((bone,i) => [bone.name,[bone,ref.skeleton.boneInverses[i]]]));
   const garments = new Map();
   let last = null;

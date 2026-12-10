@@ -294,6 +294,10 @@ for name,items in groups.items():
     o.parent=rig;o.modifiers.new('Shared GirlRig skin','ARMATURE').object=rig
     o['wardrobePart']=name
     built[name]=o
+# Keep the wardrobe geometry generated from its original design. Bring in
+# only the reviewed head components and facial shape-key animation.
+from sync_tryon_wardrobe_face import sync_head
+avatar_face=sync_head(root/'assets/resources/character/girl-facefit.blend',rig,avatar_face,core)
 baseobjs=[core,legs,socks,avatar_face,*[o for n,o in built.items() if n.startswith('Base_')]]
 garments={n:o for n,o in built.items() if not n.startswith('Base_')}
 garments['mary-jane']=mary

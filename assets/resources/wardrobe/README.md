@@ -1,8 +1,8 @@
 # 小鲸成长屋 · 3D 换装模板与配饰
 
-[服装组合预览](preview.jpg) · [鞋帽效果](accessories-preview.jpg) · [戴帽设计三视图](hat-turnaround.webp) · [可编辑 Blender 工程](wardrobe-v1.blend) · [运行时文件目录](../../../public/assets/models/try-on/wardrobe-v1/)
+[服装组合预览](preview.jpg) · [新版脸部与换装实渲](facefit-wardrobe-preview.jpg) · [旧鞋帽效果](accessories-preview.jpg) · [戴帽设计三视图](hat-turnaround.webp) · [可编辑 Blender 工程](wardrobe-v1.blend) · [运行时文件目录](../../../public/assets/models/try-on/wardrobe-v1/)
 
-原 [3D 试穿女孩](../character/README.md)原样保留。换装另用同一女孩的模块化底模和同一套 20 骨骼，沿用女孩的脸、双马尾和手，直接使用精修后的 Idle/Wave；鞋从底模中拆出，袜子保留。不是给每张服装照片单独建模。
+模块化底模已同步 [独立试穿女孩](../character/README.md) 的新版脸、双马尾和颈部。保留同一套 20 骨骼、四个面部表情控制以及 Idle/Wave；原手、各服装底层和八个独立衣服/鞋帽资产未改。穿鞋前后袜脚仍按槽位显示。不要把独立试穿 GLB 用作模块化底模。
 
 | 文件 | 槽位 | 哪些部位可换色/贴图 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@
 
 ## 运行时接入示例
 
-以现有 `GLTFLoader` 和 Three.js 场景为例。加载后将服装和配饰各自的蒙皮重绑到底模骨架；不要把额外文件里的骨架保留在最终场景。碰到不匹配的关节或逆绑定矩阵，接口会拒绝，避免骨骼错位。
+以现有 `GLTFLoader` 和 Three.js 场景为例。加载后将服装和配饰各自的蒙皮重绑到底模骨架；不要把额外文件里的骨架保留在最终场景。适配器会检查底模是否包含必需的遮挡部件，并拒绝关节或逆绑定矩阵不匹配的服装。
 
 ```js
 const dir = '/assets/models/try-on/wardrobe-v1/';
@@ -53,6 +53,14 @@ wardrobe.setFabric('skirt', {color: '#ffffff', map: swatch});
 
 也可在 Blender 中打开 `wardrobe-v1.blend`，默认显示短袖配裙子和玛丽珍鞋；各模板对象以 `Garment_` 命名，基底以 `Base_` 或 `Body_` 命名。手动显示/隐藏时同样遵循上面的槽位遮挡规则。
 
+## 从独立源同步头部
+
+提交中附带的 `wardrobe-v1.blend` 已同步。之后若再次修订 `girl-facefit.blend`，可在仓库根目录执行下面的命令，仅更新头部和模块化底模，不改导出的服装、鞋帽文件。
+
+```sh
+blender -b -t 6 --python-exit-code 1 -P scripts/sync_tryon_wardrobe_face.py
+```
+
 ## 重建与验证
 
 从仓库根目录运行，使用 Blender 4.3、Python 3/Pillow/NumPy 和 Node.js。
@@ -67,9 +75,10 @@ blender -b -t 4 --python-exit-code 1 --python scripts/check_tryon_wardrobe.py
 blender -b -t 4 --python-exit-code 1 --python scripts/check_tryon_face.py
 python3 scripts/preview_tryon_face.py
 node scripts/check_tryon_wardrobe.mjs
+blender -b -t 6 --python-exit-code 1 -P scripts/preview_synced_wardrobe.py
 ```
 
-验证覆盖导出 UV、权重归一、20 骨骼及逆绑定矩阵，八个服装与配饰网格重新导入后由同一套骨架驱动。另测试了帽子随 Wave 的头部转动以及左右脚独立转动时两款鞋的绑定。组合测试覆盖两件上装 × 两件下装 × 穿/脱外套，以及贴图替换。已检查静态搭配、挥手与厚外套背面的 Blender 渲染。三维遮挡规则在 JS 层测试，浏览器端集成尚未验收。
+验证覆盖导出 UV、权重归一、20 骨骼及逆绑定矩阵，八个服装与配饰网格重新导入后由同一套骨架驱动。另测试了帽子随 Wave 的头部转动以及左右脚独立转动时两款鞋的绑定。组合测试覆盖两件上装 × 两件下装 × 穿/脱外套，以及贴图替换。已从导出的新底模和原配件回读渲染默认短袖装、厚外套及戴帽挥手、无鞋袜脚，并分别复核帽子的正、侧、背。三维遮挡规则在 JS 层测试，浏览器端集成尚未验收。
 
 ## 帽子造型来源
 
