@@ -1,10 +1,11 @@
 import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
+import {careStates,garmentFilters,fitSnapshot,canWear,outfitSlots} from './wardrobe.mjs';
 import {candidates,isbnKey,normText} from './books.mjs';
 import {view,icon,btn,control} from './views.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 const manifest=await fetch('/api/pages').then(r=>r.json());
-let context,stage,stageToken=0,slot='photo',photos={},noticeTimer;
+let context,stage,stageToken=0,slot='photo',photos={},noticeTimer,uploading=0,draftBusy=false;
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const routes=manifest.pages.flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
 function match(u){
@@ -25,7 +26,9 @@ function render(scroll=false){
  context=match(new URL(location.href));stage?.dispose();stage=null;stageToken++;
  if(sheet.open)sheet.close();
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- slot='photo';photos={};
+ slot=['photo','back','label'].includes(context.url.searchParams.get('slot'))?context.url.searchParams.get('slot'):'photo';
+ const stored=one('drafts',context.url.searchParams.get('draftId'))||one('garments',context.url.searchParams.get('update'));
+ photos=Object.fromEntries(['photo','back','label'].filter(k=>stored?.[k]).map(k=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
  app.innerHTML=`<header class="apphead">${top?brand():`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
@@ -46,9 +49,16 @@ async function imageFile(file){
 }
 function showPhoto(){const f=document.querySelector('#photo-frame');if(f&&photos[slot]){f.textContent='';const i=document.createElement('img');i.src=photos[slot];i.alt='当前录入照片';f.append(i);}else if(f){f.textContent='还没有这一面的照片';}}
 document.addEventListener('change',async e=>{
+ if(e.target.matches('input[name=selected]'))updateSelection();
  if(!e.target.matches('[data-photo]'))return;
- try{const f=e.target.files[0];if(!f)return;const current=slot;photos[current]=await imageFile(f);if(slot===current)showPhoto();pop('照片已添加');}catch(e){pop(e.message||'照片格式暂不支持');}
+ const f=e.target.files[0];if(!f)return;
+ const current=slot,view=context;uploading++;
+ try{const src=await imageFile(f);if(view!==context)return;photos[current]=src;if(slot===current)showPhoto();pop('照片已添加');}catch(e){pop(e.message||'照片格式暂不支持');}finally{uploading--;}
 });
+function updateSelection(){
+ const fields=[...document.querySelectorAll('input[name=selected]')],tag=document.querySelector('[data-count]');
+ if(tag)tag.textContent='已选 '+fields.filter(x=>x.checked).length+' 件';
+}
 async function click(e){
  const link=e.target.closest('a[href]');
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();go(link.href);return;}
@@ -62,8 +72,17 @@ async function click(e){
    const [kind,id]=v.split(':');const x=one(kind,id)||list(kind,{archive:true}).find(k=>k.id===id);if(!x)return;
    if(a==='delete'){if(!confirm('确定删除这条记录？'))return;await remove(kind,x);}
    else await save(kind,{...x,archived:a==='archive'});
-   if(a==='restore'){render();pop('已恢复');}else {go(kind==='garments'?'/wardrobe':kind==='books'?'/bookshelf':kind==='reading'?'/reading-logs':'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
+   if(a==='restore'){render();pop('已恢复');}else {go(kind==='garments'?'/wardrobe':kind==='books'?'/bookshelf':kind==='reading'?'/reading-logs':kind==='wear'?'/wear-logs':'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
   }
+  case 'batch-select':{
+   const boxes=[...document.querySelectorAll('input[name=selected]')],next=boxes.some(x=>!x.checked);
+   boxes.forEach(x=>x.checked=next);updateSelection();break;
+  }
+  case 'delete-draft':{
+   const d=one('drafts',v);if(!d||!confirm('丢弃草稿与未入库照片？已保存到库存的衣物和图书不会删除。'))return;
+   await remove('drafts',d);render();pop('已丢弃草稿');break;
+  }
+  case 'capture-save':await draft(v,{},'saved');break;
   case 'capture-slot':
    if(v==='manual'){await draft('books');break;}
    if(v==='isbn'){modal('输入 ISBN','<form class="stack" data-form="isbn"><label class="field">ISBN<input name="isbn" type="text" inputmode="numeric" required placeholder="输入背面条形码数字"></label><button class="btn primary">使用 ISBN</button></form>');break;}
@@ -120,8 +139,19 @@ async function click(e){
 }
 document.addEventListener('click',e=>click(e).catch(x=>pop(x.message)));
 async function draft(kind,extra={},step='review'){
- if(!['garments','books'].includes(kind))return;
- const d=await save('drafts',{name:kind==='books'?'新图书':'新衣物',kind,...photos,...extra,created:day()});go((kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+d.id+'/'+step);
+ if(!['garments','books'].includes(kind)||draftBusy)return;
+ if(uploading){pop('照片还在处理，请等一下再保存');return;}
+ const current=context,existing=one('drafts',current.url.searchParams.get('draftId')),update=one('garments',current.url.searchParams.get('update'));
+ draftBusy=true;
+ try {
+   if(update && kind==='garments'){
+    await save('garments',{...update,...photos},{optimistic:true});
+    go('/wardrobe/items/'+update.id+'/edit');pop('照片已更新');return;
+   }
+   const d=await save('drafts',{name:kind==='books'?'新图书':'新衣物',kind,created:day(),...(existing?.kind===kind?existing:{}),...photos,...extra,updated:day()},{optimistic:true});
+   go(step==='saved'?'/drafts':(kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+d.id+'/'+step);
+   if(step==='saved')pop('草稿已保存，可稍后继续');
+ }finally{draftBusy=false;}
 }
 const cash=v=>v===''||v==null?null:Math.round(Number(v)*100);
 async function addWish(x){
@@ -138,6 +168,20 @@ async function submitted(e){
  if(m==='search'){let u=new URL(location.href);o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
  try{
+  if(m==='garment-filter'){
+   const q=new URL(context.url);for(const k of garmentFilters)if(k in o){o[k]?q.searchParams.set(k,o[k]):q.searchParams.delete(k);}
+   go(q.pathname+q.search);return;
+  }
+  if(m==='garment-batch'){
+   const ids=data.getAll('selected');if(!ids.length)throw Error('请先选衣物');
+   const op=o.operation;if(![...careStates,'fit','archive'].includes(op))throw Error('请选择洗护操作');
+   if(op==='archive'&&!confirm('归档选中的衣物？可从收藏箱恢复，历史账目和穿着不变。'))return;
+   const source=ids.map(id=>one('garments',id));
+   const statuses=await Promise.allSettled(source.map(g=>g?save('garments',{...g,...(op==='archive'?{archived:true}:op==='fit'?{fit:'待复查'}:{care:op})},{optimistic:true}):Promise.reject(Error('衣物不存在'))));
+   const failed=source.flatMap((g,i)=>statuses[i].status==='rejected'?[tx(g?.name||'衣物')+'：'+tx(statuses[i].reason.message)]:[]);
+   render();if(failed.length)modal('批量操作结果',`<p>成功 ${ids.length-failed.length} 件；未更改 ${failed.length} 件。</p><ul>${failed.map(r=>'<li>'+r+'</li>').join('')}</ul>`);
+   else pop('已更新 '+ids.length+' 件衣物');return;
+  }
   if(m==='isbn'){const x=isbnKey(o.isbn);if(!x)throw Error('ISBN 校验不通过，请检查位数和末位');await draft('books',{isbn:x},'matches');return;}
   if(m==='compare'){if(!o.left||!o.right||o.left===o.right)throw Error('请选择两本不同的图书');go('/books/compare?'+new URLSearchParams(o));return;}
   if(m==='recommend'){go('/books/recommendations?'+new URLSearchParams({...o,mode:f.dataset.mode}));return;}
@@ -170,7 +214,9 @@ async function submitted(e){
     const evidence=candidates(list('books').filter(b=>b.id!==id),o).filter(x=>x.rank>=2);
     if(evidence.length && !confirm('本机藏书有 '+evidence.length+' 条相同或相近证据（'+evidence[0].type+'）。确认继续保存这册？'))return;
    }
-   const x=await save(kind,{...d,...old,...o,id:id||uid(),name:o.name.trim(),...(m==='garment'?{price:cash(o.cost)}:{})});
+   if(m==='garment')for(const k of ['lengthCm','chestCm','sleeveCm'])o[k]=o[k]===''?null:Number(o[k]);
+   const x=await save(kind,{...d,...old,...o,id:id||uid(),name:o.name.trim(),...(m==='garment'&&'cost' in o?{price:cash(o.cost)}:{})},old?{optimistic:true}:{});
+   
    if(d?.wishlistId&&m==='book'){
     const w=one('wishlist',d.wishlistId);
     if(w)await save('wishlist',{...w,status:'已购买',ownedId:x.id});
@@ -181,9 +227,10 @@ async function submitted(e){
    const r=await save('reading',{...o,id,name:b.name,minutes:o.minutes?Number(o.minutes):null});go('/reading-logs?bookId='+encodeURIComponent(r.bookId));
   }else if(m==='observation'){await save('observations',{...o,id});go('/growth/timeline');}
   else if(m==='purchase'){
-   const prev=one('purchases',id), b=one('books',prev?.bookId||context.url.searchParams.get('bookId'));
+   const prev=one('purchases',id), b=one('books',prev?.bookId||context.url.searchParams.get('bookId')),g=one('garments',prev?.garmentId||context.url.searchParams.get('garmentId'));
    if(b&&list('purchases').some(x=>x.id!==id&&x.bookId===b.id))throw Error('已有这册或这套的购买行，请编辑原记录');
-   await save('purchases',{...prev,...o,id,bookId:b?.id||prev?.bookId,amount:o.source==='礼物'?null:cash(o.amount),gift:o.source==='礼物'});
+   if(g&&list('purchases').some(x=>x.id!==id&&x.garmentId===g.id))throw Error('此衣物已有账目，请编辑原记录');
+   await save('purchases',{...prev,...o,id,garmentId:g?.id||prev?.garmentId,bookId:b?.id||prev?.bookId,amount:o.source==='礼物'?null:cash(o.amount),gift:o.source==='礼物'});
    go(b?.format==='set'?'/book-sets/'+b.id:'/spending/transactions');
   }
   else if(m==='refund'){
@@ -191,9 +238,18 @@ async function submitted(e){
    await save('purchases',{...p,refund:cash(o.refund),refundDate:o.refundDate});render();
   }else if(m==='outfit'){
    const ids=data.getAll('garmentIds');if(!ids.length)throw Error('至少选择一件衣服');
-   const chosen=ids.map(v=>one('garments',v));const groups=chosen.map(x=>x.category);if(new Set(groups).size!==groups.length||groups.includes('连体衣')&&(groups.includes('上装')||groups.includes('下装')))throw Error('一套搭配不能有同槽位衣服，连体衣不能再叠上装和下装。');
-   const x=await save('outfits',{...o,id,garmentIds:ids});go('/outfits/'+x.id);
-  }else if(m==='wear'){await save('wear',{...one('wear',id),...o,id,garmentIds:(context.url.searchParams.get('ids')??'').split(',').filter(Boolean)});go('/wear-logs');}
+   let selected=ids;const valid=outfitSlots(ids.map(x=>one('garments',x)));
+   if(valid.error)throw Error(valid.error);
+   if(valid.replace){if(!confirm('使用连体衣会替换已选的上装和下装，继续吗？'))return;selected=ids.filter(x=>!['上装','下装'].includes(one('garments',x)?.category));}
+   const x=await save('outfits',{...o,id,garmentIds:selected,items:fitSnapshot(selected,k=>one('garments',k))});go('/outfits/'+x.id);
+  }else if(m==='wear'){
+   const old=one('wear',id),ids=old?.garmentIds||data.getAll('worn'),items=old?.items||fitSnapshot(ids,k=>one('garments',k));
+   const laundry=old?[]:data.getAll('laundry');if(laundry.some(k=>!ids.includes(k)))throw Error('待洗只可选这次确实穿过的衣物');
+   await save('wear',{...old,...o,id,garmentIds:ids,items});
+   const results=await Promise.allSettled(laundry.map(id=>{const g=one('garments',id);return g?save('garments',{...g,care:'待洗'},{optimistic:true}):Promise.reject(Error('未找到衣物'));}));
+   go('/wear-logs');
+   if(results.some(x=>x.status==='rejected')){pop('穿着已保存，部分待洗更新失败，可在衣柜重试');return;}
+  }
   else if(m==='weather'){await save('weather',{...o,id:'home',updated:day()});go('/today');}
   else if(m==='settings'||m==='preferences'){await save('settings',{...state.settings,...o,id:'home',demo:m==='preferences'?o.demo==='yes':state.settings.demo});go('/settings');}
   pop('已保存');

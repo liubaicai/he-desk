@@ -64,9 +64,26 @@ try{
  await click('[data-action=wishlist-intake]');await wait('document.querySelector("form[data-form=book] [name=name]")?.value==="颜色小猫"');
  await open('/books/recommendations','为宝宝找本好书');await wait('!!document.querySelector("[data-action=exclude-pick]")');await snap('books-recommendations');
  await open('/books/recommendations?mode=discover','没有已接入的外部书目');
+ await open('/wardrobe/items?category=上装','衣物管理');
+ await click('a[href*="batch=1"]');await wait('!!document.querySelector("[data-form=garment-batch]")');
+ await js('document.querySelectorAll("input[name=selected]")[0].click()');
+ await fill('[name=operation]','待洗');await snap('wardrobe-batch');await js('document.querySelector("[data-form=garment-batch]").requestSubmit()');
+ await wait('document.querySelector("#notice").textContent.includes("已更新 1 件")');
+ await open('/wardrobe/items/new','录入一件衣服');
+ const sample=JSON.stringify(origin+'/assets/samples/garments/sample-garment-cardigan-blue-thumb.webp');
+ await js(`(async()=>{const b=await (await fetch(${sample})).blob();const dt=new DataTransfer();dt.items.add(new File([b],'front.webp',{type:b.type}));const el=document.querySelector('[data-photo]');el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('!!document.querySelector("#photo-frame img")');await click('[data-action=capture-save]');
+ await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("1 张照片")');await snap('wardrobe-draft');
+ await click('a[href*="?draftId="]');await wait('!!document.querySelector("#photo-frame img")');await snap('wardrobe-resume');
+ await click('[data-action=capture-manual]');await wait('!!document.querySelector("[data-form=garment]")');await fill('[name=name]','续拍卫衣');await js('document.querySelector("[data-form=garment]").requestSubmit()');
+ await wait('document.querySelector("h1").textContent.includes("衣物详情")&&document.querySelector("main").textContent.includes("续拍卫衣")');
+ const wornId=await js('location.pathname.split("/").pop()');
+ await open('/wear-logs/new?ids='+wornId,'记录今天的穿着');await js('document.querySelector("input[name=laundry]").click()');await snap('wardrobe-wear');await submit();
+ await wait('location.pathname==="/wear-logs"');
+ await open('/wardrobe/items/'+wornId,'衣物详情');await wait('document.querySelector("main").textContent.includes("待洗")');
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

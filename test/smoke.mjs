@@ -19,7 +19,8 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
  const input={name:'小外套',size:'90',care:'可穿'};
  const r=await request('/api/records/garments/test',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
  assert.equal(r.status,200);
- assert.deepEqual((await request('/api/records').then(r=>r.json())).garments[0],{...input,id:'test'});
+ assert.deepEqual((await request('/api/records').then(r=>r.json())).garments[0],{...input,id:'test',_rev:1});
+ assert.equal((await request('/api/records/garments/test',{method:'PUT',headers:{'content-type':'application/json','if-match':'"0"'},body:JSON.stringify(input)})).status,409);
  assert.equal((await request('/api/records/garments/test',{method:'DELETE'})).status,200);
  assert.deepEqual(await request('/api/records').then(r=>r.json()),{});
  const tx=[{amount:7000,date:'2026-12-08',refund:1500,refundDate:'2027-01-01',category:'衣物'}, {amount:2500,date:'',category:'图书'}, {amount:null,date:'2026-12-10',category:'图书'},{gift:true,amount:null,date:'2026-12-10',category:'图书'}];

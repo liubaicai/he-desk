@@ -25,6 +25,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id))');
   const all=db.prepare('SELECT kind,id,data FROM records ORDER BY updated DESC');
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
+  const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
   const server=createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -39,7 +40,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(req.method==='PUT'){
           if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
           const x=await body(req);if(!x||Array.isArray(x)||typeof x!=='object')return json(res,400,{error:'记录格式不正确'});
-          x.id=m[2];put.run(m[1],m[2],JSON.stringify(x),new Date().toISOString());return json(res,200,x);
+          const previous=get.get(m[1],m[2]);
+          const revision=previous?(JSON.parse(previous.data)._rev||1):0;
+          if(req.headers['if-match']!=null && req.headers['if-match']!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
+          x.id=m[2];x._rev=revision+1;put.run(m[1],m[2],JSON.stringify(x),new Date().toISOString());return json(res,200,x);
         }
       }
       if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'方式不支持'});
@@ -48,7 +52,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;

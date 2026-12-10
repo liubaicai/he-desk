@@ -29,9 +29,9 @@ export function list(kind,{archive=false}={}){
 }
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);
 export async function init(){live=await (await fetch('/api/records')).json();}
-export async function save(kind,x){
+export async function save(kind,x,{optimistic=false}={}){
  x={...x,id:x.id||uid()};
- const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(x)});
+ const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
  const record=await r.json();if(!r.ok)throw Error(record.error);
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
  return record;

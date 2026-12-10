@@ -41,3 +41,10 @@ dialog{background:#fff9f0;border:1px solid #e6ceb0;border-radius:20px 20px 0 0;w
 .suite-caption{text-align:center;padding-top:8px}
 .recommend-feature>.book-feature{background:linear-gradient(120deg,#fff2dd,#f8f4e3);margin:0 0 6px}
 .recommend-feature .book-feature .cover{width:128px;height:156px}
+.batch-item{align-items:center;min-height:78px}
+.batch-item>input{appearance:auto;accent-color:#43839a;width:19px;height:19px;flex:0 0 19px}
+.batch-item .grow{display:grid;gap:4px}
+.batch-actions{background:#eff4f3;border-color:#cee0de}
+.no-photo{display:grid;place-items:center;padding:8px;min-height:52px;color:#a1876f;background:#f6e9d6;border-radius:10px;font-size:11px}
+.batch-actions{position:sticky;bottom:calc(67px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 3px 16px #4d6b6c23}
+.batch-item:has(input:checked){border-color:#8cb4bf;background:#f2faf9}
