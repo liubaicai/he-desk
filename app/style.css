@@ -16,3 +16,28 @@ dialog{background:#fff9f0;border:1px solid #e6ceb0;border-radius:20px 20px 0 0;w
 .closet-grid img{mix-blend-mode:multiply}
 .scene-list img,.stylelist img{mix-blend-mode:multiply}
 .wood-clothes{padding-top:22%}
+/* Books: dedicated comparison and confirmation cards rather than screenshot skins. */
+.book-feature{align-items:flex-start;gap:12px;background:#fffdf7;margin-block:4px}
+.book-feature .cover,.capture-cover{width:98px;height:110px;flex:0 0 auto;object-fit:contain;border-radius:9px;background:#f5ebdc}
+.book-feature h2{font-family:"Songti SC","Noto Serif CJK SC",serif;font-weight:850;line-height:1.26}
+.book-feature .stack{flex:0 0 97px;gap:3px}
+.book-feature .stack .btn{padding-inline:5px}
+.book-feature .muted{line-height:1.42;margin-block:4px}
+.no-cover{display:grid;place-items:center;font-size:28px}
+.book-choice{display:block;border:1px solid #e6cfb9;border-radius:14px;padding:9px;background:#fff7eb}
+.book-choice.selected{background:#fff2ea;border-color:#d49e92;box-shadow:0 2px 7px #cc8a6c33}
+.book-choice.selected>.pillcount{background:#3e7d92;color:white}
+.book-choice .book-feature{background:transparent;border:0;box-shadow:none;padding:4px 0;margin-bottom:0}
+.set-header{background:linear-gradient(135deg,#faf1db,#efd7b8)}
+.set-header .capture-cover{height:133px;width:126px}
+.compare-rows{display:grid;gap:7px;margin-top:10px;font-size:12px}
+.compare-rows>div{display:grid;grid-template-columns:44px 1fr 1fr;gap:7px;border-top:1px solid #eddfd0;padding-block:6px;white-space:pre-wrap}
+.recommendation-filter>.field{min-width:0;flex:1}
+.recommendation-filter input,.recommendation-filter select{padding-inline:6px}
+.suite-rail{display:flex;align-items:end;justify-content:center;gap:5px;padding:9px 7px 16px;overflow:hidden;border-radius:12px;background:linear-gradient(175deg,#f8dfc1,#dfac7d);border-bottom:9px solid #c98e5f;box-shadow:inset 0 -3px 8px #90613b30,0 4px 7px #77543528}
+.suite-rail img{width:16%;height:95px;object-fit:contain;filter:drop-shadow(0 2px 3px #815b407a)}
+.suite-rail img.set-main-cover{width:24%;height:117px}
+.rail-placeholder{display:grid;place-items:center;width:12%;min-height:71px;background:#f7edd7;border:1px solid #d4ab88;border-radius:5px;font-size:11px;color:#98795d}
+.suite-caption{text-align:center;padding-top:8px}
+.recommend-feature>.book-feature{background:linear-gradient(120deg,#fff2dd,#f8f4e3);margin:0 0 6px}
+.recommend-feature .book-feature .cover{width:128px;height:156px}

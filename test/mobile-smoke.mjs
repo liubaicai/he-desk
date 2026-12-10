@@ -51,9 +51,22 @@ try{
  await wait('location.pathname==="/reading-logs"&&document.querySelector("main").textContent.includes("测试绘本")');
  await open('/spending/purchases/new','记录一笔购买');await fill('[name=name]','测试账单');await fill('[name=amount]','36.50');await submit();
  await wait('document.querySelector("main").textContent.includes("测试账单")');
+ const cleanDraft={name:'动物朋友',kind:'books',created:'2026-12-10'};
+ await fetch(origin+'/api/records/drafts/smoke-draft',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(cleanDraft)});
+ await open('/books/drafts/smoke-draft/matches?q=动物朋友','确认书目版本');await wait('!!document.querySelector(".book-choice.selected")');await snap('books-matches');
+ await click('[data-action=select-edition]');await wait('document.querySelector("form[data-form=book] [name=name]")?.value==="动物朋友"');
+ await open('/book-sets/demo-forest-music','套装详情');await snap('book-set');
+ await click('a[href$="?mode=edit"]');await wait('!!document.querySelector("[data-form=set-member]")');await fill('[name=name]','新册目');await submit();
+ await wait('document.querySelector("main").textContent.includes("新册目")');
+ await open('/books/compare?left=demo-animal-friends&right=demo-color-kitten','图书内容比较');await wait('document.querySelector("main").textContent.includes("相同之处")');await snap('books-compare');
+ await click('[data-action=wishlist-book]');await wait('document.querySelector("#notice").textContent.includes("加入想读")');
+ await open('/books/wishlist','想读清单');await wait('document.querySelector("main").textContent.includes("颜色小猫")');await snap('books-wishlist');
+ await click('[data-action=wishlist-intake]');await wait('document.querySelector("form[data-form=book] [name=name]")?.value==="颜色小猫"');
+ await open('/books/recommendations','为宝宝找本好书');await wait('!!document.querySelector("[data-action=exclude-pick]")');await snap('books-recommendations');
+ await open('/books/recommendations?mode=discover','没有已接入的外部书目');
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

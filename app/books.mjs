@@ -1,0 +1,52 @@
+// Evidence comes only from the local holdings and fields entered by the user.
+export const normText = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'');
+export function isbnKey(s) {
+ const i=String(s??'').normalize('NFKC').toUpperCase().replace(/[-\s]/g,'');
+ if(/^\d{13}$/.test(i) && /^(978|979)/.test(i) && [...i].reduce((a,n,k)=>a+Number(n)*(k%2?3:1),0)%10===0) return i;
+ if(!/^\d{9}[\dX]$/.test(i) || [...i].reduce((a,n,k)=>a+(n==='X'?10:Number(n))*(10-k),0)%11) return '';
+ const base='978'+i.slice(0,9);
+ return base+(10-[...base].reduce((a,n,k)=>a+Number(n)*(k%2?3:1),0)%10)%10;
+}
+export function candidates(owned, query, {archive=[]}={}) {
+ const q=normText(query.name), a=normText(query.author), i=isbnKey(query.isbn), tag=normText(query.tag), hits=[];
+ for(const book of [...owned,...archive]){
+  const key=isbnKey(book.isbn);
+  const title=normText(book.name),author=normText(book.author);
+  const held=!book.archived;
+  let type,reason,rank;
+  if(i&&key&&i===key){type='同版 ISBN';reason='标准化的 ISBN 一致';rank=4;}
+  else if(q&&title===q&&a&&a===author){type=key&&i?'同作品、ISBN 不同':'可能是同一作品';reason='书名、作者相同';rank=3;}
+  else if(q && title.includes(q)){type='书名候选';reason='书名匹配，但版本尚未核实';rank=2;}
+  else if(tag&&normText(book.tag)===tag){type='同主题';reason='主题相同，不代表内容重复';rank=1;}
+  if(rank)hits.push({book,type,reason,rank,held});
+  if(book.format!=='set')continue;
+  for(const member of book.members??[]){
+   if(member.bookId && owned.some(x=>x.id===member.bookId))continue; // represented above
+   if(q && normText(member.name)===q)hits.push({book,member,type:'套装册目',reason:'册目标题一致，子册版本未核实',rank:2,held});
+  }
+ }
+ return hits.sort((a,b)=>b.rank-a.rank || Number(b.held)-Number(a.held));
+}
+const contents=s=>String(s??'').split(/[\n；;]+/).map(x=>x.trim()).filter(Boolean);
+export function compareBooks(left,right) {
+ const l=contents(left.toc), r=contents(right.toc), leftKeys=new Set(l.map(normText)),rightKeys=new Set(r.map(normText));
+ const common=l.filter(x=>rightKeys.has(normText(x)));
+ return {sameTag:!!left.tag&&left.tag===right.tag,common,
+  leftOnly:l.filter(x=>!rightKeys.has(normText(x))),rightOnly:r.filter(x=>!leftKeys.has(normText(x))),
+  coverage:l.length&&r.length?'两边均有目录':l.length||r.length?'只有一边有目录':'两边均无目录'};
+}
+export function ownedPicks(books,logs,{theme='',language='',months=null}={}) {
+ const saved=new Map();const last=new Map();
+ for(const x of logs){if(x.date>(last.get(x.bookId)||''))last.set(x.bookId,x.date);}
+ for(const x of books){
+  if(x.archived||x.status==='借出'||x.exclude||x.format==='set')continue;
+  if(theme&&x.tag!==theme||language&&x.language!==language)continue;
+  if(months!=null && ((x.minMonths!=null&&Number(x.minMonths)>months)||(x.maxMonths!=null&&Number(x.maxMonths)<months)))continue;
+  const key=isbnKey(x.isbn)||x.id, a=saved.get(key)??[];
+  a.push(x);saved.set(key,a);
+ }
+ return [...saved.values()].map(copies=>{
+  copies.sort((a,b)=>(last.get(a.id)||'').localeCompare(last.get(b.id)||''));
+  return {book:copies[0],copies,last:copies.map(x=>last.get(x.id)||'').sort().at(-1)||''};
+ }).sort((a,b)=>a.last.localeCompare(b.last)||a.book.name.localeCompare(b.book.name,'zh-CN'));
+}

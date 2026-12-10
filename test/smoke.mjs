@@ -28,3 +28,18 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
  assert.equal(spend(tx,'all').net,8000);
  assert.equal(spend(tx,'month','2026-12-10').unknown,1);
 });
+
+test('local book evidence, version keys and non-inflated recommendations', async ()=>{
+ const {isbnKey,candidates,compareBooks,ownedPicks}=await import('../app/books.mjs');
+ assert.equal(isbnKey('0-14-032872-6'),'9780140328721');
+ assert.equal(isbnKey('9780140328722'),'');
+ const a={id:'a',name:'图书甲',author:'甲',isbn:'0-14-032872-6',tag:'认知',toc:'目录甲\n目录乙'};
+ const b={id:'b',name:'图书甲',author:'甲',isbn:'9780140328721',tag:'认知',status:'借出',toc:'目录甲\n目录丙'};
+ const c={id:'c',name:'已归档',isbn:a.isbn,archived:true};
+ assert.equal(candidates([a,b],{isbn:b.isbn},{archive:[c]}).filter(x=>x.type==='同版 ISBN'&&x.held).length,2);
+ assert.equal(candidates([a,b],{isbn:'9780140328722'}).length,0);
+ assert.equal(candidates([{name:'套装',format:'set',members:[{name:'图书甲'}]}],{name:'图书甲'})[0].type,'套装册目');
+ assert.deepEqual(compareBooks(a,b).common,['目录甲']);
+ assert.equal(compareBooks(a,{id:'x'}).coverage,'只有一边有目录');
+ assert.deepEqual(ownedPicks([a,b,c],[],{theme:'认知'}).map(x=>x.book.id),['a']);
+});

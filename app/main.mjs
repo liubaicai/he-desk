@@ -1,4 +1,5 @@
 import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
+import {candidates,isbnKey,normText} from './books.mjs';
 import {view,icon,btn,control} from './views.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
@@ -68,7 +69,40 @@ async function click(e){
    if(v==='isbn'){modal('输入 ISBN','<form class="stack" data-form="isbn"><label class="field">ISBN<input name="isbn" type="text" inputmode="numeric" required placeholder="输入背面条形码数字"></label><button class="btn primary">使用 ISBN</button></form>');break;}
    slot=v;document.querySelectorAll('[data-action=capture-slot]').forEach(x=>x.classList.toggle('on',v===x.dataset.value));showPhoto();break;
   case 'capture-review':case 'capture-manual':
+   if(a==='capture-review'&&v==='books'){await draft(v,{},'matches');break;}
    if(a==='capture-review')pop('尚未连接识别服务，先手动确认。');await draft(v);break;
+  case 'select-edition': {
+   const [did,bid]=v.split(':'),d=one('drafts',did),book=one('books',bid);
+   if(d?.kind!=='books'||!book)throw Error('书目候选已经不可用');
+   const fields=['name','author','translator','publisher','edition','isbn','language','tag','toc','summary','medium','minMonths','maxMonths'];
+   const patch=Object.fromEntries(fields.filter(k=>book[k]!=null).map(k=>[k,book[k]]));
+   await save('drafts',{...d,...patch,photo:d.photo||book.photo,chosenFrom:book.id});
+   go('/books/drafts/'+did+'/review');break;
+  }
+  case 'set-remove':{
+   const [id,index]=v.split(':'),b=one('books',id),i=Number(index);
+   if(!b?.members?.[i])return;
+   if(!confirm('只解除套装关系，保留这本藏书和购买记录？'))return;
+   await save('books',{...b,members:b.members.filter((_,j)=>j!==i)});render();pop('已解除册目关系');break;
+  }
+  case 'exclude-pick':{
+   const b=one('books',v);if(!b)return;
+   await save('books',{...b,exclude:true});render();pop('不再把这册加入家中推荐');break;
+  }
+  case 'wishlist-book':{
+   const b=one('books',v);if(!b)return;
+   await addWish(b);pop('已加入想读，不影响库存');break;
+  }
+  case 'wishlist-intake':{
+   const w=one('wishlist',v);if(!w)return;
+   const old=list('drafts').find(x=>x.kind==='books'&&x.wishlistId===v);
+   if(old){go('/books/drafts/'+old.id+'/review');return;}
+   await draft('books',{name:w.name,isbn:w.isbn||'',tag:w.tag,photo:w.photo,wishlistId:v});break;
+  }
+  case 'wishlist-remove':{
+   const w=one('wishlist',v);if(!w||!confirm('从想读清单移除？藏书不受影响。'))return;
+   await remove('wishlist',w);render();break;
+  }
   case 'open-stage': {
    if(stage)return;const anchor=document.querySelector('#tryon-stage');if(!anchor)return;
    const opt=JSON.parse(anchor.dataset.models);if(!opt.length){pop('当前衣服没有兼容的模板，继续使用二维预览。');return;}
@@ -85,33 +119,73 @@ async function click(e){
  }
 }
 document.addEventListener('click',e=>click(e).catch(x=>pop(x.message)));
-async function draft(kind,extra={}){
+async function draft(kind,extra={},step='review'){
  if(!['garments','books'].includes(kind))return;
- const d=await save('drafts',{name:kind==='books'?'新图书':'新衣物',kind,...photos,...extra,created:day()});go((kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+d.id+'/review');
+ const d=await save('drafts',{name:kind==='books'?'新图书':'新衣物',kind,...photos,...extra,created:day()});go((kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+d.id+'/'+step);
 }
 const cash=v=>v===''||v==null?null:Math.round(Number(v)*100);
-const isbn=v=>String(v??'').replace(/[-\s]/g,'').toUpperCase();
-function validISBN(v){return /^\d{13}$/.test(v)&&Array.from(v).reduce((a,x,i)=>a+Number(x)*(i%2?3:1),0)%10===0||/^\d{9}[\dX]$/.test(v)&&Array.from(v).reduce((a,x,i)=>a+(x==='X'?10:Number(x))*(10-i),0)%11===0;}
+async function addWish(x){
+ const identity=isbnKey(x.isbn)||[normText(x.name),normText(x.author)].filter(Boolean).join(':');
+ if(!identity)throw Error('请先填写书名');
+ const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity)));
+ const id='wish-'+Array.from(digest.slice(0,12),v=>v.toString(16).padStart(2,'0')).join('');
+ const old=one('wishlist',id);
+ const fields=Object.fromEntries(['name','isbn','author','tag','photo','edition','notes'].filter(k=>x[k]).map(k=>[k,x[k]]));
+ return save('wishlist',{...fields,...old,id,status:old?.status||'想读'});
+}
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='search'){let u=new URL(location.href);o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
  try{
-  if(m==='isbn'){const x=isbn(o.isbn);if(!validISBN(x))throw Error('ISBN 校验不通过，请检查位数和末位');await draft('books',{isbn:x});return;}
+  if(m==='isbn'){const x=isbnKey(o.isbn);if(!x)throw Error('ISBN 校验不通过，请检查位数和末位');await draft('books',{isbn:x},'matches');return;}
+  if(m==='compare'){if(!o.left||!o.right||o.left===o.right)throw Error('请选择两本不同的图书');go('/books/compare?'+new URLSearchParams(o));return;}
+  if(m==='recommend'){go('/books/recommendations?'+new URLSearchParams({...o,mode:f.dataset.mode}));return;}
+  if(m==='wishlist-new'){
+   if(!o.name.trim())throw Error('请输入书名');
+   if(o.isbn&&!isbnKey(o.isbn))throw Error('ISBN 格式不正确，可以留空');
+   await addWish({...o,name:o.name.trim(),isbn:isbnKey(o.isbn)});go('/books/wishlist',{replace:true});pop('已加入想读');return;
+  }
+  if(m==='set-member'){
+   const set=one('books',id),linked=one('books',o.bookId);
+   if(set?.format!=='set')throw Error('套装不可用');
+   if(o.bookId&&(!linked||linked.format==='set'))throw Error('只能关联已有单册');
+   const n=linked?.name||String(o.name).trim();
+   if(!n)throw Error('请选择已有藏书，或输入册目书名');
+   const ms=set.members||[];
+   if(ms.some(x=>linked?x.bookId===linked.id:!x.bookId&&normText(x.name)===normText(n)))throw Error('这个册目已登记');
+   if(set.setCount&&ms.length>=set.setCount)throw Error('已达到套装总册数，请先更新总册数');
+   await save('books',{...set,members:[...ms,{bookId:linked?.id||null,name:n,summary:o.summary}]});render();pop('册目已保存，不另计支出');return;
+  }
   if(m==='garment'||m==='book'){
    const kind=m==='book'?'books':'garments',old=one(kind,id),d=one('drafts',id);
    if(!o.name.trim())throw Error('请输入名称');
    if(m==='book'){
-    o.isbn=isbn(o.isbn);if(o.isbn&&!validISBN(o.isbn))throw Error('ISBN 格式不正确，可留空后再补');
-    if(!old&&list('books').some(x=>x.isbn&&x.isbn===o.isbn||x.name.toLowerCase()===o.name.trim().toLowerCase())&&!confirm('书架已有同名或同 ISBN 的图书。作为另一册保存吗？'))return;
+    if(o.isbn&&!isbnKey(o.isbn))throw Error('ISBN 格式不正确，可留空后再补');
+    o.isbn=isbnKey(o.isbn);o.exclude=o.exclude==='yes';
+    for(const k of ['setCount','minMonths','maxMonths'])o[k]=o[k]===''?null:Number(o[k]);
+    if(o.minMonths!=null&&o.maxMonths!=null&&o.maxMonths<o.minMonths)throw Error('适龄上限不能小于起始月龄');
+    if(o.format!=='set'&&old?.members?.length)throw Error('请先解除已有册目再改回单册');
+    if(o.format==='set'&&o.setCount!=null&&o.setCount<(old?.members||[]).length)throw Error('总册数不能少于已登记册数');
+    const evidence=candidates(list('books').filter(b=>b.id!==id),o).filter(x=>x.rank>=2);
+    if(evidence.length && !confirm('本机藏书有 '+evidence.length+' 条相同或相近证据（'+evidence[0].type+'）。确认继续保存这册？'))return;
    }
    const x=await save(kind,{...d,...old,...o,id:id||uid(),name:o.name.trim(),...(m==='garment'?{price:cash(o.cost)}:{})});
-   if(d)await remove('drafts',d);go((m==='book'?'/books/':'/wardrobe/items/')+x.id);
+   if(d?.wishlistId&&m==='book'){
+    const w=one('wishlist',d.wishlistId);
+    if(w)await save('wishlist',{...w,status:'已购买',ownedId:x.id});
+   }
+   if(d)await remove('drafts',d);go((m==='book'?(x.format==='set'?'/book-sets/':'/books/'):'/wardrobe/items/')+x.id);
   }else if(m==='reading'){
    const b=one('books',o.bookId);if(!b)throw Error('请选择一本在书架里的图书');
    const r=await save('reading',{...o,id,name:b.name,minutes:o.minutes?Number(o.minutes):null});go('/reading-logs?bookId='+encodeURIComponent(r.bookId));
   }else if(m==='observation'){await save('observations',{...o,id});go('/growth/timeline');}
-  else if(m==='purchase'){await save('purchases',{...one('purchases',id),...o,id,amount:o.source==='礼物'?null:cash(o.amount),gift:o.source==='礼物'});go('/spending/transactions');}
+  else if(m==='purchase'){
+   const prev=one('purchases',id), b=one('books',prev?.bookId||context.url.searchParams.get('bookId'));
+   if(b&&list('purchases').some(x=>x.id!==id&&x.bookId===b.id))throw Error('已有这册或这套的购买行，请编辑原记录');
+   await save('purchases',{...prev,...o,id,bookId:b?.id||prev?.bookId,amount:o.source==='礼物'?null:cash(o.amount),gift:o.source==='礼物'});
+   go(b?.format==='set'?'/book-sets/'+b.id:'/spending/transactions');
+  }
   else if(m==='refund'){
    const p=one('purchases',id);if(!p||cash(o.refund)>p.amount)throw Error('退款不能超出实付金额');
    await save('purchases',{...p,refund:cash(o.refund),refundDate:o.refundDate});render();

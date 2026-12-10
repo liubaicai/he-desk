@@ -11,7 +11,7 @@ const seeded = {
  ].map(([id,name,category,season,price,model],i)=>({id:'demo-'+id,name,category,season,price,size:'90',care:i===5?'待洗':'可穿',fit:'合身',photo:garmentPic(id),model,demo:true})),
  books:[
  ['animal-friends','动物朋友','认知'],['moon-boat','晚安小月亮','语言'],['color-kitten','颜色小猫','艺术'],['bunny-brushing','小手刷一刷','生活'],['feelings','我的情绪书','情绪'],['rainy-walk','雨天散步','感官'],['forest-music','森林朋友套装','认知'],['ocean-whale','小鲸去散步','语言'],['four-seasons','小熊的四季','认知'],['train-adventure','声音的小旅行','感官'],
- ].map(([id,name,tag],i)=>({id:'demo-'+id,name,tag,photo:bookPic(id),status:i<2?'常读':'想读',demo:true})),
+ ].map(([id,name,tag],i)=>({id:'demo-'+id,name,tag,photo:bookPic(id),status:i<2?'常读':'未读',demo:true,...(id==='forest-music'?{format:'set',members:[{bookId:'demo-animal-friends',name:'动物朋友'},{bookId:'demo-bunny-brushing',name:'小手刷一刷'},{name:'森林音乐会'}],setCount:4}:{}),language:'中文'})),
  reading:[{id:'demo-read',bookId:'demo-animal-friends',name:'动物朋友',date:today,minutes:12,mood:'很喜欢',notes:'一起找藏在森林里的小动物。',demo:true}],
  purchases:[{id:'demo-purchase-1',name:'雾蓝毛开衫',category:'衣物',amount:8900,date:today,demo:true},{id:'demo-purchase-2',name:'动物绘本套装',category:'图书',amount:12000,date:today,demo:true},{id:'demo-purchase-3',name:'保暖外套',category:'衣物',amount:18000,refund:4000,refundDate:today,date:today,demo:true}],
 };
