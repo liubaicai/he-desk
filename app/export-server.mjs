@@ -1,0 +1,55 @@
+// Portable reports are deliberately not a restorable backup.
+const groups = ['garments','books','editions','reading','wear','outfits','observations','purchases','wishlist','weather','reminders'];
+const omit = new Set(['photo','cover','front','back','label','preview','original','image','images','thumbnail','avatar','modelVersion','_rev']);
+const mediaText = /data:\s*(?:image|application|video|audio)\s*\/|blob:|\/api\/media\/|\/(?:assets\/)?.+\.(?:png|jpe?g|webp|gif|svg|avif|glb|gltf)(?:\?|#|$)/i;
+const dayKey = (s) => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+ !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
+function clean(x,depth=0){
+ if(depth>48)return null;
+ if(typeof x==='string')return mediaText.test(x)?null:x;
+ if(Array.isArray(x))return x.map(v=>clean(v,depth+1));
+ if(x&&typeof x==='object')return Object.fromEntries(Object.entries(x).filter(([key])=>!omit.has(key)&&!mediaText.test(key)).map(([key,v])=>[key,clean(v,depth+1)]));
+ return x;
+}
+const col = x => {
+ let s=x==null?'':typeof x==='object'?JSON.stringify(x):String(x);
+ // Prevent formulas when arbitrary record text is opened in a spreadsheet.
+ if(typeof x==='string'&&/^(?:[\s\uFEFF]*[=+@-]|[\t\r\n])/.test(s))s="'"+s;
+ return '"'+s.replaceAll('"','""')+'"';
+};
+const row = values => values.map(col).join(',');
+export function exportAPI(db,family,all){
+ const assets=db.prepare('SELECT id,mime,length(original) AS bytes,length(preview) AS previewBytes,created FROM media WHERE scope=? ORDER BY created DESC,id');
+ return (p,u,req,res,json)=>{
+  if(p!=='/api/export')return false;
+  if(req.method!=='POST'){json(res,405,{error:'请从导出页面发起下载'});return true;}
+  const a=family.session(req);
+  if(!a||!family.local&&!a.home||a.role!=='admin'){
+   json(res,a?403:401,{error:'仅本小屋管理员可导出家庭记录'});return true;
+  }
+  const params=u.searchParams,format=params.get('format')||'json',extras=params.get('assets')||'none';
+  const from=params.get('from')||'',to=params.get('to')||'';
+  if(!['json','csv'].includes(format)||!['none','list'].includes(extras)||format==='csv'&&extras!=='none'||from&&!dayKey(from)||to&&!dayKey(to)||from&&to&&from>to){
+   json(res,400,{error:'请检查导出格式和日期范围'});return true;
+  }
+  const scope=a.home?a.home+':':'', filtered=!!(from||to);
+  const inRange=d=>dayKey(d)&&(!from||d>=from)&&(!to||d<=to);
+  const records=Object.fromEntries(groups.map(k=>[k,[]]));
+  for(const r of all.iterate(scope+'%',scope)){
+   const kind=r.kind.slice(scope.length);
+   if(!groups.includes(kind))continue;
+   const x=JSON.parse(r.data);
+   if(filtered&&!inRange([x.date,x.created].find(dayKey)))continue;
+   records[kind].push(clean(x));
+  }
+  const exportedAt=new Date().toISOString();
+  const count=Object.values(records).reduce((n,g)=>n+g.length,0);
+  const media=extras==='list'?assets.all(scope).filter(x=>!filtered||inRange(x.created.slice(0,10))):null;
+  const content=format==='json'?JSON.stringify({schema:'he-desk-records-v1',exportedAt,restorable:false,range:{from:from||null,to:to||null,includesUndated:!filtered},count,records,...(media?{assetManifest:media}: {})},null,2):
+   '\uFEFF'+[row(['记录类型','记录 ID','日期','名称','金额','内容（JSON）']),...Object.entries(records).flatMap(([k,values])=>values.map(x=>row([k,x.id,x.date||x.created,x.name||x.title,x.amount,x])))].join('\r\n')+'\r\n';
+  const filename='he-desk-records-'+exportedAt.slice(0,10)+'.'+format;
+  res.writeHead(200,{'Content-Type':(format==='csv'?'text/csv':'application/json')+'; charset=utf-8','Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="'+filename+'"','X-He-Desk-Records':String(count)});
+  res.end(content);
+  return true;
+ };
+}

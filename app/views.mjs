@@ -35,6 +35,27 @@ const pick=(arr,u,key)=>{const q=(u.searchParams.get('q')||'').trim().toLowerCas
 const garmentURL=x=>'/wardrobe/items/'+x.id, bookURL=x=>(x.format==='set'?'/book-sets/':'/books/')+x.id;
 const linkRows=(rows)=>rows.map(r=>item(...r)).join('');
 
+function dataSettings(){
+ const band=(mark,title,subtitle,cls='')=>`<div class="data-band ${cls}"><i aria-hidden="true">${mark}</i><div><h2>${title}</h2><small>${subtitle}</small></div></div>`;
+ return heading('数据导出与备份',media('decorations/decoration-little-book.svg','data-title-art'))+
+ card(band('↓','导出家庭数据','将小屋记录保存为本地文件')+
+ `<form class="data-form" data-form="export-records">
+ <fieldset class="data-options"><legend class="visuallyhidden">导出格式</legend><span aria-hidden="true">导出格式</span><label><input type="radio" name="format" value="json" checked> JSON</label><label><input type="radio" name="format" value="csv"> CSV</label></fieldset>
+ ${select('附加内容','assets',[['none','不附加'],['list','图片清单（仅 JSON）']],'none')}
+ <details class="data-range"><summary>日期范围 <small>不填则导出全部时间</small></summary><div class="spread">${field('开始日期','from','','date')}${field('结束日期','to','','date')}</div><small>限定日期时，不含没有日期的记录。</small></details>
+ <button type="submit" class="btn primary">↓ 下载导出文件</button>
+ <small>不含原图、预览或模型，也不包含账号和草稿。仅供查阅，不能用于整库恢复。</small>
+ </form>`,'data-card')+
+ card(band('◷','最近导出','下载仅向当前小屋管理员提供','warm')+
+ '<p data-export-status role="status" aria-live="polite">本次打开页面后还没有导出。文件直接下载，不会在服务器生成共享链接。</p>','data-card')+
+ card(band('▤','备份与恢复','自动备份尚未配置','pink')+
+ '<details class="data-range"><summary>查看恢复流程</summary><ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境核对版本、家庭范围与原图完整性，不直接覆盖正在使用的小屋。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></details>','data-card');
+}
+function privacySettings(){
+ return heading('隐私与 AI 授权')+
+ card('<h2>未启用外部 AI 处理</h2><p>衣物识别、图书识别、衣物 3D 生成、宝宝参考照片处理目前均未配置外部模型服务，也没有获得这些用途的云端授权。</p><p>新上传的原图和供查看的缩小预览会分别保存在当前小屋数据库中。素材检查在部署端进行，不会把照片、宝宝模型或尺寸发给模型供应商。</p>','stack')+
+ note('查看或清理照片和模型','/settings/assets')+note('查看后台任务','/tasks')+note('账号和注销','/settings/account')+note('条款与隐私说明','/help?article=privacy');
+}
 function today(){
  const gs=list('garments').filter(canWear),book=list('books')[0],recent=list('reading')[0],sum=spend(list('purchases'),'month'),wea=state.weather;
  const alertCount=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).filter(x=>x.state==='pending').length;
@@ -425,7 +446,7 @@ function outfit({id}){
 }
 function settings(){
  return heading('设置')+card(`<div class="line">${img(A+'samples/avatars/sample-avatar-toddler-thumb.webp','','avatar')}<div><h2>${tx(state.settings.household)}</h2><small>${tx(state.settings.nickname)} · 本机资料</small></div></div>`)+linkRows([
- ['宝宝资料','/settings/children/home','昵称、出生月份'],['宝宝形象','/avatar','通用角色与换装预览'],['家庭成员','/settings/family','家庭与邀请'],['家长账号','/settings/account','邮箱与登录设备'],['偏好与提醒','/settings/preferences','演示数据与天气入口'],['隐私与 AI 授权','/settings/privacy','本机照片不会外发'],['数据导出与备份','/settings/data','导出本地 JSON'],['照片与模型资产','/settings/assets','私有原图与预览'],['后台任务','/tasks'],['录入草稿','/drafts'],['收藏箱与归档','/archive'],['帮助','/help']]);
+ ['宝宝资料','/settings/children/home','昵称、出生月份'],['宝宝形象','/avatar','通用角色与换装预览'],['家庭成员','/settings/family','家庭与邀请'],['家长账号','/settings/account','邮箱与登录设备'],['偏好与提醒','/settings/preferences','演示数据与天气入口'],['隐私与 AI 授权','/settings/privacy','了解原图保存和 AI 服务状态'],['数据导出与备份','/settings/data','下载 JSON、CSV 或图片清单'],['照片与模型资产','/settings/assets','私有原图与预览'],['后台任务','/tasks'],['录入草稿','/drafts'],['收藏箱与归档','/archive'],['帮助','/help']]);
 }
 function archive(){
  const x=['garments','books'].flatMap(k=>list(k,{archive:true}).map(r=>card(`<div class="line between"><b>${tx(r.name)}</b>${control('恢复','restore',k+':'+r.id,'tiny')}</div>`)));
@@ -476,8 +497,8 @@ export const views={
  M39:()=>heading('宝宝资料')+form('settings','home',field('宝宝昵称','nickname',state.settings.nickname,'text','required')+field('出生月份','birth',state.settings.birth,'month')+field('小屋名称','household',state.settings.household,'text','required'),'保存资料'),
  M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>固定版本 ${baseRevision} · 使用仓库可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),
  M43:preferences,
- M44:()=>heading('隐私与 AI 授权')+card('<h2>只在当前本机处理</h2><p>第一阶段没有外部图片接口。拍摄的图片在浏览器压缩后保存到本机数据库，不会发送给模型供应商。请勿把开发服务暴露给公网。</p>'),
- M45:()=>heading('数据导出与备份')+note('导出当前本机录入的 JSON，不包含未修改的虚构示例。不会覆盖现有数据。')+control('导出本机 JSON','download','','primary'),
+ M44:privacySettings,
+ M45:dataSettings,
  M48:archive,
  M50:()=>heading('帮助与产品说明')+card('<h2>这里可以做什么</h2><p>录入衣物和图书、保存搭配、记共读和花费。3D 使用仓库里的衣物模板，只做样式示意，不判断合身。</p>')+card('<h2>隐私及服务说明</h2><p>家庭内容保存在小屋服务的数据库；当前没有外部图片识别。邮箱模式仅发送一次性登录验证码。邀请链接只在家长明确复制分享后传播。请勿把登录验证码或邀请链接发给陌生人。</p>')+item('建议从今日小屋开始','/today')+item('看所有手机版规格','/settings'),
  M51:fallback,

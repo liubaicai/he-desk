@@ -7,6 +7,7 @@ import {familyAPI,sendmail} from './family-server.mjs';
 import {mediaAPI} from './media-server.mjs';
 import {modelAPI} from './model-server.mjs';
 import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
+import {exportAPI} from './export-server.mjs';
 import {isbnKey} from './books.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -41,6 +42,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const media=mediaAPI(db,{family,all,put,get,delay:jobDelay});
   const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media});
+  const exportData=exportAPI(db,family,all);
   const server=createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -52,6 +54,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if((req.headers.origin&&req.headers.origin!==allowed)||req.headers['sec-fetch-site']==='cross-site')return json(res,403,{error:'请从小屋页面发起操作'});
         if(!family.local&&req.headers.origin!==allowed)return json(res,403,{error:'请求来源不正确'});
       }
+      if(exportData(p,u,req,res,json))return;
       if(await family.handle(p,req,res,body,json))return;
       if(await media.handle(p,req,res,body,json))return;
       if(await model.handle(p,req,res,body,json))return;

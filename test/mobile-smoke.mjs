@@ -191,7 +191,24 @@ try{
  await open(modelPath+'?mode=view&versionId='+a,'历史版本');await draw(a,'#386e95');await approve();
  assert.equal((await getModel()).active,a);
  await open(tryPath,'我的衣柜');await draw(a,'#386e95');await snap('model-active-restored');
+ const downloads=join(root,'downloads');await mkdir(downloads);
+ await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ await open('/settings/data','导出家庭数据');
+ await fill('[name=assets]','list');await submit();
+ await wait('document.querySelector("[data-export-status]").textContent.includes("已发起 JSON 下载")');
+ const filename='小鲸成长屋-记录-'+new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())+'.json';
+ let exported;
+ for(let i=0;!exported&&i<40;i++){
+  try{exported=JSON.parse(await readFile(join(downloads,filename),'utf8'));}catch{await nap(70);}
+ }
+ assert(exported?.records?.books?.some(x=>x.name==='测试绘本'),'downloaded app export missing recorded book');
+ assert(exported.assetManifest.length>0);
+ assert(!JSON.stringify(exported).includes('/api/media/'));
+ await snap('data-export');
+ await click('[name=format][value=csv]');
+ assert(await js("document.querySelector('[name=assets]').disabled"));
  await open('/auth/login','当前是本机模式');
+
  await click('a[href="/onboarding"]');await wait('location.pathname==="/onboarding"');
  await fill('[name=name]','本机小屋');await submit();await wait('location.search.includes("step=child")');
  await fill('[name=nickname]','本机宝贝');await fill('[name=birth]','2024-06');
@@ -222,7 +239,7 @@ try{
  }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard and library reading without stock or spend; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, and a downloaded private report; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

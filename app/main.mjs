@@ -59,7 +59,7 @@ function render(scroll=false){
  app.innerHTML=`<header class="apphead">${top?brand():`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${context.page?.id==='M01'?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>
- <main class="${isMedia(context)?'media-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view(context)}</main>${isMedia(context)?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><img src="${A}icons/nav-${n}-${active===n?'active':'outline'}.svg" alt="">${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view(context)}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><img src="${A}icons/nav-${n}-${active===n?'active':'outline'}.svg" alt="">${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
@@ -334,10 +334,7 @@ async function click(e){
    await info('models/'+encodeURIComponent(context.id)+'/keep',{version:v});go('/wardrobe/items/'+encodeURIComponent(context.id)+'/model?mode=view');pop('当前试穿保持不变');break;
   }
   case 'pick-garment':modal('从衣柜换一件',list('garments').filter(x=>x.care==='可穿').map(g=>btn(tx(g.name),'/try-on?garmentId='+g.id)).join('')||'当前没有可穿衣物');break;
-  case 'download':{
-   if(userFlow.session.account?.role!=='admin')throw Error('仅家庭管理员可导出完整记录');
-   const a=document.createElement('a');const href=URL.createObjectURL(new Blob([JSON.stringify(state.list,null,2)],{type:'application/json'}));a.href=href;a.download='小鲸成长屋-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);break;
-  }
+
  }
 }
 document.addEventListener('click',e=>click(e).catch(x=>pop(x.message)));
@@ -384,6 +381,24 @@ async function submitted(e){
  if(m==='search'){let u=new URL(location.href);o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
  try{
+  if(m==='export-records'){
+   const status=document.querySelector('[data-export-status]');
+   status.classList.remove('ready');status.textContent='正在整理当前小屋的记录…';
+   try{
+    const query=new URLSearchParams(o);
+    if(o.format==='csv')query.delete('assets');
+    const r=await fetch('/api/export?'+query,{method:'POST',cache:'no-store'});
+    if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'暂时不能导出，请重试');
+    const blob=await r.blob();
+    if(!f.isConnected)return;
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='小鲸成长屋-记录-'+day()+'.'+o.format;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    status.classList.add('ready');status.textContent='已发起 '+o.format.toUpperCase()+' 下载 · '+r.headers.get('X-He-Desk-Records')+' 条记录。请在浏览器的下载中查看。';
+   }catch(e){status.textContent=e.message+'。可重新下载。';}
+   return;
+  }
   if(m==='model-prepare'){
    const x=await info('models/'+encodeURIComponent(id)+'/prepare',o);
    go('/wardrobe/items/'+encodeURIComponent(id)+'/model?mode=review&versionId='+encodeURIComponent(x.id));return;
@@ -559,5 +574,12 @@ async function submitted(e){
   pop('已保存');
  }finally{if(button.isConnected)button.disabled=false;}
 }
+document.addEventListener('change',e=>{
+ const f=e.target.closest('form[data-form=export-records]');
+ if(!f||e.target.name!=='format')return;
+ const assets=f.elements.assets;
+ assets.disabled=f.elements.format.value==='csv';
+ if(assets.disabled)assets.value='none';
+});
 document.addEventListener('submit',e=>submitted(e).catch(x=>pop(x.message)));
 try{await reloadFamily();render();}catch{app.textContent='没能载入小屋，刷新页面试试。';}
