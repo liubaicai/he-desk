@@ -1,4 +1,5 @@
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
+import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters} from './wardrobe.mjs';
 import {candidates,compareBooks,isbnKey,normText,ownedPicks} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
@@ -33,13 +34,14 @@ const garmentURL=x=>'/wardrobe/items/'+x.id, bookURL=x=>(x.format==='set'?'/book
 const linkRows=(rows)=>rows.map(r=>item(...r)).join('');
 
 function today(){
- const gs=list('garments').filter(x=>x.care==='可穿'),book=list('books')[0],recent=list('reading')[0],sum=spend(list('purchases'),'month'),wea=state.weather;
+ const gs=list('garments').filter(canWear),book=list('books')[0],recent=list('reading')[0],sum=spend(list('purchases'),'month'),wea=state.weather;
+ const alertCount=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).filter(x=>x.state==='pending').length;
  let outfit=[gs.find(x=>x.category==='上装'),gs.find(x=>x.category==='下装'),gs.find(x=>x.model==='mary-jane')].filter(Boolean);
- return `<div class="line between titleline"><h1 class="heading" style="font-size:23px">今天，也在好好长大。</h1>${btn(wea?`☀ ${tx(wea.city)} ${tx(wea.temp)}℃`:'☀ 设置天气','/weather','tiny')}</div>
+ return `<div class="line between titleline"><h1 class="heading" style="font-size:23px">今天，也在好好长大。</h1>${btn(wea?`☀ ${tx(wea.city)} ${tx(wea.temp)}℃ · ${(wea.date||wea.updated)===day()?'手填':(wea.date||wea.updated)>day()?'计划':'历史'}`:'☀ 设置天气','/weather','tiny')}</div>
  <div class="hero fullbleed">${media('samples/scenes/sample-hero-toddler.webp')}${btn('拍照录入','/wardrobe/items/new','tiny')}</div>
  ${card(`<div class="group-title"><h2>🧥 今日穿搭</h2><small>${wea?'按手填天气参考':'今日手动搭配'}</small></div>${outfit.length?`<div class="stylelist">${outfit.map(x=>`<a href="${garmentURL(x)}">${img(x.photo,x.name)}</a>`).join('')}${btn('看这套穿搭 ›','/try-on','primary tiny')}</div>`:btn('先录一件衣服','/wardrobe/items/new','tiny')}`)}
  ${card(`<div class="line">${book?img(book.photo,book.name,'cover'):''}<div class="grow"><h2>📖 今晚一起读</h2><p>${tx(book?.name||'书架还没有图书')}</p><small>${recent?'最近一次：'+tx(recent.date):'读完可以写下一句回忆'}</small></div>${btn('记录共读',book?'/reading-logs/new?bookId='+book.id:'/books/new','tiny')}</div>`,'item')}
- ${note(`<b>${list('garments').filter(x=>x.care==='待洗').length}</b> 件衣物待洗 · 衣柜提醒`,'/reminders')}
+ ${note(`<b>${alertCount}</b> 条待处理 · 衣柜提醒`,'/reminders')}
  ${item('本月净投入','/spending',yuan(sum.net))}`;
 }
 
@@ -104,6 +106,7 @@ function garmentDetail({id,url:u}){
  return heading('衣物详情',btn('编辑',garmentURL(g)+'/edit','tiny'))+
  card(`${img(back?g.back:g.photo,g.name,'detail-image')}<h2>${tx(g.name)}</h2><div class="chips">${chip('正面',garmentURL(g),!back)}${chip('背面',garmentURL(g)+'?side=back',back)}</div>${back&&!g.back?btn('补拍背面','/wardrobe/items/new?update='+g.id+'&slot=back','tiny'):''}<small>${tx(g.notes)}</small>`,'detail-card')+
  note(`尺码 ${tx(g.size||'待补')} · ${tx(g.fit||'待复查')} · ${tx(g.season)}`)+
+ card(`<div class="line between"><strong>尺码核实</strong>${control('确认尺码','fit-check',g.id,'tiny')}</div>${g.fitCheckedAt?'<small>上次核实 '+tx(g.fitCheckedAt)+'</small>':''}`)+
  card(`<div class="line between"><strong>洗护状态 <span class="pillcount">${tx(g.care)}</span></strong>${control('更多状态','care',g.id,'tiny')}</div>`)+
  (g.model?note('此类衣物可使用 3D 模板示意','/try-on?garmentId='+g.id):note('暂无兼容模型，可继续用二维搭配'))+
  item('购买摘要',purchase?'/spending/purchases/'+purchase.id:'/spending/purchases/new?garmentId='+g.id,purchase?yuan(purchase.amount):g.price!=null?yuan(g.price)+' · 备注，未计账':'待补')+
@@ -224,7 +227,7 @@ function compare({url:u}){
  panel;
 }
 function recommendations({url:u}){
- const mode=u.searchParams.get('mode')==='discover'?'discover':'owned',tag=u.searchParams.get('tag')||'',lang=u.searchParams.get('language')||'';
+ const mode=u.searchParams.get('mode')==='discover'?'discover':'owned',tag=u.searchParams.get('tag')??state.settings.readingTheme??'',lang=u.searchParams.get('language')??state.settings.readingLanguage??'';
  const raw=u.searchParams.get('months'),months=raw!=null&&raw!==''&&Number.isFinite(Number(raw))?Number(raw):null;
  const log=list('reading'),picks=ownedPicks(list('books'),log,{theme:tag,language:lang,months});
  const nav=`<div class="chips">${chip('家里选一本',withQ(u,'mode','owned'),mode==='owned')}${chip('发现新书',withQ(u,'mode','discover'),mode==='discover')}</div>`;
@@ -291,8 +294,8 @@ function purchaseDetail({id}){
 function tryon({url:u}){
  const outfitId=u.searchParams.get('outfitId'),id=u.searchParams.get('garmentId');
  if(outfitId&&id)return blank('搭配和衣物不能同时指定',btn('返回试穿舞台','/try-on'));
- const choose=one('garments',id),out=one('outfits',outfitId),ids=out?.garmentIds||[];
- const use=choose?[choose]:ids.length?ids.map(x=>one('garments',x)).filter(Boolean):demo()?list('garments').filter(g=>['demo-tshirt-peach','demo-dress-floral','demo-shoes-mary-jane'].includes(g.id)):[];
+ const choose=one('garments',id),out=one('outfits',outfitId),ids=out?.garmentIds||(u.searchParams.get('ids')||'').split(',').filter(Boolean);
+ const use=choose?[choose]:ids.length?ids.map(x=>one('garments',x)).filter(canWear):demo()?list('garments').filter(g=>['demo-tshirt-peach','demo-dress-floral','demo-shoes-mary-jane'].includes(g.id)):[];
  return heading('我的衣柜',btn(icon('camera')+' 拍照','/wardrobe/items/new','tiny'))+
  `<div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿','/try-on',true)}${chip('形象','/avatar')}</div>
  <div class="stage" id="tryon-stage" data-models="${tx(JSON.stringify(use.map(g=>g.model).filter(Boolean)))}">${media('samples/scenes/sample-hero-toddler.webp','fallback-stage')}<span class="pillcount stage-label" id="stage-label">二维预览</span></div>
@@ -301,15 +304,70 @@ function tryon({url:u}){
  ${card(`<h2>今日搭配</h2><div class="scene-list">${use.map(g=>`<a href="${garmentURL(g)}">${img(g.photo,g.name)}<span>${tx(g.name)}</span></a>`).join('')||'<small>先从衣柜选一件衣物</small>'}</div>`)}
  <div class="actions">${control('换一件','pick-garment')}${btn('今天穿这套','/wear-logs/new?ids='+encodeURIComponent(use.map(x=>x.id).join(',')),'primary')}</div>`;
 }
+const manualIds=(u)=>u.searchParams.getAll('pick').reduce((o,v)=>{const j=v.indexOf(':');if(j>0)o[v.slice(0,j)]=v.slice(j+1);return o;},{});
+function weatherPage({url:u}){
+ const w=state.weather,prefs=state.settings,scene=w?.activity||prefs.activity||'日常';
+ const dateKey=w?.date||w?.updated,outdated=!!w&&dateKey<day();
+ const current=w&&!outdated?outfitAdvice(list('garments'),{...w,minutes:w.minutes||60,space:w.space||'室外',activity:scene},prefs,manualIds(u)):null;
+ const ids=current?.rows.map(x=>x.item.id).join(',')||'';
+ const stage=current?.rows.some(x=>x.item.model);
+ const shortPeriod=times.find(x=>x[0]===w?.period)?.[1]||'任意时段';
+ const iso=timestamp=>{const d=new Date(timestamp||'');return Number.isFinite(d.valueOf())?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(d):'本机记录';};
+ return heading('天气与出行',btn('偏好','/settings/preferences','tiny'))+
+ card(`<div class="weather-top">${media('decorations/decoration-sun.svg')}<div><span class="pillcount">${tx(w?.city||prefs.city||'城市未设置')}</span><h2>${w?`${tx(w.temp)}<span>°C</span>`:'待填天气'}</h2><p>${tx(conditions.find(x=>x[0]===w?.rain)?.[1]||'降雨待确认')} · ${shortPeriod}</p></div></div>
+ <p class="muted">${w?`${outdated?'历史条件，不代表今天':dateKey>day()?'计划日期 · 手动输入，不是实时预报':'手动输入，不是实时预报'} · ${iso(w.recordedAt||w.updated)}`:'暂无天气记录；手填后可从衣柜选出穿搭。'}</p>`,'weather-banner')+
+ (outdated?note('上次记录时间不是今天；更新日期和温度后再生成穿搭。'):'')+
+ form('weather','home',`<h2>出行条件</h2><div class="two-cols">${field('城市','city',w?.city||prefs.city,'text','required maxlength="40"')}${date('日期','date',outdated?day():w?.date)}</div>
+ <div class="two-cols">${select('目标时段','period',times,w?.period||'all')}${select('室内 / 室外','space',['室内','室外'],w?.space||'室外')}</div>
+ <div class="two-cols">${field('活动时长（分钟）','minutes',w?.minutes??60,'number','min="10" max="720" required')}${select('活动','activity',activeKinds,scene)}</div>
+ <details class="manual-weather" open><summary>手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',w?.temp,'number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,w?.rain||'unknown')}</div></details>`,
+ '生成穿搭建议')+
+ (current?card(`<h2>从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
+ <details class="manual-weather" open><summary>为什么这样搭</summary><ul>${current.reasons.map(x=>'<li>'+tx(x)+'</li>').join('')}</ul></details>
+ ${ids?`<div class="actions">${btn('收藏为搭配','/outfits/new?ids='+encodeURIComponent(ids)+'&source=weather','tiny primary')}${btn('记下实际穿着','/wear-logs/new?ids='+encodeURIComponent(ids),'tiny')}</div>`:''}
+ ${stage?btn('打开 3D 模板预览','/try-on?ids='+encodeURIComponent(ids),'tiny'):''}
+ `,'weather-suggestion'):'');
+}
+function remindersPage({url:u}){
+ const filter=u.searchParams.get('status')||'all';
+ const rows=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day());
+ const xs=rows.filter(x=>filter==='all'||x.state===filter);
+ return heading('提醒中心',btn('规则','/settings/preferences#inventory','tiny'))+
+ `<div class="chips">${[['all','全部'],['pending','待处理'],['snoozed','已暂缓']].map(([k,t])=>chip(t,withQ(u,'status',k==='all'?'':k),k===filter)).join('')}</div>`+
+ (xs.length?xs.map((x,i)=>card(`<details ${i===0?'open':''}><summary>
+ <span><b>${tx(x.title)}</b><small>${tx(x.summary)}</small></span><span class="pillcount ${x.type==='shortage'?'pink':''}">${x.state==='snoozed'?'已暂缓':x.state==='done'?'已标记处理':x.type==='fit'?'尺码':x.type==='temporary'?'洗护影响':'库存短缺'}</span>
+ </summary><p class="muted">${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):''}</p>
+ ${x.items.length?`<div class="chips">${x.items.map(g=>chip(g.name,'/wardrobe/items/'+g.id)).join('')}</div>`:''}
+ <div class="actions">${btn(x.label,x.action,'primary tiny')}${x.state==='pending'?control('暂缓一天','alert-snooze',x.id,'tiny danger'):control('恢复提醒','alert-clear',x.id,'tiny')}</div>
+ ${x.state==='pending'?control('标记当前提醒已处理','alert-handled',x.id,'tiny'):''}
+ </details>`,'reminder-box')).join(''):blank('当前没有这类提醒',btn('修改提醒规则','/settings/preferences#inventory','tiny')))+
+ note('库存变化后重新计算；暂缓和已处理只对应这次状态。');
+}
+function preferences(){
+ const x=state.settings,t=x.thresholds??defaultThresholds;
+ const section=(key,title,body,open=false)=>`<details class="preferences-group" id="${key}" ${open?'open':''}><summary>${title}</summary><div class="fields">${body}</div></details>`;
+ return heading('偏好与提醒')+
+ form('preferences','home',
+ section('weather-profile','穿衣与天气',
+ select('家庭体感偏好','layerFeeling',['偏冷','适中','偏热'],x.layerFeeling||'适中')+
+ field('默认城市','city',x.city,'text','maxlength="40"')+select('默认活动','activity',activeKinds,x.activity||'日常'),true)+
+ section('reading-profile','阅读偏好',
+ select('阅读语言','readingLanguage',[['','不限'],'中文','英文','双语','其他'],x.readingLanguage)+select('阅读主题','readingTheme',[['','不限'],...themes],x.readingTheme)+field('参考预算（元）','readingBudget',x.readingBudget,'number','min="0" step="0.01"'))+
+ section('inventory','库存与尺码提醒',`<p class="muted">留空或 0 不提醒。复查按最后一次手动确认尺码的日期计算。</p><div class="two-cols">${categories.map((g,i)=>field(g+'最低数量','threshold_'+i,t[g]??'','number','min="0" max="99"')).join('')}</div>`+field('尺码复查天数','fitReviewDays',x.fitReviewDays??'','number','min="0" max="365"'))+
+ section('notice-profile','通知方式','<p class="muted">目前只显示应用内提醒，不会要求定位或推送权限。</p>')+
+ section('display','显示与无障碍',select('字体','displayScale',[['normal','标准'],['large','大字']],x.displayScale||'normal')+select('动态效果','motion',[['normal','标准'],['reduce','减少动态']],x.motion||'normal'))+
+ section('data-mode','演示数据',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')),'保存偏好')+
+ note('保存后按当前衣柜重新计算推荐和提醒。');
+}
 function outfitEdit({id,url:u}){
- const o=one('outfits',id)||{},gs=list('garments'), selected=o.garmentIds||[u.searchParams.get('garmentId')];
+ const o=one('outfits',id)||{},gs=list('garments'), selected=o.garmentIds||(u.searchParams.get('ids')||u.searchParams.get('garmentId')||'').split(',').filter(Boolean);
  return heading(o.id?'编辑搭配':'新建搭配')+form('outfit',o.id,field('搭配名称','name',o.name,'text','required')+select('适合季节','season',seasons,o.season)+field('活动或场景','scene',o.scene)+
  gs.map(g=>`<label class="item">${img(g.photo,g.name,'cover')}<span class="grow"><b>${tx(g.name)}</b><small> ${tx(wearReason(g)||g.category)}</small></span><input type="checkbox" name="garmentIds" value="${tx(g.id)}" ${canWear(g)&&selected.includes(g.id)?'checked':''} ${canWear(g)?'':'disabled'}></label>`).join('')+area('适合的场景','notes',o.notes),'保存搭配');
 }
 function outfit({id}){
  const o=one('outfits',id);if(!o)return blank('没找到这套搭配',btn('返回收藏','/outfits'));
  return heading(tx(o.name),btn('编辑','/outfits/'+o.id+'/edit','tiny'))+
- note(tx([o.season,o.scene,o.notes].filter(Boolean).join(' · ')||'已收藏的搭配'))+o.garmentIds.map(g=>{const x=one('garments',g),snap=o.items?.find(k=>k.id===g);return x?item(x.name,garmentURL(x),wearReason(x)||'可穿',x.photo):note(tx(snap?.name||'物品')+' 已归档或缺件');}).join('')+
+ note(tx([o.season,o.scene,o.notes].filter(Boolean).join(' · ')||'已收藏的搭配'))+(o.weather?note(`原搭配条件：${tx(o.weather.city)} · ${tx(o.weather.date)} · ${tx(o.weather.temp)} ℃（手填）`):'')+o.garmentIds.map(g=>{const x=one('garments',g),snap=o.items?.find(k=>k.id===g);return x?item(x.name,garmentURL(x),wearReason(x)||'可穿',x.photo):note(tx(snap?.name||'物品')+' 已归档或缺件');}).join('')+
  `<div class="actions">${btn('试穿','/try-on?outfitId='+o.id,'primary')}${btn('开始穿着记录','/wear-logs/new?ids='+encodeURIComponent(o.garmentIds.join(',')))}</div>`;
 }
 function settings(){
@@ -347,9 +405,7 @@ export const views={
    (!x.id?`<div class="fields"><h3>${hasSelection?'这次穿的单品':'选择本次穿着单品'}</h3>${(hasSelection?source:list('garments').filter(canWear)).map(g=>`<label class="line"><input type="checkbox" name="worn" value="${tx(g.id)}" ${ids.includes(g.id)?'checked':''}>${tx(g.name)}</label>`).join('')}<h3>这次要转待洗（选填）</h3>${(hasSelection?source:list('garments').filter(canWear)).map(g=>`<label class="line"><input type="checkbox" name="laundry" value="${tx(g.id)}">${tx(g.name)}</label>`).join('')}</div>`:''),'保存穿着记录')+
    (x.id?control('删除穿着记录','delete','wear:'+x.id,'tiny danger'):'');
  },
- M18:()=>heading('天气与出行')+note('先用手动天气；未接入第三方实时预报。')+
- form('weather','home',field('城市','city',state.weather?.city,'text','required')+field('温度（℃）','temp',state.weather?.temp,'number','required min="-70" max="65"')+select('活动','activity',['日常','户外','出游'],state.weather?.activity),'保存今天的天气'),
- M19:()=>heading('提醒中心')+(list('garments').filter(x=>x.care==='待洗'||x.fit==='待复查').map(x=>item(x.name,garmentURL(x),x.care==='待洗'?'待洗':'尺码待复查',x.photo)).join('')||blank('当前没有洗护和尺码提醒')),
+ M18:weatherPage,M19:remindersPage,
  M20:bookList,M21:c=>capture('books',c),M22:matches,M23:bookEdit,M24:bookDetail,M25:bookSet,M26:duplicates,M27:compare,M28:recommendations,
  M29:({url:u})=>heading('共读历史',btn('记录共读','/reading-logs/new','primary tiny'))+
  (list('reading').filter(x=>!u.searchParams.get('bookId')||x.bookId===u.searchParams.get('bookId')).map(r=>item(r.name,'/reading-logs/'+r.id,r.date+' · '+r.mood)).join('')||blank('还没有共读记录')),
@@ -366,7 +422,7 @@ export const views={
  M38:settings,
  M39:()=>heading('宝宝资料')+form('settings','home',field('宝宝昵称','nickname',state.settings.nickname,'text','required')+field('出生月份','birth',state.settings.birth,'month')+field('小屋名称','household',state.settings.household,'text','required'),'保存资料'),
  M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>使用仓库中的可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),
- M43:()=>heading('偏好与提醒')+form('preferences','home',select('展示示例衣物、绘本与账单','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no'),'保存偏好')+item('天气条件','/weather','城市、温度与出行方式'),
+ M43:preferences,
  M44:()=>heading('隐私与 AI 授权')+card('<h2>只在当前本机处理</h2><p>第一阶段没有外部图片接口。拍摄的图片在浏览器压缩后保存到本机数据库，不会发送给模型供应商。请勿把开发服务暴露给公网。</p>'),
  M45:()=>heading('数据导出与备份')+note('导出当前本机录入的 JSON，不包含未修改的虚构示例。不会覆盖现有数据。')+control('导出本机 JSON','download','','primary'),
  M48:archive,

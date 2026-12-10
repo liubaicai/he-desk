@@ -44,3 +44,27 @@ test('local book evidence, version keys and non-inflated recommendations', async
  assert.equal(compareBooks(a,{id:'x'}).coverage,'只有一边有目录');
  assert.deepEqual(ownedPicks([a,b,c],[],{theme:'认知'}).map(x=>x.book.id),['a']);
 });
+
+test('manual weather keeps unwearable clothes out; reminder follows the inventory', async ()=>{
+ const {weatherInput,outfitAdvice,wardrobeAlerts}=await import('../app/advice.mjs');
+ const day='2026-12-10', base={category:'上装',fit:'合身',care:'可穿'};
+ const shirt={...base,id:'a',name:'长袖',weight:'适中'};
+ const laundry={...base,id:'dirty',name:'卫衣',care:'待洗'};
+ const pants={...base,id:'b',name:'长裤',category:'下装'};
+ const shoes={...base,id:'c',name:'雨靴',category:'鞋袜'};
+ const old={...base,id:'old',name:'偏小',fit:'偏小'};
+ const w=weatherInput({city:'杭州',temp:13,rain:'light',space:'室外',minutes:60},day);
+ assert.equal(w.source,'manual');
+ assert.throws(()=>weatherInput({city:'杭州',temp:''},day));
+ const plan=outfitAdvice([shirt,laundry,pants,shoes,old],w,{}, {'上装':'dirty'});
+ assert.deepEqual(plan.rows.map(x=>x.item.id),['a','b','c']);
+ assert.deepEqual(plan.missing,['外套']);assert.equal(plan.ready,false);
+ const p={thresholds:{'上装':2}};
+ const [warning]=wardrobeAlerts([shirt,laundry],p,[],day);
+ assert.equal(warning.type,'temporary');
+ const held={id:warning.id,fingerprint:warning.fingerprint,state:'snoozed',until:'2026-12-11'};
+ assert.equal(wardrobeAlerts([shirt,laundry],p,[held],day)[0].state,'snoozed');
+ assert.equal(wardrobeAlerts([shirt,laundry],p,[held],'2026-12-11')[0].state,'pending');
+ assert.deepEqual(wardrobeAlerts([shirt,{...laundry,care:'可穿'}],p,[held],day),[]);
+ assert.equal(wardrobeAlerts([shirt],p,[held],day)[0].type,'shortage');
+});

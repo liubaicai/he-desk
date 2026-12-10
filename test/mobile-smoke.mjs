@@ -81,9 +81,20 @@ try{
  await open('/wear-logs/new?ids='+wornId,'记录今天的穿着');await js('document.querySelector("input[name=laundry]").click()');await snap('wardrobe-wear');await submit();
  await wait('location.pathname==="/wear-logs"');
  await open('/wardrobe/items/'+wornId,'衣物详情');await wait('document.querySelector("main").textContent.includes("待洗")');
+ await open('/weather','天气与出行');await fill('[name=city]','杭州');await fill('[name=temp]','16');await fill('[name=rain]','light');await submit();
+ await wait('document.querySelector("main").textContent.includes("从衣柜选这套")&&document.querySelector("main").textContent.includes("手动输入")');await snap('weather-suggestion');await js('document.querySelector(".weather-suggestion").scrollIntoView({block:"start"})');await snap('weather-choices');
+ await click('[data-action=weather-pick][data-value="上装"]');await wait('document.querySelector("dialog").open');
+ await click('[data-action=weather-choice]');await wait('location.search.includes("pick=")&&!document.querySelector("dialog").open');
+ await click('a[href*="source=weather"]');await wait('!!document.querySelector("form[data-form=outfit]")');await fill('[name=name]','手填天气试搭');await submit();
+ await wait('document.querySelector("main").textContent.includes("原搭配条件")');
+ await open('/reminders','提醒中心');await wait('!!document.querySelector("[data-action=alert-snooze]")');await snap('inventory-reminders');
+ await click('[data-action=alert-snooze]');await wait('document.querySelector("main").textContent.includes("下次复查")||document.querySelector("main").textContent.includes("已暂缓")');
+ await open('/reminders?status=snoozed','提醒中心');await wait('!!document.querySelector("[data-action=alert-clear]")');await click('[data-action=alert-clear]');
+ await wait('!document.querySelector("[data-action=alert-clear]")');
+ await open('/settings/preferences','偏好与提醒');await js('document.querySelector("#inventory").open=true');await snap('inventory-preferences');
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

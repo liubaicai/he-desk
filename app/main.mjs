@@ -1,5 +1,6 @@
 import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
-import {careStates,garmentFilters,fitSnapshot,canWear,outfitSlots} from './wardrobe.mjs';
+import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from './advice.mjs';
+import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots} from './wardrobe.mjs';
 import {candidates,isbnKey,normText} from './books.mjs';
 import {view,icon,btn,control} from './views.mjs';
 
@@ -17,7 +18,7 @@ function tab(path){return /^(\/wardrobe|\/try-on|\/outfits|\/wear-logs)/.test(pa
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
 function go(href,{replace=false}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
- history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search);
+ history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search+to.hash);
  render(true);
 }
 function brand(){return `<a class="brand" href="/today"><img src="${A}brand/mark-light.svg" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
@@ -34,7 +35,10 @@ function render(scroll=false){
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${context.page?.id==='M01'?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>
  <main>${view(context)}</main><nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><img src="${A}icons/nav-${n}-${active===n?'active':'outline'}.svg" alt="">${name}</a>`).join('')}</nav>`;
- if(scroll)scrollTo(0,0);
+ document.documentElement.dataset.scale=user.displayScale||'normal';
+ document.documentElement.dataset.motion=user.motion||'normal';
+ if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}}
+
 }
 window.addEventListener('popstate',()=>render(true));
 function modal(title,body){
@@ -50,6 +54,10 @@ async function imageFile(file){
 function showPhoto(){const f=document.querySelector('#photo-frame');if(f&&photos[slot]){f.textContent='';const i=document.createElement('img');i.src=photos[slot];i.alt='当前录入照片';f.append(i);}else if(f){f.textContent='还没有这一面的照片';}}
 document.addEventListener('change',async e=>{
  if(e.target.matches('input[name=selected]'))updateSelection();
+ if(e.target.closest('form[data-form=preferences]')){
+  if(e.target.name==='displayScale')document.documentElement.dataset.scale=e.target.value;
+  if(e.target.name==='motion')document.documentElement.dataset.motion=e.target.value;
+ }
  if(!e.target.matches('[data-photo]'))return;
  const f=e.target.files[0];if(!f)return;
  const current=slot,view=context;uploading++;
@@ -122,11 +130,44 @@ async function click(e){
    const w=one('wishlist',v);if(!w||!confirm('从想读清单移除？藏书不受影响。'))return;
    await remove('wishlist',w);render();break;
   }
+  case 'weather-pick': {
+   const w=state.weather;
+   if(!w||(w.date||w.updated)<day())throw Error('请先更新当天出行条件');
+   const pick=Object.fromEntries(context.url.searchParams.getAll('pick').map(x=>x.split(':')));
+   const row=outfitAdvice(list('garments'),w,state.settings,pick)?.rows.find(r=>r.category===v);
+   if(!row?.alternatives.length)return;
+   modal('换一件'+tx(v),row.alternatives.map(g=>control(tx(g.name),'weather-choice',v+':'+g.id)).join(''));break;
+  }
+  case 'weather-choice': {
+   const [category,id]=v.split(':'),g=one('garments',id);
+   if(!canWear(g)||g.category!==category)throw Error('这件衣物目前不可选');
+   const u=new URL(context.url),old=u.searchParams.getAll('pick').filter(p=>!p.startsWith(category+':'));
+   u.searchParams.delete('pick');for(const t of [...old,v])u.searchParams.append('pick',t);
+   go(u.pathname+u.search,{replace:true});break;
+  }
+  case 'alert-snooze':case 'alert-handled':case 'alert-clear': {
+   const row=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===v);
+   if(!row)return;
+   if(a==='alert-clear'){const old=one('reminders',v);if(old)await remove('reminders',old);}
+   else await save('reminders',{id:v,fingerprint:row.fingerprint,state:a==='alert-snooze'?'snoozed':'done',until:tomorrow(day())});
+   render();pop(a==='alert-clear'?'已恢复待处理':a==='alert-snooze'?'已暂缓一天':'已记录；条件变化会重新提醒');break;
+  }
+  case 'fit-check': {
+   const g=one('garments',v);if(!g)return;
+   modal('核实这件衣物的尺码',['合身','偏小','待长大'].map(x=>control(x,'fit-checked',v+':'+x)).join(''));
+   break;
+  }
+  case 'fit-checked': {
+   const [id,fit]=v.split(':'),g=one('garments',id);
+   if(g && ['合身','偏小','待长大'].includes(fit)){
+    await save('garments',{...g,fit,fitCheckedAt:day()},{optimistic:true});render();pop('尺码状态和核实日期已保存');
+   }break;
+  }
   case 'open-stage': {
    if(stage)return;const anchor=document.querySelector('#tryon-stage');if(!anchor)return;
    const opt=JSON.parse(anchor.dataset.models);if(!opt.length){pop('当前衣服没有兼容的模板，继续使用二维预览。');return;}
    const token=++stageToken;b.disabled=true;b.textContent='正在加载…';
-   try {const lib=await import('./stage.mjs');const c=await lib.createStage(anchor,opt);if(token!==stageToken||!anchor.isConnected){c.dispose();return;}stage=c;b.textContent='已打开 3D';}
+   try {const lib=await import('./stage.mjs');const c=await lib.createStage(anchor,opt,{reducedMotion:state.settings.motion==='reduce'});if(token!==stageToken||!anchor.isConnected){c.dispose();return;}stage=c;b.textContent='已打开 3D';}
    catch{if(token===stageToken){b.disabled=false;b.textContent='重试 3D';pop('3D 暂不可用，仍可换衣和记录。');}}
    break;
   }
@@ -241,7 +282,9 @@ async function submitted(e){
    let selected=ids;const valid=outfitSlots(ids.map(x=>one('garments',x)));
    if(valid.error)throw Error(valid.error);
    if(valid.replace){if(!confirm('使用连体衣会替换已选的上装和下装，继续吗？'))return;selected=ids.filter(x=>!['上装','下装'].includes(one('garments',x)?.category));}
-   const x=await save('outfits',{...o,id,garmentIds:selected,items:fitSnapshot(selected,k=>one('garments',k))});go('/outfits/'+x.id);
+   const prior=one('outfits',id);
+   const weather=context.url.searchParams.get('source')==='weather'&&(state.weather?.date||state.weather?.updated)>=day()?state.weather:prior?.weather;
+   const x=await save('outfits',{...prior,...o,id,weather,garmentIds:selected,items:fitSnapshot(selected,k=>one('garments',k))});go('/outfits/'+x.id);
   }else if(m==='wear'){
    const old=one('wear',id),ids=old?.garmentIds||data.getAll('worn'),items=old?.items||fitSnapshot(ids,k=>one('garments',k));
    const laundry=old?[]:data.getAll('laundry');if(laundry.some(k=>!ids.includes(k)))throw Error('待洗只可选这次确实穿过的衣物');
@@ -250,8 +293,21 @@ async function submitted(e){
    go('/wear-logs');
    if(results.some(x=>x.status==='rejected')){pop('穿着已保存，部分待洗更新失败，可在衣柜重试');return;}
   }
-  else if(m==='weather'){await save('weather',{...o,id:'home',updated:day()});go('/today');}
-  else if(m==='settings'||m==='preferences'){await save('settings',{...state.settings,...o,id:'home',demo:m==='preferences'?o.demo==='yes':state.settings.demo});go('/settings');}
+  else if(m==='weather'){
+   const w=weatherInput(o,day());await save('weather',{...w,id:'home',updated:day(),recordedAt:new Date().toISOString()});
+   if(state.settings.city!==w.city)await save('settings',{...state.settings,id:'home',city:w.city});
+   go('/weather',{replace:true});return;
+  }
+  else if(m==='settings'||m==='preferences'){
+   if(m==='preferences'){
+    const thresholds=cleanThresholds(Object.fromEntries(categories.map((x,i)=>[x,o['threshold_'+i]])));
+    categories.forEach((_,i)=>delete o['threshold_'+i]);o.thresholds=thresholds;
+    o.fitReviewDays=o.fitReviewDays?Math.min(365,Math.max(0,Number(o.fitReviewDays))):0;
+    o.readingBudget=o.readingBudget===''?null:Number(o.readingBudget);o.demo=o.demo==='yes';
+    o.city=String(o.city||'').trim();
+   }
+   await save('settings',{...state.settings,...o,id:'home'});go('/settings');
+  }
   pop('已保存');
  }finally{if(button.isConnected)button.disabled=false;}
 }

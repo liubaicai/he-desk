@@ -1,0 +1,89 @@
+import {canWear,categories} from './wardrobe.mjs';
+export const defaultThresholds={'上装':2,'下装':2,'鞋袜':2};
+export const times=[['morning','上午'],['afternoon','下午'],['evening','晚上'],['all','任意时段']];
+export const conditions=[['no','无雨'],['light','小雨'],['heavy','明显降雨'],['unknown','不确定']];
+export const activeKinds=['日常','户外散步','公园玩耍','出游'];
+const plainDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s??'')&&Number.isFinite(new Date(s+'T00:00:00Z').valueOf());
+const shiftDay=(s,n)=>new Date(new Date(s+'T00:00:00Z').valueOf()+n*86400000).toISOString().slice(0,10);
+export function weatherInput(o,today){
+ const temp=o.temp===''||o.temp==null?NaN:Number(o.temp), minutes=Number(o.minutes||60);
+ const city=String(o.city||'').trim().slice(0,40),date=plainDate(o.date)?o.date:today;
+ if(!city||!Number.isFinite(temp)||temp<-70||temp>65)throw Error('请填写城市和有效温度');
+ if(!Number.isInteger(minutes)||minutes<10||minutes>720)throw Error('活动时长须在 10 到 720 分钟之间');
+ const value=(v,has,otherwise)=>has.includes(v)?v:otherwise;
+ return {city,temp,date,period:value(o.period,times.map(x=>x[0]),'all'),space:value(o.space,['室内','室外'],'室外'),
+   minutes,activity:value(o.activity,activeKinds,'日常'),rain:value(o.rain,conditions.map(x=>x[0]),'unknown'),source:'manual'};
+}
+export function outfitAdvice(garments,weather,settings={},replacements={}){
+ if(weather?.temp==null||weather.temp===''||!Number.isFinite(Number(weather.temp)))return null;
+ const t=Number(weather.temp),outside=weather.space==='室外',rain=outside&&['light','heavy'].includes(weather.rain);
+ const base=t<=16?'厚':t>=24?'薄':'适中',feels=settings.layerFeeling||'适中';
+ const target=feels==='偏冷'&&base==='薄'?'适中':feels==='偏热'&&base==='厚'?'适中':base;
+ const layer=outside&&(rain||t<=17||(weather.minutes>=120&&t<=20));
+ const grouped={};
+ function options(cat){
+  if(grouped[cat])return grouped[cat];
+  const score=g=>{
+   let s=0;
+   if(g.weight===target)s+=4;
+   if(g.season==='四季'||g.season==='春秋'&&t>10&&t<25||g.season==='夏季'&&t>=23||g.season==='秋冬'&&t<=17)s+=2;
+   if(rain&&/雨|防水/.test([g.name,g.material,g.notes].filter(Boolean).join(' ')))s+=cat==='外套'||cat==='鞋袜'?8:1;
+   return s;
+  };
+  return grouped[cat]=garments.filter(x=>x.category===cat&&canWear(x)).sort((a,b)=>score(b)-score(a)||String(a.name).localeCompare(String(b.name),'zh-CN'));
+ }
+ const top=options('上装'),bottom=options('下装'),one=options('连体衣');
+ const required=(top.length&&bottom.length)||!one.length?['上装','下装']:['连体衣'];
+ const wanted=[...required,...(layer?['外套']:[]),...(outside?['鞋袜']:[])];
+ const missing=[],rows=[];
+ for(const cat of wanted){
+  const available=options(cat), item=available.find(g=>g.id===replacements[cat])||available[0];
+  if(!item){missing.push(cat);continue;}
+  rows.push({category:cat,item,alternatives:available.filter(x=>x.id!==item.id)});
+ }
+ const reasons=[(outside?'室外':'室内')+' · '+weather.activity+' · '+weather.minutes+' 分钟',
+   '按'+weather.temp+'°C 和家庭体感偏好，优先'+target+'款',
+   layer?(rain?'手填有降雨，先核对外套和鞋袜是否真的防水':'考虑准备一件外套，方便增减'):'当前不额外叠加外套'];
+ if(rows.some(x=>!x.item.weight))reasons.push('有衣物未填写厚薄，出门前可以看一眼实际衣料。');
+ return {rows,missing,reasons,ready:missing.length===0&&rows.length>0};
+}
+export function cleanThresholds(value){
+ return Object.fromEntries(categories.flatMap(k=>{
+  const v=value?.[k];return v==null||v===''||!Number.isInteger(Number(v))||+v<1||+v>99?[]:[[k,+v]];
+ }));
+}
+export function wardrobeAlerts(garments,prefs={},saved=[],today){
+ const thresholds=cleanThresholds(prefs.thresholds??defaultThresholds),reviewDays=Number(prefs.fitReviewDays||0),alerts=[];
+ const live=garments.filter(g=>!g.archived&&(!g.lifecycle||g.lifecycle==='在用'));
+ const previous=new Map(saved.map(x=>[x.id,x]));
+ const affected=(g,care)=>[g.id,g.fit||'',care?g.care||'':''].join(':');
+ function add(a,signature){
+  const fingerprint=JSON.stringify(signature);
+  const ack=previous.get(a.id);
+  const current=ack?.fingerprint===fingerprint&&ack.until>today;
+  alerts.push({...a,fingerprint,state:current?ack.state:'pending',until:current?ack.until:null});
+ }
+ for(const category of categories){
+  const rows=live.filter(g=>g.category===category),target=thresholds[category]||0;
+  const fit=rows.filter(g=>g.fit==='合身'),ready=fit.filter(canWear);
+  const dirty=fit.filter(g=>g.care==='待洗'||g.care==='晾晒');
+  if(target&&ready.length<target){
+   const temporary=fit.length>=target;
+   const id=(temporary?'temporary':'shortage')+'-'+categories.indexOf(category);
+   const washImpact=temporary&&ready.length+dirty.length>=target;
+   const action='/wardrobe/items?category='+encodeURIComponent(category)+(washImpact?'&care='+encodeURIComponent('待洗')+'&batch=1':'');
+   add({id,category,type:temporary?'temporary':'shortage',title:temporary?category+'暂时不够穿':category+'库存不足',
+     summary:'合身 '+fit.length+' 件 · 可穿 '+ready.length+' 件 · 最低 '+target+' 件',
+     explanation:temporary?(washImpact?'部分合身衣物待洗或晾晒，洗护完成后会重新计算。':'部分合身衣物当前不可穿，请检查洗护或收纳状态。'):'即使合身衣物都洗好，数量还是低于你设置的最低值。先清点衣柜，不会自动购买。',
+     action,label:'查看相关衣物',items:(temporary?fit.filter(g=>!canWear(g)):rows).map(g=>({id:g.id,name:g.name}))},
+     [target,...rows.map(g=>affected(g,true)).sort()]);
+  }
+  const due=rows.filter(g=>g.fit==='待复查'||reviewDays>0&&plainDate(g.fitCheckedAt)&&shiftDay(g.fitCheckedAt,reviewDays)<=today);
+  if(due.length)add({id:'fit-'+categories.indexOf(category),category,type:'fit',title:category+'尺码待复查',
+   summary:due.length+' 件需要确认尺码',explanation:'来自「待复查」标记或上次核实日期。不根据孩子年龄自动猜尺码。',
+   action:'/wardrobe/items?category='+encodeURIComponent(category)+'&fit='+encodeURIComponent('待复查'),label:'检查相关衣物',
+   items:due.map(g=>({id:g.id,name:g.name}))},[reviewDays,...due.map(g=>g.id+':'+g.fit+':'+(g.fitCheckedAt||'')).sort()]);
+ }
+ return alerts.sort((a,b)=>['temporary','fit','shortage'].indexOf(a.type)-['temporary','fit','shortage'].indexOf(b.type));
+}
+export const tomorrow=s=>shiftDay(s,1);

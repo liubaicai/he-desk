@@ -6,7 +6,7 @@ import {createWardrobe,planOutfit} from '/assets/models/try-on/wardrobe-v1/wardr
 const dir='/assets/models/try-on/wardrobe-v1/';
 const loader=new GLTFLoader();
 let manifest;
-export async function createStage(el,models){
+export async function createStage(el,models,{reducedMotion=false}={}){
  const m=manifest??=await fetch(dir+'manifest.json').then(r=>{if(!r.ok)throw Error('missing manifest');return r.json();});
  const outfit={};
  for(const id of models)if(m.templates[id])outfit[m.templates[id].slot]=id;
@@ -29,7 +29,7 @@ export async function createStage(el,models){
    const size=()=>{const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
    resize=new ResizeObserver(size);resize.observe(el);size();
    const mixer=new T.AnimationMixer(base.scene);
-   const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();
+   const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();
    let last=performance.now();
    el.querySelector('.fallback-stage').hidden=true;el.classList.add('live');el.prepend(renderer.domElement);
    el.querySelector('#stage-label').textContent='可旋转 3D · 模板示意';

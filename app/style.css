@@ -48,3 +48,23 @@ dialog{background:#fff9f0;border:1px solid #e6ceb0;border-radius:20px 20px 0 0;w
 .no-photo{display:grid;place-items:center;padding:8px;min-height:52px;color:#a1876f;background:#f6e9d6;border-radius:10px;font-size:11px}
 .batch-actions{position:sticky;bottom:calc(67px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 3px 16px #4d6b6c23}
 .batch-item:has(input:checked){border-color:#8cb4bf;background:#f2faf9}
+.weather-banner{background:linear-gradient(120deg,#fff4df,#f9e7d5)}
+.weather-top{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px}
+.weather-top>img{width:104px;height:91px;object-fit:contain}
+.weather-top h2{font-size:37px;line-height:1.17;color:#2c5467;margin-top:6px}
+.weather-top h2 span{font-size:21px;margin-left:3px}
+.weather-top p{font-weight:750}
+.manual-weather{background:#e7f2f3;border:1px solid #d2e6e7;padding:9px;border-radius:12px}
+.manual-weather summary{font-weight:750;color:#386577;cursor:pointer}
+.manual-weather .two-cols{margin-top:7px}
+.weather-suggestion .btn{margin-top:6px}
+.reminder-box summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+.reminder-box summary span:first-child{display:grid;gap:3px}
+.reminder-box details[open] summary{margin-bottom:9px}
+.reminder-box .btn{margin-top:7px}
+.preferences-group{padding:9px;border:1px solid #ede1d4;background:#fffaf1;border-radius:13px}
+.preferences-group summary{font-weight:790;cursor:pointer}
+.preferences-group .fields{margin-top:8px}
+html[data-scale=large]{font-size:16px}
+html[data-scale=large] .muted,html[data-scale=large] small{font-size:13px}
+html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
