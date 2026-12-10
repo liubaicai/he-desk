@@ -1,8 +1,8 @@
 import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from './advice.mjs';
 import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots} from './wardrobe.mjs';
-import {candidates,isbnKey,normText} from './books.mjs';
-import {view,icon,btn,control} from './views.mjs';
+import {candidates,isbnKey,normText,editionPatch} from './books.mjs';
+import {view,icon,btn,control,catalogForm} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,storeImage,assetPanel} from './media-ui.mjs';
@@ -10,6 +10,7 @@ import {modelPage} from './model-ui.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 const manifest=await fetch('/api/pages').then(r=>r.json());
+let foundEdition;
 let familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaBusy=false,pendingPhotos={};
 let context,stage,stageToken=0,slot='photo',photos={},noticeTimer,uploading=0,draftBusy=false;
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
@@ -28,7 +29,7 @@ function go(href,{replace=false}={}){
 }
 function brand(){return `<a class="brand" href="/today"><img src="${A}brand/mark-light.svg" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
 function render(scroll=false){
- familyLoad?.abort();mediaLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
+ foundEdition=null;familyLoad?.abort();mediaLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(pendingPhotos))URL.revokeObjectURL(p.url);
  pendingPhotos={};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
@@ -233,9 +234,9 @@ async function click(e){
   case 'select-edition': {
    const [did,bid]=v.split(':'),d=one('drafts',did),book=one('books',bid);
    if(d?.kind!=='books'||!book)throw Error('书目候选已经不可用');
-   const fields=['name','author','translator','publisher','edition','isbn','language','tag','toc','summary','medium','minMonths','maxMonths'];
-   const patch=Object.fromEntries(fields.filter(k=>book[k]!=null).map(k=>[k,book[k]]));
-   await save('drafts',{...d,...patch,photo:d.photo||book.photo,chosenFrom:book.id});
+   const expected=isbnKey(d.isbn)||isbnKey(context.url.searchParams.get('isbn'))||isbnKey(context.url.searchParams.get('q'));
+   const patch=editionPatch(d,book,expected);
+   await save('drafts',{...d,...patch,photo:d.photo||book.photo,chosenFrom:book.id},{optimistic:true});
    go('/books/drafts/'+did+'/review');break;
   }
   case 'set-remove':{
@@ -247,6 +248,17 @@ async function click(e){
   case 'exclude-pick':{
    const b=one('books',v);if(!b)return;
    await save('books',{...b,exclude:true});render();pop('不再把这册加入家中推荐');break;
+  }
+  case 'catalog-wish':{
+   const e=one('editions',v);if(!e)throw Error('没有找到这条馆外书目');
+   await addWish(e);pop('已加入想读，不会入库');return;
+  }
+  case 'catalog-intake':{
+   const e=one('editions',v);if(!e)throw Error('没有找到这条馆外书目');
+   const old=list('drafts').find(d=>d.kind==='books'&&d.editionId===e.id&&!d.wishlistId);
+   const {id:editionId,name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths}=e;
+   const d=old||await save('drafts',{name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths,editionId,kind:'books',created:day()});
+   go('/books/drafts/'+d.id+'/review');return;
   }
   case 'wishlist-book':{
    const b=one('books',v);if(!b)return;
@@ -423,6 +435,30 @@ async function submitted(e){
    else pop('已更新 '+ids.length+' 件衣物');return;
   }
   if(m==='isbn'){const x=isbnKey(o.isbn);if(!x)throw Error('ISBN 校验不通过，请检查位数和末位');await draft('books',{isbn:x},'matches');return;}
+  if(m==='catalog-lookup'){
+   const isbn=isbnKey(o.isbn);
+   if(!isbn)throw Error('ISBN 校验未通过，请检查数字及末位');
+   const source=context,x=await info('catalog/lookup',{isbn});
+   if(source!==context)return;
+   if(x.status==='disabled')throw Error('外部目录未配置，可以先手动登记');
+   if(x.status!=='found')throw Error('目录中未核实到同版，不代表没有这本书');
+   foundEdition=x.book;
+   modal('核对目录返回的版本',catalogForm(x.book));return;
+  }
+  if(m==='catalog-add'){
+   const name=String(o.name||'').trim(),isbn=isbnKey(o.isbn);
+   if(!name||o.isbn&&!isbn)throw Error('请填写书名；ISBN 可留空，但填写时须有效');
+   const min=o.minMonths===''?null:Number(o.minMonths),max=o.maxMonths===''?null:Number(o.maxMonths);
+   if(min!=null&&max!=null&&min>max)throw Error('适龄上限不能小于起点');
+   const eid=isbn?'edition-'+isbn:uid(),existing=one('editions',eid);
+   if(!existing){
+    const verified=foundEdition?.isbn===isbn;
+    const provenance=verified?foundEdition.provenance:(o.provenance||'手动登记');
+    const x={...o,id:eid,name,isbn,minMonths:min,maxMonths:max,provenance,...(verified&&foundEdition.sourceUrl?{sourceUrl:foundEdition.sourceUrl}:{})};
+    await save('editions',x);
+   }
+   notice.classList.remove('show');go('/catalog/books/'+eid);return;
+  }
   if(m==='compare'){if(!o.left||!o.right||o.left===o.right)throw Error('请选择两本不同的图书');go('/books/compare?'+new URLSearchParams(o));return;}
   if(m==='recommend'){go('/books/recommendations?'+new URLSearchParams({...o,mode:f.dataset.mode}));return;}
   if(m==='wishlist-new'){
@@ -463,8 +499,21 @@ async function submitted(e){
    }
    if(d)await remove('drafts',d);go((m==='book'?(x.format==='set'?'/book-sets/':'/books/'):'/wardrobe/items/')+x.id);
   }else if(m==='reading'){
-   const b=one('books',o.bookId);if(!b)throw Error('请选择一本在书架里的图书');
-   const r=await save('reading',{...o,id,name:b.name,minutes:o.minutes?Number(o.minutes):null});go('/reading-logs?bookId='+encodeURIComponent(r.bookId));
+   const previous=one('reading',id),outside=o.editionId||previous?.editionId;
+   const base={...o,id,minutes:o.minutes===''?null:Number(o.minutes)};
+   let fields;
+   if(outside){
+    const e=one('editions',outside);
+    if(!e&&previous?.editionId!==outside||!['图书馆','借阅'].includes(o.source))throw Error('请确认馆外书目与来源');
+    const snap=previous?.editionId===outside?previous:e;
+    fields={editionId:outside,bookId:null,source:o.source,name:snap.name,tag:snap.tag||'',isbn:snap.isbn||''};
+   }else{
+    const book=one('books',o.bookId),same=previous&&o.bookId===previous.bookId;
+    if(!book&&!same)throw Error('请选择在书架里的图书，或从馆外书目开始共读');
+    const snap=same?previous:book;
+    fields={editionId:null,bookId:o.bookId,source:'自有',name:snap.name,tag:snap.tag||book?.tag||'',isbn:snap.isbn||book?.isbn||''};
+   }
+   const r=await save('reading',{...base,...fields});go('/reading-logs?'+new URLSearchParams(outside?{editionId:r.editionId}:{bookId:r.bookId}));
   }else if(m==='observation'){await save('observations',{...o,id});go('/growth/timeline');}
   else if(m==='purchase'){
    const prev=one('purchases',id), b=one('books',prev?.bookId||context.url.searchParams.get('bookId')),g=one('garments',prev?.garmentId||context.url.searchParams.get('garmentId'));

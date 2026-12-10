@@ -160,3 +160,8 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .model-color input{padding:3px;max-width:100px}
 .model-angles .btn{min-width:57px}
 [data-model-enable]:disabled{opacity:.65}
+.evidence-only{border-color:#e4ddcf;background:#f4eee6;cursor:default}
+.catalog-hero{background:linear-gradient(135deg,#f9e9d2,#e8eff0)}
+.catalog-hero>.book-feature{box-shadow:none;border:0;background:transparent;padding:0}
+.catalog-hero a{color:#325e77;text-decoration:underline}
+.catalog-toc{white-space:pre-wrap;font-size:13px;color:#60554a}

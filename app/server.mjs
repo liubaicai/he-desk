@@ -6,6 +6,8 @@ import { DatabaseSync } from 'node:sqlite';
 import {familyAPI,sendmail} from './family-server.mjs';
 import {mediaAPI} from './media-server.mjs';
 import {modelAPI} from './model-server.mjs';
+import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
+import {isbnKey} from './books.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
@@ -14,7 +16,7 @@ const routes = catalog.pages.flatMap(page => page.routes.map(path => ({
   page, path, rx: new RegExp('^' + path.split('/').map(s => s.startsWith(':') ? '[^/]+' : esc(s)).join('/') + '/?$')
 })));
 const types = {'.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.glb':'model/gltf-binary','.html':'text/html; charset=utf-8'};
-const kinds = new Set(['garments','books','reading','purchases','outfits','wear','observations','drafts','settings','weather','reminders','wishlist']);
+const kinds = new Set(['garments','books','reading','editions','purchases','outfits','wear','observations','drafts','settings','weather','reminders','wishlist']);
 const json = (res,n,data) => {res.writeHead(n,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
 const cap = 6*1024*1024;
 async function body(req) {
@@ -22,7 +24,7 @@ async function body(req) {
   for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
   try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
 }
-export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay}={}) {
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,catalogLookup=null}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id))');
@@ -37,6 +39,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
     put.run(kind,'home',JSON.stringify({...prior,...form,id:'home',_rev:(prior._rev||0)+1}),new Date().toISOString());
   }});
   const media=mediaAPI(db,{family,all,put,get,delay:jobDelay});
+  const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media});
   const server=createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -52,6 +55,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       if(await family.handle(p,req,res,body,json))return;
       if(await media.handle(p,req,res,body,json))return;
       if(await model.handle(p,req,res,body,json))return;
+      if(await lookup(p,req,res,body,json))return;
       let scope='', access;
       if(p==='/api/records'||p.startsWith('/api/records/')){
         access=family.session(req);
@@ -87,6 +91,17 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }
           }
           if(m[1]==='garments')delete x.modelVersion;
+          if(m[1]==='editions'){
+            const name=typeof x.name==='string'?x.name.trim().slice(0,160):'',key=isbnKey(x.isbn);
+            if(!name||x.isbn&&!key||key&&m[2]!=='edition-'+key)return json(res,400,{error:'书目缺少名称或有效 ISBN'});
+            x.name=name;x.isbn=key;
+          }
+          if(m[1]==='reading'&&x.editionId){
+            const old=previous?JSON.parse(previous.data):null, row=get.get(scope+'editions',String(x.editionId));
+            if((!row&&old?.editionId!==x.editionId)||!['图书馆','借阅'].includes(x.source))return json(res,409,{error:'馆外共读须关联当前小屋的书目并填写来源'});
+            const snap=old?.editionId===x.editionId?old:JSON.parse(row.data);
+            x.bookId=null;x.name=snap.name;x.tag=snap.tag||'';x.isbn=snap.isbn||'';
+          }
           media.checkPhotos(scope,x);
           x.id=m[2];x._rev=revision+1;put.run(scope+m[1],m[2],JSON.stringify(x),new Date().toISOString());media.checkJobs(scope,m[1],m[2]);return json(res,200,m[1]==='garments'?model.project(scope,x):x);
         }
@@ -116,7 +131,7 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
   const loopback=['127.0.0.1','::1','localhost'].includes(host);
   if(!loopback&&(mode!=='mail'||!publicOrigin?.startsWith('https://')))throw Error('非回环地址只允许配置 HTTPS 站点地址的邮箱模式');
   if(publicOrigin&&new URL(publicOrigin).origin!==publicOrigin)throw Error('HE_DESK_PUBLIC_ORIGIN 必须是无尾斜杠的站点 origin');
-  const app=await createApp({mode,publicOrigin,secure:publicOrigin?.startsWith('https://'),deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
+  const app=await createApp({mode,publicOrigin,catalogLookup:process.env.HE_DESK_CATALOG==='openlibrary'?makeCatalogLookup():null,secure:publicOrigin?.startsWith('https://'),deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
   const port=Number(process.env.PORT || 4173);
   app.listen(port,host,()=>console.log(`小鲸成长屋 · ${host}:${port} · ${mode}`));
 }

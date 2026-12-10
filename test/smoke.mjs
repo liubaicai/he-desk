@@ -204,3 +204,42 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  assert.equal((await (await request('/api/records')).json()).garments[0].photo,null);
  assert.equal((await send(record,{name:'过时链接',photo:p.preview},'PUT')).status,409);
 });
+
+test('ISBN requires exact edition evidence; a catalog or library log is not ownership',async t=>{
+ const {isbnKey,candidates,editionSelection,editionPatch}=await import('../app/books.mjs');
+ const {makeCatalogLookup}=await import('../app/catalog-server.mjs');
+ const want='9787533276812',standard='9787533256739';
+ assert.equal(isbnKey('9790000000001'),'');
+ assert.equal(isbnKey('9791090636071'),'9791090636071');
+ assert.equal(isbnKey('7533256735'),standard);
+ const q={name:'好饿的毛毛虫',isbn:want};
+ const copies=[{id:'standard',name:q.name,isbn:standard},{id:'same-name',name:q.name,isbn:'9787511633590',author:'杨胡平'}];
+ const hits=candidates(copies,q);
+ assert.equal(hits.length,2);
+ assert.equal(editionSelection(hits,want,'standard'),null);
+ assert.throws(()=>editionPatch(q,copies[0],standard),/已核验/);
+ const exact={id:'exact',name:q.name,isbn:want,author:'Eric Carle'};
+ assert.equal(editionSelection(candidates([...copies,exact],q),want,'standard').book.id,'exact');
+ let seen;
+ const fake=(isbnForResponse)=>makeCatalogLookup(async(url,options)=>{
+  seen=url;assert.equal(options.redirect,'error');
+  return Response.json({['ISBN:'+want]:{title:q.name,identifiers:{isbn_13:[isbnForResponse]},url:'https://openlibrary.org/books/OL123M',authors:[{name:'Eric Carle'}]}});
+ });
+ assert.equal(await fake(standard)(want),null);
+ const app=await createApp({file:':memory:',catalogLookup:fake(want)});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>app.close(r)));
+ const root='http://127.0.0.1:'+app.address().port;
+ const send=(p,d,method='POST')=>fetch(root+p,{method,headers:{'content-type':'application/json'},body:JSON.stringify(d)});
+ const found=await (await send('/api/catalog/lookup',{isbn:want,family:'ignored'})).json();
+ assert.equal(seen.origin,'https://openlibrary.org');
+ assert.equal(seen.searchParams.get('bibkeys'),'ISBN:'+want);
+ assert.equal(seen.searchParams.has('family'),false);
+ assert.equal(found.status,'found');assert.equal(found.book.isbn,want);
+ const id='edition-'+want;
+ assert.equal((await send('/api/records/reading/fixture',{editionId:id,source:'图书馆'},'PUT')).status,409);
+ assert.equal((await send('/api/records/editions/'+id,{...found.book,tag:'认知'},'PUT')).status,200);
+ assert.equal((await send('/api/records/reading/fixture',{editionId:id,bookId:'forged',source:'图书馆',minutes:null,progress:'读了一会儿'},'PUT')).status,200);
+ const data=await (await fetch(root+'/api/records')).json();
+ assert.equal(data.reading.length,1);assert.equal(data.reading[0].bookId,null);assert.equal(data.reading[0].tag,'认知');assert.equal(data.reading[0].minutes,null);
+ assert.equal(data.books,undefined);assert.equal(data.purchases,undefined);
+});

@@ -2,10 +2,21 @@
 export const normText = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'');
 export function isbnKey(s) {
  const i=String(s??'').normalize('NFKC').toUpperCase().replace(/[-\s]/g,'');
- if(/^\d{13}$/.test(i) && /^(978|979)/.test(i) && [...i].reduce((a,n,k)=>a+Number(n)*(k%2?3:1),0)%10===0) return i;
+ if(/^\d{13}$/.test(i) && /^(978|979[1-9])/.test(i) && [...i].reduce((a,n,k)=>a+Number(n)*(k%2?3:1),0)%10===0) return i;
  if(!/^\d{9}[\dX]$/.test(i) || [...i].reduce((a,n,k)=>a+(n==='X'?10:Number(n))*(10-k),0)%11) return '';
  const base='978'+i.slice(0,9);
  return base+(10-[...base].reduce((a,n,k)=>a+Number(n)*(k%2?3:1),0)%10)%10;
+}
+export function editionSelection(hits,isbn,requested){
+ const key=isbnKey(isbn);
+ const eligible=key?hits.filter(h=>isbnKey(h.book.isbn)===key):hits;
+ return eligible.find(h=>h.book.id===requested)||eligible[0]||null;
+}
+export function editionPatch(draft,book,inputISBN){
+ const expected=isbnKey(draft?.isbn)||isbnKey(inputISBN),incoming=isbnKey(book?.isbn);
+ if(expected&&incoming!==expected)throw Error('候选版本的 ISBN 与已核验号码不同；请保留原号码并手动填写。');
+ const fields=['name','author','translator','publisher','edition','language','tag','toc','summary','medium','minMonths','maxMonths'];
+ return {...Object.fromEntries(fields.filter(k=>book[k]!=null).map(k=>[k,book[k]])),isbn:expected||incoming};
 }
 export function candidates(owned, query, {archive=[]}={}) {
  const q=normText(query.name), a=normText(query.author), i=isbnKey(query.isbn), tag=normText(query.tag), hits=[];

@@ -3,7 +3,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters} from './wardrobe.mjs';
-import {candidates,compareBooks,isbnKey,normText,ownedPicks} from './books.mjs';
+import {candidates,compareBooks,isbnKey,normText,ownedPicks,editionSelection} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -169,21 +169,25 @@ function bookCard(b,sub='',side=''){
 const versionFields=['name','author','translator','publisher','edition','isbn','language','tag','toc','summary','medium','minMonths','maxMonths'];
 const pathForDraft=(id,step='review')=>'/books/drafts/'+encodeURIComponent(id)+'/'+step;
 const bookQuery=(u,d)=>{
- const raw=(u.searchParams.get('q')||'').trim(),explicit=u.searchParams.get('isbn')||d?.isbn;
+ const raw=(u.searchParams.get('q')||'').trim(),explicit=isbnKey(d?.isbn)||u.searchParams.get('isbn')||d?.isbn;
  return {...(d||{}),name:raw&&!isbnKey(raw)?raw:d?.name==='新图书'?'':d?.name,isbn:explicit||isbnKey(raw),invalid:/^[\d\sXx-]{9,18}$/.test(raw)&&!isbnKey(raw)||explicit&&!isbnKey(explicit)};
 };
 const related=q=>candidates(list('books'),q,{archive:list('books',{archive:true})});
 function matches({id,url:u}){
  const d=one('drafts',id);if(!d||d.kind!=='books')return blank('没有找到这次录入草稿',btn('重新录入','/books/new','primary'));
  const q=bookQuery(u,d),hits=q.invalid?[]:related(q).filter(h=>h.rank>1&&h.held&&!h.member);
- const pickId=u.searchParams.get('pick')||hits[0]?.book.id,h=hits.find(x=>x.book.id===pickId);
+ const h=editionSelection(hits,q.isbn,u.searchParams.get('pick')),pickId=h?.book.id,key=isbnKey(q.isbn);
  return heading('确认书目版本')+note('请对照手中的书，不会自动入库。')+
  (d.photo?card(`<div class="line"><h2 class="grow">你拍摄的封面</h2>${img(d.photo,'待确认封面','capture-cover')}</div>`):'')+
- search(u,'补充书名或有效 ISBN')+
+ search(u,'补充书名或有效 ISBN')+(key?note('已核验 ISBN：'+key+'。只有同版 ISBN 可选用。'):'')+
  (q.invalid?note('ISBN 校验未通过，请更正或手动录入。'):hits.length?
- hits.map((x,i)=>`<a class="book-choice${x.book.id===pickId?' selected':''}" href="${tx(withQ(u,'pick',x.book.id))}"><span class="pillcount">候选 ${i+1} · 本机藏书</span>${bookCard(x.book,x.reason+' · 家中已有一册',x.book.id===pickId?'✓':'○')}</a>`).join(''):
- blank('没有可核实的候选书目','<p class="muted">在线目录尚未连接。可用书名查询本机已有藏书，或直接手工补录。</p>'))+
+ hits.map((x,i)=>{
+  const exact=!key||isbnKey(x.book.isbn)===key,selected=x.book.id===pickId,body=`<span class="pillcount">候选 ${i+1} · 本机藏书</span>${bookCard(x.book,x.reason+(exact?' · 家中已有一册':' · 仅比较：'+(isbnKey(x.book.isbn)||'ISBN 未核实')),selected?'✓':exact?'○':'')}`;
+  return exact?`<a class="book-choice${selected?' selected':''}" href="${tx(withQ(u,'pick',x.book.id))}">${body}</a>`:`<div class="book-choice evidence-only">${body}</div>`;
+ }).join(''):
+ blank('没有可核实的候选书目','<p class="muted">可用书名查询已有藏书，或手工补录。</p>'))+
  (h?control('选择此版本 ›','select-edition',d.id+':'+h.book.id,'primary'):'')+
+ (key?btn('查馆外书目','/books/recommendations?mode=discover&isbn='+key,'tiny'):'')+
  btn('都不是，手动录入',pathForDraft(d.id))+
  btn('看重复证据','/books/check?draftId='+encodeURIComponent(d.id),'tiny');
 }
@@ -217,18 +221,19 @@ function bookSet({id,url:u}){
  btn('编辑套装信息','/books/'+b.id+'/edit');
 }
 function compare({url:u}){
- const bs=list('books'),a=one('books',u.searchParams.get('left')),b=one('books',u.searchParams.get('right'));
- const opts=[['','请选择'],...bs.map(x=>[x.id,x.name])];
+ const bs=list('books'),eds=list('editions'),find=id=>one('books',id)||one('editions',id),a=find(u.searchParams.get('left')),b=find(u.searchParams.get('right'));
+ const prov=x=>x.provenance?'来源：'+x.provenance+' · 馆外候选':'来源：本机藏书记录';
+ const opts=[['','请选择'],...bs.map(x=>[x.id,x.name]),...eds.map(x=>[x.id,x.name+'（馆外）'])];
  const panel=`<form data-form="compare" class="stack">${card(`<div class="two-cols">${select('第一本','left',opts,a?.id)}${select('第二本','right',opts,b?.id)}</div>`)}<button class="btn primary" type="submit">对比内容</button></form>`;
  if(!a||!b||a.id===b.id)return heading('图书内容比较')+panel+blank('选择两本不同的书进行比较');
  const info=compareBooks(a,b);
  const grid=(title,fields)=>card(`<details><summary><b>${title}</b></summary><div class="compare-rows">${fields.map(([l,k])=>`<div><b>${l}</b><span>${tx(a[k]||'未填写')}</span><span>${tx(b[k]||'未填写')}</span></div>`).join('')}</div></details>`);
- return heading('图书内容比较')+bookCard(a,'来源：本机藏书记录')+bookCard(b,'来源：本机藏书记录')+
+ return heading('图书内容比较')+bookCard(a,prov(a))+bookCard(b,prov(b))+
  card(`<h2>相同之处</h2><p>${info.sameTag?'同主题：'+tx(a.tag):'没有核实到同一主题'}</p><small>${info.common.length?'同名目录项：'+tx(info.common.join('、')):'未核实到同名目录项'}</small>`,'tint')+
  card(`<h2>互补之处</h2><p>${tx((info.leftOnly.length?'第一本：'+info.leftOnly.join('、')+'。':'')+(info.rightOnly.length?'第二本：'+info.rightOnly.join('、')+'。':'')||'当前没有足够的目录证据。')}</p>`)+
  grid('版本与语言',[['语言','language'],['版本','edition'],['ISBN','isbn'],['形式','medium']])+
  grid('简介与目录',[['简介','summary'],['目录','toc']])+note(info.coverage+'。仅按录入资料比较，不估算相似百分比。')+
- `<div class="actions">${control('加入想读','wishlist-book',b.id,'primary')}${btn('返回查重','/books/check')}</div>`+
+ `<div class="actions">${control('加入想读',one('editions',b.id)?'catalog-wish':'wishlist-book',b.id,'primary')}${btn('返回查重','/books/check')}</div>`+
  panel;
 }
 function recommendations({url:u}){
@@ -237,8 +242,19 @@ function recommendations({url:u}){
  const log=list('reading'),picks=ownedPicks(list('books'),log,{theme:tag,language:lang,months});
  const nav=`<div class="chips">${chip('家里选一本',withQ(u,'mode','owned'),mode==='owned')}${chip('发现新书',withQ(u,'mode','discover'),mode==='discover')}</div>`;
  const filters=`<form class="stack" data-form="recommend" data-mode="${mode}">${card(`<div class="line recommendation-filter">${field('宝宝月龄','months',months??'','number','min="0" max="216"')}${select('成长主题','tag',[['','全部'],...themes],tag)}${select('语言','language',[['','不限'],'中文','英文','双语','其他'],lang)}`)}<button class="btn tiny" type="submit">筛选推荐</button></form>`;
- if(mode==='discover')return heading('为宝宝找本好书')+nav+filters+
- blank('当前没有已接入的外部书目来源','<p class="muted">不会编造在售、价格或目录。可以先从家里选一本到共读。</p>')+btn('看家中推荐',withQ(u,'mode','owned'),'primary')+btn('查看想读清单','/books/wishlist');
+ if(mode==='discover'){
+  const published=list('editions'),known=new Set(list('books').map(b=>isbnKey(b.isbn)).filter(Boolean)),searchISBN=isbnKey(u.searchParams.get('isbn'));
+  const results=published.filter(b=>(!tag||b.tag===tag)&&(!lang||b.language===lang)&&
+   (months===null|| (b.minMonths==null||b.minMonths<=months)&&(b.maxMonths==null||b.maxMonths>=months))&&
+   !known.has(isbnKey(b.isbn)));
+  return heading('为宝宝找本好书')+nav+filters+
+    (results.map(b=>bookCard(b,(b.provenance||'手工书目')+' · 候选，不计为持有',btn('打开','/catalog/books/'+b.id,'tiny'))).join('')||
+      blank('还没有符合条件的馆外书目','<p class="muted">外部目录默认关闭。可手动登记手边的图书，不会入库或记账。</p>'))+
+    form('catalog-lookup',null,field('按 ISBN 查外部目录','isbn',searchISBN,'text','inputmode="numeric" required')+
+     '<small>如已配置目录，只有点击查询才提交这个公开 ISBN，不发送照片、家庭资料或阅读历史。</small>','查外部目录')+
+    `<details class="card" ${searchISBN?'open':''}><summary>手动登记馆外书目</summary>${catalogForm({},searchISBN)}</details>`+
+    btn('查看想读清单','/books/wishlist');
+ }
  return heading('为宝宝找本好书')+nav+filters+
  (picks.length?picks.slice(0,12).map(({book,copies,last},index)=>card(bookCard(book,last?'优先轮读较久未读的书 · 上次 '+last:'还没有共读记录，适合换一本尝试')+
  `<p class="muted">本机藏书 · ${copies.length} 个可用副本${months!=null&&book.minMonths==null&&book.maxMonths==null?' · 适龄资料尚未录入':''}</p><div class="actions">${btn('看图书',bookURL(book))}${btn('一起读','/reading-logs/new?bookId='+book.id,'primary')}</div><div class="line wrap" style="margin-top:6px">${control('不感兴趣','exclude-pick',book.id,'tiny')}${control('加入想读','wishlist-book',book.id,'tiny')}</div>`,index===0?'recommend-feature':'')).join(''):blank('没有符合筛选的可用图书',btn('清空筛选','/books/recommendations','tiny')))+
@@ -254,10 +270,39 @@ function wishlist({url:u}){
  form('wishlist-new',null,field('要加入的书名','name',u.searchParams.get('title'),'text','required')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn')+area('想读理由','notes'),'＋ 手动加入想读')+
  btn('看看家中推荐','/books/recommendations');
 }
+export function catalogForm(x={},value=''){
+ return form('catalog-add',null,field('书名','name',x.name,'text','required maxlength="160"')+field('ISBN（选填）','isbn',x.isbn||value,'text','maxlength="25"')+
+  field('作者','author',x.author,'text','maxlength="160"')+field('出版方','publisher',x.publisher,'text','maxlength="160"')+field('版本或出版日期','edition',x.edition,'text','maxlength="80"')+
+  select('主题','tag',[['','待补'],...themes],x.tag)+select('语言','language',[['','待核实'],'中文','英文','双语','其他'],x.language)+
+  `<div class="two-cols">${field('适龄起点（月，可不填）','minMonths',x.minMonths,'number','min="0" max="216"')}${field('适龄上限（月，可不填）','maxMonths',x.maxMonths,'number','min="0" max="216"')}</div>`+
+  field('出处（可不填）','provenance',x.provenance,'text','maxlength="200"')+area('简介','summary',x.summary)+area('目录（每行一项）','toc',x.toc),'保存为馆外书目');
+}
+function catalogDetail({id}){
+ const e=one('editions',id);
+ if(!e)return heading('候选书目详情')+blank('没有找到馆外书目',btn('返回发现新书','/books/recommendations?mode=discover','primary'));
+ const hits=related(e).filter(x=>x.rank>=2), ref=e.isbn||e.name,tag=e.tag;
+ const src=/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(e.sourceUrl||'')? ` · <a href="${tx(e.sourceUrl)}" rel="noreferrer" target="_blank">查看原书目</a>`:'';
+ return heading('候选书目详情')+card(bookCard(e,'来源：'+(e.provenance||'手动登记'))+
+   `<p class="muted">ISBN：${tx(e.isbn||'未填写')} · ${tx(e.publisher||'出版社待核实')}${src}</p><small>价格未核实 · 未计入家庭库存与账本</small>`,'catalog-hero')+
+ card(`<h2>推荐参考</h2><p>${tag?'已登记主题：'+tx(tag)+'。':'暂无可信主题建议。'} ${e.minMonths!=null||e.maxMonths!=null?'已录适龄：'+tx(e.minMonths??'未定')+'–'+tx(e.maxMonths??'未定')+' 月。':'适龄资料待核实。'}</p>`)+
+ card(`<h2>简介与目录</h2><p>${tx(e.summary||'未核实简介')}</p><div class="catalog-toc">${tx(e.toc||'暂无可核实的目录')}</div></div>`)+
+ card(`<h2>与家中藏书的重叠</h2><p>${hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。'}</p>`)+
+ `<div class="actions">${control('加入想读','catalog-wish',id,'primary')}${btn('买前查重','/books/check?q='+encodeURIComponent(ref))}</div>
+ <div class="actions">${btn('比较内容','/books/compare?left='+id)}${control('购买后录入','catalog-intake',id)}</div>`+
+ btn('记录图书馆或借阅共读','/reading-logs/new?editionId='+id,'primary')+
+ (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+id,'tiny'):'');
+}
+const readingTheme=x=>x.tag||one('books',x.bookId)?.tag||'';
+const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
 function reading({id,url:u}){
- const r=one('reading',id)||{},bs=list('books');
- return heading('记录这次共读')+
- form('reading',r.id,select('选择图书','bookId',[['','请选择'],...bs.map(b=>[b.id,b.name])],r.bookId||u.searchParams.get('bookId'))+date('共读日期','date',r.date)+select('阅读进度','progress',['读了一会儿','读完了'],r.progress)+select('孩子的喜欢程度','mood',['很喜欢','喜欢','不喜欢','暂不确定'],r.mood)+field('时长（分钟）','minutes',r.minutes,'number','min="0" max="1440"')+area('当时的情景','notes',r.notes),'保存共读记录')+(r.id?control('删除这条记录','delete','reading:'+r.id,'danger tiny'):'');
+ const r=one('reading',id)||{},bs=list('books'),eid=r.editionId||u.searchParams.get('editionId'),edition=one('editions',eid),outside=!!eid;
+ if(outside&&!edition&&!r.id)return heading('记录这次共读')+blank('没有找到馆外书目',btn('先登记书目','/books/recommendations?mode=discover','primary'));
+ const archived=r.bookId&&!bs.some(b=>b.id===r.bookId)?[[r.bookId,r.name+'（历史藏书）']]:[];
+ return heading('记录这次共读')+(outside?card(bookCard(edition||r,'馆外共读，不会创建藏书或账目')):'')+
+ form('reading',r.id,(outside?`<input type="hidden" name="editionId" value="${tx(eid)}">${select('图书来源','source',[['','请选择来源'],'图书馆','借阅'],r.source)}`:
+  select('选择图书','bookId',[['','请选择'],...bs.map(b=>[b.id,b.name]),...archived],r.bookId||u.searchParams.get('bookId'))+note('自有图书，或去登记馆外书目。','/books/recommendations?mode=discover'))+
+  date('共读日期','date',r.date)+select('阅读进度','progress',['读了一会儿','读完了'],r.progress)+select('孩子的喜欢程度','mood',['很喜欢','喜欢','不喜欢','暂不确定'],r.mood)+field('时长（分钟，可不填）','minutes',r.minutes,'number','min="0" max="1440"')+area('当时的情景','notes',r.notes),'保存共读记录')+
+ (r.id?control('删除这条记录','delete','reading:'+r.id,'danger tiny'):'');
 }
 
 function growth(){
@@ -265,7 +310,7 @@ function growth(){
  const xy=[[30,38],[67,38],[27,53],[70,54],[36,68],[65,68]];
  return heading('宝贝的成长树')+
  card(`<div class="line">${img(A+'samples/avatars/sample-avatar-toddler-thumb.webp','','avatar')}<div><h3>每一次共读，都长出新叶子</h3><small>共读 ${r.length} 次　观察 ${obs.length} 条</small></div></div>`)+
- `<div class="growth-tree">${media('illustrations/illustration-growth-tree-mobile.webp')}${themes.map((t,i)=>`<a class="node ${r.some(x=>one('books',x.bookId)?.tag===t)||obs.some(x=>x.tag===t)?'':'quiet'}" href="/growth/nodes/${encodeURIComponent(t)}" style="left:${xy[i][0]}%;top:${xy[i][1]}%;transform:translate(-50%,-50%)">${t}</a>`).join('')}</div>`+
+ `<div class="growth-tree">${media('illustrations/illustration-growth-tree-mobile.webp')}${themes.map((t,i)=>`<a class="node ${r.some(x=>readingTheme(x)===t)||obs.some(x=>x.tag===t)?'':'quiet'}" href="/growth/nodes/${encodeURIComponent(t)}" style="left:${xy[i][0]}%;top:${xy[i][1]}%;transform:translate(-50%,-50%)">${t}</a>`).join('')}</div>`+
  note('成长树记录接触、尝试与观察，不评价能力或排名。')+
  `<div class="actions">${btn('添加观察','/growth/observations/new')}${btn('阅读记录','/reading-logs','primary')}</div>`+
  item('最近的成长瞬间','/growth/timeline',obs[0]?.name||r[0]?.name||'暂无记录');
@@ -416,11 +461,11 @@ export const views={
  M18:weatherPage,M19:remindersPage,
  M20:bookList,M21:c=>capture('books',c),M22:matches,M23:bookEdit,M24:bookDetail,M25:bookSet,M26:duplicates,M27:compare,M28:recommendations,
  M29:({url:u})=>heading('共读历史',btn('记录共读','/reading-logs/new','primary tiny'))+
- (list('reading').filter(x=>!u.searchParams.get('bookId')||x.bookId===u.searchParams.get('bookId')).map(r=>item(r.name,'/reading-logs/'+r.id,r.date+' · '+r.mood)).join('')||blank('还没有共读记录')),
+ (list('reading').filter(x=>(!u.searchParams.get('bookId')||x.bookId===u.searchParams.get('bookId'))&&(!u.searchParams.get('editionId')||x.editionId===u.searchParams.get('editionId'))).map(r=>item(r.name,'/reading-logs/'+r.id,readingSummary(r))).join('')||blank('还没有共读记录')),
  M30:reading,
  M31:({id})=>heading(tx(id))+
  note('显示与这一主题相关的共读和观察，不判断掌握程度。')+
- list('reading').filter(x=>one('books',x.bookId)?.tag===id).map(x=>item(x.name,'/reading-logs/'+x.id,x.date)).join('')+
+ list('reading').filter(x=>readingTheme(x)===id).map(x=>item(x.name,'/reading-logs/'+x.id,readingSummary(x))).join('')+
  list('observations').filter(x=>x.tag===id).map(x=>item(x.name,'/growth/observations/'+x.id,x.date)).join('')+btn('添加观察','/growth/observations/new','primary'),
  M32:({id})=>{const o=one('observations',id)||{};return heading('记录家长观察')+form('observation',o.id,field('事件名称','name',o.name,'text','required')+date('日期','date',o.date)+select('成长主题','tag',themes,o.tag)+area('当时发生了什么','notes',o.notes),'保存观察');},
  M33:()=>heading('成长回忆')+([...list('reading').map(x=>['共读',x]),...list('observations').map(x=>['观察',x])].sort((a,b)=>b[1].date.localeCompare(a[1].date)).map(([k,x])=>item(x.name,(k==='共读'?'/reading-logs/':'/growth/observations/')+x.id,x.date+' · '+k)).join('')||blank('记录第一次一起读或观察吧')),
@@ -436,7 +481,7 @@ export const views={
  M48:archive,
  M50:()=>heading('帮助与产品说明')+card('<h2>这里可以做什么</h2><p>录入衣物和图书、保存搭配、记共读和花费。3D 使用仓库里的衣物模板，只做样式示意，不判断合身。</p>')+card('<h2>隐私及服务说明</h2><p>家庭内容保存在小屋服务的数据库；当前没有外部图片识别。邮箱模式仅发送一次性登录验证码。邀请链接只在家长明确复制分享后传播。请勿把登录验证码或邀请链接发给陌生人。</p>')+item('建议从今日小屋开始','/today')+item('看所有手机版规格','/settings'),
  M51:fallback,
- M53:wishlist,
+ M53:wishlist,M54:catalogDetail,
  M52:()=>heading('录入草稿箱')+note('草稿保存在本机，未确认不会进入库存。')+
  (list('drafts').map(d=>card(`<div class="line">${img(d.photo,'','cover')}<div class="grow"><h2>${tx(d.name||'未命名草稿')}</h2><small>${d.kind==='garments'?'衣物':'图书'} · ${tx(d.updated||d.created||'本机保存')} · ${[d.photo,d.back,d.label].filter(Boolean).length} 张照片</small></div></div>
  <div class="actions">${btn('继续编辑',(d.kind==='garments'?'/wardrobe/drafts/':'/books/drafts/')+d.id+'/review','tiny primary')}${btn('补拍',(d.kind==='garments'?'/wardrobe/items/new':'/books/new')+'?draftId='+encodeURIComponent(d.id),'tiny')}${control('丢弃','delete-draft',d.id,'danger tiny')}</div>`)).join('')||blank('还没有草稿')),
