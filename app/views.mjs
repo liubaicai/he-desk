@@ -89,8 +89,8 @@ function capture(kind,{url:u}={}){
  `<div class="chips"><button class="chip ${initial==='photo'?'on':''}" data-action="capture-slot" data-value="photo">${b?'拍封面':'正面'}</button><button class="chip" data-action="capture-slot" data-value="${b?'isbn':'back'}">${b?'扫ISBN':'背面'}</button><button class="chip" data-action="capture-slot" data-value="${b?'manual':'label'}">${b?'手动输入':'标签'}</button></div>
  <div id="photo-frame" class="photo-frame" data-capture="${kind}">${existing?.[initial]?img(existing[initial],'已保存照片'):`<div><h2>${b?'把完整封面放进画面':'平铺衣物，整件入镜'}</h2><small>${b?'也可以输入书名或 ISBN':'背面和标签可以稍后补拍'}</small></div>`}</div>
  <div class="actions"><label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-photo></label><label class="btn danger">从相册选<input class="visuallyhidden" type="file" accept="image/*" data-photo></label></div>
- <div class="stack">${control(b?'识别这本书':'开始识别','capture-review',kind,'primary')}${control('手动录入','capture-manual',kind,'tiny')}</div>
- <p class="caption">当前为本地录入。未连接云识别服务，照片不会外发。</p>`;
+ <div class="stack">${control(b?'查找书目':'核对照片','capture-review',kind,'primary')}${control('手动录入','capture-manual',kind,'tiny')}</div>
+ <p class="caption">私有原图与预览分开保存。可核对照片或手动填写；未接入自动识别，不会外发照片。</p>`;
 }
 
 function garmentEdit({id,url:u}){
@@ -109,6 +109,8 @@ function garmentDetail({id,url:u}){
  card(`<div class="line between"><strong>尺码核实</strong>${control('确认尺码','fit-check',g.id,'tiny')}</div>${g.fitCheckedAt?'<small>上次核实 '+tx(g.fitCheckedAt)+'</small>':''}`)+
  card(`<div class="line between"><strong>洗护状态 <span class="pillcount">${tx(g.care)}</span></strong>${control('更多状态','care',g.id,'tiny')}</div>`)+
  (g.model?note('此类衣物可使用 3D 模板示意','/try-on?garmentId='+g.id):note('暂无兼容模型，可继续用二维搭配'))+
+ (g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',g.id,'tiny'):
+ note('3D 素材核对需要正背两张独立原图；旧预览可保留，需用时再补拍。','/wardrobe/items/new?update='+g.id+'&slot=back'))+
  item('购买摘要',purchase?'/spending/purchases/'+purchase.id:'/spending/purchases/new?garmentId='+g.id,purchase?yuan(purchase.amount):g.price!=null?yuan(g.price)+' · 备注，未计账':'待补')+
  item('穿着记录','/wear-logs?garmentId='+g.id,logs.length+' 次')+item('所属搭配','/outfits?garmentId='+g.id,outfits.length+' 套')+
  `<div class="actions">${btn('去试穿','/try-on?garmentId='+g.id,'primary')}${btn('加入搭配','/outfits/new?garmentId='+g.id)}</div>`+
@@ -372,7 +374,7 @@ function outfit({id}){
 }
 function settings(){
  return heading('设置')+card(`<div class="line">${img(A+'samples/avatars/sample-avatar-toddler-thumb.webp','','avatar')}<div><h2>${tx(state.settings.household)}</h2><small>${tx(state.settings.nickname)} · 本机资料</small></div></div>`)+linkRows([
- ['宝宝资料','/settings/children/home','昵称、出生月份'],['宝宝形象','/avatar','通用角色与换装预览'],['家庭成员','/settings/family','家庭与邀请'],['家长账号','/settings/account','邮箱与登录设备'],['偏好与提醒','/settings/preferences','演示数据与天气入口'],['隐私与 AI 授权','/settings/privacy','本机照片不会外发'],['数据导出与备份','/settings/data','导出本地 JSON'],['后台任务','/tasks'],['录入草稿','/drafts'],['收藏箱与归档','/archive'],['帮助','/help']]);
+ ['宝宝资料','/settings/children/home','昵称、出生月份'],['宝宝形象','/avatar','通用角色与换装预览'],['家庭成员','/settings/family','家庭与邀请'],['家长账号','/settings/account','邮箱与登录设备'],['偏好与提醒','/settings/preferences','演示数据与天气入口'],['隐私与 AI 授权','/settings/privacy','本机照片不会外发'],['数据导出与备份','/settings/data','导出本地 JSON'],['照片与模型资产','/settings/assets','私有原图与预览'],['后台任务','/tasks'],['录入草稿','/drafts'],['收藏箱与归档','/archive'],['帮助','/help']]);
 }
 function archive(){
  const x=['garments','books'].flatMap(k=>list(k,{archive:true}).map(r=>card(`<div class="line between"><b>${tx(r.name)}</b>${control('恢复','restore',k+':'+r.id,'tiny')}</div>`)));

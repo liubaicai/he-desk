@@ -37,7 +37,7 @@ export async function save(kind,x,{optimistic=false}={}){
  return record;
 }
 export async function remove(kind,x){if(x.demo)return save(kind,{...x,deleted:true});const r=await fetch('/api/records/'+kind+'/'+x.id,{method:'DELETE'});if(!r.ok)throw Error('删除失败');live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
-export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,)/.test(url||'')?tx(url):'';}
+export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
 export function spend(records,period,asof=day()){
  const match = d => period==='all' || !!d&&d.startsWith(asof.slice(0,period==='year'?4:7));

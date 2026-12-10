@@ -79,7 +79,20 @@ try{
  await wait('!!document.querySelector("#photo-frame img")');await click('[data-action=capture-save]');
  await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("1 张照片")');await snap('wardrobe-draft');
  await click('a[href*="?draftId="]');await wait('!!document.querySelector("#photo-frame img")');await snap('wardrobe-resume');
- await click('[data-action=capture-manual]');await wait('!!document.querySelector("[data-form=garment]")');await fill('[name=name]','续拍卫衣');await js('document.querySelector("[data-form=garment]").requestSubmit()');
+ await click('[data-action=capture-slot][data-value=label]');
+ await js(`(async()=>{const cv=document.createElement('canvas');cv.width=1618;cv.height=1400;const g=cv.getContext('2d');g.fillStyle='#fbdfaa';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#3c302a';g.font='104px sans-serif';g.fillText('SYNTHETIC TAG 90cm',70,610);const b=await new Promise(r=>cv.toBlob(r,'image/png'));const dt=new DataTransfer();dt.items.add(new File([b],'tag.png',{type:b.type}));const el=document.querySelector('[data-photo]');el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');
+ await click('[data-action=capture-save]');await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("2 张照片")');
+ const draftLink=await js(`document.querySelector('[href*="?draftId="]').getAttribute("href")`);
+ await open(draftLink+'&slot=label','录入一件衣服');
+ const dims=await js(`(async()=>{const x=document.querySelector("#photo-frame img").getAttribute("src");return await Promise.all([x,x.replace('/preview','/source')].map(async p=>{const f=await fetch(p);return (await createImageBitmap(await f.blob())).width}))})()`);
+ assert.deepEqual(dims,[1080,1618]);
+ await click('[data-action=capture-review]');await wait('location.pathname.startsWith("/tasks/")&&document.querySelector("main").textContent.includes("待确认")',7000);
+ const task=await js('location.pathname');await snap('media-task');
+ await open('/tasks?status=needs_review','照片核对');await snap('media-tasks');
+ await open('/settings/assets','原图与预览分开保存');await click('[data-action=media-asset]');await wait('document.querySelector("dialog").textContent.includes("删除会影响")');await snap('media-assets');
+ await open(task,'请手动确认');await click('a[href*="/wardrobe/drafts/"]');await wait('!!document.querySelector("[data-form=garment]")');
+ await fill('[name=name]','续拍卫衣');await js('document.querySelector("[data-form=garment]").requestSubmit()');
  await wait('document.querySelector("h1").textContent.includes("衣物详情")&&document.querySelector("main").textContent.includes("续拍卫衣")');
  const wornId=await js('location.pathname.split("/").pop()');
  await open('/wear-logs/new?ids='+wornId,'记录今天的穿着');await js('document.querySelector("input[name=laundry]").click()');await snap('wardrobe-wear');await submit();
@@ -127,7 +140,7 @@ try{
  }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup and email family flows; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview and tasks; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

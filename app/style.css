@@ -126,3 +126,28 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .family-login-art .family-whale{position:absolute;left:32px;bottom:8px;width:85px;filter:drop-shadow(1px 4px 6px #69472246)}
 .family-M07{background:#fff5e8 url('/assets/backgrounds/bg-login-whale-mobile.webp') center bottom/100% 100% no-repeat}
 @media (max-width:360px){.family-child .family-avatar{width:61px;height:61px}.family-home .family-whale{width:43px}}
+
+/* Photos and real local task state. */
+.media-summary{background:linear-gradient(114deg,#eff2ef,#fff3e2)}
+.media-summary p,.media-task small,.media-asset small{display:block;overflow-wrap:anywhere}
+.media-pill{display:inline-flex;align-items:center;padding:4px 9px;border-radius:20px;background:#e8ecea;color:#4a6b77;white-space:nowrap;font-size:12px;font-weight:750}
+.media-needs_review{background:#fff0c9;color:#79542b}
+.media-succeeded{background:#e4efcf;color:#4e6c37}
+.media-failed,.media-cancel_requested{background:#f8e4de;color:#925952}
+.media-pin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.media-pin>div{display:grid;gap:4px;padding:6px;background:#f6eadb;border-radius:9px}
+.media-pin img,.media-current img{width:100%;height:116px;object-fit:contain}
+.media-asset>img{width:65px;height:64px;object-fit:contain;background:#f2e8dc;border-radius:9px}
+.media-current img{height:160px}
+.media-main{min-height:calc(100dvh - 57px);padding-bottom:25px;background:linear-gradient(#fff8ed,#fff9f3 56%,#e0edf2)}
+.media-banner{display:flex;align-items:center;gap:12px;padding:7px 12px;border-radius:15px;background:#f4e3cb;color:#556676}
+.media-banner img{width:66px;height:56px;object-fit:contain}
+.media-banner small{display:block}
+.media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.media-grid .media-asset{display:grid;align-items:start;gap:6px;min-width:0}
+.media-grid .media-asset img{width:100%;height:75px}
+.media-grid .media-asset .btn{min-height:39px}
+.media-steps{list-style:none;padding:0 0 0 11px;margin:0 0 0 8px;border-left:2px solid #c9dff0}
+.media-steps li{position:relative;display:grid;margin:0 0 7px}
+.media-steps li:before{content:"";position:absolute;left:-16px;top:.4em;width:8px;height:8px;border-radius:50%;background:#558ca1}
+.media-steps li:last-child{margin:0}
