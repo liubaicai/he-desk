@@ -56,18 +56,48 @@ function privacySettings(){
  card('<h2>未启用外部 AI 处理</h2><p>衣物识别、图书识别、衣物 3D 生成、宝宝参考照片处理目前均未配置外部模型服务，也没有获得这些用途的云端授权。</p><p>新上传的原图和供查看的缩小预览会分别保存在当前小屋数据库中。素材检查在部署端进行，不会把照片、宝宝模型或尺寸发给模型供应商。</p>','stack')+
  note('查看或清理照片和模型','/settings/assets')+note('查看后台任务','/tasks')+note('账号和注销','/settings/account')+note('条款与隐私说明','/help?article=privacy');
 }
-function today(){
- const gs=list('garments').filter(canWear),book=list('books')[0],recent=list('reading')[0],sum=spend(list('purchases'),'month'),wea=state.weather;
- const alertCount=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).filter(x=>x.state==='pending').length;
- let outfit=[gs.find(x=>x.category==='上装'),gs.find(x=>x.category==='下装'),gs.find(x=>x.model==='mary-jane')].filter(Boolean);
- return `<div class="line between titleline"><h1 class="heading" style="font-size:23px">今天，也在好好长大。</h1>${btn(wea?`☀ ${tx(wea.city)} ${tx(wea.temp)}℃ · ${(wea.date||wea.updated)===day()?'手填':(wea.date||wea.updated)>day()?'计划':'历史'}`:'☀ 设置天气','/weather','tiny')}</div>
- <div class="hero fullbleed">${media('samples/scenes/sample-hero-toddler.webp')}${btn('拍照录入','/wardrobe/items/new','tiny')}</div>
- ${card(`<div class="group-title"><h2>🧥 今日穿搭</h2><small>${wea?'按手填天气参考':'今日手动搭配'}</small></div>${outfit.length?`<div class="stylelist">${outfit.map(x=>`<a href="${garmentURL(x)}">${img(x.photo,x.name)}</a>`).join('')}${btn('看这套穿搭 ›','/try-on','primary tiny')}</div>`:btn('先录一件衣服','/wardrobe/items/new','tiny')}`)}
- ${card(`<div class="line">${book?img(book.photo,book.name,'cover'):''}<div class="grow"><h2>📖 今晚一起读</h2><p>${tx(book?.name||'书架还没有图书')}</p><small>${recent?'最近一次：'+tx(recent.date):'读完可以写下一句回忆'}</small></div>${btn('记录共读',book?'/reading-logs/new?bookId='+book.id:'/books/new','tiny')}</div>`,'item')}
- ${note(`<b>${alertCount}</b> 条待处理 · 衣柜提醒`,'/reminders')}
- ${item('本月净投入','/spending',yuan(sum.net))}`;
+function today({url:u,canEdit=true}){
+ const garments=list('garments'),ready=garments.filter(canWear),books=list('books').filter(b=>b.status!=='借出');
+ const date=day(),w=state.weather,dated=w?.date||w?.updated,when=dated===date?'手填':dated>date?'计划':'历史';
+ const choices=new Map(u.searchParams.getAll('pick').map(x=>x.split(':')));
+ const todayWeather=w&&dated===date?outfitAdvice(garments,{...w,space:w.space||'室外',minutes:w.minutes||60,activity:w.activity||'日常'},state.settings,Object.fromEntries(choices)):null;
+ const categories=['上装','下装','外套','鞋袜'];
+ const onePiece=ready.some(g=>g.category==='连体衣')&&!['上装','下装'].every(k=>ready.some(g=>g.category===k));
+ const use=onePiece?['连体衣','外套','鞋袜']:categories;
+ const rows=todayWeather?.rows||use.flatMap(category=>{
+  const available=ready.filter(g=>g.category===category);
+  const item=available.find(g=>g.id===choices.get(category))||available[0];
+  return item?[{category,item,alternatives:available.filter(g=>g.id!==item.id)}]:[];
+ });
+ const ids=rows.map(({item:g})=>g.id).join(','),idsQuery='?ids='+encodeURIComponent(ids);
+ const has3d=rows.length>0&&rows.every(({item:g})=>resolveModel(g).model);
+ const recent=list('reading').filter(r=>r.bookId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ const book=recent.map(r=>books.find(b=>b.id===r.bookId)).find(Boolean)||books[0],logs=book?recent.filter(r=>r.bookId===book.id):[];
+ const pending=wardrobeAlerts(garments,state.settings,list('reminders'),date).filter(x=>x.state==='pending');
+ const summary=spend(list('purchases'),'month');
+ const weatherChip=w&&w.temp!=null&&w.temp!==''&&Number.isFinite(Number(w.temp))?`${tx(w.city)} · ${tx(w.temp)}℃ <small>${when}</small>`:'设置天气';
+ const header=`<div class="today-title"><h1>今天，也在好好长大。<span aria-hidden="true">♥</span></h1>${btn(media('decorations/decoration-sun.svg')+weatherChip,'/weather','tiny today-weather')}</div>`;
+ const intro=demo()?'samples/scenes/sample-hero-toddler.webp':'backgrounds/bg-nursery-room-mobile.webp';
+ const hero=`<div class="today-hero"><img src="${A+intro}" alt="${demo()?'演示场景中的卡通女孩':'小屋插画'}" width="941" height="586">${canEdit?btn(icon('camera')+' 拍照录入','/wardrobe/items/new','tiny today-capture'):''}</div>`;
+ const outfitSource=todayWeather?'按今天手填天气选搭':dated&&dated!==date?'未用旧天气 · 手工搭配':'从可穿衣物选搭';
+ const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
+ const preview=new URL(u);preview.hash='today-outfit';
+ const styleBlock=card(`<div class="today-card-label"><h2>👚 今日穿搭</h2>${note(outfitSource,'/weather')}</div>
+ ${ids?`<div class="today-strip"><div class="today-items">${styleRows}</div>${btn('看看这套穿搭 ›',preview.pathname+preview.search+preview.hash,'primary tiny today-look')}</div>`:
+  `<div class="today-empty"><p>${garments.length?'没有合身可穿的衣物':'还没录入衣物'}</p>${btn(garments.length?'查看衣柜':canEdit?'拍照录入':'查看衣柜',!garments.length&&canEdit?'/wardrobe/items/new':'/wardrobe','tiny')}</div>`}
+ ${ids?`<details class="today-outfit" id="today-outfit" ${u.hash==='#today-outfit'?'open':''}><summary>二维搭配与操作</summary>
+ <p class="muted">${tx(rows.map(({item:g})=>g.name).join(' · '))}</p>
+ ${todayWeather?.missing.length?note('还缺：'+tx(todayWeather.missing.join('、')),'/wardrobe/items'):''}
+ ${rows.some(r=>r.alternatives.length)?`<form class="today-replace" data-form="today-pick">${rows.map(({category,item,alternatives})=>select(category,'pick',[item,...alternatives].map(g=>[category+':'+g.id,g.name]),category+':'+item.id)).join('')}
+ <button class="btn tiny" type="submit">应用换件</button></form>`:''}
+ <div class="today-outfit-actions">${canEdit?btn('记录穿着','/wear-logs/new'+idsQuery,'primary tiny')+btn('收藏为搭配','/outfits/new'+idsQuery,'tiny'):''}${has3d?btn('可选 3D 试穿','/try-on'+idsQuery,'tiny'):''}</div></details>`:''}`,'today-card today-clothes');
+ const reading=card(`<div class="today-reading">
+ ${book&&pic(book.photo)?`<a href="${bookURL(book)}" class="today-book-img">${img(book.photo,book.name,'cover')}</a>`:media('decorations/decoration-little-book.svg','today-book-img')}
+ <div class="today-book-copy"><h2>${icon('book-open')} 今晚一起读</h2>${book?`<a href="${bookURL(book)}">《${tx(book.name)}》</a>`:'<p>书架还没有图书</p>'}
+ <small>${logs.length?`已共读 <b>${logs.length}</b> 次`:'还没有这本书的共读记录'}</small></div>
+ ${canEdit?btn(book?'记录共读':'录入一本书',book?'/reading-logs/new?bookId='+encodeURIComponent(book.id):'/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
+ return header+hero+`<div class="today-below">${styleBlock}${reading}${note(`<span aria-hidden="true">♧</span> ${pending.length?'<b>'+pending.length+' 条</b>待处理提醒':'暂无待处理提醒'}`,'/reminders')}${canEdit?item('本月净投入','/spending',yuan(summary.net)) : ''}</div>`;
 }
-
 function closet({url:u}){
  const {f,matches:gs,wearable,wash}=wardrobeQuery(list('garments'),u.searchParams),pre=gs.slice(0,9);
  return heading('宝贝的衣柜',btn('☰ 列表','/wardrobe/items'+u.search,'tiny'))+

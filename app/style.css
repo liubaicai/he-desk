@@ -189,3 +189,68 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .data-range ol{padding-left:22px;margin:0 0 3px}
 .data-main{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
 .data-card [data-export-status].ready{border-left:3px solid #63835b;background:#f0f5ea;color:#354c34;padding:7px 9px;border-radius:0 8px 8px 0;margin:0 2px 2px}
+
+/* M01: use the original room art at its own proportions, not a cropped hero. */
+.today-head{padding:8px 16px 4px;min-height:52px;background:#fff8f1}
+.today-head .brand{gap:5px;font-size:17px;color:#4a3023}
+.today-head .brand img{width:42px;height:42px}
+.today-head .brand small{font-size:10px}
+.today-head .iconbtn{width:38px;height:38px;min-height:38px;padding:3px;background:#f5dfce;border-color:#ecd1b9}
+.today-head .avatar{width:31px;height:31px;border:0}
+.today-main{padding-top:1px;gap:0;background:linear-gradient(#fff8f1,#fff8ef 61%,transparent)}
+.today-title{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:5px 0 10px}
+.today-title h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-weight:860;font-size:clamp(16px,5.35vw,24px);letter-spacing:0;color:#4a3023;position:relative}
+.today-title h1::after{content:"";position:absolute;width:34%;height:3px;border-radius:100%;background:#e3a38b;left:3%;bottom:-4px;transform:rotate(-5deg)}
+.today-title h1 span{color:#d28e76;font-size:12px;vertical-align:top;display:inline-block;transform:rotate(14deg)}
+.today-weather.btn{min-height:32px;font-size:11px;gap:4px;padding:4px 7px;border-color:#f0e4d3;background:#fffbf7;white-space:nowrap;max-width:45%;overflow:hidden}
+.today-weather>img{width:17px;height:17px;flex:none}
+.today-weather small{color:#946950;font-size:9px}
+.today-hero{margin-inline:-15px;aspect-ratio:941/586;position:relative;overflow:hidden;background:#e1b78e}
+.today-hero>img{width:100%;height:100%;object-fit:cover;display:block}
+.today-capture.btn{position:absolute;bottom:9px;right:10px;background:#fff8eedc;border-color:#e6cbb0;min-height:33px;color:#685039}
+.today-capture .icon{width:15px;height:15px}
+.today-below{display:grid;gap:9px;margin-inline:-7px;padding-block:1px 10px}
+.today-card{padding:9px 11px;box-shadow:0 2px 6px #7c4e2d14;border-color:#f0e3d7;border-radius:15px;color:#4b3023;background:#fffbf5}
+.today-card-label{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:7px}
+.today-card-label h2,.today-reading h2{margin:0;font-size:17px;white-space:nowrap}
+.today-card-label .notice{padding:4px 7px;flex:none;background:#f0f2ed;border:0;box-shadow:none;border-radius:14px;font-size:11px;gap:3px}
+.today-card-label .arrow{display:none}
+.today-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.today-items{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.today-garment{display:grid;place-items:center;min-width:0;height:64px;background:#f6ebdc;border-radius:10px;overflow:hidden;text-align:center;font-size:10px;color:#745b43;padding:2px}
+.today-garment img{height:58px;width:100%;object-fit:contain;mix-blend-mode:multiply}
+.today-look.btn{border-radius:24px;min-height:36px;padding-inline:10px;white-space:nowrap;font-size:12px}
+.today-outfit{margin-top:7px;border-top:1px solid #ecdfd2;font-size:12px;padding-top:3px}
+.today-outfit summary{min-height:29px;line-height:29px;color:#665645;cursor:pointer}
+.today-outfit .notice{margin-top:5px;padding:4px 7px}
+.today-outfit-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.today-replace{margin-top:6px;display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.today-replace select{min-width:0;min-height:36px;padding:4px 5px}
+.today-replace .btn{align-self:end}
+.today-empty{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:13px}
+.today-reading{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:9px;align-items:center}
+.today-book-img{width:76px;height:71px;object-fit:contain;border-radius:8px;overflow:hidden;background:#f5ead8}
+.today-book-img .cover{width:100%;height:100%;object-fit:contain}
+.today-book-copy h2{display:flex;align-items:center;gap:4px;margin-bottom:2px}
+.today-book-copy .icon{width:16px;height:16px}
+.today-book-copy>a{font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-book-copy small{font-size:11px}.today-book-copy small b{color:#3d8097}
+.today-read-btn.btn{border-color:#78a5af;color:#2f7085;background:#fffcf7;min-height:34px;font-size:12px;white-space:nowrap}
+.today-below>.notice{background:#faeee3;color:#654936;min-height:35px;padding-block:5px}
+.today-below>.notice .arrow{margin-left:auto}
+nav{background:#fff9f1f7;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-inline:10px}
+nav a{min-width:0;font-size:12px;color:#684c38;border-radius:14px}
+nav a.on{background:#dfedf2;color:#346f88}
+.nav-mark{width:23px;height:23px;background-color:currentColor;-webkit-mask:var(--nav-mark) center/contain no-repeat;mask:var(--nav-mark) center/contain no-repeat}
+@media(max-width:350px){
+ .today-head .brand{font-size:15px}
+ .today-look.btn,.today-read-btn.btn{padding-inline:6px;font-size:11px}
+ .today-book-img{width:60px;height:63px}
+ .today-reading{grid-template-columns:60px minmax(0,1fr) auto;gap:7px}
+ .today-card-label h2,.today-reading h2{font-size:15px}
+ .today-card-label .notice{font-size:10px}
+}
+@media(max-width:350px){
+ .today-title h1{font-size:15px}
+ .today-title h1 span{font-size:10px}
+}

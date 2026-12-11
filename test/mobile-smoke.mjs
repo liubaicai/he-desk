@@ -39,6 +39,12 @@ try{
  const submit=()=>js("document.querySelector('main form').requestSubmit()");
  await c('Page.enable');await c('Runtime.enable');await c('Network.enable');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const beijingDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+ const putHome=async(kind,id,value)=>{
+  const r=await fetch(origin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+  assert.equal(r.status,200,await r.text());
+ };
+ await putHome('weather','home',{date:beijingDay,city:'杭州',temp:18,space:'室外',rain:'no',activity:'日常',minutes:60});
  const pages=[['/today','今日穿搭','today'],['/bookshelf','宝贝书架','bookshelf'],['/growth','成长树','growth'],['/spending','花费账本','spending'],['/wardrobe','宝贝的衣柜','wardrobe'],['/try-on','我的衣柜','try-on']];
  const snap=async name=>{if(!process.env.SCREENSHOTS)return;await mkdir(process.env.SCREENSHOTS,{recursive:true});const s=await c('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.SCREENSHOTS,name+'.png'),Buffer.from(s.data,'base64'));};
  for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);await snap(n);}
@@ -207,6 +213,43 @@ try{
  await snap('data-export');
  await click('[name=format][value=csv]');
  assert(await js("document.querySelector('[name=assets]').disabled"));
+
+ // A real (non-demo) set: today's conditions choose the thick top, and any replacement stays
+ // the same across the flat view, optional 3D entry and actual wear form.
+ await putHome('settings','home',{demo:false,household:'仅测试小屋'});
+ await putHome('weather','home',{date:beijingDay,city:'杭州',temp:12,space:'室内',rain:'no',activity:'日常',minutes:60});
+ const wearReady={care:'可穿',fit:'合身',season:'四季'};
+ await putHome('garments','home-warm',{...wearReady,name:'厚上衣',category:'上装',weight:'厚',model:'long-sleeve'});
+ await putHome('garments','home-light',{...wearReady,name:'薄上衣',category:'上装',weight:'薄',model:'short-sleeve'});
+ await putHome('garments','home-bottom',{...wearReady,name:'配套下装',category:'下装',weight:'厚',model:'trousers'});
+ await putHome('reading','home-linked',{name:'测试绘本',bookId:bookId,date:beijingDay});
+ await putHome('reading','home-other',{name:'已离开书架的书',bookId:'missing-book',date:beijingDay});
+ await open('/today','按今天手填天气选搭');
+ await wait('document.querySelector(".today-garment")?.dataset.garmentId==="home-warm"');
+ assert.match(await js('document.querySelector(".today-book-copy").innerText'),/测试绘本[\s\S]*已共读 2 次/);
+ assert.match(await js('document.querySelector(".today-hero img").getAttribute("src")'),/bg-nursery-room-mobile/);
+ await click('.today-look');await wait('document.querySelector("#today-outfit").open');
+ await fill('#today-outfit select','上装:home-light');await submit();
+ await wait('document.querySelector(".today-garment")?.dataset.garmentId==="home-light"');
+ const picked=await js('Array.from(document.querySelectorAll(".today-garment"),a=>a.dataset.garmentId)');
+ assert.deepEqual(picked,['home-light','home-bottom']);
+ const href=q=>js(`document.querySelector(${JSON.stringify(q)}).getAttribute('href')`);
+ const wearHref=await href('.today-outfit-actions a[href^="/wear-logs/new"]');
+ assert.match(await href('.today-outfit-actions a[href^="/outfits/new"]'),/home-light%2Chome-bottom/);
+ await click('.today-outfit-actions a[href^="/try-on?"]');
+ await wait('location.pathname==="/try-on" && document.querySelector(".scene-list")?.textContent.includes("薄上衣")');
+ assert.deepEqual(await js('Array.from(document.querySelectorAll(".scene-list a"),a=>a.pathname.split("/").pop())'),picked);
+ await open(wearHref,'记录今天的穿着');
+ assert.deepEqual(await js('Array.from(document.querySelectorAll("input[name=worn]:checked"),x=>x.value)'),picked);
+ await putHome('weather','home',{date:'2024-01-01',city:'杭州',temp:12,space:'室内'});
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await open('/today','未用旧天气');
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ assert(await js('document.querySelectorAll("nav a[aria-current=page]").length===1 && document.querySelector("nav a[aria-current=page]").textContent==="今日"'));
+ assert(await js('Array.from(document.querySelectorAll("nav a")).every(e=>e.clientWidth>=44&&e.clientHeight>=44)'));
+ assert(await js('getComputedStyle(document.querySelector("nav a.on .nav-mark")).backgroundColor!==getComputedStyle(document.querySelector("nav a:not(.on) .nav-mark")).backgroundColor'));
+ await snap('today-narrow');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await open('/auth/login','当前是本机模式');
 
  await click('a[href="/onboarding"]');await wait('location.pathname==="/onboarding"');
@@ -239,7 +282,7 @@ try{
  }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, and a downloaded private report; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, and the same home outfit in the flat view, stage and wear flow; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
