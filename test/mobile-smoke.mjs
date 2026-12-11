@@ -53,6 +53,7 @@ try{
  await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
  const azimuth=()=>js('Number(document.querySelector("#tryon-stage").dataset.azimuth)');
  const initialAngle=await azimuth();
+ assert.equal(await js('document.querySelector("#tryon-stage").dataset.faceSource'),'concept-m02');
  const canvas=await js('(()=>{const r=document.querySelector("#tryon-stage canvas").getBoundingClientRect();return {x:Math.round(r.left+r.width*.44),y:Math.round(r.top+r.height*.42)}})()');
  await c('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[canvas]});
  await c('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:canvas.x+42,y:canvas.y}]});
@@ -65,11 +66,15 @@ try{
  await click('[data-action=stage-angle][data-value="180"]');await nap(100);
  assert(Math.abs(Math.abs(await azimuth())-180)<=2);
  await snap('try-on-3d');
- await open('/try-on?avatarVersionId=wardrobe-v1%408490fd77','我的衣柜');
+
+ // Dispose the warm WebGL stage through the SPA before exercising the guard.
+ await js('history.pushState({internal:true},"","/try-on?avatarVersionId=wardrobe-v1%408490fd77");window.dispatchEvent(new PopStateEvent("popstate"))');
+ const baseRequests=()=>js('performance.getEntriesByType("resource").filter(x=>x.name.includes("base.glb")).length');
+ const baseBefore=await baseRequests();
  await js('void Object.defineProperty(window,"isSecureContext",{configurable:true,value:false})');
  await click('[data-action=open-stage]');
  await wait('document.querySelector("#stage-hint").textContent.includes("HTTPS")');
- assert(await js('!document.querySelector("#tryon-stage canvas")&&!performance.getEntriesByType("resource").some(x=>x.name.includes("base.glb"))'));
+ assert(await js('!document.querySelector("#tryon-stage canvas")'));assert.equal(await baseRequests(),baseBefore);
  await open('/wardrobe/items/new','录入一件衣服');await click('[data-action=capture-manual]');
  await wait('!!document.querySelector("form[data-form=garment]")');
  await fill('[name=name]','测试小外套');await fill('[name=size]','90');await submit();
