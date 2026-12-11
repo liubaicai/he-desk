@@ -51,7 +51,7 @@ try{
   assert.equal(r.status,200,await r.text());
  };
  await putHome('weather','home',{date:beijingDay,city:'杭州',temp:18,space:'室外',rain:'no',activity:'日常',minutes:60});
- const pages=[['/today','今日穿搭','today'],['/bookshelf','宝贝书架','bookshelf'],['/growth','成长树','growth'],['/spending','花费账本','spending'],['/wardrobe','宝贝的衣柜','wardrobe'],['/try-on','我的衣柜','try-on']];
+ const pages=[['/today','今日穿搭','today'],['/bookshelf','宝贝书架','bookshelf'],['/growth','成长树','growth'],['/spending','花费账本','spending'],['/wardrobe','合身可穿','wardrobe'],['/try-on','我的衣柜','try-on']];
  const snap=async name=>{if(!process.env.SCREENSHOTS)return;await mkdir(process.env.SCREENSHOTS,{recursive:true});const s=await c('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.SCREENSHOTS,name+'.png'),Buffer.from(s.data,'base64'));};
  for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);await snap(n);}
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
@@ -316,6 +316,54 @@ try{
  assert(await js('getComputedStyle(document.querySelector("nav a.on .nav-mark")).backgroundColor!==getComputedStyle(document.querySelector("nav a:not(.on) .nav-mark")).backgroundColor'));
  await snap('today-narrow');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ // M08: same scoped query goes from cabinet to list to detail, with no hidden batch selection.
+ const putWardrobe=async(kind,id,value)=>{
+  const r=await fetch(shelfOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+  assert.equal(r.status,200,await r.text());
+ };
+ await putWardrobe('settings','home',{demo:false});
+ await open('/wardrobe','衣柜里还没有衣服',shelfOrigin);
+ assert.equal(await js('document.querySelector(".m08-actions .primary").getAttribute("href")'),'/wardrobe/items/new');
+ const gear=(name,file,category,season='春秋',other={})=>({name,photo:file?'/assets/samples/garments/sample-garment-'+file+'-thumb.webp':'',category,season,fit:'合身',care:'可穿',...other});
+ const cabinetBroken='/assets/samples/garments/m08-missing-test.webp';
+ for(const [id,g] of [
+  ['striped',gear('条纹衫','bodysuit-striped','连体衣')],['sweater',gear('小鲸毛衣','sweater-oat','上装')],
+  ['jacket',gear('奶油外套','jacket-beige','外套','秋冬')],['fold-a',gear('叠放牛仔','overalls-denim','下装')],
+  ['fold-b',gear('叠放裤子','trousers-sage','下装','春秋',{care:'待洗'})],['fold-c',gear('叠放粉裤','leggings-pink','下装')],
+  ['fold-d',gear('叠放碎花','dress-floral','下装','夏季')],['shoes',gear('奶油鞋','shoes-mary-jane','鞋袜')],
+  ['socks',gear('奶油袜','socks-cream','鞋袜')],['quiet',gear('收起的衫','','上装','春秋',{lifecycle:'备用'})]
+ ])await putWardrobe('garments','cabinet-'+id,g);
+ await open('/wardrobe','合身可穿',shelfOrigin);
+ await wait('Array.from(document.querySelectorAll(".m08-rack img")).filter(i=>i.getBoundingClientRect().top<innerHeight).every(i=>i.complete)');
+ assert.equal(await js('document.querySelectorAll("[data-bay=fold] [data-garment-id]").length'),4);
+ assert.equal(await js('document.querySelectorAll("[data-bay=shoe] [data-garment-id]").length'),2);
+ assert.equal(await js('document.querySelector("[data-wardrobe-count=wear] b").textContent'),'8');
+ assert.equal(await js('document.querySelector("[data-wardrobe-count=wash] b").textContent'),'1');
+ await snap('m08-cabinet');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ await snap('m08-cabinet-narrow');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await putWardrobe('garments','cabinet-broken',gear('失效照片',null,'帽子','冬季',{photo:cabinetBroken}));
+ await open('/wardrobe?category=帽子','帽子',shelfOrigin);
+ await wait('!!document.querySelector("[data-garment-id=cabinet-broken] .m08-thumb:not(.has-image) .m08-fallback")');
+ assert(bad.includes(shelfOrigin+cabinetBroken),'fixture must exercise a real missing image response');
+ for(let i=0;i<17;i++)await putWardrobe('garments','cabinet-extra-'+i,gear('加量衣物 '+i,'','上装','春秋',{care:'待洗'}));
+ await open('/wardrobe?season=春秋','合身可穿',shelfOrigin);
+ assert.equal(await js('document.querySelectorAll("[data-bay=hang] [data-garment-id]").length'),3);
+ assert(await js('!!document.querySelector("[data-bay=hang] .m08-garment .m08-thumb:not(.has-image) .m08-fallback")'));
+ await click('[data-bay=hang] .m08-more');
+ await wait('location.pathname==="/wardrobe/items"&&new URLSearchParams(location.search).get("bay")==="hang"');
+ assert.equal(await js('new URLSearchParams(location.search).get("season")'),'春秋');
+ assert.equal(await js('document.querySelectorAll("main a.item").length'),16);
+ await click('.m08-pager a:last-child');await wait('new URLSearchParams(location.search).get("page")==="2"');
+ assert.equal(await js('document.querySelectorAll("main a.item").length'),4);
+ await click('main a.item');await wait('!!document.querySelector(".m08-return")');
+ await click('a[href*="side=back"]');await wait('new URLSearchParams(location.search).get("side")==="back"');
+ await click('.m08-return');await wait('location.pathname==="/wardrobe/items"&&new URLSearchParams(location.search).get("page")==="2"');
+ await click('a.notice[href^="/wardrobe?"]');await wait('location.pathname==="/wardrobe"&&new URLSearchParams(location.search).get("bay")==="hang"');
+ await click('[data-wardrobe-count=wear]');await wait('new URLSearchParams(location.search).get("wearable")==="1"');
+ assert.equal(await js('document.querySelectorAll("main a.item").length'),2);
  await open('/auth/login','当前是本机模式');
 
  await click('a[href="/onboarding"]');await wait('location.pathname==="/onboarding"');
@@ -382,7 +430,8 @@ try{
  assert.equal(await js('document.querySelector("[name=code]").value'),'');await loginStatus('请输入邮箱');
  await email(address);await sent();
  await fill('[name=code]',codes.get(address)==='000000'?'111111':'000000');await submit();await loginStatus('验证码不正确');
- await advance(662_000);await fill('[name=code]',codes.get(address));await submit();await loginStatus('验证码已过期');
+ await advance(662_000);await fill('[name=code]',codes.get(address));await submit();await loginStatus('验证码已过期或未发送');
+ await wait('!document.querySelector("[data-value=recover]").disabled');
  await click('[data-value=recover]');await sent();
  await fill('[name=code]',codes.get(address));await click('[name=consent]');await submit();
  assert(await js('location.pathname==="/auth/login"&&!document.querySelector("[name=consent]").validity.valid'));
@@ -515,8 +564,8 @@ try{
  const unchanged=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.id==='ledger-old');
  assert.deepEqual([unchanged.amount,unchanged.refund,unchanged.refundDate],[7000,1500,'2026-01-07']);
  assert.deepEqual(errors,[]);
- assert.deepEqual(bad.filter(x=>x!==shelfOrigin+unknownPhoto&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections and scoped list paging; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

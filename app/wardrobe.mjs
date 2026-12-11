@@ -4,15 +4,39 @@ export const fitStates=['合身','偏小','待复查','待长大'];
 export const seasons=['春秋','夏季','秋冬','四季'];
 export const garmentSort=[['latest','最近更新'],['name','按名称'],['size','按尺码']];
 export const garmentFilters=['q','category','season','fit','care','size','sort'];
+export const wardrobeBays=[
+ {id:'hang',name:'上装',categories:['上装','外套','连体衣'],limit:3},
+ {id:'fold',name:'裤裙',categories:['下装'],limit:4},
+ {id:'shoe',name:'鞋袜',categories:['鞋袜'],limit:2},
+ {id:'accessory',name:'配饰',categories:['帽子','其他'],limit:3}
+];
+export const garmentBay=g=>wardrobeBays.find(b=>b.categories.includes(g?.category))||wardrobeBays[3];
+const wardrobeKeys=[...garmentFilters,'bay','wearable'];
+export function wardrobeURL(path,input,overrides={}){
+ const p=new URLSearchParams();
+ for(const k of [...wardrobeKeys,'page','batch']){
+  const value=Object.hasOwn(overrides,k)?overrides[k]:input.get(k);
+  if(value)p.set(k,value);
+ }
+ if(path==='/wardrobe'){p.delete('batch');p.delete('page');}
+ if(p.get('wearable')!=='1')p.delete('wearable');
+ if(!wardrobeBays.some(b=>b.id===p.get('bay')))p.delete('bay');
+ const q=p.toString();return path+(q?'?'+q:'');
+}
+export function wardrobePage(rows,input,size=16){
+ const last=Math.max(1,Math.ceil(rows.length/size));const raw=input.get('page');
+ const page=/^[1-9]\d{0,5}$/.test(raw||'')?Math.min(Number(raw),last):1;
+ return {page,last,items:rows.slice((page-1)*size,page*size)};
+}
 export function wardrobeQuery(rows,input) {
  const f=Object.fromEntries(garmentFilters.map(k=>[k,String(input.get(k)??'').trim()]));
- const q=f.q.toLowerCase();
- const matches=rows.filter(g=>!g.archived&&['category','season','fit','care','size'].every(k=>!f[k]||String(g[k]??'')===f[k])&&
+ const q=f.q.toLowerCase(),bay=wardrobeBays.find(b=>b.id===input.get('bay'))?.id||'';
+ const matches=rows.filter(g=>!g.archived&&(!bay||garmentBay(g).id===bay)&&(input.get('wearable')!=='1'||canWear(g))&&['category','season','fit','care','size'].every(k=>!f[k]||String(g[k]??'')===f[k])&&
   (!q||[g.name,g.size,g.category,g.pattern,g.material,g.color].some(x=>String(x??'').toLowerCase().includes(q))));
  if(f.sort==='name'||f.sort==='size'){
   const k=f.sort;matches.sort((a,b)=>String(a[k]??'').localeCompare(String(b[k]??''),'zh-CN',{numeric:true}));
  }
- return {f,matches,wearable:matches.filter(canWear).length,wash:matches.filter(g=>g.care==='待洗').length};
+ return {f,bay,matches,wearable:matches.filter(canWear).length,wash:matches.filter(g=>g.care==='待洗').length};
 }
 export function canWear(g){return !!g&&!g.archived&&g.care==='可穿'&&g.fit==='合身'&&(!g.lifecycle||g.lifecycle==='在用');}
 export function wearReason(g){
