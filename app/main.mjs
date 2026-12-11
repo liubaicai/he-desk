@@ -5,7 +5,7 @@ import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from 
 import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,editionPatch} from './books.mjs';
 import {view,icon,btn,control,catalogForm} from './views.mjs';
-import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination} from './family-ui.mjs';
+import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,storeImage,assetPanel} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
@@ -122,13 +122,51 @@ function updateSelection(){
  const fields=[...document.querySelectorAll('input[name=selected]')],tag=document.querySelector('[data-count]');
  if(tag)tag.textContent='已选 '+fields.filter(x=>x.checked).length+' 件';
 }
-function updateCode(){
- const b=document.querySelector('[data-action=family-code]');
- if(!b)return;
- const left=Math.max(0,Math.ceil((userFlow.retry-Date.now())/1000));
- b.disabled=!!left||b.dataset.busy==='yes'||!userFlow.session.mailAvailable;
- if(b.dataset.busy!=='yes')b.textContent=left?left+' 秒后重发':'发送验证码';
+const loginAddress=v=>v.trim().toLowerCase();
+function loginState(email){
+ if(!userFlow.loginCodes.has(email)){
+  if(userFlow.loginCodes.size>=20)userFlow.loginCodes.delete(userFlow.loginCodes.keys().next().value);
+  userFlow.loginCodes.set(email,{});
+ }
+ return userFlow.loginCodes.get(email);
 }
+function updateCode(){
+ const f=app.querySelector('[data-form=family-login]');
+ if(!f)return;
+ const item=userFlow.loginCodes.get(loginAddress(f.elements.email.value))||{};
+ const left=Math.max(0,Math.ceil(((item.retry||0)-Date.now())/1000));
+ const available=userFlow.session.mailAvailable,busy=!!item.pending;
+ const sent=(item.expires||0)>Date.now(),error=item.error;
+ const status=f.querySelector('.family-code-status');
+ const kind=!available||error||item.expires&&!sent?'error':sent?'sent':'idle';
+ const message=!available?'邮箱发送服务暂未配置':busy?'正在发送验证码…':error||
+  (sent?'验证码已发送，请查收邮箱。':item.expires?'验证码已过期，请重新获取。':'请输入邮箱并获取验证码');
+ if(status.textContent!==message)status.textContent=message;
+ status.dataset.state=kind;
+ if(error?.includes('验证码')&&item.verifyError)f.elements.code.setAttribute('aria-invalid','true');
+ else f.elements.code.removeAttribute('aria-invalid');
+ for(const b of f.querySelectorAll('[data-action=family-code]')){
+  b.disabled=!!left||busy||!available||!!f.dataset.verifying;
+  if(!b.dataset.value){
+   const label=busy?'发送中…':left?(left<120?left+'秒':Math.ceil(left/60)+'分钟')+'后重发':item.expires?'重新发送':'发送验证码';
+   if(b.textContent!==label)b.textContent=label;
+  }
+ }
+ f.querySelector('[type=submit]').disabled=!available||busy||!!f.dataset.verifying;
+}
+app.addEventListener('input',e=>{
+ const f=e.target.closest('[data-form=family-login]');
+ if(!f)return;
+ const name=e.target.name;
+ if(name==='email'){
+  if(loginAddress(e.target.value)!==loginAddress(userFlow.address))f.elements.code.value='';
+  userFlow.address=e.target.value;
+ }else if(name==='code'){
+  const item=userFlow.loginCodes.get(loginAddress(f.elements.email.value));
+  if(item?.verifyError){delete item.verifyError;delete item.error;}
+ }else if(name==='consent')userFlow.consent=e.target.checked;
+ updateCode();
+});
 async function reloadFamily(){
  const s=await refreshUser();await init(s.mode==='local'||!!s.account?.home);
 }
@@ -140,15 +178,26 @@ async function saveStep(form,next){
 }
 async function familyAction(a,b,v){
  switch(a){
+ case 'family-policy':{
+  const entry=loginPolicies[v];if(entry)modal(entry[0],'<p>'+tx(entry[1])+'</p>');return;
+ }
  case 'family-code':{
-  const email=b.closest('form').elements.email;
+  const f=b.closest('form'),email=f.elements.email;
   if(!email.reportValidity())return;
-  const scope=context;userFlow.address=email.value;b.dataset.busy='yes';updateCode();
+  const address=loginAddress(email.value),item=loginState(address);
+  if(item.pending||item.retry>Date.now()||f.dataset.verifying)return;
+  userFlow.address=email.value;item.pending=true;delete item.error;delete item.verifyError;
+  updateCode();
   try{
-   const x=await familyRequest('code',{email:email.value});
-   userFlow.retry=x.retryAt;
-   if(scope===context){document.querySelector('.family-code-status').textContent='验证码已发送，10 分钟内有效';document.querySelector('[name=code]').focus();}
-  } finally{delete b.dataset.busy;updateCode();}return;
+   const x=await familyRequest('code',{email:address});
+   const t=Date.now();item.retry=t+(x.retryAfter??60)*1000;item.expires=t+(x.validFor??600)*1000;
+   if(f.isConnected&&loginAddress(email.value)===address)f.elements.code.value='';
+  }catch(e){
+   item.error=e.status?e.message:'暂时无法发送，请检查网络后重试';
+   if(e.retryAfter>0)item.retry=Date.now()+e.retryAfter*1000;
+   if(e.status===503)item.expires=0;
+  }finally{delete item.pending;updateCode();}
+  return;
  }
  case 'family-back': return saveStep(document.querySelector('[data-form=family-setup]'),v);
  case 'family-draft':await saveStep(document.querySelector('[data-form=family-setup]'));pop('已保存，下次可继续');return;
@@ -183,7 +232,7 @@ async function familyAction(a,b,v){
  case 'family-devices':if(confirm('退出其他设备，当前设备继续使用？')){await familyRequest('revoke-devices',{});render();pop('其他设备已退出');}return;
  case 'family-logout':case 'family-switch':
   if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;
-  await familyRequest('logout',{});userFlow.address='';userFlow.inviteLink=null;await reloadFamily();
+  await familyRequest('logout',{});userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.inviteLink=null;await reloadFamily();
   go('/auth/login'+(v?'?returnTo='+encodeURIComponent(v):''),{replace:true});return;
  }
 }
@@ -461,7 +510,22 @@ async function submitted(e){
    return;
   }
   if(m==='family-login'){
-   await familyRequest('verify',{email:o.email,code:o.code});userFlow.address='';userFlow.retry=0;await reloadFamily();go(loginDestination(routes,o.returnTo),{replace:true});return;
+   if(f.dataset.verifying)return;
+   const scope=context,address=loginAddress(o.email),item=loginState(address);
+   if(item.pending)return;
+   f.dataset.verifying='yes';f.elements.email.readOnly=true;delete item.error;delete item.verifyError;updateCode();
+   try{
+    await familyRequest('verify',{email:address,code:o.code});
+    userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();
+    await reloadFamily();
+    if(scope===context)go(loginDestination(routes,o.returnTo),{replace:true});else render();
+   }catch(e){
+    item.error=e.status?e.message:'暂时无法验证，请检查网络后重试';
+    item.verifyError=!!e.status;
+   }finally{
+    delete f.dataset.verifying;f.elements.email.readOnly=false;updateCode();
+   }
+   return;
   }
   if(m==='family-setup'){await saveStep(f,({family:'child',child:'preferences',preferences:'done'})[o.step]);return;}
   if(m==='family-invite'){
@@ -635,7 +699,7 @@ async function submitted(e){
    await save('settings',{...state.settings,...o,id:'home'});go('/settings');
   }
   pop('已保存');
- }finally{if(button.isConnected)button.disabled=false;}
+ }finally{if(button.isConnected){if(m==='family-login')updateCode();else button.disabled=false;}}
 }
 document.addEventListener('change',e=>{
  const f=e.target.closest('form[data-form=export-records]');

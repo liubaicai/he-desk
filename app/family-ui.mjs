@@ -1,5 +1,5 @@
 import {A,tx} from './store.mjs';
-export const userFlow={session:{},page:null,address:'',retry:0,inviteLink:null};
+export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),inviteLink:null};
 const nav=(url,label,type='')=>`<a href="${tx(url)}" class="btn ${type}">${label}</a>`;
 const button=(a,label,type='',v='')=>`<button type="button" class="btn ${type}" data-action="${a}" data-value="${tx(v)}">${label}</button>`;
 const form=(n,contents)=>`<form class="family-form" data-form="family-${n}">${contents}</form>`;
@@ -19,7 +19,7 @@ const safeRoute=(routes,value)=>{
 };
 export async function familyRequest(path,input,signal){
  const r=await fetch('/api/family/'+path,input===undefined?{signal}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
- const x=await r.json();if(!r.ok)throw Error(x.error||'未能打开家庭资料');return x;
+ const x=await r.json();if(!r.ok)throw Object.assign(Error(x.error||'未能打开家庭资料'),{status:r.status,retryAfter:x.retryAfter});return x;
 }
 export async function refreshUser(){userFlow.session=await familyRequest('session');return userFlow.session;}
 export function flowDestination(ctx,routes){
@@ -38,18 +38,30 @@ export const isFamily=c=>['M06','M07','M41','M42','M49'].includes(c.page?.id);
 const roleOptions=(current,includeAdmin=false)=>[...(includeAdmin?['admin']:[]),'editor','viewer'].map(r=>`<option value="${r}" ${r===current?'selected':''}>${role(r)}</option>`).join('');
 const groupLink=(label,href)=>`<a class="family-row" href="${tx(href)}"><span>${label}</span><b aria-hidden="true">›</b></a>`;
 
+const loginMark=(path)=>`<svg class="m06-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const envelope=loginMark('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/>');
+const shield=loginMark('<path d="M12 2.8 21 6v5.2c0 4.5-3.8 7.9-9 10-5.2-2.1-9-5.5-9-10V6l9-3.2Z"/><path d="m8.3 11.8 2.5 2.5 5-5"/>');
+const loginAssets=`<div class="m06-art" aria-hidden="true"><img src="${A}backgrounds/bg-login-house-art.webp" width="760" height="280" alt=""></div>`;
+export const loginPolicies={
+ privacy:['隐私政策','家长邮箱用于登录和创建账号。家庭数据、照片原图和预览保存在小屋服务的数据库；未接入外部图片识别。邀请链接只有家长主动分享才会发给他人。'],
+ terms:['服务条款','小屋供家庭管理衣物、图书及成长记录。请妥善保管验证码和邀请链接，只分享给你信任的人。3D 试穿是样式预览，不用于判断合身或实际尺寸。']
+};
 function login(c){
- const s=userFlow.session,local=s.mode==='local', back=c.url.searchParams.get('returnTo');
- return `<div class="family-login-art">${whale}</div><section class="family-welcome"><h1>欢迎回到小鲸成长屋</h1><p>用邮箱，安心开启家庭小屋</p></section>`+
-  (local?`<div class="family-local"><b>当前是本机模式</b><small>不用邮箱，不会把家庭资料传到外部。</small></div>`+
-      nav(s.account?.home?'/today':'/onboarding',s.account?.home?'进入我的小屋':'建立本机小屋','primary family-cta')+(!s.account?.home?nav('/today','先看看演示','family-secondary'):''):
-   form('login',`<div class="family-inputs">${field('email','家长邮箱',userFlow.address,'required autocomplete="email" maxlength="254" placeholder="parent@example.com"','email')}
-   <div class="line">${field('code','验证码','','required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="输入 6 位验证码"')}${button('family-code','发送验证码','tiny')}</div></div>
-   <div class="family-code-status" role="status">${s.mailAvailable?'首次验证会自动创建账号':'邮箱发送服务暂未配置'}</div>
-   ${submit('验证并登录','primary family-cta')}
-   <label class="family-consent"><input type="checkbox" name="consent" required> 我已阅读并同意隐私及服务说明</label>
-   <input type="hidden" name="returnTo" value="${tx(back)}">`))+
-   `<p class="family-help"><a href="/help?section=privacy">隐私及服务说明</a></p>`;
+ const s=userFlow.session,local=s.mode==='local',back=c.url.searchParams.get('returnTo');
+ return loginAssets+`<section class="family-welcome m06-welcome"><h1>欢迎回到小鲸成长屋</h1><p>用邮箱，安心开启家庭小屋</p></section>`+
+ (local?`<div class="family-local"><b>当前是本机模式</b><small>不用邮箱，不会把家庭资料传到外部。</small></div>`+
+     nav(s.account?.home?'/today':'/onboarding',s.account?.home?'进入我的小屋':'建立本机小屋','primary family-cta')+(!s.account?.home?nav('/today','先看看演示','family-secondary'):'')+
+     `<p class="family-help"><a href="/help#privacy">隐私及服务说明</a></p>`:
+  form('login',`<div class="m06-fields">
+   <div class="m06-field">${envelope}<label>家长邮箱<input type="email" name="email" value="${tx(userFlow.address)}" required autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="输入家长邮箱"></label></div>
+   <div class="m06-field">${shield}<label>验证码<input type="text" name="code" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="输入 6 位验证码" aria-describedby="m06-code-status"></label>${button('family-code','发送验证码','tiny m06-send')}</div>
+  </div>
+  <div id="m06-code-status" class="family-code-status" role="status"></div>
+  ${submit('验证并登录','primary family-cta')}
+  <p class="m06-account-note">首次验证将创建家长账号</p>
+  <div class="m06-consent"><input type="checkbox" id="m06-consent" name="consent" required ${userFlow.consent?'checked':''}><span><label for="m06-consent">我已阅读并同意</label> ${button('family-policy','《隐私政策》','m06-policy','privacy')} 和 ${button('family-policy','《服务条款》','m06-policy','terms')}</span></div>
+  <div class="m06-recover"><span>验证码失效？</span>${button('family-code','重新获取','m06-policy m06-resend','recover')}</div>
+  <input type="hidden" name="returnTo" value="${tx(back)}">`));
 }
 const steps=['family','child','preferences'];
 function setup(c){
@@ -104,6 +116,10 @@ const titles={M06:'小鲸成长屋 · 家长登录',M07:'建立小屋',M41:'家�
 export function familyView(c){
  const id=c.page.id;
  let content=({M06:login,M07:setup,M41:members,M42:invitation,M49:account})[id](c);
+ if(id==='M06'){
+  const from=c.url.searchParams.get('returnTo')||'',invite=/^\/invite\/[\w-]{43}$/.test(from);
+  return `<header class="family-header m06-header"><a href="${invite?tx(from):'/help'}" aria-label="${invite?'返回家庭邀请':'返回帮助'}">‹ 返回</a><b>${titles.M06}</b></header><main class="family-main family-M06" aria-label="${titles.M06}">${content}</main>`;
+ }
  return `<header class="family-header"><a href="${['M41','M49'].includes(id)?'/settings':id==='M07'?'/auth/login':id==='M42'?'/':'/help'}" aria-label="返回">‹ 返回</a><b>${titles[id]}</b>${avatar()}</header>
   <main class="family-main family-${id}" aria-label="${titles[id]}">${content}</main>`;
 }

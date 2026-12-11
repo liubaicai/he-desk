@@ -106,14 +106,20 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
    const id=otpID(email,purpose,u);
    run('DELETE FROM deliveries WHERE at<?',t-60*MIN);
    run('DELETE FROM otp WHERE expires<?',t);
-   if(get('SELECT 1 FROM deliveries WHERE email=? AND at>?',email,t-MIN)||
-      get('SELECT count(*) AS n FROM deliveries WHERE email=?',email).n>=5||get('SELECT count(*) AS n FROM deliveries').n>=40)throw pass(429,'验证码发送太频繁，请稍后重试');
+   const latest=get('SELECT max(at) AS at FROM deliveries WHERE email=?',email).at;
+   const limited=seconds=>{const retryAfter=Math.max(1,Math.ceil(seconds));res.setHeader('Retry-After',retryAfter);json(res,429,{error:'验证码发送太频繁，请稍后重试',retryAfter});return true;};
+   if(latest!==null&&latest>t-MIN)return limited((latest+MIN-t)/1000);
+   const count=get('SELECT count(*) AS n, min(at) AS at FROM deliveries WHERE email=?',email);
+   const total=get('SELECT count(*) AS n, min(at) AS at FROM deliveries');
+   if(count.n>=5||total.n>=40){
+    const next=Math.max(count.n>=5?count.at+60*MIN:0,total.n>=40?total.at+60*MIN:0);return limited((next-t)/1000);
+   }
    const code=String(randomInt(0,1000000)).padStart(6,'0');
    const digest=challenge(id,code).toString('hex');
    run('INSERT INTO deliveries VALUES (?,?)',email,t);
    run('INSERT OR REPLACE INTO otp VALUES (?,?,?,0)',id,digest,t+10*MIN);
-   try{await deliver(email,code);}catch{run('DELETE FROM otp WHERE email=? AND digest=?',id,digest);throw pass(503,'没能发送验证码，请稍后重试');}
-   return reply({retryAt:t+MIN,expires:t+10*MIN});
+   try{await deliver(email,code);}catch{run('DELETE FROM otp WHERE email=? AND digest=?',id,digest);const retryAfter=Math.max(0,Math.ceil((t+MIN-now())/1000));json(res,503,{error:'没能发送验证码，请稍后重试',retryAfter});return true;}
+   return reply({retryAt:t+MIN,expires:t+10*MIN,retryAfter:Math.max(0,Math.ceil((t+MIN-now())/1000)),validFor:Math.max(0,Math.ceil((t+10*MIN-now())/1000))});
   }
   if(path==='verify'){
    if(local||!deliver)throw pass(503,'邮箱服务尚未配置');
