@@ -49,7 +49,27 @@ try{
  const snap=async name=>{if(!process.env.SCREENSHOTS)return;await mkdir(process.env.SCREENSHOTS,{recursive:true});const s=await c('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.SCREENSHOTS,name+'.png'),Buffer.from(s.data,'base64'));};
  for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);await snap(n);}
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
- assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"'));await click('[data-action=stage-angle][data-value="180"]');await snap('try-on-3d');
+ assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"'));
+ await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ const azimuth=()=>js('Number(document.querySelector("#tryon-stage").dataset.azimuth)');
+ const initialAngle=await azimuth();
+ const canvas=await js('(()=>{const r=document.querySelector("#tryon-stage canvas").getBoundingClientRect();return {x:Math.round(r.left+r.width*.44),y:Math.round(r.top+r.height*.42)}})()');
+ await c('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[canvas]});
+ await c('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:canvas.x+42,y:canvas.y}]});
+ await c('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:canvas.x+105,y:canvas.y}]});
+ await c('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert(Math.abs(await azimuth()-initialAngle)>8,'horizontal touch drag must change actual azimuth');
+ await click('[data-action=stage-angle][data-value="0"]');await nap(120);
+ assert(Math.abs(await azimuth())<=2,'front preset must settle without residual drift');
+ await snap('try-on-front');
+ await click('[data-action=stage-angle][data-value="180"]');await nap(100);
+ assert(Math.abs(Math.abs(await azimuth())-180)<=2);
+ await snap('try-on-3d');
+ await open('/try-on?avatarVersionId=wardrobe-v1%408490fd77','我的衣柜');
+ await js('void Object.defineProperty(window,"isSecureContext",{configurable:true,value:false})');
+ await click('[data-action=open-stage]');
+ await wait('document.querySelector("#stage-hint").textContent.includes("HTTPS")');
+ assert(await js('!document.querySelector("#tryon-stage canvas")&&!performance.getEntriesByType("resource").some(x=>x.name.includes("base.glb"))'));
  await open('/wardrobe/items/new','录入一件衣服');await click('[data-action=capture-manual]');
  await wait('!!document.querySelector("form[data-form=garment]")');
  await fill('[name=name]','测试小外套');await fill('[name=size]','90');await submit();
@@ -138,6 +158,9 @@ try{
  await open('/wear-logs/new?ids='+wornId,'记录今天的穿着');await js('document.querySelector("input[name=laundry]").click()');await snap('wardrobe-wear');await submit();
  await wait('location.pathname==="/wear-logs"');
  await open('/wardrobe/items/'+wornId,'衣物详情');await wait('document.querySelector("main").textContent.includes("待洗")');
+ const washable=(await (await fetch(origin+'/api/records')).json()).garments.find(g=>g.id===wornId);
+ await putHome('garments',wornId,{...washable,care:'可穿'});
+
  await open('/weather','天气与出行');await fill('[name=city]','杭州');await fill('[name=temp]','16');await fill('[name=rain]','light');await submit();
  await wait('document.querySelector("main").textContent.includes("从衣柜选这套")&&document.querySelector("main").textContent.includes("手动输入")');await snap('weather-suggestion');await js('document.querySelector(".weather-suggestion").scrollIntoView({block:"start"})');await snap('weather-choices');
  await click('[data-action=weather-pick][data-value="上装"]');await wait('document.querySelector("dialog").open');
@@ -241,6 +264,38 @@ try{
  assert.deepEqual(await js('Array.from(document.querySelectorAll(".scene-list a"),a=>a.pathname.split("/").pop())'),picked);
  await open(wearHref,'记录今天的穿着');
  assert.deepEqual(await js('Array.from(document.querySelectorAll("input[name=worn]:checked"),x=>x.value)'),picked);
+ await putHome('garments','home-coat',{...wearReady,name:'外层羽绒服',category:'外套',model:'puffer'});
+ await putHome('garments','home-shoes',{...wearReady,name:'搭配鞋',category:'鞋袜',model:'mary-jane'});
+ await putHome('garments','home-no-fit',{...wearReady,name:'不合身短袖',category:'上装',fit:'偏小',model:'short-sleeve'});
+ await putHome('garments','home-onepiece',{...wearReady,name:'二维连体衣',category:'连体衣'});
+ await open('/try-on?ids=home-light,home-bottom,home-shoes&avatarVersionId=unavailable','指定的宝宝形象版本不可用');
+ const outfitIds=()=>js('Array.from(document.querySelectorAll(".scene-list a"),a=>a.pathname.split("/").pop())');
+ const swap=async id=>{
+  await click('[data-action=pick-garment]');await wait('document.querySelector("dialog").open');
+  assert(await js(`!document.querySelector('dialog [data-value="home-no-fit"]')`));
+  await click('[data-action=try-swap][data-value="'+id+'"]');
+  await wait('!document.querySelector("dialog").open');
+ };
+ await swap('home-warm');
+ assert.deepEqual(await outfitIds(),['home-warm','home-bottom','home-shoes']);
+ assert(await js('new URL(location.href).searchParams.get("avatarVersionId")==="unavailable"&&!document.querySelector("[data-action=open-stage]")'));
+ await swap('home-coat');
+ await click('a[href*="avatarVersionId=wardrobe-v1"]');await wait('!!document.querySelector("[data-action=open-stage]")');
+ await click('[data-action=open-stage]');await wait('!!document.querySelector("#tryon-stage").dataset.mounted',19000);
+ const layered=['home-warm','home-bottom','home-shoes','home-coat'];
+ assert.deepEqual(await outfitIds(),layered);
+ assert.deepEqual((await mounted()).map(x=>x.template).sort(),['mary-jane','puffer','trousers']);
+ await open(await href('.try-actions a[href^="/wear-logs/new"]'),'记录今天的穿着');
+ assert.deepEqual(await js('Array.from(document.querySelectorAll("input[name=worn]:checked"),x=>x.value)'),layered);
+ await open('/try-on?ids='+layered.join(','),'今日推荐');
+ await js('window.confirm=()=>true');
+ await swap('home-onepiece');
+ assert.deepEqual(await outfitIds(),['home-shoes','home-coat','home-onepiece']);
+ assert(await js('!document.querySelector("[data-action=open-stage]")'));
+ await snap('try-on-2d-only');
+ await open('/try-on?ids=home-shoes&garmentId=home-warm','只可指定一组搭配来源');
+ assert.deepEqual(await outfitIds(),[]);
+
  await putHome('weather','home',{date:'2024-01-01',city:'杭州',temp:12,space:'室内'});
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  await open('/today','未用旧天气');
@@ -282,7 +337,7 @@ try{
  }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, and the same home outfit in the flat view, stage and wear flow; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

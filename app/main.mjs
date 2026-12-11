@@ -1,6 +1,6 @@
 import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from './advice.mjs';
-import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots} from './wardrobe.mjs';
+import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,editionPatch} from './books.mjs';
 import {view,icon,btn,control,catalogForm} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination} from './family-ui.mjs';
@@ -52,21 +52,24 @@ function render(scroll=false){
   return;
  }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- const today=context.page?.id==='M01';
+ const today=context.page?.id==='M01',tryPage=context.page?.id==='M02';
  slot=['photo','back','label'].includes(context.url.searchParams.get('slot'))?context.url.searchParams.get('slot'):'photo';
  const stored=one('drafts',context.url.searchParams.get('draftId'))||one('garments',context.url.searchParams.get('update'));
  photos=Object.fromEntries(['photo','back','label'].filter(k=>stored?.[k]).map(k=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`<header class="apphead${today?' today-head':''}">${top?brand(today):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage?'':`<header class="apphead${today?' today-head':''}">${top?brand(today):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
- <a class="iconbtn" href="/settings" aria-label="设置">${today&&user.demo!==false?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>
- <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer'})}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <a class="iconbtn" href="/settings" aria-label="设置">${today&&user.demo!==false?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>`}
+ <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer'})}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
   mediaRows=null;mediaBusy=false;
   if(['M13','M47'].includes(context.page.id))mediaTimer=setInterval(fetchMedia,2500);
   void fetchMedia();
+ }
+ if(context.page?.id==='M02'&&context.url.searchParams.get('view')==='3d'){
+  const launch=app.querySelector('[data-action=open-stage]');if(launch)queueMicrotask(()=>{if(launch.isConnected)launch.click();});
  }
  if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}}
 
@@ -311,6 +314,11 @@ async function click(e){
   case 'open-stage': {
    if(stage)return;const anchor=document.querySelector('#tryon-stage');if(!anchor)return;
    const opt=JSON.parse(anchor.dataset.models);if(!opt.length){pop('当前衣服没有兼容的模板，继续使用二维预览。');return;}
+   if(!globalThis.isSecureContext||!globalThis.crypto?.subtle?.digest){
+    anchor.querySelector('#stage-label').textContent='二维搭配 · 3D 需安全连接';
+    document.querySelector('#stage-hint').textContent='通过 HTTPS 或本机地址打开，才能校验并加载 3D。';
+    return;
+   }
    const token=++stageToken;b.disabled=true;b.textContent='正在加载…';
    try {
     const lib=await import('./stage.mjs');
@@ -334,7 +342,27 @@ async function click(e){
   case 'model-keep':{
    await info('models/'+encodeURIComponent(context.id)+'/keep',{version:v});go('/wardrobe/items/'+encodeURIComponent(context.id)+'/model?mode=view');pop('当前试穿保持不变');break;
   }
-  case 'pick-garment':modal('从衣柜换一件',list('garments').filter(x=>x.care==='可穿').map(g=>btn(tx(g.name),'/try-on?garmentId='+g.id)).join('')||'当前没有可穿衣物');break;
+  case 'pick-garment': {
+   if(context.page?.id!=='M02')break;
+   const selection=tryOnSelection(context.url.searchParams,id=>one('garments',id),id=>one('outfits',id),state.settings.demo!==false).selection;
+   const picks=list('garments').filter(g=>tryOnWearable(g)&&!selection.some(x=>x.id===g.id)&&swapTryOn(selection,g));
+   const groups=categories.map(k=>{
+    const gs=picks.filter(g=>g.category===k),current=selection.find(g=>g.category===k);
+    return gs.length?`<details class="try-picker" ${gs.length===1||current?'open':''}><summary>${tx(k)} · ${current?'替换 '+tx(current.name):'加入搭配'}</summary><div class="stack">${gs.map(g=>control(tx(g.name),'try-swap',g.id,'')).join('')}</div></details>`:'';
+   }).join('');
+   modal(selection.length?'换一件':'选择可穿衣物',groups||'<p>没有其他合身可穿的衣物。</p>'+btn('去衣柜','/wardrobe'));
+   break;
+  }
+  case 'try-swap': {
+   if(context.page?.id!=='M02')break;
+   const u=context.url,selection=tryOnSelection(u.searchParams,id=>one('garments',id),id=>one('outfits',id),state.settings.demo!==false).selection;
+   const change=swapTryOn(selection,one('garments',v));
+   if(!change)throw Error('这件衣物目前不可搭配');
+   if(change.removed.length&&!confirm('这次会替换：'+change.removed.map(g=>g.name).join('、')+'。外套、鞋袜和帽子保留，继续吗？'))return;
+   const version=u.searchParams.getAll('avatarVersionId');
+   go(tryOnURL(change.next,version.length>1?'':version[0],!!stage||u.searchParams.get('view')==='3d'));
+   break;
+  }
 
  }
 }

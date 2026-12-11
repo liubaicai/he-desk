@@ -34,3 +34,61 @@ export function outfitSlots(items){
  }
  return seen.has('onepiece')&&(seen.has('top')||seen.has('bottom'))?{replace:true,slot}:{slot};
 }
+
+export const tryOnModes=['outfitId','garmentId','ids'];
+const fittingSlot=g=>g&&Object.hasOwn(ownedSlots,g.category)&&canWear(g)?ownedSlots[g.category]:null;
+export const tryOnWearable=g=>!!fittingSlot(g);
+export function tryOnSelection(params,getGarment,getOutfit,demo){
+ const modes=tryOnModes.filter(k=>params.has(k));
+ if(modes.length>1||modes.some(k=>params.getAll(k).length!==1))return {selection:[],issue:'只可指定一组搭配来源，请重新选择。'};
+ const [mode]=modes,val=mode&&params.get(mode);
+ const outfit=mode==='outfitId'&&getOutfit(val);
+ const refs=mode==='outfitId'?outfit?.garmentIds:mode==='garmentId'?[val]:mode==='ids'?val.split(',').filter(Boolean):
+  demo?['demo-cardigan-blue','demo-dress-floral','demo-shoes-mary-jane']:[];
+ if(!Array.isArray(refs)||mode==='garmentId'&&!val)return {selection:[],issue:'未找到指定的衣物或搭配。'};
+ const selection=[],seen=new Set();
+ let missing=0,incompatible=false;
+ for(const id of refs){
+  const g=getGarment(id),slot=fittingSlot(g);
+  if(!slot){missing++;continue;}
+  if(seen.has(slot)){incompatible=true;continue;}
+  seen.add(slot);selection.push(g);
+ }
+ if(outfitSlots(selection).replace)incompatible=true;
+ const issue=incompatible?'该搭配有冲突的衣物槽位，请在换件中调整。':missing?'部分衣物缺失、待洗或不合身；只保留当前可穿的单品。':'';
+ return {selection,issue,incompatible};
+}
+export function swapTryOn(selection,candidate){
+ const slot=fittingSlot(candidate);
+ if(!slot)return null;
+ const conflicts=g=>slot==='onepiece'?['top','bottom'].includes(fittingSlot(g)):['top','bottom'].includes(slot)&&fittingSlot(g)==='onepiece';
+ const removed=selection.filter(conflicts);
+ const next=selection.filter(g=>!conflicts(g));
+ const at=next.findIndex(g=>fittingSlot(g)===slot);
+ if(at<0)next.push(candidate);else next[at]=candidate;
+ const valid=outfitSlots(next);
+ return valid.error||valid.replace?null:{next,removed};
+}
+export function tryOnPicks(selection,items){
+ const variants=[];
+ if(!selection.length){
+  const defaultSet=[];
+  for(const category of ['上装','下装','鞋袜']){
+   const item=items.find(g=>g.category===category&&tryOnWearable(g));if(item)defaultSet.push(item);
+  }
+  return defaultSet.length?[defaultSet]:[];
+ }
+ for(const current of selection){
+  const other=items.find(g=>g.id!==current.id&&g.category===current.category&&tryOnWearable(g));
+  const proposed=other&&swapTryOn(selection,other);
+  if(proposed?.next)variants.push(proposed.next);
+  if(variants.length===2)break;
+ }
+ return variants;
+}
+export function tryOnURL(items,avatar,live=false){
+ const params=new URLSearchParams({ids:items.map(x=>x.id).join(',')});
+ if(avatar!==null&&avatar!==undefined)params.set('avatarVersionId',avatar);
+ if(live)params.set('view','3d');
+ return '/try-on?'+params;
+}

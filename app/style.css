@@ -254,3 +254,52 @@ nav a.on{background:#dfedf2;color:#346f88}
  .today-title h1{font-size:15px}
  .today-title h1 span{font-size:10px}
 }
+
+/* M02 has its own stage and outfit tray; the M55 review retains shared controls. */
+.try-main{gap:0;padding-top:0;--try-room:#f6e5d0}
+.try-header{margin-inline:-15px;padding:1px 15px 6px;background:linear-gradient(#fff8ef,#f7e6d3);color:#44352c}
+.try-header .titleline{min-height:42px}
+.try-header .heading{font-size:23px;color:#28506a}
+.try-tools{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.try-tools .chips{border-radius:22px;background:#fff8eb;padding:3px;gap:1px}
+.try-tools .chip{min-height:31px;border:0}
+.try-weather.btn{background:#fff9ef;border-color:#ead6bf;white-space:nowrap}
+.try-weather img{width:17px;height:17px}
+.try-stage-block{margin-inline:-15px;background:var(--try-room)}
+.try-stage-block .stage{border-radius:0;aspect-ratio:1.13}
+.try-stage-block .stage .fallback-stage{width:100%;height:100%;object-fit:cover;object-position:50% 51%}
+.stage canvas{touch-action:pan-y}
+.try-stage-block .stage-label{left:10px;bottom:9px;color:#6d583e;background:#fff8e8e9}
+.try-stage-block .stage.live .stage-label{right:9px;left:auto;bottom:8px}
+.try-angle-dock{display:none;position:absolute;z-index:3;left:9px;bottom:7px;background:#fff9eef0;border:1px solid #fff0da;border-radius:20px;padding:0 3px}
+.stage.live .try-angle-dock{display:block}
+.try-angle-dock .chips{gap:0;padding:2px}
+.try-angle-dock .btn{box-shadow:none;background:transparent;border:0;color:#6c513b;padding:2px 7px;font-size:11px;min-height:32px}
+.try-angle-dock .btn:focus-visible{background:#e4f1f5}
+.try-stage-status{min-height:38px;padding:3px 11px;background:#f5e2cd}
+.try-stage-status small{color:#654f3c}
+.try-stage-status .btn{min-height:31px;padding-inline:8px;color:#2f697f;white-space:nowrap}
+.try-tray{margin-inline:-15px;background:#fff8ef;border-radius:20px 20px 0 0;padding:12px 12px 11px;position:relative;display:grid;gap:7px}
+.try-tray::before{content:"";position:absolute;left:44%;right:44%;top:4px;height:3px;border-radius:6px;background:#d8bca8}
+.try-tray-title{display:flex;align-items:center;justify-content:space-between}
+.try-tray h2{color:#5a3d29;font-size:17px}
+.try-sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.try-set{display:grid;min-width:0;padding:4px 3px;text-align:center;border:1px solid #efdfcf;min-height:87px;border-radius:11px;background:#f6ecdf;color:#634b35;font-size:11px}
+.try-set.selected{border-color:#3c859a;background:#e7f0ef;color:#285f75}
+.try-thumb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;align-content:center;gap:1px;min-height:62px}
+.try-thumb span{display:grid;place-items:center;overflow:hidden;height:31px;font-size:9px;line-height:1.2}
+.try-thumb img{width:100%;height:31px;object-fit:contain;mix-blend-mode:multiply}
+.try-details{font-size:12px;color:#735640}
+.try-details summary{cursor:pointer}
+.try-details .scene-list{padding-top:4px}
+.try-actions .btn{border-color:#478398;color:#316c83}
+.try-actions .primary{color:white}
+.try-tray .notice{padding:4px 8px;font-size:12px}
+.try-picker{border:1px solid #ead7c2;border-radius:11px;padding:7px 9px;background:#fffdf6}
+.try-picker summary{font-weight:700;color:#684c37;cursor:pointer}
+.try-picker .btn{min-height:36px}
+.try-header{padding-top:9px}
+.try-header .heading{display:flex;align-items:center;gap:5px;line-height:1}
+.try-header .heading img{width:35px;height:35px}
+.try-header .heading small{display:block;margin-top:3px;line-height:1.2;font:500 10px/1.2 system-ui,sans-serif;color:#826752}
+.stage[data-facing="0"] .try-angle-dock [data-value="0"],.stage[data-facing="90"] .try-angle-dock [data-value="90"],.stage[data-facing="180"] .try-angle-dock [data-value="180"]{background:#e0eef2;color:#2f6b83}

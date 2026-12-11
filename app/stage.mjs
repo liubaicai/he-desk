@@ -17,6 +17,7 @@ function readBase(file){
  return baseBytes;
 }
 export async function createStage(el,options,{reducedMotion=false,fixed=false}={}){
+ if(!globalThis.isSecureContext||!globalThis.crypto?.subtle?.digest)throw Error('3D 校验需要安全连接');
  const m=manifest??=await fetch(dir+'manifest.json').then(r=>{if(!r.ok)throw Error('缺少模板清单');return r.json();});
  if(!options?.length)throw Error('当前没有可用的模板');
  const outfit={},byTemplate=new Map();
@@ -46,11 +47,19 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false}={
   const fill=new T.DirectionalLight(0xddefff,.8);fill.position.set(-2,1,2);scene.add(fill);
   const camera=new T.PerspectiveCamera(34,1,.03,30);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
-  controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableZoom=false;controls.enableDamping=true;
-  controls.target.set(0,.52,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
+  controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableZoom=false;controls.enableDamping=false;
+  renderer.domElement.style.touchAction='pan-y';
+  controls.target.set(0,fixed?.52:.48,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
+  const readAngle=()=>{
+   const actual=T.MathUtils.radToDeg(controls.getAzimuthalAngle());
+   el.dataset.azimuth=String(actual);
+   const facing=[0,90,180].find(a=>Math.abs(Math.abs(actual)-a)<=2&&(a!==90||actual>=0));
+   el.dataset.facing=facing??'free';
+  };
+  controls.addEventListener('change',readAngle);
   function angle(a){
-   const r=T.MathUtils.degToRad(a);camera.position.set(1.98*Math.sin(r),.56,1.98*Math.cos(r));controls.update();
-   el.dataset.angle=String(a);
+   const r=T.MathUtils.degToRad(a);const radius=fixed?1.98:2.08;camera.position.set(radius*Math.sin(r),fixed?.56:.52,radius*Math.cos(r));controls.update();
+   el.dataset.angle=String(a);readAngle();
   }
   angle(fixed?0:15);
   const size=()=>{const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
@@ -79,7 +88,7 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false}={
   return {angle,isolate,dispose(){
    disposed=true;cancelAnimationFrame(frame);resize.disconnect();controls.dispose();mixer.stopAllAction();
    scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat().filter(Boolean)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});
-   renderer.dispose();renderer.domElement.remove();delete el.dataset.mounted;
+   renderer.dispose();renderer.domElement.remove();delete el.dataset.mounted;delete el.dataset.azimuth;delete el.dataset.facing;
   }};
  }catch(e){resize?.disconnect();controls?.dispose();renderer.dispose();throw e;}
 }

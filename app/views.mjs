@@ -2,7 +2,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds} from './advice.mjs';
-import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters} from './wardrobe.mjs';
+import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnPicks,tryOnURL} from './wardrobe.mjs';
 import {candidates,compareBooks,isbnKey,normText,ownedPicks,editionSelection} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -392,21 +392,36 @@ function purchaseDetail({id}){
  (x.amount!=null&&!x.gift?form('refund',id,field('退款金额（元）','refund',x.refund?x.refund/100:'','number','required min="0.01" step="0.01"')+date('退款日期','refundDate',x.refundDate),'保存退款'):'')+control('删除记录','delete','purchases:'+id,'tiny danger');
 }
 
-function tryon({url:u}){
- const outfitId=u.searchParams.get('outfitId'),id=u.searchParams.get('garmentId');
- if(outfitId&&id)return blank('搭配和衣物不能同时指定',btn('返回试穿舞台','/try-on'));
- const choose=one('garments',id),out=one('outfits',outfitId),ids=out?.garmentIds||(u.searchParams.get('ids')||'').split(',').filter(Boolean);
- const use=choose?[choose]:ids.length?ids.map(x=>one('garments',x)).filter(canWear):demo()?list('garments').filter(g=>['demo-tshirt-peach','demo-dress-floral','demo-shoes-mary-jane'].includes(g.id)):[];
+function tryon({url:u,canEdit=true}){
+ const inventory=list('garments'),getG=id=>one('garments',id), versions=u.searchParams.getAll('avatarVersionId'), avatar=versions.length>1?'':(versions[0]??null);
+ const current=tryOnSelection(u.searchParams,getG,id=>one('outfits',id),demo());
+ const use=current.selection,versionOff=u.searchParams.has('avatarVersionId')&&(avatar!==baseRevision||u.searchParams.getAll('avatarVersionId').length!==1);
  const resolved=use.map(g=>[g,resolveModel(g)]),problems=resolved.filter(([,x])=>!x.model);
- const stale=(id&&!choose)||(outfitId&&!out)||ids.length>use.length;
- const stage=problems.length||stale?[]:resolved.map(([,x])=>x.model);
- return heading('我的衣柜',btn(icon('camera')+' 拍照','/wardrobe/items/new','tiny'))+
- `<div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿','/try-on',true)}${chip('形象','/avatar')}</div>
- ${stageControls(stage)}
- ${stale?note('缺少记录或衣物目前不可穿，保留二维示意。'):''}
- ${problems.map(([g,x])=>note(tx(g.name)+'：'+tx(x.issue)+'。可继续看二维。',garmentURL(g)+'/model?mode=view')).join('')}
- ${card(`<h2>今日搭配</h2><div class="scene-list">${use.map(g=>`<a href="${garmentURL(g)}">${img(g.photo,g.name)}<span>${tx(g.name)}</span></a>`).join('')||'<small>先从衣柜选一件衣物</small>'}</div>`)}
- <div class="actions">${control('换一件','pick-garment')}${btn('今天穿这套','/wear-logs/new?ids='+encodeURIComponent(use.map(x=>x.id).join(',')),'primary')}</div>`;
+ const stage=problems.length||current.issue||versionOff?[]:resolved.map(([,x])=>x.model);
+ const canRestoreVersion=u.searchParams.has('avatarVersionId')&&versionOff;
+ const choiceCard=(items,title,picked=false)=>{
+  const layers=items.map(g=>`<span title="${tx(g.name)}">${img(g.photo,'')||tx(g.name)}</span>`).join('');
+  const inner=`<span class="try-thumb" aria-hidden="true">${layers}</span><b>${title}</b>`;
+  const names=items.map(x=>x.name).join('、');
+  return picked?`<div class="try-set selected" aria-label="当前搭配：${tx(names)}">${inner}</div>`:
+   `<a class="try-set" href="${tx(tryOnURL(items,avatar,u.searchParams.get('view')==='3d'))}" aria-label="${title}：${tx(names)}">${inner}</a>`;
+ };
+ const choices=tryOnPicks(use,inventory);
+ const weather=state.weather,now=weather?.date===day()&&weather.temp!=null;
+ const waiting=inventory.filter(g=>g.care==='待洗').length;
+ return `<div class="try-header">${heading(media('decorations/decoration-whale.svg')+'<span>我的衣柜<small>'+(demo()?'示意试穿 · 演示数据':'家庭衣柜 · 示意试穿')+'</small></span>',canEdit?btn(icon('camera')+' 拍照','/wardrobe/items/new','tiny'):'')}
+ <div class="try-tools"><div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿',u.pathname+u.search,true)}</div>
+ ${btn(media('decorations/decoration-sun.svg')+(now?tx(weather.temp)+'℃ · 手填':'天气与出行'),'/weather','tiny try-weather')}</div></div>`+
+ stageControls(stage,{mode:'try-on',illustration:demo()&&!u.searchParams.has('ids')&&!u.searchParams.has('garmentId')&&!u.searchParams.has('outfitId')&&!versionOff})+
+ `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>今日推荐</h2>${btn('宝宝形象','/avatar','tiny')}</div>
+ ${versionOff?note('指定的宝宝形象版本不可用，保留当前衣物二维预览。'):''}
+ ${canRestoreVersion?btn('改用当前宝宝形象',tryOnURL(use,baseRevision),'tiny'):''}
+ ${current.issue?note(current.issue):''}
+ ${problems.map(([g,x])=>note(tx(g.name)+'：'+tx(x.issue)+'，保留二维。',garmentURL(g)+'/model?mode=view')).join('')}
+ ${use.length||choices.length?`<div class="try-sets">${use.length?choiceCard(use,'当前搭配',true):''}${choices.map((x,i)=>choiceCard(x,'搭配 '+(i+1))).join('')}</div>`:''}
+ ${use.length?`<details class="try-details"><summary>查看当前 ${use.length} 件单品</summary><div class="scene-list">${use.map(g=>`<a href="${garmentURL(g)}">${img(g.photo,g.name)}<span>${tx(g.name)}</span></a>`).join('')}</div></details>`:'<p class="muted">先从衣柜选可穿的衣物。</p>'}
+ <div class="actions try-actions">${control(use.length?'换一件':'选择衣物','pick-garment','','')}${canEdit&&use.length&&!current.incompatible?btn('今天穿这套','/wear-logs/new?ids='+encodeURIComponent(use.map(x=>x.id).join(',')),'primary'):''}</div>
+ ${waiting?note('衣柜有 '+waiting+' 件待洗','/wardrobe/items?care=待洗'):''}</section>`;
 }
 const manualIds=(u)=>u.searchParams.getAll('pick').reduce((o,v)=>{const j=v.indexOf(':');if(j>0)o[v.slice(0,j)]=v.slice(j+1);return o;},{});
 function weatherPage({url:u}){
