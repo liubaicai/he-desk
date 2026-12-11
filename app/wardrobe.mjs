@@ -23,6 +23,16 @@ export function wardrobeURL(path,input,overrides={}){
  if(!wardrobeBays.some(b=>b.id===p.get('bay')))p.delete('bay');
  const q=p.toString();return path+(q?'?'+q:'');
 }
+// Only list/cabinet return sources and known wardrobe query keys travel through edit.
+export function wardrobeOriginURL(path,input,overrides={}){
+ const href=wardrobeURL(path,input,{batch:'',...overrides});
+ const from=Object.hasOwn(overrides,'from')?overrides.from:input.get('from');
+ const side=Object.hasOwn(overrides,'side')?overrides.side:input.get('side');
+ const extra=new URLSearchParams();
+ if(from==='cabinet'||from==='list')extra.set('from',from);
+ if(side==='back')extra.set('side','back');
+ return href+(extra.size?(href.includes('?')?'&':'?')+extra:'');
+}
 export function wardrobePage(rows,input,size=16){
  const last=Math.max(1,Math.ceil(rows.length/size));const raw=input.get('page');
  const page=/^[1-9]\d{0,5}$/.test(raw||'')?Math.min(Number(raw),last):1;

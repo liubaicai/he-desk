@@ -29,11 +29,14 @@ export function list(kind,{archive=false}={}){
  return [...saved,...seed].filter(x=>!x.deleted && (archive?!!x.archived:!x.archived));
 }
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);
-export async function init(allow=true){live={};if(!allow)return;const r=await fetch('/api/records');if(!r.ok)throw Error('没能载入小屋资料');live=await r.json();}
+async function readRecords(){const r=await fetch('/api/records');if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
+export async function init(allow=true){live={};if(allow)live=await readRecords();}
+export async function refreshGarments(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');live.garments=records.garments||[];}
 export async function save(kind,x,{optimistic=false}={}){
  x={...x,id:x.id||uid()};
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
- const record=await r.json();if(!r.ok)throw Error(record.error);
+ if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'没有收到保存确认'),{status:r.status});}
+ const record=await r.json();
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
  return record;
 }

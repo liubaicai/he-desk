@@ -360,10 +360,37 @@ try{
  assert.equal(await js('document.querySelectorAll("main a.item").length'),4);
  await click('main a.item');await wait('!!document.querySelector(".m08-return")');
  await click('a[href*="side=back"]');await wait('new URLSearchParams(location.search).get("side")==="back"');
+ await click('a[href*="/edit?"]');await wait('!!document.querySelector("[data-form=garment]")');
+ await fill('[name=name]','改名后的衣物');await submit();
+ await wait('!!document.querySelector(".m08-return")&&new URLSearchParams(location.search).get("side")==="back"');
+ assert.equal(await js('new URLSearchParams(location.search).get("season")'),'春秋');
  await click('.m08-return');await wait('location.pathname==="/wardrobe/items"&&new URLSearchParams(location.search).get("page")==="2"');
  await click('a.notice[href^="/wardrobe?"]');await wait('location.pathname==="/wardrobe"&&new URLSearchParams(location.search).get("bay")==="hang"');
  await click('[data-wardrobe-count=wear]');await wait('new URLSearchParams(location.search).get("wearable")==="1"');
  assert.equal(await js('document.querySelectorAll("main a.item").length'),2);
+ const photoFixture=[
+  ['m09-rose',gear('杏粉外套','jacket-beige','外套','春秋',{size:'90',care:'待洗'})],
+  ['m09-blue',gear('同款针织衫','cardigan-blue','上装','春秋',{size:'90'})],
+  ['m09-cream',gear('同款针织衫','sweater-oat','上装','春秋',{size:'90'})]
+ ];
+ for(const [id,g] of photoFixture)await putWardrobe('garments',id,g);
+ await open('/wardrobe/items?season=春秋&size=90&batch=1','衣物管理',shelfOrigin);
+ await click('input[value=m09-cream]');await click('input[value=m09-blue]');
+ await wait('!!document.querySelector(".m09-row img")&&Array.from(document.querySelectorAll(".m09-row img")).every(i=>i.complete)');
+ await snap('m09-list');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ await snap('m09-list-narrow');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await putWardrobe('garments','m09-blue',{...photoFixture[1][1],care:'晾晒'});
+ await click('.m09-quick button[value=待洗]');await wait('document.querySelector("dialog[open]")?.textContent.includes("成功 1 件；需核对 1 件")');
+ assert.deepEqual(await js('Array.from(document.querySelectorAll("input[name=selected]:checked"),x=>x.value)'),['m09-blue']);
+ assert(await js('document.querySelector("input[value=m09-blue]").closest("label").textContent.includes("晾晒")'));
+ assert.equal(await js('new URLSearchParams(location.search).get("size")'),'90');
+ await js('document.querySelector("dialog").close()');await click('.m09-quick button[value=待洗]');
+ await wait('document.querySelector("#notice").textContent.includes("已更新 1 件")');
+ const {garments:batchRows}=await (await fetch(shelfOrigin+'/api/records')).json();
+ for(const id of ['m09-blue','m09-cream']){const rec=batchRows.find(x=>x.id===id);assert.equal(rec.care,'待洗');assert.equal(rec._rev,id==='m09-blue'?3:2);}
  await open('/auth/login','当前是本机模式');
 
  await click('a[href="/onboarding"]');await wait('location.pathname==="/onboarding"');
@@ -565,7 +592,7 @@ try{
  assert.deepEqual([unchanged.amount,unchanged.refund,unchanged.refundDate],[7000,1500,'2026-01-07']);
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections and scoped list paging; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing and partial batch recovery; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
