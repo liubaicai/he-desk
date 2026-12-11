@@ -5,7 +5,7 @@ import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from 
 import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,editionPatch} from './books.mjs';
 import {view,icon,btn,control,catalogForm} from './views.mjs';
-import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies} from './family-ui.mjs';
+import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,storeImage,assetPanel} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
@@ -13,7 +13,7 @@ import {modelPage} from './model-ui.mjs';
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 const manifest=await fetch('/api/pages').then(r=>r.json());
 let foundEdition;
-let familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaBusy=false,pendingPhotos={};
+let setupBusy=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaBusy=false,pendingPhotos={};
 let context,stage,stageToken=0,slot='photo',photos={},noticeTimer,uploading=0,draftBusy=false;
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const routes=manifest.pages.flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
@@ -44,6 +44,7 @@ function render(scroll=false){
   app.innerHTML=familyView(current);
   if(scroll)scrollTo(0,0);
   if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
+  if(current.page.id==='M07')updateSetupBusy();
   if(['M41','M42','M49'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
     if(context===current){userFlow.page=data;app.innerHTML=familyView(current);}
   }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
@@ -61,7 +62,7 @@ function render(scroll=false){
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
  app.innerHTML=`${tryPage?'':`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
- <a class="iconbtn" href="/settings" aria-label="设置">${today&&user.demo!==false?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>`}
+ <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
  <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
@@ -155,6 +156,14 @@ function updateCode(){
  f.querySelector('[type=submit]').disabled=!available||busy||!!f.dataset.verifying;
 }
 app.addEventListener('input',e=>{
+ const setup=e.target.closest('[data-form=family-setup]');
+ if(setup){
+  rememberSetup(setup);
+  const label=setup.querySelector('[data-m07-house]'),month=setup.querySelector('[data-m07-month]');
+  if(label)label.textContent=setupDraft().name?.trim()||'我的小屋';
+  if(month)month.textContent=displaySetupMonth(setup.elements.birth.value);
+  return;
+ }
  const f=e.target.closest('[data-form=family-login]');
  if(!f)return;
  const name=e.target.name;
@@ -170,11 +179,40 @@ app.addEventListener('input',e=>{
 async function reloadFamily(){
  const s=await refreshUser();await init(s.mode==='local'||!!s.account?.home);
 }
-async function saveStep(form,next){
- const values=Object.fromEntries(new FormData(form));
- const d=await familyRequest('setup',{...values,finish:next==='done'});
- if(next==='done'){await reloadFamily();go('/today',{replace:true});pop('小屋已经准备好了');}
- else{userFlow.session.draft=d.draft;if(next)go('/onboarding?step='+next);}
+const setupFields=['name','nickname','birth','height','weight','city','displayScale','motion','avatarPreset'];
+function rememberSetup(f){
+ if(!f)return;
+ const data=new FormData(f);
+ for(const k of setupFields)if(data.has(k))userFlow.setupEdits[k]=data.get(k);
+}
+function updateSetupBusy(){
+ for(const b of app.querySelectorAll('.m07-header button,.family-M07 button'))b.disabled=setupBusy;
+}
+async function saveStep(f,next){
+ if(!f||setupBusy)return;
+ rememberSetup(f);
+ if(next==='child'&&f.elements.step.value==='family'&&!setupDraft().name?.trim()){
+  f.querySelector('.m07-status').textContent='请填写家庭名称';f.elements.name.focus();return;
+ }
+ const active=context, status=f.querySelector('.m07-status'), edit={...userFlow.setupEdits};
+ const data={...setupDraft(),...edit,finish:next==='done'};
+ setupBusy=true;updateSetupBusy();status.textContent=next==='done'?'正在建立小屋…':'正在保存草稿…';
+ try{
+  const d=await familyRequest('setup',data);
+  if(next==='done'){
+   userFlow.setupEdits={};await reloadFamily();
+   if(context===active){go('/today',{replace:true});pop('小屋已经准备好了');}else render();
+  }else{
+   userFlow.session.draft=d.draft;
+   // Do not drop input typed while a slow server was saving the earlier values.
+   for(const [k,v] of Object.entries(edit))if(userFlow.setupEdits[k]===v)delete userFlow.setupEdits[k];
+   if(context===active){
+    if(next)go('/onboarding?step='+next);
+    else{status.textContent='草稿已保存，下次可继续';pop('已保存，下次可继续');}
+   }
+  }
+ }catch(e){if(f.isConnected)status.textContent=e.message+'，可以重试';}
+ finally{setupBusy=false;updateSetupBusy();}
 }
 async function familyAction(a,b,v){
  switch(a){
@@ -199,9 +237,19 @@ async function familyAction(a,b,v){
   }finally{delete item.pending;updateCode();}
   return;
  }
+ case 'family-avatar':{
+  const f=app.querySelector('[data-form=family-setup]');rememberSetup(f);
+  const choose=(value,label)=>`<button class="btn" type="button" data-action="family-avatar-select" data-value="${value}"><img class="avatar" src="${A+setupAvatars[value]}" alt=""> ${label}</button>`;
+  modal('选择内置头像','<p>请选择应用自带的图案，不使用孩子照片。</p><div class="spread">'+choose('toddler','卡通宝贝')+choose('whale','小鲸玩偶')+'</div>');return;
+ }
+ case 'family-avatar-select':{
+  const f=app.querySelector('[data-form=family-setup]'),image=setupAvatars[v];
+  if(!f||!['toddler','whale'].includes(v)||!image)return;
+  f.elements.avatarPreset.value=v;rememberSetup(f);f.querySelector('#m07-avatar-img').src=A+image;sheet.close();return;
+ }
  case 'family-back': return saveStep(document.querySelector('[data-form=family-setup]'),v);
- case 'family-draft':await saveStep(document.querySelector('[data-form=family-setup]'));pop('已保存，下次可继续');return;
- case 'family-paste':modal('打开家庭邀请','<form class="family-form" data-form="family-paste"><label class="field">粘贴邀请链接<input name="url" required placeholder="粘贴邀请链接"></label><button type="submit" class="btn primary">查看邀请</button></form>');return;
+ case 'family-draft':return saveStep(document.querySelector('[data-form=family-setup]'));
+ case 'family-paste':rememberSetup(app.querySelector('[data-form=family-setup]'));modal('打开家庭邀请','<form class="family-form" data-form="family-paste"><label class="field">粘贴邀请链接<input name="url" required placeholder="粘贴邀请链接"></label><button type="submit" class="btn primary">查看邀请</button></form>');return;
  case 'family-revoke':if(confirm('撤销后此邀请将不能使用。继续？')){await familyRequest('revoke-invite',{id:v});userFlow.inviteLink=null;render();}return;
  case 'family-role':{
   const member=userFlow.page?.members.find(x=>x.id===v);if(!member)return;
@@ -232,7 +280,7 @@ async function familyAction(a,b,v){
  case 'family-devices':if(confirm('退出其他设备，当前设备继续使用？')){await familyRequest('revoke-devices',{});render();pop('其他设备已退出');}return;
  case 'family-logout':case 'family-switch':
   if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;
-  await familyRequest('logout',{});userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.inviteLink=null;await reloadFamily();
+  await familyRequest('logout',{});userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};userFlow.inviteLink=null;await reloadFamily();
   go('/auth/login'+(v?'?returnTo='+encodeURIComponent(v):''),{replace:true});return;
  }
 }
@@ -516,7 +564,7 @@ async function submitted(e){
    f.dataset.verifying='yes';f.elements.email.readOnly=true;delete item.error;delete item.verifyError;updateCode();
    try{
     await familyRequest('verify',{email:address,code:o.code});
-    userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();
+    userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};
     await reloadFamily();
     if(scope===context)go(loginDestination(routes,o.returnTo),{replace:true});else render();
    }catch(e){

@@ -1,5 +1,5 @@
 import {A,tx} from './store.mjs';
-export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),inviteLink:null};
+export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),setupEdits:{},inviteLink:null};
 const nav=(url,label,type='')=>`<a href="${tx(url)}" class="btn ${type}">${label}</a>`;
 const button=(a,label,type='',v='')=>`<button type="button" class="btn ${type}" data-action="${a}" data-value="${tx(v)}">${label}</button>`;
 const form=(n,contents)=>`<form class="family-form" data-form="family-${n}">${contents}</form>`;
@@ -28,7 +28,13 @@ export function flowDestination(ctx,routes){
  const login='/auth/login?returnTo='+encodeURIComponent(back);
  if(p==='/')return u?.home?'/today':s.mode==='local'||!u?'/auth/login':'/onboarding';
  if(id==='M06'&&s.mode==='mail'&&u){const target=safeRoute(routes,ctx.url.searchParams.get('returnTo'));return u.home||target.startsWith('/invite/')?target:'/onboarding';}
- if(id==='M07')return s.mode==='mail'&&!u?login:u?.home?'/today':null;
+ if(id==='M07'){
+  if(s.mode==='mail'&&!u)return login;
+  if(u?.home)return '/today';
+  const requested=ctx.url.searchParams.get('step'),step=setupStep(ctx);
+  if(requested&&requested!==step)return '/onboarding?step='+step;
+  return null;
+ }
  if(['M06','M42','M50','M51'].includes(id))return null;
  if(s.mode==='mail'&&!u)return login;
  if(s.mode==='mail'&&!u.home)return '/onboarding';
@@ -63,20 +69,43 @@ function login(c){
   <div class="m06-recover"><span>验证码失效？</span>${button('family-code','重新获取','m06-policy m06-resend','recover')}</div>
   <input type="hidden" name="returnTo" value="${tx(back)}">`));
 }
-const steps=['family','child','preferences'];
+export const setupSteps=['family','child','preferences'];
+export const setupAvatars={toddler:'samples/avatars/sample-avatar-toddler-thumb.webp',whale:'decorations/prop-whale-plush.webp'};
+export const setupDraft=()=>({...userFlow.session.draft,...userFlow.setupEdits});
+export const displaySetupMonth=(value)=>/^\d{4}-\d{2}$/.test(value||'')?value.slice(0,4)+'年'+value.slice(5)+'月':'选择出生月份';
+const setupMonth=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit'}).format(new Date());
+export function setupStep(c){
+ const d=setupDraft(),i=Math.max(0,setupSteps.indexOf(c.url.searchParams.get('step')));
+ const hasBirth=/^\d{4}-(0[1-9]|1[0-2])$/.test(d.birth||'')&&d.birth>='1900-01'&&d.birth<=setupMonth();
+ return !d.name?.trim()?'family':i===2&&(!d.nickname?.trim()||!hasBirth)?'child':setupSteps[i];
+}
 function setup(c){
- const d=userFlow.session.draft||{},step=c.url.searchParams.get('step'),i=Math.max(0,steps.indexOf(step));
- return hero(['一起建立小屋','先认识一下小宝贝','让小屋更顺手'][i])+
-  `<ol class="family-steps">${['家庭','宝贝','偏好'].map((x,n)=>`<li class="${n===i?'on':''}">${n+1} ${x}</li>`).join('')}</ol>`+
-  form('setup',`<input type="hidden" name="step" value="${steps[i]}">`+[
-   card('给小屋起个名字',field('name','家庭名称',d.name,'required maxlength="40" placeholder="比如：小鲸之家"')),
-   card('宝贝资料',`<div class="line family-child">${avatar(true)}<div class="grow">${field('nickname','昵称',d.nickname,'required maxlength="32" placeholder="小鲸"')}${field('birth','出生月份',d.birth,'required','month')}</div></div><small>只需填写月份，不需要具体出生日期。</small>`)+
-    `<details class="family-card"><summary>身高体重 · 选填</summary>${field('height','身高（厘米）',d.height,'inputmode="decimal" min="20" max="250" step="0.1"','number')}${field('weight','体重（公斤）',d.weight,'inputmode="decimal" min="0.5" max="250" step="0.1"','number')}</details><div class="family-soft">天气城市与偏好 · 下一步</div>`,
-   card('天气城市与偏好',field('city','手动填写城市（选填）',d.city,'maxlength="32" placeholder="输入城市，不请求定位"')+
-    '<small>使用项目内通用头像。此步骤不会读取或上传孩子照片；天气目前支持手填。</small>')
-  ][i]+
-  submit(['继续，认识宝贝','继续，设置偏好','完成，进入小屋'][i],'primary family-cta')+
-  `<div class="line between">${i?button('family-back','上一步','tiny',steps[i-1]):button('family-paste','我有家庭邀请','tiny')}${button('family-draft','保存草稿','tiny')}</div>`);
+ const d=setupDraft(),step=setupStep(c),i=setupSteps.indexOf(step);
+ const preset=d.avatarPreset==='whale'?'whale':'toddler';
+ const thumb=`<img id="m07-avatar-img" src="${A+setupAvatars[preset]}" alt="">`;
+ const house=()=>`<div class="m07-house" aria-label="当前小屋名"><img src="${A}decorations/prop-house-lamp-thumb.webp" alt=""><img src="${A}decorations/prop-whale-plush.webp" alt=""><div><small>家庭名</small><b data-m07-house>${tx(d.name||'我的小屋')}</b></div></div>`;
+ const row=(label,hint,art,element)=>`<span class="m07-summary"><img src="${A}decorations/${art}.svg" alt=""><span><b>${label}</b><small>${hint}</small></span>${element}</span>`;
+ const select=(name,label,options,selected)=>`<label class="field">${label}<select name="${name}">${options.map(([value,text])=>`<option value="${value}" ${value===selected?'selected':''}>${text}</option>`).join('')}</select></label>`;
+ const parts=[
+  `<section class="m07-panel"><h2>给小屋起个名字</h2>${field('name','家庭名称',d.name,'required maxlength="40" placeholder="比如：小鲸的家"')}<small>这是家人加入后看到的名字。</small></section>`,
+  `<section class="m07-child" aria-label="宝贝资料">
+    <div class="m07-avatar"><button class="m07-avatar-pick" type="button" data-action="family-avatar" aria-label="选择内置头像">${thumb}<span aria-hidden="true">✦</span></button><small>头像可跳过</small><input type="hidden" name="avatarPreset" value="${preset}"></div>
+    <div class="m07-entry">${field('nickname','昵称',d.nickname,'required maxlength="32" placeholder="比如：小鲸"')}<label class="field">出生月份<span class="m07-birth"><input type="month" name="birth" value="${tx(d.birth)}" required min="1900-01" max="${setupMonth()}"><span aria-hidden="true" data-m07-month>${displaySetupMonth(d.birth)}</span><b aria-hidden="true">⌄</b></span></label><small>ⓘ 不需要填写具体生日</small></div>
+   </section>
+   <details class="m07-panel m07-measure" ${d.height||d.weight?'open':''}><summary>${row('身高体重 · 选填','记录宝贝的成长情况，后续可随时补充','decoration-growth-habits','<b aria-hidden="true" class="m07-chevron">⌄</b>')}</summary>
+   <div class="spread">${field('height','身高（厘米）',d.height,'inputmode="decimal" min="20" max="250" step="0.1"','number')}${field('weight','体重（公斤）',d.weight,'inputmode="decimal" min="0.5" max="250" step="0.1"','number')}</div></details>
+   <button type="submit" class="m07-panel m07-next-note">${row('天气城市与偏好 · 下一步','设置所在城市和显示偏好','decoration-cloud','<b aria-hidden="true">›</b>')}</button>`,
+  `<section class="m07-panel"><h2>天气城市与偏好</h2>${field('city','所在城市（选填）',d.city,'maxlength="32" placeholder="手动输入城市"')}<small>不会请求定位，天气仍由你手动填写。</small></section>
+   <section class="m07-panel"><h2>显示偏好（选填）</h2><div class="spread">
+   ${select('displayScale','字体',[['normal','标准'],['large','大字']],d.displayScale||'normal')}
+   ${select('motion','动态效果',[['normal','标准'],['reduce','减少动态']],d.motion||'normal')}</div></section>`
+ ];
+ return `<div class="m07-hint">返回不丢草稿，保存后可继续完善</div>
+ <ol class="m07-steps" aria-label="建立小屋进度">${['家庭','宝贝','偏好'].map((label,n)=>`<li ${i===n?'aria-current="step"':''}><i>${n<i?'✓':n+1}</i>${label}</li>`).join('')}</ol>
+ <h1 class="m07-title">${['给小屋起个名字','先认识一下小宝贝','让小屋更顺手'][i]}</h1>`+
+ form('setup',`<input type="hidden" name="step" value="${step}">${parts[i]}${house()}
+ <p class="m07-status" role="status"></p>${submit(['继续，认识宝贝 →','继续，设置偏好 →','完成，进入小屋 →'][i],'primary family-cta')}
+ ${button('family-paste','我有家庭邀请 ›','m07-invite')}`);
 }
 function members(){
  const v=userFlow.page, u=userFlow.session.account;
@@ -116,6 +145,11 @@ const titles={M06:'小鲸成长屋 · 家长登录',M07:'建立小屋',M41:'家�
 export function familyView(c){
  const id=c.page.id;
  let content=({M06:login,M07:setup,M41:members,M42:invitation,M49:account})[id](c);
+ if(id==='M07'){
+  const previous=setupSteps[setupSteps.indexOf(setupStep(c))-1];
+  return `<header class="family-header m07-header"><div>${previous?button('family-back','‹ 返回','m07-back',previous):'<a href="/help" class="m07-back" aria-label="返回帮助">‹</a>'}<b>${titles.M07}</b></div>${button('family-draft','☑ 保存草稿','m07-save')}</header>
+  <main class="family-main family-M07" aria-label="${titles.M07}">${content}</main>`;
+ }
  if(id==='M06'){
   const from=c.url.searchParams.get('returnTo')||'',invite=/^\/invite\/[\w-]{43}$/.test(from);
   return `<header class="family-header m06-header"><a href="${invite?tx(from):'/help'}" aria-label="${invite?'返回家庭邀请':'返回帮助'}">‹ 返回</a><b>${titles.M06}</b></header><main class="family-main family-M06" aria-label="${titles.M06}">${content}</main>`;

@@ -73,7 +73,7 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
   return status==='valid'||status==='member'?{status,name:r.name,inviter:r.inviter,role:r.role,expires:r.expires}:{status};
  };
  const validBirth=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(s||'') && s>= '1900-01' && s<= new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',timeZone:'Asia/Shanghai'}).format(now());
- const normalize=d=>({name:txt(d.name,40),nickname:txt(d.nickname,32),birth:txt(d.birth,7),city:txt(d.city,32),units:d.units==='explicit',height:txt(d.height,6),weight:txt(d.weight,6)});
+ const normalize=d=>({name:txt(d.name,40),nickname:txt(d.nickname,32),birth:txt(d.birth,7),city:txt(d.city,32),displayScale:d.displayScale==='large'?'large':'normal',motion:d.motion==='reduce'?'reduce':'normal',avatarPreset:d.avatarPreset==='whale'?'whale':'toddler',height:txt(d.height,6),weight:txt(d.weight,6)});
  async function handle(p,req,res,body,json){
   if(!p.startsWith('/api/family/'))return false;
   const path=p.slice(12),t=now();
@@ -147,7 +147,7 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
     const id=local?LOCAL:randomUUID();
     run('INSERT INTO homes VALUES (?,?)',id,value.name);
     if(!local)run('INSERT INTO memberships VALUES (?,?,?)',u.id,id,'admin');
-    setHome(local?'':id,{household:value.name,nickname:value.nickname,birth:value.birth,city:value.city,height:value.height,weight:value.weight,demo:false});
+    setHome(local?'':id,{household:value.name,nickname:value.nickname,birth:value.birth,city:value.city,height:value.height,weight:value.weight,displayScale:value.displayScale,motion:value.motion,avatarPreset:value.avatarPreset,demo:false});
     run('DELETE FROM setup WHERE user=?',u.id);
    });
    return reply();
