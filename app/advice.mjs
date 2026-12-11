@@ -44,6 +44,7 @@ export function outfitAdvice(garments,weather,settings={},replacements={}){
  const reasons=[(outside?'室外':'室内')+' · '+weather.activity+' · '+weather.minutes+' 分钟',
    '按'+weather.temp+'°C 和家庭体感偏好，优先'+target+'款',
    layer?(rain?'手填有降雨，先核对外套和鞋袜是否真的防水':'考虑准备一件外套，方便增减'):'当前不额外叠加外套'];
+ if(rows.some(x=>!x.item.season))reasons.push('有衣物未确认季节，出门前请核对。');
  if(rows.some(x=>!x.item.weight))reasons.push('有衣物未填写厚薄，出门前可以看一眼实际衣料。');
  return {rows,missing,reasons,ready:missing.length===0&&rows.length>0};
 }

@@ -5,9 +5,9 @@ export function captureSlot(input,kind){
  const slot=input.get('slot');
  return kind==='garments'&&garmentSlots.some(([key])=>key===slot)?slot:'photo';
 }
-export function captureURL(input,{draftId,update,slot}={}){
+export function captureURL(input,{draftId,update,slot,editor}={}){
  const url=new URL(wardrobeOriginURL('/wardrobe/items/new',input),'https://wardrobe.invalid');
- for(const [k,v] of Object.entries({draftId,update,slot}))if(v)url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({draftId,update,slot,editor:editor?1:null}))if(v)url.searchParams.set(k,v);
  return url.pathname+url.search;
 }
 export function captureTarget(input,kind,lookup){
@@ -20,4 +20,17 @@ export function captureTarget(input,kind,lookup){
  }
  const row=lookup('garments',edit[0]);
  return row?{mode:'edit',row}:{mode:'missing'};
+}
+
+export const garmentEditorURL=(inventory,id,input)=>wardrobeOriginURL((inventory?'/wardrobe/items/':'/wardrobe/drafts/')+encodeURIComponent(id)+(inventory?'/edit':'/review'),input);
+export const garmentEditDraftId=id=>id.length<=90?'m11-edit-'+id:null;
+export const garmentEditorFields=['name','category','color','size','season','material','weight','fit','care','lengthCm','chestCm','sleeveCm','pattern','notes','cost'];
+export function garmentEditorInput(input){
+ const x=Object.fromEntries(garmentEditorFields.filter(k=>Object.hasOwn(input,k)).map(k=>[k,String(input[k]).trim()]));
+ if(Object.hasOwn(x,'cost')){x.price=x.cost===''?null:Math.round(Number(x.cost)*100);delete x.cost;}
+ for(const k of ['lengthCm','chestCm','sleeveCm'])if(Object.hasOwn(x,k))x[k]=x[k]===''?null:Number(x[k]);
+ return x;
+}
+export function garmentEditorPatch(input,base){
+ return Object.fromEntries(Object.entries(input).filter(([k,v])=>(v??'')!==(base?.[k]??'')));
 }

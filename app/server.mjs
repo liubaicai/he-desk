@@ -77,7 +77,13 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       }
       const m=/^\/api\/records\/([a-z]+)\/([a-zA-Z0-9_-]{1,100})$/.exec(p);
       if(m && kinds.has(m[1])){
-        if(req.method==='DELETE'){del.run(scope+m[1],m[2]);if(m[1]==='garments')model.clear(scope,m[2]);media.checkJobs(scope,m[1],m[2]);return json(res,200,{ok:true});}
+        if(req.method==='DELETE'){
+          const expected=req.headers['if-match'];
+          if(expected!=null){
+            const previous=get.get(scope+m[1],m[2]),revision=previous?(JSON.parse(previous.data)._rev||1):0;
+            if(expected!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
+          }
+          del.run(scope+m[1],m[2]);if(m[1]==='garments')model.clear(scope,m[2]);media.checkJobs(scope,m[1],m[2]);return json(res,200,{ok:true});}
         if(req.method==='PUT'){
           if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
           const x=await body(req);if(!x||Array.isArray(x)||typeof x!=='object')return json(res,400,{error:'记录格式不正确'});

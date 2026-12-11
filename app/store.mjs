@@ -32,6 +32,7 @@ export const one=(kind,id)=>list(kind).find(x=>x.id===id);
 async function readRecords(){const r=await fetch('/api/records');if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function init(allow=true){live={};if(allow)live=await readRecords();}
 export async function refreshGarments(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');live.garments=records.garments||[];}
+export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];}
 export async function save(kind,x,{optimistic=false}={}){
  x={...x,id:x.id||uid()};
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
@@ -40,7 +41,7 @@ export async function save(kind,x,{optimistic=false}={}){
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
  return record;
 }
-export async function remove(kind,x){if(x.demo)return save(kind,{...x,deleted:true});const r=await fetch('/api/records/'+kind+'/'+x.id,{method:'DELETE'});if(!r.ok)throw Error('删除失败');live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
+export async function remove(kind,x,{optimistic=false}={}){if(x.demo)return save(kind,{...x,deleted:true},{optimistic});const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',headers:optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}});if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'删除失败'),{status:r.status});}live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
 export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
 export const spend=(records,period,asof=day())=>ledgerSum(records,period,asof);
