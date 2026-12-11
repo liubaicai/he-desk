@@ -290,24 +290,45 @@ function garmentEdit({id,url:u,canEdit,editor}){
  <p class="m11-caption">未接入自动识别，不确定的信息可稍后补。${demo()?' · M11 演示数据':''}</p></form>`;
 }
 function garmentDetail({id,url:u,canEdit}){
- const p=u.searchParams,source=p.get('from'),to=source==='cabinet'?'/wardrobe':source==='list'?'/wardrobe/items':'';
- const g=one('garments',id);if(!g)return blank('这件衣物不存在或已归档',btn('回衣柜',wardrobeURL(to||'/wardrobe',p)));
- const detail=rear=>wardrobeOriginURL(garmentURL(g),p,{side:rear?'back':''});
- const retake=captureURL(p,{update:g.id,slot:'back'});
- const back=u.searchParams.get('side')==='back',purchase=list('purchases').find(x=>x.garmentId===id),logs=list('wear').filter(x=>x.garmentIds?.includes(id)),outfits=list('outfits').filter(x=>x.garmentIds?.includes(id));
- return heading('衣物详情',btn('编辑',wardrobeOriginURL(garmentURL(g)+'/edit',p),'tiny'))+(to?btn(source==='cabinet'?'返回衣柜':'返回列表',wardrobeURL(to,p),'tiny m08-return'):'')+
- card(`${img(back?g.back:g.photo,g.name,'detail-image')}<h2>${tx(g.name)}</h2><div class="chips">${chip('正面',detail(false),!back)}${chip('背面',detail(true),back)}</div>${canEdit&&back&&!g.back?btn('补拍背面',retake,'tiny'):''}<small>${tx(g.notes)}</small>`,'detail-card')+
- note(`尺码 ${tx(g.size||'待补')} · ${tx(g.fit||'待复查')} · ${tx(g.season)}`)+
- card(`<div class="line between"><strong>尺码核实</strong>${control('确认尺码','fit-check',g.id,'tiny')}</div>${g.fitCheckedAt?'<small>上次核实 '+tx(g.fitCheckedAt)+'</small>':''}`)+
- card(`<div class="line between"><strong>洗护状态 <span class="pillcount">${tx(g.care)}</span></strong>${control('更多状态','care',g.id,'tiny')}</div>`)+
- (resolveModel(g).model?note('此类衣物可使用 3D 模板示意','/try-on?garmentId='+g.id):note('暂无兼容模型，可继续用二维搭配'))+
- item('3D 衣物验收',garmentURL(g)+'/model?mode='+ (g.modelVersion?'view':'configure'),g.modelVersion?.tag?'当前 '+g.modelVersion.tag:'核对、预览和启用模板')+
- (g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',g.id,'tiny'):
- note('3D 素材核对需要正背两张独立原图；旧预览可保留，需用时再补拍。',canEdit?retake:null))+
- item('购买摘要',purchase?'/spending/purchases/'+purchase.id:'/spending/purchases/new?garmentId='+g.id,purchase?yuan(purchase.amount):g.price!=null?yuan(g.price)+' · 备注，未计账':'待补')+
- item('穿着记录','/wear-logs?garmentId='+g.id,logs.length+' 次')+item('所属搭配','/outfits?garmentId='+g.id,outfits.length+' 套')+
- `<div class="actions">${btn('去试穿','/try-on?garmentId='+g.id,'primary')}${btn('加入搭配','/outfits/new?garmentId='+g.id)}</div>`+
- control('归档衣物','archive','garments:'+g.id,'tiny');
+ const p=u.searchParams,source=p.get('from'),back=p.get('side')==='back',g=one('garments',id);
+ const home=wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p);
+ const glyph=editorGlyph;
+ const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
+ const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}" aria-label="返回衣柜列表">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
+ if(!g){
+  const archived=list('garments',{archive:true}).some(x=>x.id===id);
+  return title+blank(archived?'这件衣物已归档':'衣物不存在或无法查看',btn(archived?'去收藏箱':'回衣柜',archived?'/archive':home));
+ }
+ const detail=rear=>wardrobeOriginURL(path,p,{side:rear?'back':''});
+ const retake=captureURL(p,{update:id,slot:back?'back':'photo'});
+ const selected=back?g.back:g.photo,side=back?'背面':'正面';
+ const purchase=list('purchases').find(x=>x.garmentId===id);
+ const logs=list('wear').filter(x=>x.garmentIds?.includes(id)),outfits=list('outfits').filter(x=>x.garmentIds?.includes(id));
+ const model=resolveModel(g).model,ready=model&&g.modelVersion;
+ const modelLink=new URL(wardrobeOriginURL(path+'/model',p),u.origin);
+ modelLink.searchParams.set('mode',g.modelVersion?'view':'configure');
+ const photo=img(selected,g.name+' · '+side)||`<div class="m12-no-photo">${icon('camera')}<small>暂无${side}照片</small>${canEdit?btn('补拍'+side,retake,'tiny'):''}</div>`;
+ const metrics=`<div class="m12-metrics"><span>${glyph('ruler')}尺码 ${tx(g.size||'待补')}</span><i>·</i>${canEdit?control(captureIcon('shirt')+tx(g.fit||'待复查'),'fit-check',id,'m12-fit-btn'):`<span>${captureIcon('shirt')}${tx(g.fit||'待复查')}</span>`}<i>·</i><span>${glyph('stem')}${tx(g.season||'待确认')}</span></div>`;
+ const nextCare=g.care==='可穿'?'待洗':g.care==='待洗'?'晾晒':g.care==='晾晒'?'可穿':'可穿';
+ const linked=purchase?'/spending/purchases/'+encodeURIComponent(purchase.id):'/spending/purchases/new?garmentId='+encoded;
+ const payment=purchase?m11PurchaseLabel(purchase):g.price!=null?yuan(g.price)+' · 未计账':'未记账';
+ const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&purchase.amount!=null?'实付 ':''}<strong>${tx(payment)}</strong>${purchase?.date?` · <time>${tx(purchase.date)}</time>`:''}</span>`;
+ const purchaseRow=purchase||canEdit?`<a class="m12-row m12-purchase" href="${tx(linked)}">${glyph('cart')}<b>购买摘要</b>${cost}</a>`:`<div class="m12-row m12-purchase">${glyph('cart')}<b>购买摘要</b>${cost}</div>`;
+ const row=(art,name,href,num)=>`<a class="m12-row" href="${tx(href)}">${art}<b>${name}</b><span class="m12-num">${num}</span>${arrow}</a>`;
+ return title+
+ `<section class="m12-hero"><div class="m12-props" aria-hidden="true">${media('decorations/prop-pothos-thumb.webp','plant')}${media('decorations/prop-whale-plush.webp','whale')}${media('decorations/prop-house-lamp-thumb.webp','lamp')}</div>
+ <div class="m12-product">${photo}</div><div class="m12-ident"><h2>${tx(g.name)}</h2><div class="m12-toggle"><a href="${tx(detail(false))}" ${back?'':'aria-current="true"'}>正面</a><a href="${tx(detail(true))}" ${back?'aria-current="true"':''}>背面</a></div>${g.lifecycle&&g.lifecycle!=='在用'?`<small>${tx(g.lifecycle)}</small>`:''}</div></section>
+ ${metrics}
+ <section class="m12-care"><span class="m12-washer" aria-hidden="true">◉</span><div><small>洗护状态</small><strong class="${g.care==='可穿'?'clean':''}">${tx(g.care||'待确认')}</strong></div>${canEdit?control('改为'+nextCare+' '+arrow,'set-care',id+':'+nextCare,'m12-care-change'):''}</section>
+ <a class="m12-model" href="${tx(modelLink.pathname+modelLink.search)}">${glyph('cube')}<span><b>${ready?'3D衣物已就绪':model?'3D模板可预览':'3D衣物验收'}</b><small>${ready?'已启用 · '+tx(g.modelVersion.tag):model?'模板示意，不是照片建模':'当前可用二维预览'}</small></span>${media('decorations/prop-wood-pedestal.webp','m12-podium')}${arrow}</a>
+ ${purchaseRow}<section class="m12-relations">
+ ${row(glyph('info'),'穿着记录','/wear-logs?garmentId='+encoded,logs.length+'次')}
+ ${row(captureIcon('shirt'),'所属搭配','/outfits?garmentId='+encoded,outfits.length+'套')}
+ <details class="m12-more"><summary class="m12-row">${icon('settings')}<b>更多管理</b><span class="grow"></span>${arrow}</summary><div class="m12-management">
+ <p>${tx([g.category||'类别待确认',g.fitCheckedAt&&'上次核实 '+g.fitCheckedAt,g.notes].filter(Boolean).join(' · '))}</p>
+ ${canEdit?`<div class="actions">${control('修改洗护','care',id,'tiny')}${control('变更去向','m12-status',id,'tiny')}${control('归档衣物','archive','garments:'+id,'tiny')}${control('删除衣物','delete','garments:'+id,'danger tiny')}${g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',id,'tiny'):btn('补拍'+(g.photo?'背面':'正面'),captureURL(p,{update:id,slot:g.photo?'back':'photo'}),'tiny')}</div>`:''}
+ </div></details></section>
+ <div class="m12-actions">${btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded,'primary')}${canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?garmentId='+encoded):''}</div>${demo()?'<p class="m12-caption">M12 · 演示数据</p>':''}`;
 }
 
 const shelfScan='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M3 12h18"/></svg>';
