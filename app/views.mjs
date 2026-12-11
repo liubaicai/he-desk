@@ -1,3 +1,4 @@
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthBack,growthEvidence} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -26,7 +27,7 @@ const area=(l,n,v='')=>`<label class="field">${l}<textarea name="${n}" rows="3">
 const form=(mode,id,body,submit='保存')=>`<form class="stack" data-form="${mode}" data-id="${tx(id||'')}">${card(`<div class="fields">${body}</div>`)}<button class="btn primary" type="submit">${submit}</button></form>`;
 const date=(l,n,v)=>field(l,n,v||day(),'date');
 const cats=categories;
-const themes=['语言','认知','情绪','感官','生活','艺术'];
+const themes=growthThemes;
 const fit=fitStates;
 const care=careStates;
 const seasons=['春秋','夏季','秋冬','四季'];
@@ -386,7 +387,6 @@ function catalogDetail({id}){
  btn('记录图书馆或借阅共读','/reading-logs/new?editionId='+id,'primary')+
  (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+id,'tiny'):'');
 }
-const readingTheme=x=>x.tag||one('books',x.bookId)?.tag||'';
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
 function reading({id,url:u}){
  const r=one('reading',id)||{},bs=list('books'),eid=r.editionId||u.searchParams.get('editionId'),edition=one('editions',eid),outside=!!eid;
@@ -399,15 +399,97 @@ function reading({id,url:u}){
  (r.id?control('删除这条记录','delete','reading:'+r.id,'danger tiny'):'');
 }
 
-function growth(){
- const r=list('reading'),obs=list('observations');
- const xy=[[30,38],[67,38],[27,53],[70,54],[36,68],[65,68]];
- return heading('宝贝的成长树')+
- card(`<div class="line">${img(A+'samples/avatars/sample-avatar-toddler-thumb.webp','','avatar')}<div><h3>每一次共读，都长出新叶子</h3><small>共读 ${r.length} 次　观察 ${obs.length} 条</small></div></div>`)+
- `<div class="growth-tree">${media('illustrations/illustration-growth-tree-mobile.webp')}${themes.map((t,i)=>`<a class="node ${r.some(x=>readingTheme(x)===t)||obs.some(x=>x.tag===t)?'':'quiet'}" href="/growth/nodes/${encodeURIComponent(t)}" style="left:${xy[i][0]}%;top:${xy[i][1]}%;transform:translate(-50%,-50%)">${t}</a>`).join('')}</div>`+
- note('成长树记录接触、尝试与观察，不评价能力或排名。')+
- `<div class="actions">${btn('添加观察','/growth/observations/new')}${btn('阅读记录','/reading-logs','primary')}</div>`+
- item('最近的成长瞬间','/growth/timeline',obs[0]?.name||r[0]?.name||'暂无记录');
+const growthItems=[
+ ['language',28,29,'听、说与亲子阅读中的表达。'],['cognition',72,29,'分类、记忆、探索和理解周围事物。'],
+ ['social',24,48,'在故事与生活中辨认和表达情绪。'],['sensory',76,48,'用听、看、触摸等方式感受生活。'],
+ ['habits',28,67,'记录生活自理、习惯和日常小事。'],['arts',72,67,'从音乐、绘画和手作体验表达。'],
+];
+const growthData=()=>growthEvidence(list('reading'),list('observations'),list('books'));
+const growthIconKey=tag=>growthItems[growthThemes.indexOf(tag)]?.[0]||'language';
+const growthIcon=(tag,cls='')=>media('decorations/decoration-growth-'+growthIconKey(tag)+'.svg',cls);
+const nodeQ=tag=>new URLSearchParams({nodeId:tag});
+const observedLink=(x,q)=>'/growth/observations/'+encodeURIComponent(x.id)+(q?.size?'?'+q:'');
+const readingLink=x=>'/reading-logs/'+encodeURIComponent(x.id);
+const evidenceRow=(event,query)=>item(event.name,event.kind==='reading'?readingLink(event):observedLink(event,query),
+ event.kind==='reading'?readingSummary(event):[event.date,observationLabel(event.evidence),event.tag].filter(Boolean).join(' · '),event.kind==='observation'?event.photo:'');
+const growthBadges=node=>`<span class="growth-badges">${(node?.labels?.length?node.labels:['尚待探索']).map(text=>`<small>${text}</small>`).join('')}</span>`;
+function growth({canEdit}){
+ const data=growthData(),{events,nodes,readingCount,activeCount,observationCount}=data;
+ const last=events[0],featured=events.find(x=>hasGrowthTheme(x.tag))||last,related=nodes.find(x=>x.tag===featured?.tag);
+ const b=featured?.bookId?one('books',featured.bookId):featured?.editionId?one('editions',featured.editionId):null;
+ const readFast=featured?.kind==='reading'?'/reading-logs?'+new URLSearchParams(featured.editionId?{editionId:featured.editionId}:featured.bookId?{bookId:featured.bookId}:{}):'/reading-logs';
+ const featImage=featured?.kind==='observation'?featured.photo:b?.photo;
+ const info=featured?.kind==='reading'?readingSummary(featured):featured?[observationLabel(featured.evidence), featured.date].filter(Boolean).join(' · '):'';
+ const canObserve=canEdit;
+ return `<div class="m04-heading">
+ ${demo()?media('samples/avatars/sample-avatar-toddler-thumb.webp','m04-avatar'):media('decorations/decoration-sprout.svg','m04-avatar')}
+ <div class="grow"><h1>宝贝的成长树</h1><p>每一次共读，都长出新叶子</p></div></div>
+ <div class="m04-count" aria-label="成长记录概览">
+ <span>${icon('book-open')}共读 <b>${readingCount}</b> 次</span><span>${media('decorations/decoration-leaf.svg')}点亮 <b data-growth-count>${activeCount}</b> 类</span>
+ ${canObserve?`<span>${icon('search')}观察 <b>${observationCount}</b> 条</span>`:''}</div>
+ <div class="m04-tree">${media('illustrations/illustration-growth-tree-mobile.webp','m04-tree-art')}
+ ${nodes.map((n,i)=>{
+   const [key,x,y]=growthItems[i],label=n.labels.join('、')||'尚待探索';
+   return `<a data-node="${n.tag}" data-lit="${n.active?'yes':'no'}" class="m04-node${related?.tag===n.tag?' selected':''}" href="${growthNode(n.tag)}" style="--x:${x}%;--y:${y}%" aria-label="${n.tag}：${label}">
+    ${media('decorations/decoration-growth-'+key+'.svg','m04-node-art')}<span>${n.tag}</span><small>${label}</small></a>`;
+ }).join('')}</div>`+
+ card(`<div class="m04-feature">
+ ${featImage?img(featImage,'','m04-feature-art'):growthIcon(featured?.tag,'m04-feature-art')}
+ <div class="grow"><h2>${featured?tx(featured.name):'一起记录第一个成长瞬间'}</h2>
+ <small>${featured?tx(info):'共读或记录一次生活观察，树上就会出现相应的记录。'}</small>
+ ${related?growthBadges(related):''}</div></div>
+ <div class="actions">${canEdit?btn('⊕ 添加观察','/growth/observations/new'):''}${btn(icon('book-open')+(featured?' 阅读记录':' 去书架共读'),featured?readFast:'/bookshelf','primary')}</div>`,'m04-card')+
+ `<a href="/growth/timeline" class="m04-recent">${media('decorations/decoration-leaf.svg')}<b>最近的成长瞬间</b><small>${last?tx([last.date,last.name].filter(Boolean).join(' · ')):'还没有可显示的记录'}</small>${arrow}</a>
+ <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
+}
+function growthDetail({id,canEdit}){
+ if(!hasGrowthTheme(id))return heading('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
+ const node=growthData().nodes.find(n=>n.tag===id),[,,,meaning]=growthItems[growthThemes.indexOf(id)], q=nodeQ(id);
+ return heading(tx(id))+
+ card(`<div class="m04-feature">${growthIcon(id,'m04-feature-art')}<div class="grow"><h2>${tx(id)}</h2><p>${meaning}</p>${growthBadges(node)}</div></div>`,'m04-card')+
+ note('只显示这类记录，不判断掌握程度。')+
+ card('<h2>共读记录</h2>'+(node.read.map(r=>evidenceRow(r)).join('')||'<p class="muted">暂无这类共读</p>'))+
+ (canEdit?card('<h2>家长观察</h2>'+(node.observed.map(o=>evidenceRow(o,q)).join('')||'<p class="muted">暂无这类观察</p>')):'')+
+ `<div class="actions">${canEdit?btn('添加观察','/growth/observations/new?'+q,'primary'):''}${btn('回成长树','/growth')}</div>`;
+}
+function growthObservation({id,url:u,canEdit}){
+ const o=one('observations',id),back=growthBack(u),q=new URLSearchParams(back.split('?')[1]||'');
+ if(back.startsWith('/growth/nodes/')&&hasGrowthTheme(u.searchParams.get('nodeId')))q.set('nodeId',u.searchParams.get('nodeId'));
+ const formUrl=id?observedLink({id},q):'/growth/observations/new';
+ if(!canEdit)return heading('家长观察')+blank('这条观察不可查看或修改',btn('回成长树','/growth'));
+ if(id&&!o)return heading('家长观察')+blank('未找到这条观察',btn('返回',back));
+ if(o&&u.searchParams.get('mode')!=='edit'){
+  const editQ=new URLSearchParams(q);editQ.set('mode','edit');
+  return heading('家长观察',btn('编辑',observedLink(o,editQ),'tiny'))+
+   card(`<h2>${tx(o.name)}</h2><small>${tx([o.date,o.tag,observationLabel(o.evidence)].filter(Boolean).join(' · '))}</small>${img(o.photo,'观察照片','m04-observation-photo')}
+   ${o.notes?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}`,'m04-card')+
+   `<div class="actions">${btn('返回',back)}${control('删除观察','delete','observations:'+o.id,'danger')}</div>`;
+ }
+ const selected=o?.tag||(hasGrowthTheme(u.searchParams.get('nodeId'))?u.searchParams.get('nodeId'):'');
+ const photo=`<div id="photo-frame" class="photo-frame m04-photo-frame">${o?.photo?img(o.photo,'目前的观察照片'):'<p>照片可不填</p>'}</div>
+ <div class="actions"><label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-photo></label>
+ <label class="btn">从相册选<input class="visuallyhidden" type="file" accept="image/*" data-photo></label></div>
+ ${o?.photo?'<label class="line"><input type="checkbox" name="removePhoto" value="yes">保存时移除关联照片</label>':''}
+ <small>照片只保存在当前小屋；从本条移除不会删除其他记录的照片。</small>`;
+ return heading(o?'编辑家长观察':'记录家长观察')+
+ form('observation',o?.id,field('事件名称','name',o?.name,'text','required maxlength="100"')+
+  field('日期','date',o?.date||day(),'date','required')+select('成长主题','tag',[['','先选一个主题'],...themes],selected)+
+  select('这次记录什么','evidence',[['','请选择'],...Object.entries(observationTypes)],o?.evidence||'')+
+  area('当时发生了什么','notes',o?.notes)+photo,'保存观察')+btn('取消',o?formUrl:back);
+}
+function growthTimeline({url:u,canEdit}){
+ const back=growthBack(u),q=new URLSearchParams(back.split('?')[1]||''),type=q.get('type')||'all',month=q.get('month')||'',tag=q.get('tag')||'';
+ const events=growthData().events.filter(e=>(type==='all'||e.kind===type)&&(!month||String(e.date||'').startsWith(month+'-'))&&(!tag||e.tag===tag));
+ function refine(k,v){const p=new URLSearchParams(q);if(v)p.set(k,v);else p.delete(k);return '/growth/timeline'+(p.size?'?'+p:'');}
+ const add='/growth/observations/new'+(q.size?'?'+q:'');
+ const rows=[];
+ for(const e of events){const m=String(e.date||'').slice(0,7)||'未填写日期';if(rows.at(-1)?.month!==m)rows.push({month:m,items:[]});rows.at(-1).items.push(e);}
+ return heading('成长回忆',canEdit?btn('添加观察',add,'primary tiny'):'')+
+ `<div class="chips">${chip('全部',refine('type',''),type==='all')}${chip('共读',refine('type','reading'),type==='reading')}${canEdit?chip('家长观察',refine('type','observation'),type==='observation'):''}</div>
+ <form data-form="growth-month" class="line">${field('月份（可不选）','month',month,'month')}<button class="btn tiny" type="submit">查看</button></form>`+
+ `<div class="chips">${['全部主题',...themes].map((t,i)=>chip(t,refine('tag',i?t:''),i?t===tag:!tag)).join('')}</div>`+
+ (rows.length?rows.map(row=>card(`<h2>${tx(row.month)}</h2>`+row.items.map(x=>evidenceRow(x,q)).join(''))).join(''):
+ blank((type!=='all'||month||tag)?'没有符合筛选的成长记录':'还没有可显示的成长记录',btn(type!=='all'||month||tag?'清空筛选':'去书架共读',type!=='all'||month||tag?'/growth/timeline':'/bookshelf','tiny')));
 }
 
 function spending({url:u}){
@@ -572,12 +654,7 @@ export const views={
  M29:({url:u})=>heading('共读历史',btn('记录共读','/reading-logs/new','primary tiny'))+
  (list('reading').filter(x=>(!u.searchParams.get('bookId')||x.bookId===u.searchParams.get('bookId'))&&(!u.searchParams.get('editionId')||x.editionId===u.searchParams.get('editionId'))).map(r=>item(r.name,'/reading-logs/'+r.id,readingSummary(r))).join('')||blank('还没有共读记录')),
  M30:reading,
- M31:({id})=>heading(tx(id))+
- note('显示与这一主题相关的共读和观察，不判断掌握程度。')+
- list('reading').filter(x=>readingTheme(x)===id).map(x=>item(x.name,'/reading-logs/'+x.id,readingSummary(x))).join('')+
- list('observations').filter(x=>x.tag===id).map(x=>item(x.name,'/growth/observations/'+x.id,x.date)).join('')+btn('添加观察','/growth/observations/new','primary'),
- M32:({id})=>{const o=one('observations',id)||{};return heading('记录家长观察')+form('observation',o.id,field('事件名称','name',o.name,'text','required')+date('日期','date',o.date)+select('成长主题','tag',themes,o.tag)+area('当时发生了什么','notes',o.notes),'保存观察');},
- M33:()=>heading('成长回忆')+([...list('reading').map(x=>['共读',x]),...list('observations').map(x=>['观察',x])].sort((a,b)=>b[1].date.localeCompare(a[1].date)).map(([k,x])=>item(x.name,(k==='共读'?'/reading-logs/':'/growth/observations/')+x.id,x.date+' · '+k)).join('')||blank('记录第一次一起读或观察吧')),
+ M31:growthDetail,M32:growthObservation,M33:growthTimeline,
  M34:()=>heading('购买流水',btn('记一笔','/spending/purchases/new','primary tiny'))+plain('没有购买流水','purchases',x=>'/spending/purchases/'+x.id,x=>(x.date||'日期待补')+' · '+(x.gift?'礼物':yuan(x.amount))),
  M35:purchaseEdit,M36:purchaseDetail,
  M37:()=>heading('补充价格')+(list('purchases').filter(x=>x.amount==null&&!x.gift).map(x=>item(x.name,'/spending/purchases/'+x.id+'/edit','金额待补')).join('')||blank('没有待补价格的购买记录')),

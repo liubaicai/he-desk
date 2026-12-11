@@ -12,6 +12,9 @@ const origin='http://127.0.0.1:'+app.address().port;
 const shelfApp=await createApp({file:':memory:'});
 await new Promise(r=>shelfApp.listen(0,'127.0.0.1',r));
 const shelfOrigin='http://127.0.0.1:'+shelfApp.address().port;
+const growthApp=await createApp({file:':memory:'});
+await new Promise(r=>growthApp.listen(0,'127.0.0.1',r));
+const growthOrigin='http://127.0.0.1:'+growthApp.address().port;
 const codes=new Map();
 const family=await createApp({file:':memory:',mode:'mail',deliver:(email,code)=>codes.set(email,code)});
 await new Promise(r=>family.listen(0,'127.0.0.1',r));
@@ -380,10 +383,61 @@ try{
  await wait('document.querySelectorAll(".m03-book").length===6');
  assert(await js('document.documentElement.scrollWidth===innerWidth'));
  await snap('bookshelf-narrow');
+ // M04: one real category inferred across an independent observation and repeat library readings.
+ const putGrowth=async(kind,id,value)=>{
+  const r=await fetch(growthOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+  assert.equal(r.status,200,await r.text());
+ };
+ await putGrowth('settings','home',{demo:false,nickname:'合成数据'});
+ await open('/growth','一起记录第一个成长瞬间',growthOrigin);
+ assert.equal(await js('document.querySelectorAll(".m04-node[data-lit=yes]").length'),0);
+ assert(await js('document.documentElement.scrollWidth===innerWidth && [...document.querySelectorAll(".m04-node")].every(n=>n.getBoundingClientRect().height>=44)'));
+ await open('/growth/observations/new?nodeId=bad','记录家长观察',growthOrigin);
+ assert.equal(await js('document.querySelector("[name=tag]").value'),'');
+ await open('/growth','宝贝的成长树',growthOrigin);
+ await click('.m04-node[data-node="感官"]');await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("尚待探索")');
+ await click('a[href*="/growth/observations/new?nodeId"]');await wait('document.querySelector("form[data-form=observation]")');
+ assert.equal(await js('document.querySelector("[name=tag]").value'),'感官');
+ await fill('[name=name]','摸到一片凉凉的树叶');
+ await fill('[name=date]','2026-01-01');await fill('[name=evidence]','tried');
+ await js(`(async()=>{const cv=document.createElement('canvas');cv.width=210;cv.height=180;const c=cv.getContext('2d');c.fillStyle='#eaddb2';c.fillRect(0,0,210,180);c.fillStyle='#649346';c.fillRect(26,48,145,72);const b=await new Promise(r=>cv.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([b],'synthetic-leaf.png',{type:'image/png'}));const el=document.querySelector('[data-photo]');el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');
+ await submit();await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("摸到一片凉凉的树叶")');
+ assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过")'));
+ const edId='edition-growth-library';
+ await putGrowth('editions',edId,{name:'在图书馆读风的声音',tag:'感官'});
+ for(const [n,d] of [[1,'2026-01-03'],[2,'2026-01-04']]){
+  await putGrowth('reading','growth-reading-'+n,{editionId:edId,source:'图书馆',date:d,minutes:7});
+ }
+ await open('/growth','在图书馆读风的声音',growthOrigin);
+ assert.equal(await js('document.querySelector("[data-growth-count]").textContent'),'1');
+ assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-01-04")'));
+ await snap('growth-narrow');
+ await click('.m04-recent');await wait('location.pathname==="/growth/timeline"');
+ await click('a[href*="type=observation"]');await wait('location.search.includes("type=observation") && document.querySelector("main").textContent.includes("摸到一片凉凉的树叶")');
+ assert(await js('!document.querySelector("main").textContent.includes("在图书馆读风的声音")'));
+ await fill('[name=month]','2026-02');await submit();
+ await wait('document.querySelector("main").textContent.includes("没有符合筛选的成长记录")');
+ for(const n of [1,2]){
+  await open('/reading-logs/growth-reading-'+n,'记录这次共读',growthOrigin);
+  await js('window.confirm=()=>true');await click('[data-action=delete]');await wait('location.pathname==="/reading-logs"');
+ }
+ await open('/growth/nodes/'+encodeURIComponent('感官'),'摸到一片凉凉的树叶',growthOrigin);
+ assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过")&&!document.querySelector(".growth-badges").textContent.includes("接触过")'));
+ const observationLink='a[href^="/growth/observations/"]:not([href*="/new"])';
+ await click(observationLink);await wait('document.querySelector(".m04-observation-photo")?.naturalWidth===210');
+ await click('a[href*="mode=edit"]');await wait('document.querySelector("form[data-form=observation]")');
+ assert.equal(await js('document.querySelector("[name=evidence]").value'),'tried');
+ await fill('[name=evidence]','observed');await submit();
+ await wait('location.pathname.startsWith("/growth/nodes/")&&document.querySelector(".growth-badges")?.textContent.includes("家长观察")');
+ await click(observationLink);await wait('document.querySelector(".m04-observation-photo")?.naturalWidth===210');
+ await js('window.confirm=()=>true');await click('[data-action=delete]');await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("尚待探索")');
+ const grew=await fetch(growthOrigin+'/api/records').then(r=>r.json());
+ assert.deepEqual([grew.books,grew.purchases,grew.reading,grew.observations],[undefined,undefined,undefined,undefined]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x!==shelfOrigin+unknownPhoto&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
- ws?.close();browser.kill();app.close();family.close();shelfApp.close();
+ ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
 }

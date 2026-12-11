@@ -1,3 +1,4 @@
+import {growthBack,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from './advice.mjs';
 import {categories,careStates,garmentFilters,fitSnapshot,canWear,outfitSlots,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL} from './wardrobe.mjs';
@@ -52,15 +53,15 @@ function render(scroll=false){
   return;
  }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03';
+ const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04';
  slot=['photo','back','label'].includes(context.url.searchParams.get('slot'))?context.url.searchParams.get('slot'):'photo';
- const stored=one('drafts',context.url.searchParams.get('draftId'))||one('garments',context.url.searchParams.get('update'));
+ const stored=one('drafts',context.url.searchParams.get('draftId'))||one('garments',context.url.searchParams.get('update'))||(context.page?.id==='M32'?one('observations',context.id):null);
  photos=Object.fromEntries(['photo','back','label'].filter(k=>stored?.[k]).map(k=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage?'':`<header class="apphead${today?' today-head':shelfPage?' m03-head':''}">${top?brand(today||shelfPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage?'':`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':''}">${top?brand(today||shelfPage||growthPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&user.demo!==false?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer'})}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer'})}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
@@ -218,7 +219,7 @@ async function click(e){
    const [kind,id]=v.split(':');const x=one(kind,id)||list(kind,{archive:true}).find(k=>k.id===id);if(!x)return;
    if(a==='delete'){if(!confirm('确定删除这条记录？'))return;await remove(kind,x);}
    else await save(kind,{...x,archived:a==='archive'});
-   if(a==='restore'){render();pop('已恢复');}else {go(kind==='garments'?'/wardrobe':kind==='books'?'/bookshelf':kind==='reading'?'/reading-logs':kind==='wear'?'/wear-logs':'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
+   if(a==='restore'){render();pop('已恢复');}else {go(kind==='observations'?growthBack(context.url):kind==='garments'?'/wardrobe':kind==='books'?'/bookshelf':kind==='reading'?'/reading-logs':kind==='wear'?'/wear-logs':'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
   }
   case 'batch-select':{
    const boxes=[...document.querySelectorAll('input[name=selected]')],next=boxes.some(x=>!x.checked);
@@ -413,6 +414,7 @@ async function submitted(e){
   for(const v of data.getAll('pick'))u.searchParams.append('pick',v);
   u.hash='today-outfit';go(u.pathname+u.search+u.hash,{replace:true});return;
  }
+ if(m==='growth-month'){const u=new URL(location.href);o.month?u.searchParams.set('month',o.month):u.searchParams.delete('month');go(growthBack(u));return;}
  if(m==='search'){let u=new URL(location.href);if(u.pathname==='/bookshelf')u.searchParams.delete('page');o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
  try{
@@ -564,7 +566,18 @@ async function submitted(e){
     fields={editionId:null,bookId:o.bookId,source:'自有',name:snap.name,tag:snap.tag||book?.tag||'',isbn:snap.isbn||book?.isbn||''};
    }
    const r=await save('reading',{...base,...fields});go('/reading-logs?'+new URLSearchParams(outside?{editionId:r.editionId}:{bookId:r.bookId}));
-  }else if(m==='observation'){await save('observations',{...o,id});go('/growth/timeline');}
+  }else if(m==='observation'){
+   const prev=one('observations',id),current=context;
+   if(!hasGrowthTheme(o.tag)||!Object.hasOwn(observationTypes,o.evidence))throw Error('请选择成长主题和观察类型');
+   if(!o.name?.trim()||!o.date)throw Error('请填写事件名称和日期');
+   if(uploading)throw Error('照片还在处理，请稍后再保存');
+   const picked=pendingPhotos.photo;
+   let photo=o.removePhoto==='yes'?'':prev?.photo||'';
+   if(picked&&o.removePhoto!=='yes'){picked.saved||=await storeImage(picked.source,picked.preview);photo=picked.saved;}
+   if(current!==context)return;
+   await save('observations',{...prev,id,name:o.name.trim(),date:o.date,tag:o.tag,evidence:o.evidence,notes:o.notes,photo},{optimistic:true});
+   if(current===context){const dest=growthBack(current.url);go(dest);if(dest.startsWith('/growth/nodes/')&&current.url.searchParams.get('nodeId')!==o.tag)pop('已保存到「'+o.tag+'」');}
+  }
   else if(m==='purchase'){
    const prev=one('purchases',id), b=one('books',prev?.bookId||context.url.searchParams.get('bookId')),g=one('garments',prev?.garmentId||context.url.searchParams.get('garmentId'));
    if(b&&list('purchases').some(x=>x.id!==id&&x.bookId===b.id))throw Error('已有这册或这套的购买行，请编辑原记录');

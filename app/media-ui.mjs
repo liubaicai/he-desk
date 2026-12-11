@@ -2,7 +2,7 @@ import {tx,pic,one} from './store.mjs';
 
 const label={queued:'排队中',running:'运行中',needs_review:'待确认',succeeded:'已完成',failed:'失败',cancel_requested:'正在取消',cancelled:'已取消'};
 const titles={'template-input':'3D 衣物素材核对','photo-check':'照片核对'};
-const assetKinds={garments:'衣物',books:'图书',drafts:'草稿',outfits:'搭配',wear:'穿着记录',reading:'共读'};
+const assetKinds={garments:'衣物',books:'图书',drafts:'草稿',outfits:'搭配',wear:'穿着记录',reading:'共读',observations:'家长观察'};
 const button=(name,action,id='',cls='')=>`<button type="button" class="btn ${cls}" data-action="${action}" data-value="${tx(id)}">${name}</button>`;
 const link=(name,url,cls='')=>`<a href="${tx(url)}" class="btn ${cls}">${name}</a>`;
 const stamp=s=>new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date(s));
