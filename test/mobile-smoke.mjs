@@ -434,9 +434,32 @@ try{
  await js('window.confirm=()=>true');await click('[data-action=delete]');await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("尚待探索")');
  const grew=await fetch(growthOrigin+'/api/records').then(r=>r.json());
  assert.deepEqual([grew.books,grew.purchases,grew.reading,grew.observations],[undefined,undefined,undefined,undefined]);
+ // M05: receipt-date refunds, actual category filters, date-sorted purchases and safe edits.
+ await putGrowth('purchases','ledger-new',{name:'当月新书',category:'图书',amount:10000,date:'2026-01-16'});
+ await putGrowth('purchases','ledger-old',{name:'以前的外套',category:'衣物',amount:7000,date:'2025-12-01',refund:1500,refundDate:'2026-01-07'});
+ await putGrowth('purchases','ledger-gift',{name:'较早的赠书',category:'图书',gift:true,amount:null,date:'2026-01-02'});
+ await open('/spending?month=2026-01','花费账本',growthOrigin);
+ assert.equal(await js('document.querySelector("[data-net]").dataset.net'),'8500');
+ assert.equal(await js('document.querySelector("[data-ledger-chart]").dataset.ledgerChart'),'signed');
+ assert(await js('document.querySelector(".m05-recent .m05-row h3").textContent==="当月新书"'));
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ await snap('spending-signed');
+ await click('.m05-cats a[href*="category=%E8%A1%A3"]');
+ await wait('document.querySelector("[data-net]").dataset.net==="-1500" && location.search.includes("month=2026-01")');
+ await click('.m05-period summary');
+ await fill('.m05-period [name=month]','2026-02');await click('.m05-period button');
+ await wait('document.querySelector("[data-net]").dataset.net==="0" && location.search.includes("month=2026-02")');
+ assert.equal(await js('document.querySelector("[data-ledger-chart]").dataset.ledgerChart'),'zero');
+ await open('/spending/transactions?month=2026-01&period=month','购买流水',growthOrigin);
+ assert(await js('document.querySelector("main").textContent.includes("实际退款")&&document.querySelector("main").textContent.includes("以前的外套")'));
+ await open('/spending/purchases/ledger-old/edit','记录一笔购买',growthOrigin);
+ await fill("[name=source]","礼物");await submit();
+ await wait('document.querySelector("#notice").textContent.includes("已有退款") && location.pathname.endsWith("/edit")');
+ const unchanged=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.id==='ledger-old');
+ assert.deepEqual([unchanged.amount,unchanged.refund,unchanged.refundDate],[7000,1500,'2026-01-07']);
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>x!==shelfOrigin+unknownPhoto&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});

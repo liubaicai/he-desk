@@ -1,3 +1,4 @@
+import {ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthBack,growthEvidence} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -492,29 +493,82 @@ function growthTimeline({url:u,canEdit}){
  blank((type!=='all'||month||tag)?'没有符合筛选的成长记录':'还没有可显示的成长记录',btn(type!=='all'||month||tag?'清空筛选':'去书架共读',type!=='all'||month||tag?'/growth/timeline':'/bookshelf','tiny')));
 }
 
-function spending({url:u}){
- const p=u.searchParams.get('period')||'month',ps=list('purchases'),v=spend(ps,p),labels={month:'本月',year:'本年',all:'累计'},c=Math.round(v.clothes/Math.max(1,v.clothes+v.books)*100);
- return heading('花费账本',btn('导出','/settings/data','tiny'))+
- `<div class="line between"><span class="pill tiny">${p==='month'?day().slice(0,7):p==='year'?day().slice(0,4):'全部记录'}</span><div class="chips">${Object.keys(labels).map(x=>chip(labels[x],withQ(u,'period',x),x===p)).join('')}</div></div>`+
- card(`${media('decorations/prop-whale-plush.webp')}<h3>${labels[p]}净投入</h3><strong>${yuan(v.net)}</strong><p>实付 ${yuan(v.paid)}　退款 ${yuan(v.refund)}</p>`,'totals')+
- card(`<div class="line between"><div class="ring" style="--share:${Math.max(0,Math.min(100,c))}%"><b>${yuan(v.net)}</b></div><div class="named grow"><div class="line"><span>▣ 衣物</span><b>${yuan(v.clothes)}</b></div><div class="line"><span>▣ 图书</span><b>${yuan(v.books)}</b></div></div></div>`)+
- `<div class="group-title"><h2>最近购买</h2>${btn('全部流水','/spending/transactions','tiny')}</div>`+
- (ps.slice(0,3).map(x=>item(x.name,'/spending/purchases/'+x.id,x.date||'日期待补','',`<b>${x.gift?'礼物':yuan(x.amount)}</b>`)).join('')||blank('还没有任何购买记录'))+
- note(`待补价格 ${v.unknown} 件 · 礼物 ${v.gifts} 件`,'/spending/missing-prices')+
- (v.undated?note(`日期待补 ${yuan(v.undated)}，只计累计。`):'')+btn('记一笔购买','/spending/purchases/new','primary');
+const spendPeriods={month:'按月',year:'按年',all:'累计'};
+const purchaseUrl=x=>'/spending/purchases/'+encodeURIComponent(x.id);
+const shownYuan=n=>n<0?'−'+yuan(-n):yuan(n);
+const purchaseThumb=x=>x.photo||one('garments',x.garmentId)?.photo||one('books',x.bookId)?.photo||
+ (x.demo?A+({'demo-purchase-1':'samples/garments/sample-garment-cardigan-blue-thumb.webp','demo-purchase-2':'samples/books/sample-book-animal-friends-thumb.webp','demo-purchase-3':'samples/garments/sample-garment-jacket-beige-thumb.webp'}[x.id]||'icons/wallet.svg'):'');
+const queryPath=(p,q)=>p+(q.size?'?'+q:'');
+function spending({url:u,canEdit,canExport=canEdit}){
+ const now=day(),{period,month,year,category,asof}=ledgerQuery(u.searchParams,now);
+ const q=new URLSearchParams({period,month,year,...(category?{category}:{})});
+ const all=list('purchases'),ps=all.filter(x=>ledgerCategories.includes(x.category)&&(!category||x.category===category));
+ const v=spend(ps,period,asof),positive=v.net>0&&v.clothes>=0&&v.books>=0,ring=positive&&!category;
+ const recent=ps.filter(x=>withinPeriod(x.date,period,asof)).sort(comparePurchaseDate).slice(0,3);
+ const headingLabel=period==='all'?'累计':period==='year'?(year===now.slice(0,4)?'本年':year+' 年'):(month===now.slice(0,7)?'本月':month.replace('-',' 年 ')+' 月');
+ const shortPeriod=period==='all'?'全部日期':period==='year'?year+'年':month.replace('-','年')+'月';
+ const legend=(title,amount)=>`<div class="m05-legend-row"><i class="${title==='图书'?'book':''}" aria-hidden="true"></i><span>${title}</span><b>${shownYuan(amount)}</b></div>`;
+ const exportMark='<svg viewBox="0 0 22 22" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 14V3m-4 4 4-4 4 4M4 12v7h14v-7"/></svg>';
+ const hero=`<aside class="m05-hero"><div class="m05-hero-copy"><h2>${headingLabel}净投入</h2><strong data-net="${v.net}">${shownYuan(v.net)}</strong><small>实付 ${yuan(v.paid)} <span>−</span> 退款 ${yuan(v.refund)}</small></div>
+ ${media('decorations/prop-whale-plush.webp','m05-whale')}<svg class="m05-waves" aria-hidden="true" viewBox="0 0 400 44" preserveAspectRatio="none"><path fill="#c6e1e3" d="M0 34q30-22 63-11T133 28Q182 42 223 20T304 19Q360 29 400 6v38H0z"/><path fill="#79bbcb" d="M0 39q44 0 61-5t49 1q34 9 84-5t90 4q34 5 55-7t61-1v18H0z"/></svg></aside>`;
+ return `<div class="m05-title"><h1>花费账本</h1>${canExport?btn(exportMark+' 导出','/settings/data','tiny'):''}</div>
+ <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${icon('nav-today-outline')}${shortPeriod} ▾</summary>
+ <form data-form="spending-period" class="m05-period-fields">
+ ${select('查看范围','period',Object.entries(spendPeriods),period)}
+ ${field('月份','month',month,'month')}
+ ${field('年份','year',year,'number','min="1" max="9999" step="1" inputmode="numeric"')}
+ <button type="submit" class="btn primary tiny">查看</button></form></details>
+ <div class="m05-cats" aria-label="花费分类">${['全部',...ledgerCategories].map((label,i)=>{const p=new URLSearchParams(q);if(i)p.set('category',label);else p.delete('category');const on=i?label===category:!category;return `<a class="chip${on?' on':''}" href="${tx(queryPath('/spending',p))}"${on?' aria-current="true"':''}>${label}</a>`;}).join('')}</div></div>`+
+ hero+
+ card(`<div class="m05-chart ${ring?'with-ring':'with-amounts'}" data-ledger-chart="${ring?'ring':v.clothes<0||v.books<0?'signed':v.net===0?'zero':'single'}">
+ ${ring?`<div class="m05-ring" role="img" aria-label="净投入合计 ${shownYuan(v.net)}，衣物 ${shownYuan(v.clothes)}，图书 ${shownYuan(v.books)}" style="--cloth-share:${v.clothes/v.net*100}%"><b>${shownYuan(v.net)}</b></div>`:
+  `<p class="m05-chart-caption">${v.clothes<0||v.books<0?'退款使部分净支出为负，按金额展示。':v.net===0?'本期净投入为零。':'所选分类净投入'}</p>`}
+ <div class="m05-legend">${category==='图书'?'':legend('衣物',v.clothes)}${category==='衣物'?'':legend('图书',v.books)}</div></div>`,'m05-chart-card')+
+ `<div class="m05-section"><h2>${icon('wallet')} 最近购买</h2><a href="${tx(queryPath('/spending/transactions',q))}">全部流水 ›</a></div>`+
+ (recent.length?`<div class="m05-recent">${recent.map(x=>{
+   const title=x.gift?'礼物':yuan(x.amount);
+   return `<a class="m05-row" href="${tx(purchaseUrl(x))}">
+   ${img(purchaseThumb(x),'','m05-thumb')||icon(x.category==='图书'?'book-closed':'wallet')}
+   <div class="grow"><h3>${tx(x.name)}</h3><small>${tx(x.date||'日期待补')}</small></div><div class="m05-row-money"><b>${title}</b>
+   ${validRefund(x)?`<small class="m05-refund">已退款 ${yuan(x.refund)}</small>`:''}</div></a>`;
+ }).join('')}</div>`:blank('本期没有购买',canEdit?btn('记一笔购买','/spending/purchases/new','tiny'):''))+
+ `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(queryPath('/spending/transactions',new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
+ <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
+ (v.undated?note(`日期待补 ${yuan(v.undated)}，只计累计。`):'')+
+ (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。','/spending/transactions'):'')+
+ (canEdit&&recent.length?btn('记一笔购买','/spending/purchases/new','primary m05-add'):'');
 }
-
-function purchaseEdit({id,url:u}){
- const e=one('purchases',id)||{},g=one('garments',u.searchParams.get('garmentId')),b=one('books',e.bookId||u.searchParams.get('bookId'));
+function purchaseLedger({url:u,canEdit}){
+ const params=new URLSearchParams(u.search);if(!params.has('period'))params.set('period','all');
+ const {period,asof,category}=ledgerQuery(params,day()),q=(u.searchParams.get('q')||'').trim().toLowerCase(),gift=u.searchParams.get('kind')==='gift';
+ const records=list('purchases').filter(x=>(!category||x.category===category)&&(!gift||x.gift)&&(!q||[x.name,x.channel].some(y=>String(y||'').toLowerCase().includes(q))));
+ const rows=records.flatMap(x=>[
+  ...(withinPeriod(x.date,period,asof)?[{x,date:x.date,kind:'paid',label:x.gift?'礼物':yuan(x.amount)}]:[]),
+  ...(!gift&&validRefund(x)&&withinPeriod(x.refundDate,period,asof)?[{x,date:x.refundDate,kind:'refund',label:shownYuan(-x.refund)}]:[])
+ ]).sort(comparePurchaseDate);
+ const query=new URL(u);
+ return heading('购买流水',canEdit?btn('记一笔','/spending/purchases/new','primary tiny'):'')+search(u,'搜索物品或购买渠道')+
+ `<div class="chips">${['',...ledgerCategories].map(c=>chip(c||'全部分类',withQ(query,'category',c),c===category)).join('')}
+ ${chip('只看礼物',withQ(query,'kind',gift?'':'gift'),gift)}</div>`+
+ note(gift?'只看礼物':period==='all'?'累计流水':asof+' 流水','/spending'+u.search)+
+ (rows.length?rows.map(({x,date,kind,label})=>item(x.name,purchaseUrl(x),[kind==='refund'?'实际退款':date?'购买':'日期待补',date].filter(Boolean).join(' · '),purchaseThumb(x),`<b class="${kind==='refund'?'m05-negative':''}">${label}</b>`)).join(''):
+ blank('没有符合条件的购买流水',btn('返回花费账本','/spending','tiny')));
+}
+function purchaseEdit({id,url:u,canEdit}){
+ const e=one('purchases',id)||{},g=one('garments',e.garmentId||u.searchParams.get('garmentId')),b=one('books',e.bookId||u.searchParams.get('bookId'));
+ if(!canEdit)return heading('购买记录')+note('当前角色不能修改购买。','/spending');
  return heading('记录一笔购买')+
- form('purchase',e.id,field('物品名称','name',e.name||g?.name||b?.name,'text','required')+select('类别','category',['衣物','图书'],e.category||(b?'图书':'衣物'))+field('实际购买日期（可留空）','date',e.date,'date')+select('来源','source',['购买','礼物'],e.gift?'礼物':'购买')+field('实付金额（元，可留空）','amount',e.amount==null?'':e.amount/100,'number','min="0" step="0.01"')+field('购买渠道','channel',e.channel)+area('备注','notes',e.notes),'保存购买记录');
+ (e.refund?note('已记录退款 '+yuan(e.refund)+'。如果需要改为礼物、未知价格或减少实付，请先核对退款。',purchaseUrl(e)):'')+
+ form('purchase',e.id,field('物品名称','name',e.name||g?.name||b?.name,'text','required')+select('类别','category',ledgerCategories,e.category||(b?'图书':'衣物'))+field('实际购买日期（可留空）','date',e.date,'date')+select('来源','source',['购买','礼物'],e.gift?'礼物':'购买')+field('实付金额（元，可留空）','amount',e.amount==null?'':e.amount/100,'number','min="0" step="0.01"')+field('购买渠道','channel',e.channel)+area('备注','notes',e.notes),'保存购买记录');
 }
-
-function purchaseDetail({id}){
+function purchaseDetail({id,canEdit}){
  const x=one('purchases',id);if(!x)return blank('没有这笔购买记录',btn('查看全部流水','/spending/transactions'));
- return heading('购买详情',btn('编辑','/spending/purchases/'+id+'/edit','tiny'))+
- card(`<h2>${tx(x.name)}</h2><p>${x.gift?'礼物':yuan(x.amount)} · ${tx(x.date||'日期待补')}</p><small>${tx(x.channel)} ${tx(x.notes)}</small></div>`)+
- (x.amount!=null&&!x.gift?form('refund',id,field('退款金额（元）','refund',x.refund?x.refund/100:'','number','required min="0.01" step="0.01"')+date('退款日期','refundDate',x.refundDate),'保存退款'):'')+control('删除记录','delete','purchases:'+id,'tiny danger');
+ return heading('购买详情',canEdit?btn('编辑',purchaseUrl(x)+'/edit','tiny'):'')+
+ card(`<h2>${tx(x.name)}</h2><p>${x.gift?'礼物':yuan(x.amount)} · ${tx(x.date||'日期待补')}</p>
+ ${validRefund(x)?`<p>已退 ${yuan(x.refund)} · 净投入 ${shownYuan(x.amount-x.refund)}</p>`:x.refund?'<p>已有退款待核对，未计入汇总。</p>':''}
+ <small>${tx(x.channel)} ${tx(x.notes)}</small>`)+
+ (canEdit&&!x.gift&&x.amount!=null?form('refund',id,field('退款金额（元）','refund',x.refund?x.refund/100:'','number','required min="0.01" step="0.01"')+field('实际退款日期','refundDate',x.refundDate,'date','required'),x.refund?'更正这笔退款':'记录一次退款'):'')+
+ (canEdit?`<div class="actions">${x.refund?control('撤销误录退款','refund-void',id,'tiny'):''}${control('删除购买记录','delete','purchases:'+id,'tiny danger')}</div>`:'');
 }
 
 function tryon({url:u,canEdit=true}){
@@ -655,9 +709,9 @@ export const views={
  (list('reading').filter(x=>(!u.searchParams.get('bookId')||x.bookId===u.searchParams.get('bookId'))&&(!u.searchParams.get('editionId')||x.editionId===u.searchParams.get('editionId'))).map(r=>item(r.name,'/reading-logs/'+r.id,readingSummary(r))).join('')||blank('还没有共读记录')),
  M30:reading,
  M31:growthDetail,M32:growthObservation,M33:growthTimeline,
- M34:()=>heading('购买流水',btn('记一笔','/spending/purchases/new','primary tiny'))+plain('没有购买流水','purchases',x=>'/spending/purchases/'+x.id,x=>(x.date||'日期待补')+' · '+(x.gift?'礼物':yuan(x.amount))),
+ M34:purchaseLedger,
  M35:purchaseEdit,M36:purchaseDetail,
- M37:()=>heading('补充价格')+(list('purchases').filter(x=>x.amount==null&&!x.gift).map(x=>item(x.name,'/spending/purchases/'+x.id+'/edit','金额待补')).join('')||blank('没有待补价格的购买记录')),
+ M37:({url:u})=>heading('补充价格')+(list('purchases').filter(x=>x.amount==null&&!x.gift&&(!ledgerCategories.includes(u.searchParams.get('category'))||x.category===u.searchParams.get('category'))).map(x=>item(x.name,'/spending/purchases/'+x.id+'/edit','金额待补')).join('')||blank('没有待补价格的购买记录')),
  M38:settings,
  M39:()=>heading('宝宝资料')+form('settings','home',field('宝宝昵称','nickname',state.settings.nickname,'text','required')+field('出生月份','birth',state.settings.birth,'month')+field('小屋名称','household',state.settings.household,'text','required'),'保存资料'),
  M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>固定版本 ${baseRevision} · 使用仓库可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),

@@ -28,6 +28,19 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
  assert.equal(spend(tx,'month','2027-01-01').net,-1500);
  assert.equal(spend(tx,'all').net,8000);
  assert.equal(spend(tx,'month','2026-12-10').unknown,1);
+ const signed=spend([...tx,{amount:10000,date:'2027-01-03',category:'图书'}],'month','2027-01-10');
+ assert.deepEqual([signed.clothes,signed.books,signed.net],[-1500,10000,8500]);
+ const badGift=spend([{gift:true,amount:null,date:'2027-01-03',category:'衣物',refund:1500,refundDate:'2027-01-04'}],'month','2027-01-10');
+ assert.deepEqual([badGift.net,badGift.invalid,badGift.gifts],[0,1,1]);
+ const ref={name:'旧外套',category:'衣物',amount:7000,date:'2026-12-08',refund:1500,refundDate:'2027-01-01'};
+ const put=body=>request('/api/records/purchases/refund-guard',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ assert.equal((await put(ref)).status,200);
+ for(const patch of [{gift:true,amount:null},{amount:null},{amount:1000},{refund:0},{refundDate:'2027-01-02'}])assert.equal((await put({...ref,...patch})).status,422);
+ assert.deepEqual((await request('/api/records').then(r=>r.json())).purchases[0],{...ref,id:'refund-guard',_rev:1});
+ const inherited=await put({name:'旧外套补备注',category:'衣物',amount:7000,date:'2026-12-08'});
+ assert.equal(inherited.status,200);assert.equal((await inherited.json()).refund,1500);
+ const corrected=await put({...ref,refundChange:true,refund:0});
+ assert.equal(corrected.status,200);assert.equal((await corrected.json()).refundDate,'');
 });
 
 test('local book evidence, version keys and non-inflated recommendations', async ()=>{

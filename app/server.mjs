@@ -1,3 +1,4 @@
+import {validatePurchase} from './ledger.mjs';
 import {hasGrowthTheme,observationTypes} from './growth.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, stat } from 'node:fs/promises';
@@ -106,6 +107,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const snap=old?.editionId===x.editionId?old:JSON.parse(row.data);
             x.bookId=null;x.name=snap.name;x.tag=snap.tag||'';x.isbn=snap.isbn||'';
           }
+          if(m[1]==='purchases'){
+            const paymentError=validatePurchase(x,previous?JSON.parse(previous.data):null);
+            if(paymentError)return json(res,422,{error:paymentError});
+          }
           if(m[1]==='observations'){
             const date=typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?new Date(x.date+'T00:00:00Z'):null;
             if(typeof x.name!=='string'||!x.name.trim()||x.name.trim().length>100||!hasGrowthTheme(x.tag)||!date||!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==x.date||(x.evidence!=null&&(typeof x.evidence!=='string'||!Object.hasOwn(observationTypes,x.evidence))))
@@ -122,7 +127,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;

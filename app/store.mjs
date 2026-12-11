@@ -1,3 +1,4 @@
+import {ledgerSum} from './ledger.mjs';
 export const A='/assets/';
 export const tx = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const day = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
@@ -39,15 +40,4 @@ export async function save(kind,x,{optimistic=false}={}){
 export async function remove(kind,x){if(x.demo)return save(kind,{...x,deleted:true});const r=await fetch('/api/records/'+kind+'/'+x.id,{method:'DELETE'});if(!r.ok)throw Error('删除失败');live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
 export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
-export function spend(records,period,asof=day()){
- const match = d => period==='all' || !!d&&d.startsWith(asof.slice(0,period==='year'?4:7));
- const z={paid:0,refund:0,clothes:0,books:0,gifts:0,unknown:0,undated:0};
- for(const x of records){
-  if(x.gift)z.gifts++;
-  else if(x.amount==null)z.unknown++;
-  else if(!x.date)z.undated+=x.amount;
-  if(match(x.date)&&x.amount!=null&&!x.gift){z.paid+=x.amount;z[x.category==='图书'?'books':'clothes']+=x.amount;}
-  if(x.refund && x.refundDate && match(x.refundDate)){z.refund+=x.refund;z[x.category==='图书'?'books':'clothes']-=x.refund;}
- }
- return {...z,net:z.paid-z.refund};
-}
+export const spend=(records,period,asof=day())=>ledgerSum(records,period,asof);

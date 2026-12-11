@@ -1,3 +1,4 @@
+import {ledgerQuery,validMonth,validYear,validRefund} from './ledger.mjs';
 import {growthBack,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {init,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,cleanThresholds,tomorrow} from './advice.mjs';
@@ -53,15 +54,15 @@ function render(scroll=false){
   return;
  }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04';
+ const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05';
  slot=['photo','back','label'].includes(context.url.searchParams.get('slot'))?context.url.searchParams.get('slot'):'photo';
  const stored=one('drafts',context.url.searchParams.get('draftId'))||one('garments',context.url.searchParams.get('update'))||(context.page?.id==='M32'?one('observations',context.id):null);
  photos=Object.fromEntries(['photo','back','label'].filter(k=>stored?.[k]).map(k=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage?'':`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':''}">${top?brand(today||shelfPage||growthPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage?'':`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&user.demo!==false?'<img class="avatar" src="'+A+'samples/avatars/sample-avatar-toddler-thumb.webp" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer'})}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
@@ -215,9 +216,14 @@ async function click(e){
   case 'close':sheet.close();break;
   case 'care':modal('更新洗护状态',['可穿','待洗','晾晒','收纳'].map(s=>control(s,'set-care',v+':'+s)).join(''));break;
   case 'set-care':{const [id,s]=v.split(':');const g=one('garments',id);if(g)await save('garments',{...g,care:s});pop('洗护状态已更新');render();break;}
+  case 'refund-void':{
+   const p=one('purchases',v);if(!p?.refund)return;
+   if(!confirm('撤销误录的退款？这会更新相应日期的账本，不会删除购买记录。'))return;
+   await save('purchases',{...p,refund:0,refundDate:'',refundChange:true},{optimistic:true});render();pop('已撤销这笔退款');break;
+  }
   case 'archive':case 'restore':case 'delete':{
    const [kind,id]=v.split(':');const x=one(kind,id)||list(kind,{archive:true}).find(k=>k.id===id);if(!x)return;
-   if(a==='delete'){if(!confirm('确定删除这条记录？'))return;await remove(kind,x);}
+   if(a==='delete'){if(!confirm(kind==='purchases'?'删除这笔购买及其退款？统计将重算，库存与阅读不受影响。':'确定删除这条记录？'))return;await remove(kind,x);}
    else await save(kind,{...x,archived:a==='archive'});
    if(a==='restore'){render();pop('已恢复');}else {go(kind==='observations'?growthBack(context.url):kind==='garments'?'/wardrobe':kind==='books'?'/bookshelf':kind==='reading'?'/reading-logs':kind==='wear'?'/wear-logs':'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
   }
@@ -414,6 +420,12 @@ async function submitted(e){
   for(const v of data.getAll('pick'))u.searchParams.append('pick',v);
   u.hash='today-outfit';go(u.pathname+u.search+u.hash,{replace:true});return;
  }
+ if(m==='spending-period'){
+  const u=new URL(location.href),prior=ledgerQuery(u.searchParams,day()),period=o.period;
+  if(!['month','year','all'].includes(period)||period==='month'&&!validMonth(o.month)||period==='year'&&!validYear(o.year))throw Error('请选择有效的账本月份或年份');
+  u.searchParams.set('period',period);u.searchParams.set('month',validMonth(o.month)?o.month:prior.month);
+  u.searchParams.set('year',validYear(o.year)?o.year:prior.year);go(u.pathname+u.search);return;
+ }
  if(m==='growth-month'){const u=new URL(location.href);o.month?u.searchParams.set('month',o.month):u.searchParams.delete('month');go(growthBack(u));return;}
  if(m==='search'){let u=new URL(location.href);if(u.pathname==='/bookshelf')u.searchParams.delete('page');o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=f.querySelector('button[type=submit]')||f.querySelector('button');if(button)button.disabled=true;
@@ -582,12 +594,15 @@ async function submitted(e){
    const prev=one('purchases',id), b=one('books',prev?.bookId||context.url.searchParams.get('bookId')),g=one('garments',prev?.garmentId||context.url.searchParams.get('garmentId'));
    if(b&&list('purchases').some(x=>x.id!==id&&x.bookId===b.id))throw Error('已有这册或这套的购买行，请编辑原记录');
    if(g&&list('purchases').some(x=>x.id!==id&&x.garmentId===g.id))throw Error('此衣物已有账目，请编辑原记录');
-   await save('purchases',{...prev,...o,id,garmentId:g?.id||prev?.garmentId,bookId:b?.id||prev?.bookId,amount:o.source==='礼物'?null:cash(o.amount),gift:o.source==='礼物'});
-   go(b?.format==='set'?'/book-sets/'+b.id:'/spending/transactions');
+   const row={...prev,...o,id,garmentId:g?.id||prev?.garmentId,bookId:b?.id||prev?.bookId,amount:o.source==='礼物'?null:cash(o.amount),gift:o.source==='礼物'};
+   if(prev?.refund&&!validRefund(row))throw Error('已有退款，不能转为礼物、未知价格或把实付改到低于退款。请先核对退款。');
+   const saved=await save('purchases',row,{optimistic:true});
+   go(b?.format==='set'?'/book-sets/'+b.id:'/spending/purchases/'+encodeURIComponent(saved.id));
   }
   else if(m==='refund'){
-   const p=one('purchases',id);if(!p||cash(o.refund)>p.amount)throw Error('退款不能超出实付金额');
-   await save('purchases',{...p,refund:cash(o.refund),refundDate:o.refundDate});render();
+   const p=one('purchases',id),next={...p,refund:cash(o.refund),refundDate:o.refundDate,refundChange:true};
+   if(!p||!validRefund(next))throw Error('请填写实际退款日期；退款须大于零且不能超过实付。');
+   await save('purchases',next,{optimistic:true});render();pop('退款已保存');
   }else if(m==='outfit'){
    const ids=data.getAll('garmentIds');if(!ids.length)throw Error('至少选择一件衣服');
    let selected=ids;const valid=outfitSlots(ids.map(x=>one('garments',x)));

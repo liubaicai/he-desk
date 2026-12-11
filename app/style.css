@@ -398,3 +398,48 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-observation-notes{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
 .m04-photo-frame{min-height:110px;max-height:200px}.m04-photo-frame img{height:100%;max-height:180px}
 @media(max-width:350px){.m04-count span{font-size:10px}.m04-node{min-width:68px;grid-template-columns:16px 1fr;gap:2px;padding:3px 5px}.m04-node-art{width:16px;height:19px}.m04-node small{max-width:76px}}
+
+/* M05, keeping the illustrated overview and signed cash flows independent. */
+.m05-head{min-height:39px;padding:3px 13px 2px;background:#fff7ef}
+.m05-head .brand{color:#184b67}.m05-head .brand img{width:34px;height:29px}.m05-head .brand small{display:none}
+.m05-head .iconbtn{width:34px;height:34px;min-height:34px;padding:6px;border:0;background:transparent}
+.m05-main{gap:8px;padding:0 12px calc(81px + env(safe-area-inset-bottom));background:#fff5eb url('/assets/backgrounds/bg-spending.svg') center top/100% 100%}
+.m05-title{position:relative;display:grid;place-items:center;min-height:36px;color:#163954}
+.m05-title h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(22px,6.7vw,30px)}
+.m05-title .btn{position:absolute;right:0;color:#215775;background:#fffaf4;border-color:#e1cdbb;min-height:34px}
+.m05-controls{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:38px}
+.m05-period{position:relative}.m05-period summary{cursor:pointer;list-style:none;gap:3px;min-height:35px;white-space:nowrap;color:#23475c;padding-inline:9px}
+.m05-period summary img{width:15px;height:15px}.m05-period summary::-webkit-details-marker{display:none}
+.m05-period-fields{position:absolute;top:calc(100% + 4px);left:0;background:#fff9ef;width:191px;padding:8px;border:1px solid #e6d0be;border-radius:14px;display:grid;gap:5px;z-index:4;box-shadow:0 4px 14px #6a4f3c30}
+.m05-period-fields .field{min-width:0}.m05-period-fields input,.m05-period-fields select{min-height:36px;padding-block:4px}
+.m05-cats{display:flex;gap:5px}.m05-cats .chip{border:0;background:#f2e5d6;min-width:42px;min-height:33px;color:#624f43;font-size:12px;padding:4px 8px}
+.m05-cats .chip.on{background:#40809d;color:#fff}
+.m05-hero{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;min-height:104px;padding:10px 10px 13px;background:linear-gradient(99deg,#fff1df 10%,#f9ddca);color:#1d4057}
+.m05-hero-copy{position:relative;z-index:2;width:fit-content;max-width:100%;padding:0 8px;background:radial-gradient(ellipse at 38% 60%,#fff0e4 70%,#fff0e400)}
+.m05-hero h2{font-size:17px}.m05-hero strong{display:block;font-size:clamp(26px,9.8vw,42px);line-height:1.05;font-variant-numeric:tabular-nums;color:#275971;overflow-wrap:anywhere}
+.m05-hero small{line-height:1.15;margin-top:2px;display:block;color:#5d594f}.m05-hero small span{padding-inline:3px}
+.m05-whale{position:absolute;z-index:0;right:5%;bottom:8px;width:32%;aspect-ratio:1;object-fit:contain;transform:rotate(-8deg)}
+.m05-waves{position:absolute;z-index:1;inset:auto 0 0;width:100%;height:27px}
+.m05-chart-card{padding:7px 9px;background:#fffaf4}
+.m05-chart{display:grid;align-items:center;gap:10px}
+.m05-chart.with-ring{grid-template-columns:44% 1fr;min-height:105px}
+.m05-ring{justify-self:center;width:min(107px,85%);aspect-ratio:1;border-radius:50%;background:conic-gradient(#5d9fbd var(--cloth-share),#f0ad8b 0);display:grid;place-items:center}
+.m05-ring b{width:67%;height:67%;border-radius:50%;background:#fffaf4;display:grid;place-items:center;text-align:center;padding:4px;color:#18394e;font-size:clamp(12px,4vw,19px);overflow-wrap:anywhere}
+.m05-legend{min-width:0;display:grid;gap:4px}
+.m05-legend-row{display:grid;grid-template-columns:14px minmax(34px,1fr) minmax(0,auto);align-items:center;gap:6px;padding:3px 4px;color:#23445c}
+.m05-legend-row i{width:12px;height:12px;border-radius:3px;background:#5d9fbd}.m05-legend-row i.book{background:#f0ad8b}
+.m05-legend-row b{text-align:right;font-size:clamp(13px,4.5vw,17px);overflow-wrap:anywhere}
+.m05-chart-caption{font-size:12px;color:#795949}.m05-chart[data-ledger-chart=signed] .m05-legend-row{background:#fff0e8;border-radius:7px}
+.m05-section{display:flex;align-items:center;justify-content:space-between;margin:1px 1px -3px}
+.m05-section h2{display:flex;align-items:center;gap:5px;font-size:16px;color:#233f54}.m05-section h2 img{width:17px;height:17px}
+.m05-section a{font-size:12px;color:#326078;padding:3px 0 3px 8px}
+.m05-recent{display:grid;gap:4px;min-width:0}
+.m05-row{display:flex;align-items:center;min-height:46px;gap:9px;padding:4px 6px;background:#fffaf3;border:1px solid #f0e2d4;border-radius:10px;color:#2c3d48}
+.m05-row h3{font-size:13px;overflow-wrap:anywhere}.m05-row small{display:block;font-size:10px}.m05-row .icon,.m05-thumb{width:46px;height:37px;flex:none;object-fit:cover;border-radius:6px;background:#f0e3d7}.m05-row .icon{padding:7px;object-fit:contain}
+.m05-row-money{text-align:right;color:#1a4059;line-height:1.3;min-width:55px;max-width:35%;overflow-wrap:anywhere}
+.m05-refund{border-radius:10px;background:#e9ecdc;color:#4a644a;padding:1px 4px}
+.m05-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.m05-meta a{background:#e3f1f5;color:#204e66;padding:5px;border-radius:11px;text-align:center;font-size:12px;font-weight:700}
+.m05-meta a+a{background:#fee9da;color:#864d35}.m05-meta b{font-size:15px}
+.m05-source{text-align:center;font-size:10px;color:#796657}.m05-add{min-height:39px;justify-self:stretch}.m05-negative{color:#8d3b34}
+@media(max-width:350px){.m05-cats{gap:2px}.m05-cats .chip{font-size:11px;min-width:38px;padding-inline:5px}.m05-period summary{font-size:11px;padding-inline:5px}.m05-whale{right:2%}}
