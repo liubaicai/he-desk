@@ -171,17 +171,60 @@ function garmentDetail({id,url:u}){
  control('归档衣物','archive','garments:'+g.id,'tiny');
 }
 
-function bookshelf({url:u}){
- const tag=u.searchParams.get('tag'),bs=pick(list('books'),u,'tag');const top=bs[0],reading=list('reading');
- return heading('宝贝书架',btn(icon('camera')+' 录入','/books/new','tiny'))+search(u,'搜索书名 / ISBN')+chips(['全部',...themes],tag,u,'tag')+
- (bs.length?`<div class="furniture wood-books">${media('furniture/furniture-bookshelf-mobile.webp')}<div class="shelf-grid">${bs.slice(0,6).map(b=>`<a class="shelf-book" href="${bookURL(b)}" aria-label="${tx(b.name)}">${img(b.photo,b.name)}<span>${tx(b.status||'未读')}</span></a>`).join('')}</div></div>`:blank('书架现在还空着',btn('录入一本书','/books/new','primary')))+
- (top?card(`<div class="line">${img(top.photo,top.name,'cover')}<div class="grow"><h2>继续一起读</h2><small>${tx(top.name)} · 共读 ${reading.filter(r=>r.bookId===top.id).length} 次</small></div>${btn('记录共读','/reading-logs/new?bookId='+top.id,'primary tiny')}</div>`,'item'):'')+
- note('买前查一查　拍封面、看看家里有没有','/books/check')+
- `<div class="actions">${btn('管理图书','/books'+u.search)}${btn('想读清单','/books/wishlist')}</div>${item('为宝宝找本好书','/books/recommendations','从家里轮读，或查看目录状态')}`;
+const shelfScan='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M3 12h18"/></svg>';
+const shelfCover=(b,caption=false,i=0)=>{
+ const src=pic(b.photo);
+ return `<span class="m03-cover tone-${i%6}" data-shelf-cover>
+ ${src?`<img data-shelf-photo src="${src}" alt="" decoding="async">`:''}
+ <span class="m03-cover-title${caption?'':' fallback'}">${tx(b.name)}</span></span>`;
+};
+const shelfWood=(()=>{
+ const strip=(y,h,sy,sh)=>`<svg y="${y}" width="432" height="${h}" viewBox="24 ${sy} 432 ${sh}" preserveAspectRatio="none"><image href="${A}furniture/furniture-bookshelf-mobile.webp" width="480" height="352"/></svg>`;
+ // Reuse the original cabinet's top, divider and base; omit the third bay.
+ return `<svg class="m03-wood" viewBox="0 0 432 286" preserveAspectRatio="none" aria-hidden="true">${strip(0,151,23,135)}${strip(151,135,239,90)}</svg>`;
+})();
+function shelfResults(books,tag,q){
+ const term=normText(q), isbn=isbnKey(q);
+ return books.filter(b=>(!tag||b.tag===tag)&&(!q||(isbn?isbnKey(b.isbn)===isbn:term&&[b.name,b.author,b.tag,b.isbn].some(x=>normText(x).includes(term)))));
+}
+function bookshelf({url:u,canEdit}){
+ const all=list('books'),reading=list('reading'),tag=u.searchParams.get('tag')||'',q=(u.searchParams.get('q')||'').trim();
+ const filtered=shelfResults(all,tag,q);
+ const pages=Math.max(1,Math.ceil(filtered.length/6)),page=Math.min(pages,Math.max(1,Math.floor(Number(u.searchParams.get('page')))||1));
+ const clean=new URL(u);clean.searchParams.delete('page');
+ const management='/books'+clean.search;
+ const ready=new Map(all.filter(b=>b.status!=='借出'&&b.format!=='set').map(b=>[b.id,b]));
+ const previous=reading.filter(r=>ready.has(r.bookId)&&!r.editionId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+ const top=ready.get(previous?.bookId);
+ const picks=ownedPicks(all,reading).filter(x=>x.book.id!==top?.id&&!x.copies.some(c=>c.id===top?.id));
+ const next=(top&&picks.find(x=>x.book.tag&&x.book.tag!==top.tag))||picks[0];
+ const urlPage=p=>withQ(clean,'page',p>1?String(p):'');
+ const cta=canEdit&&ready.size?btn(icon('book-open')+' 记录共读','/reading-logs/new'+(top?'?bookId='+encodeURIComponent(top.id):''),'primary') : btn('查看共读','/reading-logs'+(top?'?bookId='+encodeURIComponent(top.id):''));
+ return `<div class="m03-title"><h1>宝贝书架</h1>${canEdit?btn(icon('camera')+' 录入','/books/new','tiny'):''}</div>
+ <form data-form="search" role="search" class="search m03-search">${icon('search')}<input type="search" aria-label="搜索书名 / ISBN" name="q" placeholder="搜书名 / ISBN" value="${tx(q)}"><a href="/books/check" class="m03-scan" aria-label="买前查重">${shelfScan}</a></form>
+ <div class="m03-filters">${chips(['全部','语言','认知','情绪','感官','生活','艺术'],tag,clean,'tag')}</div>`+
+ (filtered.length?`<div class="m03-scene">
+ ${media('decorations/prop-pothos-thumb.webp','m03-plant')}${media('decorations/prop-whale-plush.webp','m03-whale')}${media('decorations/prop-house-lamp-thumb.webp','m03-lamp')}${media('decorations/prop-oak-plank-thumb.webp','m03-wood-prop')}
+ <div class="m03-shelf">${shelfWood}<div class="m03-books">${filtered.slice((page-1)*6,page*6).map((b,i)=>`<a class="m03-book" href="${tx(bookURL(b))}" aria-label="${tx(b.name+'，'+(b.status||'未读'))}">
+ ${shelfCover(b,true,i)}<span class="m03-state ${b.status==='常读'?'read':b.status==='借出'?'loan':''}">${icon(b.status==='常读'?'book-open':'book-closed')}${tx(b.status||'未读')}</span></a>`).join('')}</div></div>
+ </div>`:blank(all.length?'没找到匹配的图书':'书架现在还空着',all.length?btn('清空筛选','/bookshelf','tiny'):canEdit?btn('录入一本书','/books/new','primary'):''))+
+ (pages>1?`<div class="m03-pager" aria-label="书架分页">
+ ${page>1?btn('‹ 上一架',urlPage(page-1),'tiny'):'<span></span>'}
+ <small aria-live="polite">第 ${page} / ${pages} 架 · ${filtered.length} 项藏书</small>
+ ${page<pages?btn('下一架 ›',urlPage(page+1),'tiny'):'<span></span>'}</div>`:'')+
+ (top?card(`${shelfCover(top)}<div class="m03-read-info"><h2>继续一起读</h2>
+ <small>${tx(top.name)} · 已共读 <b>${reading.filter(r=>r.bookId===top.id&&!r.editionId).length}</b> 次</small></div>${cta}`,'m03-reading'):
+  all.length?card(`<div class="m03-read-info"><h2>一起读一本</h2><small>从现有书目选择，或查看共读记录</small></div>${cta}`,'m03-reading m03-first'):'')+
+ `<a href="/books/check" class="m03-check"><span aria-hidden="true">⌕</span><b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small>${shelfScan}</a>
+ <h2 class="m03-next-title">下一本读什么</h2>`+
+ (next?`<a class="m03-next" href="${tx(bookURL(next.book))}">${shelfCover(next.book)}<div class="grow"><h3>${tx(next.book.name)}</h3>
+ <small><span>推荐理由</span> ${!next.last?'换一本还没记录过共读的书。':'从家里的书轮流读。'}</small><small>${next.copies.length} 个可用副本</small></div>${arrow}</a>`:
+ note('为宝宝找本好书','/books/recommendations'))+
+ `<div class="actions m03-more">${btn('管理图书',management)}${btn('想读清单','/books/wishlist')}${btn('发现新书','/books/recommendations?mode=discover')}</div>`;
 }
 
 function bookList({url:u}){
- const bs=pick(list('books'),u,'tag').filter(x=>!u.searchParams.get('status')||x.status===u.searchParams.get('status'));
+ const bs=shelfResults(list('books'),u.searchParams.get('tag'),(u.searchParams.get('q')||'').trim()).filter(x=>!u.searchParams.get('status')||x.status===u.searchParams.get('status'));
  return heading('图书管理',btn('录入图书','/books/new','primary tiny'))+search(u,'书名、作者或 ISBN')+chips(['全部','未读','常读','想读','借出'],u.searchParams.get('status'),u,'status')+
  (bs.length?bs.map(x=>item(x.name,bookURL(x),[x.tag,x.author,x.status].filter(Boolean).join(' · '),x.photo)).join(''):blank('没有匹配的图书',btn('清空筛选','/books','tiny')))+
  btn('买前查重','/books/check');

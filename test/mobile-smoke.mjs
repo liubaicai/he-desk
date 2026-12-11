@@ -9,6 +9,9 @@ const root=await mkdtemp(join(tmpdir(),'he-desk-smoke-'));
 const app=await createApp({file:':memory:'});
 await new Promise(r=>app.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+app.address().port;
+const shelfApp=await createApp({file:':memory:'});
+await new Promise(r=>shelfApp.listen(0,'127.0.0.1',r));
+const shelfOrigin='http://127.0.0.1:'+shelfApp.address().port;
 const codes=new Map();
 const family=await createApp({file:':memory:',mode:'mail',deliver:(email,code)=>codes.set(email,code)});
 await new Promise(r=>family.listen(0,'127.0.0.1',r));
@@ -340,10 +343,47 @@ try{
  for(const p of ['/settings/account','/settings/family',invite]){
   const r=await fetch(familyOrigin+p);assert.equal(r.status,200);
  }
+ // M03: no demo books, then seven real holdings and distinct older/newer reading logs.
+ const putShelf=async(kind,id,value)=>{
+  const r=await fetch(shelfOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+  assert.equal(r.status,200,await r.text());
+ };
+ await putShelf('settings','home',{demo:false,nickname:'书架测试'});
+ await open('/bookshelf','书架现在还空着',shelfOrigin);
+ assert(await js('!!document.querySelector(`main a[href="/books/new"]`)'));
+ const unknownPhoto='/assets/samples/books/m03-smoke-intentionally-missing.webp';
+ for(let n=7;n>=1;n--){
+  await putShelf('books','shelf-'+n,{name:'书架验收第 '+n+' 本',tag:'认知',status:n===1?'借出':'常读',...(n===2?{photo:unknownPhoto,isbn:'9787533256739'}:{})});
+  await nap(3); // Persisted listing sorts by most recent update.
+ }
+ await putShelf('reading','shelf-log-1',{bookId:'shelf-1',name:'借出的一本',date:'2026-01-08',minutes:5});
+ await putShelf('reading','shelf-log-2',{bookId:'shelf-2',name:'目前家里的一本',date:'2026-01-06',minutes:5});
+ await open('/bookshelf?tag=认知&q=书架验收','宝贝书架',shelfOrigin);
+ await wait('document.querySelectorAll(".m03-book").length===6');
+ await wait('!document.querySelector(`.m03-book[href="/books/shelf-2"] img[data-shelf-photo]`)');
+ assert(bad.includes(shelfOrigin+unknownPhoto),'failed-cover fixture must encounter an actual resource error');
+ assert.equal(await js('document.querySelector(`.m03-book[href="/books/shelf-2"] .m03-cover-title`).textContent.trim()'),'书架验收第 2 本');
+ assert(await js('!!document.querySelector(".m03-book").querySelector(".loan")'));
+ assert.equal(await js('document.querySelector(".m03-reading a").getAttribute("href")'),'/reading-logs/new?bookId=shelf-2');
+ assert(await js('document.querySelector(".m03-read-info").textContent.includes("已共读 1 次")'));
+ await click('.m03-pager a');await wait('new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');
+ assert.equal(await js('document.querySelector(".m03-book").getAttribute("href")'),'/books/shelf-7');
+ await click('.m03-book');await wait('location.pathname==="/books/shelf-7"');
+ await js('history.back(); void 0');await wait('location.pathname==="/bookshelf" && new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');
+ await fill('[name=q]','978-7-5332-5673-9');await submit();
+ await wait('!new URL(location.href).searchParams.has("page") && document.querySelectorAll(".m03-book").length===1 && !!document.querySelector(`.m03-book[href="/books/shelf-2"]`)');
+ await fill('[name=q]','不存在的书名');await submit();
+ await wait('document.querySelector("main").textContent.includes("没找到匹配的图书")');
+ assert(await js('!document.querySelector("main").textContent.includes("书架现在还空着")'));
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await open('/bookshelf?tag=认知','宝贝书架',shelfOrigin);
+ await wait('document.querySelectorAll(".m03-book").length===6');
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ await snap('bookshelf-narrow');
  assert.deepEqual(errors,[]);
- assert.deepEqual(bad.filter(x=>x.includes('/assets/')||x.includes('/vendor/')),[]);
- console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback; ${((Date.now()-t0)/1000).toFixed(1)} s`);
+ assert.deepEqual(bad.filter(x=>x!==shelfOrigin+unknownPhoto&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
+ console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care/draft/resume/wear, manual weather/reminders, device setup, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
- ws?.close();browser.kill();app.close();family.close();
+ ws?.close();browser.kill();app.close();family.close();shelfApp.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
 }
