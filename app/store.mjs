@@ -33,6 +33,20 @@ async function readRecords(){const r=await fetch('/api/records');if(!r.ok)throw 
 export async function init(allow=true){live={};if(allow)live=await readRecords();}
 export async function refreshGarments(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');live.garments=records.garments||[];}
 export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];}
+export async function refreshOutfits(){
+ const current=live,records=await readRecords();
+ if(live!==current)throw Error('小屋已切换');
+ for(const k of ['outfits','garments'])live[k]=records[k]||[];
+}
+export async function setOutfitFavorite(row,favorite){
+ const current=live;
+ const r=await fetch('/api/records/outfits/'+encodeURIComponent(row.id),{method:'PATCH',headers:{'content-type':'application/json','if-match':'"'+(row._rev??1)+'"'},body:JSON.stringify({favorite})});
+ if(!r.ok){const result=await r.json().catch(()=>null);throw Object.assign(Error(result?.error||'没有收到收藏确认'),{status:r.status});}
+ const record=await r.json();
+ if(live!==current)throw Error('小屋已切换');
+ if(live.outfits?.some(x=>x.id===row.id))live.outfits=live.outfits.map(x=>x.id===row.id&&(x._rev??1)<=(record._rev??1)?record:x);
+ return record;
+}
 export async function save(kind,x,{optimistic=false}={}){
  x={...x,id:x.id||uid()};
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});

@@ -33,6 +33,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id))');
   const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
+  const updateFavorite=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=?');
   const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
   const pref=scope=>scope?scope+':':'';
@@ -84,7 +85,8 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(expected!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
           }
           del.run(scope+m[1],m[2]);if(m[1]==='garments')model.clear(scope,m[2]);media.checkJobs(scope,m[1],m[2]);return json(res,200,{ok:true});}
-        if(req.method==='PUT'){
+        const favoritePatch=m[1]==='outfits'&&req.method==='PATCH';
+        if(req.method==='PUT'||favoritePatch){
           if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
           const x=await body(req);if(!x||Array.isArray(x)||typeof x!=='object')return json(res,400,{error:'记录格式不正确'});
           if(!family.local){
@@ -94,6 +96,17 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           const previous=get.get(scope+m[1],m[2]);
           const revision=previous?(JSON.parse(previous.data)._rev||1):0;
           if(req.headers['if-match']!=null && req.headers['if-match']!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
+          if(favoritePatch){
+            if(!previous)return json(res,404,{error:'搭配已不存在'});
+            const current=JSON.parse(previous.data);
+            if(current.deleted||current.archived)return json(res,404,{error:'搭配已不在收藏列表'});
+            if(req.headers['if-match']==null)return json(res,428,{error:'请刷新搭配后再修改收藏'});
+            if(typeof x.favorite!=='boolean'||Object.keys(x).length!==1)return json(res,400,{error:'请指定是否收藏'});
+            if(current.favorite===x.favorite)return json(res,200,current);
+            const next={...current,id:m[2],favorite:x.favorite,_rev:revision+1};
+            updateFavorite.run(JSON.stringify(next),scope+m[1],m[2]);
+            return json(res,200,next);
+          }
           if(m[1]==='settings'&&m[2]==='home'){
             if(!family.local){x.household=access.name;x.demo=false;}
             else if(access.name&&typeof x.household==='string'&&x.household.trim()){

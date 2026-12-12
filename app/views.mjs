@@ -750,7 +750,7 @@ function tryon({url:u,canEdit=true}){
  <div class="try-tools"><div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿',u.pathname+u.search,true)}</div>
  ${btn(media('decorations/decoration-sun.svg')+(now?tx(weather.temp)+'℃ · 手填':'天气与出行'),'/weather','tiny try-weather')}</div></div>`+
  stageControls(stage,{mode:'try-on',illustration:demo()&&!u.searchParams.has('ids')&&!u.searchParams.has('garmentId')&&!u.searchParams.has('outfitId')&&!versionOff})+
- `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>今日推荐</h2>${btn('宝宝形象','/avatar','tiny')}</div>
+ `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>今日推荐</h2><div class="line">${btn('搭配收藏','/outfits','tiny')}${btn('宝宝形象','/avatar','tiny')}</div></div>
  ${versionOff?note('指定的宝宝形象版本不可用，保留当前衣物二维预览。'):''}
  ${canRestoreVersion?btn('改用当前宝宝形象',tryOnURL(use,baseRevision),'tiny'):''}
  ${current.issue?note(current.issue):''}
@@ -815,6 +815,77 @@ function preferences(){
  section('data-mode','演示数据',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')),'保存偏好')+
  note('保存后按当前衣柜重新计算推荐和提醒。');
 }
+const outfitMark=(name)=>{
+ const paths={hanger:'<path d="M10 6a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.8v1.2l8.4 5.3a1.5 1.5 0 0 1-.8 2.8H4.4a1.5 1.5 0 0 1-.8-2.8l8.4-5.3"/>',heart:'<path d="M12 20S3 15 3 8.8C3 4.4 8.5 2.7 12 7c3.5-4.3 9-2.6 9 1.8C21 15 12 20 12 20Z"/>',swap:'<path d="M20 8a8 8 0 0 0-14-1L4 10m0 0V4m0 6h6m10 4a8 8 0 0 1-14 3l-2-3m16 0v6m0-6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',bookmark:'<path fill="#fff6e5" stroke="none" d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.5l6.2-.9Z"/>'};
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
+};
+export function outfitListHeader(){
+ return '<header class="m14-head">'+
+ '<a class="m14-brand" href="/today">'+media('decorations/decoration-whale.svg')+'<span><b>小鲸成长屋</b><small>'+(demo()?'M14 · 演示数据':'家庭衣柜')+'</small></span>'+(demo()?'<i aria-hidden="true">M14</i>':'')+'</a>'+
+ '<div class="m14-head-art" aria-hidden="true"></div></header>';
+}
+function outfitCollection({url:u,canEdit=true}){
+ const params=u.searchParams,q=(params.get('q')||'').trim().slice(0,80);
+ const season=seasons.includes(params.get('season'))?params.get('season'):'';
+ const source=['manual','weather'].includes(params.get('source'))?params.get('source'):'';
+ const favorite=params.get('favorite')==='1',g=params.get('garmentId')||'';
+ const all=list('outfits'),archived=new Map(list('garments',{archive:true}).map(x=>[x.id,x]));
+ const live=new Map(list('garments').map(x=>[x.id,x]));
+ const filtered=all.filter(x=>(!g||Array.isArray(x.garmentIds)&&x.garmentIds.includes(g))&&
+  (!season||season===x.season)&&(!favorite||x.favorite===true)&&(!source||(x.source==='weather'||x.weather?'weather':'manual')===source)&&
+  (!q||[x.name,x.scene,x.notes].some(t=>String(t??'').toLowerCase().includes(q.toLowerCase()))));
+ const base=new URL('/outfits',u);for(const [key,val] of Object.entries({q,season,garmentId:g}))if(val)base.searchParams.set(key,val);
+ const tab=(label,kind,on)=>{const next=new URL(base);if(kind==='favorite')next.searchParams.set('favorite','1');else if(kind)next.searchParams.set('source',kind);
+  return `<a class="m14-tab${on?' on':''}" ${on?'aria-current="true"':''} href="${tx(next.pathname+next.search)}">${label}</a>`;};
+ const reset=g?'/outfits?garmentId='+encodeURIComponent(g):'/outfits';
+ const create='/outfits/new'+(g&&live.has(g)?'?garmentId='+encodeURIComponent(g):'');
+ const tile=x=>{
+  const id=encodeURIComponent(x.id),fromWeather=x.source==='weather'||!!x.weather;
+  const refs=Array.isArray(x.garmentIds)?[...new Set(x.garmentIds)]:[];
+  const snaps=new Map((Array.isArray(x.items)?x.items:[]).filter(Boolean).map(o=>[o.id,o]));
+  const slots=refs.map(id=>{const row=live.get(id),old=archived.get(id),snap=snaps.get(id);
+   return {id,name:row?.name||snap?.name||old?.name||'缺失衣物',
+    photo:row?.photo||snap?.photo||old?.photo||'',
+    missing:!row,reason:row?wearReason(row):old?'已归档':'缺件'};
+  });
+  const archivedCount=slots.filter(z=>z.reason==='已归档').length,missing=slots.filter(z=>z.reason==='缺件').length,wash=slots.filter(z=>z.reason==='待洗').length;
+  const blocked=slots.filter(z=>!z.missing&&z.reason&&z.reason!=='待洗').length;
+  const pick=tryOnSelection(new URLSearchParams({outfitId:x.id}),k=>live.get(k),()=>x,false);
+  const other=Math.max(0,slots.length-pick.selection.length-missing-archivedCount-wash-blocked);
+  const alerts=[missing?missing+'件缺件':'',archivedCount?archivedCount+'件已归档':'',wash?wash+'件待洗':'',blocked+other?(blocked+other)+'件不可用':''].filter(Boolean);
+  const needs=pick.incompatible||alerts.length||!pick.selection.length;
+  const tag=fromWeather?'天气推荐后保存':[x.season,'自建'].filter(Boolean).join(' · ');
+  const previews=slots.slice(0,4).map(z=>`<span class="m14-garment ${z.missing?'m14-history':''} ${typeof z.photo==='string'&&z.photo.startsWith(A+'samples/')?'m14-sample':''}" title="${tx(z.name+(z.reason?' · '+z.reason:''))}" data-garment="${tx(z.id)}">
+     <span class="m14-garment-fallback" aria-hidden="true">${captureIcon('shirt')}</span>
+     ${pic(z.photo)?`<img loading="lazy" decoding="async" src="${pic(z.photo)}" alt="${tx(z.name)}">`:''}</span>`).join('');
+  const heart=x.favorite===true;
+  const heartLabel=(heart?'取消收藏 ':'收藏 ')+(x.name||'搭配');
+  const heartControl=canEdit?`<button type="button" class="m14-heart" data-action="outfit-favorite" data-value="${tx(x.id)}" aria-pressed="${heart}" aria-label="${tx(heartLabel)}">${outfitMark('heart')}</button>`:
+   heart?`<span class="m14-heart m14-heart-read" title="已收藏" aria-label="已收藏">${outfitMark('heart')}</span>`:'';
+  return `<article class="m14-card" data-outfit="${tx(x.id)}">
+   <div class="m14-stage${fromWeather?' m14-stage-warm':''}" role="group" aria-label="搭配单品缩略图">
+    <span class="m14-rack" aria-hidden="true"></span>
+    ${media('decorations/prop-wood-pedestal.webp','m14-wood')}
+    ${media('decorations/prop-whale-plush.webp','m14-plush')}
+    <div class="m14-garments" data-count="${Math.min(slots.length,4)}">${previews}</div>
+    ${slots.length>4?`<small class="m14-extra">+ ${slots.length-4}</small>`:''}</div>
+   <div class="m14-card-body">
+    <div class="m14-card-top"><h2><a href="/outfits/${id}">${tx(x.name||'未命名搭配')}</a></h2>${heartControl}</div>
+    <span class="m14-badge">${media('decorations/'+(fromWeather?'decoration-sun.svg':'decoration-leaf.svg'))}${tx(tag)}</span>
+    ${needs?`<p class="m14-warning"><i aria-hidden="true">!</i><span>${tx(alerts.length?alerts.join(' · ')+' · 暂不可整套穿':pick.incompatible?'衣物槽位冲突':'没有可试穿的单品')}</span></p>`:''}
+    <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}">${outfitMark(needs?'swap':'hanger')}${needs?'查看替代':'去试穿'}</a>
+   </div></article>`;
+ };
+ const modes=tab('全部','',!source&&!favorite)+tab('自建','manual',source==='manual'&&!favorite)+tab('收藏','favorite',favorite)+tab('天气推荐','weather',source==='weather'&&!favorite);
+ return `<div class="m14-title"><h1>${outfitMark('bookmark')}<span>搭配收藏</span></h1>${canEdit?btn(outfitMark('plus')+'新建',create,'primary m14-add'):''}</div>
+  <form class="search m14-search" data-form="search" role="search">${icon('search')}<input type="search" aria-label="搜索搭配" name="q" placeholder="搜索搭配" value="${tx(q)}" maxlength="80"><button type="submit" class="m14-search-button">搜索</button></form>
+  <div class="m14-filters"><div class="m14-tabs" role="group" aria-label="搭配来源">${modes}</div>
+   <label class="m14-season">${media('decorations/decoration-leaf.svg')}<span class="visuallyhidden">筛选季节</span><select data-m14-season>${[['','季节'],...seasons.map(s=>[s,s])].map(([v,l])=>`<option value="${v}"${v===season?' selected':''}>${l}</option>`).join('')}</select></label></div>
+  ${g?`<p class="m14-scope">只显示包含「${tx(live.get(g)?.name||archived.get(g)?.name||'指定衣物')}」的搭配 <a href="${tx(withQ(u,'garmentId',''))}">清除</a></p>`:''}
+  <div class="m14-list" aria-label="保存的搭配">${filtered.length?filtered.map(tile).join(''):
+   blank(all.length?'没有符合条件的搭配':'还没有保存的搭配',all.length&&u.pathname+u.search!==reset?btn('清除筛选',reset,'tiny'):!all.length&&canEdit?btn('新建搭配',create,'tiny primary'):'')}</div>`;
+}
+
 function outfitEdit({id,url:u}){
  const o=one('outfits',id)||{},gs=list('garments'), selected=o.garmentIds||(u.searchParams.get('ids')||u.searchParams.get('garmentId')||'').split(',').filter(Boolean);
  return heading(o.id?'编辑搭配':'新建搭配')+form('outfit',o.id,field('搭配名称','name',o.name,'text','required')+select('适合季节','season',seasons,o.season)+field('活动或场景','scene',o.scene)+
@@ -824,7 +895,7 @@ function outfit({id}){
  const o=one('outfits',id);if(!o)return blank('没找到这套搭配',btn('返回收藏','/outfits'));
  return heading(tx(o.name),btn('编辑','/outfits/'+o.id+'/edit','tiny'))+
  note(tx([o.season,o.scene,o.notes].filter(Boolean).join(' · ')||'已收藏的搭配'))+(o.weather?note(`原搭配条件：${tx(o.weather.city)} · ${tx(o.weather.date)} · ${tx(o.weather.temp)} ℃（手填）`):'')+o.garmentIds.map(g=>{const x=one('garments',g),snap=o.items?.find(k=>k.id===g);return x?item(x.name,garmentURL(x),wearReason(x)||'可穿',x.photo):note(tx(snap?.name||'物品')+' 已归档或缺件');}).join('')+
- `<div class="actions">${btn('试穿','/try-on?outfitId='+o.id,'primary')}${btn('开始穿着记录','/wear-logs/new?ids='+encodeURIComponent(o.garmentIds.join(',')))}</div>`;
+ `<div class="actions">${btn('试穿','/try-on?outfitId='+o.id,'primary')}${btn('开始穿着记录','/wear-logs/new?ids='+encodeURIComponent(o.garmentIds.join(',')))}</div>`+note('查看全部搭配收藏','/outfits');
 }
 function settings(){
  return heading('设置')+card(`<div class="line">${img(A+'samples/avatars/sample-avatar-toddler-thumb.webp','','avatar')}<div><h2>${tx(state.settings.household)}</h2><small>${tx(state.settings.nickname)} · 本机资料</small></div></div>`)+linkRows([
@@ -841,13 +912,7 @@ function fallback({page}){
 }
 export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
- M14:({url:u})=>{
-  const g=u.searchParams.get('garmentId'),season=u.searchParams.get('season'),q=(u.searchParams.get('q')||'').trim();
-  const rows=list('outfits').filter(x=>(!g||x.garmentIds?.includes(g))&&(!season||season===x.season)&&(!q||(x.name||'').includes(q)));
-  return heading('搭配收藏',btn('新建搭配','/outfits/new','primary tiny'))+search(u,'搜索搭配名称')+chips(['全部',...seasons],season,u,'season')+
-    (rows.map(x=>item(x.name,'/outfits/'+x.id,[x.season,x.scene,(x.garmentIds||[]).some(i=>!canWear(one('garments',i)))?'缺件或需洗护':x.garmentIds?.length+' 件可穿衣物'].filter(Boolean).join(' · '))).join('')||blank('没有符合条件的搭配'));
- },
-
+ M14:outfitCollection,
  M15:outfitEdit,M16:outfit,
  M17:({url:u,id})=>{
   const gfilter=u.searchParams.get('garmentId'),x=one('wear',id)||{};
