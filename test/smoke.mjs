@@ -280,3 +280,34 @@ test('ISBN requires exact edition evidence; a catalog or library log is not owne
  assert.equal(data.reading.length,1);assert.equal(data.reading[0].bookId,null);assert.equal(data.reading[0].tag,'认知');assert.equal(data.reading[0].minutes,null);
  assert.equal(data.books,undefined);assert.equal(data.purchases,undefined);
 });
+
+test('M23 confirms the current draft, optional purchase and intended wishlist once',async t=>{
+ const {mkdtemp,rm}=await import('node:fs/promises'),{DatabaseSync}=await import('node:sqlite'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const tmp=await mkdtemp(join(tmpdir(),'he-desk-books-')),file=join(tmp,'fixture.sqlite');
+ const app=await createApp({file});await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ const injector=new DatabaseSync(file);t.after(async()=>{injector.close();await new Promise(r=>app.close(r));await rm(tmp,{recursive:true,force:true});});
+ const url='http://127.0.0.1:'+app.address().port,headers={'content-type':'application/json'};
+ const put=(p,x)=>fetch(url+'/api/records/'+p,{method:'PUT',headers,body:JSON.stringify(x)});
+ const submit=(id,x)=>fetch(url+'/api/books/drafts/'+id+'/confirm',{method:'POST',headers,body:JSON.stringify(x)});
+ const records=()=>fetch(url+'/api/records').then(r=>r.json());
+ await put('books/existing',{name:'已登记单册',format:'single',inventoryStatus:'借出'});
+ await put('wishlist/w',{name:'测试套装',status:'想读'});
+ const d={kind:'books',name:'测试套装',wishlistId:'w',photo:'/assets/samples/books/sample-book-ocean-whale-thumb.webp'};
+ await put('drafts/d',d);await put('drafts/d',{...d,tocPhoto:d.photo});
+ const x={revision:1,fields:{name:d.name,format:'set',setCount:'2'},members:[{bookId:'existing'},{name:'新增册目'}],purchase:{source:'paid',amount:'28.15',date:'2026-12-12'}};
+ assert.equal((await submit('d',x)).status,409);
+ assert.equal((await records()).drafts[0].tocPhoto,d.photo);
+ injector.exec("CREATE TRIGGER fixture_wish_failure BEFORE UPDATE ON records WHEN NEW.kind='wishlist' BEGIN SELECT RAISE(ABORT,'synthetic linked-write failure'); END");
+ x.revision=2;
+ assert.equal((await submit('d',x)).status,500);
+ let state=await records();assert.equal(state.books.length,1);assert(!state.purchases);assert.equal(state.drafts[0]._rev,2);assert.equal(state.wishlist[0].status,'想读');
+ injector.exec("DROP TRIGGER fixture_wish_failure");
+ const out=await submit('d',x);assert.equal(out.status,200);const data=await out.json();
+ assert.equal(data.book.tocPhoto,d.photo);assert.equal(data.book.members[0].bookId,'existing');assert.equal(data.book.members[1].bookId,null);assert.equal(data.purchase.amount,2815);assert.equal(data.wish.ownedId,'d');
+ const replay=await submit('d',x);assert.equal(replay.status,200);assert.equal((await replay.json()).replayed,true);
+ assert.equal((await submit('d',{...x,fields:{...x.fields,name:'不同意图'}})).status,409);
+ state=await records();assert.equal(state.books.length,2);assert.equal(state.purchases.length,1);assert(!state.drafts);assert.equal(state.books.find(b=>b.id==='existing').inventoryStatus,'借出');
+ await put('drafts/copy',{kind:'books',name:d.name});const copy={revision:1,fields:{name:d.name,format:'single'}};
+ const conflict=await submit('copy',copy);assert.equal(conflict.status,409);const dupe=await conflict.json();assert.equal(dupe.reason,'duplicate');
+ const copyResult=await submit('copy',{...copy,duplicate:dupe.token});assert.equal(copyResult.status,200);assert.equal((await records()).purchases.length,1);
+});

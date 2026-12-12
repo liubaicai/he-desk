@@ -71,3 +71,19 @@ export async function remove(kind,x,{optimistic=false}={}){if(x.demo)return save
 export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
 export const spend=(records,period,asof=day())=>ledgerSum(records,period,asof);
+export async function refreshBookEditor(){
+ const current=live,rows=await readRecords();
+ if(live!==current)throw Error('小屋已切换');
+ for(const k of ['books','drafts','wishlist','purchases','reading'])live[k]=rows[k]||[];
+}
+export async function confirmBookDraft(id,input){
+ const current=live,r=await fetch('/api/books/drafts/'+encodeURIComponent(id)+'/confirm',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
+ const out=await r.json().catch(()=>null);
+ if(!r.ok||!out?.book)throw Object.assign(Error(out?.error||'未收到保存确认，可以原样重试'),{status:r.status,bookData:out});
+ if(live!==current)throw Error('小屋已切换');
+ const update=(k,v)=>{if(v&&!(live[k]||[]).some(x=>x.id===v.id&&(x._rev??1)>(v._rev??1)))live[k]=[v,...(live[k]||[]).filter(x=>x.id!==v.id)];};
+ update('books',out.book);update('purchases',out.purchase);update('wishlist',out.wish);
+ live.drafts=(live.drafts||[]).filter(x=>x.id!==id||(x._rev??1)>input.revision);
+ if(out.replayed)try{await refreshBookEditor();}catch{/* confirmed reply is authoritative */ }
+ return out.book;
+}

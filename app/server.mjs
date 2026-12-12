@@ -14,7 +14,9 @@ import {mediaAPI} from './media-server.mjs';
 import {modelAPI} from './model-server.mjs';
 import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
 import {exportAPI} from './export-server.mjs';
-import {isbnKey} from './books.mjs';
+import {isbnKey,candidates,bookStates} from './books.mjs';
+import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields} from './book-editor.mjs';
+import {createHash} from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
@@ -34,9 +36,10 @@ async function body(req) {
 export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,catalogLookup=null}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id))');
+  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id))');
   const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
+  const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
   const updateFavorite=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=?');
   const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
@@ -67,11 +70,68 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       if(await model.handle(p,req,res,body,json))return;
       if(await lookup(p,req,res,body,json))return;
       let scope='', access;
-      if(p==='/api/records'||p.startsWith('/api/records/')){
+      const bookConfirm=/^\/api\/books\/drafts\/([a-zA-Z0-9_-]{1,100})\/confirm$/.exec(p);
+      if(bookConfirm||p==='/api/records'||p.startsWith('/api/records/')){
         access=family.session(req);
         if(!family.local&&!access?.home)return json(res,access?403:401,{error:access?'请先建立或加入小屋':'请先登录'});
         scope=pref(access?.home);
         if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
+      }
+      if(bookConfirm&&req.method==='POST'){
+        if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
+        const x=await body(req),id=bookConfirm[1];
+        if(!x||typeof x!=='object'||Array.isArray(x)||!Number.isSafeInteger(x.revision)||x.revision<1)return json(res,400,{error:'请重新打开图书草稿'});
+        const current=family.session(req);
+        if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋编辑权限已变更'});
+        const fail=(code,message,data={})=>{throw Object.assign(Error(message),{code,bookData:data});};
+        const read=(k,i)=>{const row=get.get(scope+k,i);return row?JSON.parse(row.data):null;};
+        if(!x.fields||typeof x.fields!=='object'||Array.isArray(x.fields))return json(res,400,{error:'请填写书目信息'});
+        const fields=readBookEditor(x.fields),purchase=bookEditorPurchase(x.purchase,id.length<=80?id:createHash('sha256').update(id).digest('hex'),fields.name);
+        if(purchase)purchase.bookId=id;
+        const signature=createHash('sha256').update(JSON.stringify([x.revision,fields,x.members??[],purchase])).digest('hex');
+        let result;
+        db.exec('BEGIN IMMEDIATE');
+        try{
+          const receipt=db.prepare('SELECT signature FROM book_confirmations WHERE scope=? AND id=?').get(scope,id);
+          const draft=read('drafts',id),already=read('books',id);
+          if(receipt){
+            if(receipt.signature!==signature||draft||!already||already.deleted)fail(409,'这个草稿已经确认，请从书架核对', {reason:'confirmed'});
+            result={book:already,replayed:true};
+          }else{
+            if(!draft||draft.deleted||draft.archived||draft.kind!=='books'||(draft._rev??1)!==x.revision)
+              fail(409,'草稿已在别处修改，请读回最新内容再确认',{reason:'revision'});
+            if(already)fail(409,'已有同编号的图书，请先核对书架');
+            if((draft.chosenFrom||draft.editionId||draft.wishlistId)&&fields.isbn!==isbnKey(draft.isbn))
+              fail(422,'请先更正 ISBN 或补拍，再确认当前书目');
+            const holdings=exact.all(scope+'books').map(r=>JSON.parse(r.data)).filter(b=>b.id!==id&&!b.archived&&!b.deleted);
+            const duplicates=candidates(holdings,fields).filter(c=>c.rank>=2);
+            if(duplicates.length){
+              const token=createHash('sha256').update(JSON.stringify(duplicates.map(c=>[c.book.id,c.book._rev??1,c.type,c.member?.name||'']).sort())).digest('hex');
+              if(x.duplicate!==token)fail(409,'书架已有可能相同的图书',{reason:'duplicate',token,count:duplicates.length,name:duplicates[0].book.name});
+            }
+            const members=bookEditorMembers(x.members,bid=>read('books',bid),fields,id);
+            const w=draft.wishlistId&&read('wishlist',draft.wishlistId);
+            if(draft.wishlistId&&(!w||w.deleted||w.archived||w.ownedId&&w.ownedId!==id||w.status==='已购买'&&w.ownedId!==id))
+              fail(409,'关联的想读记录已变更，未登记图书或支出。请先核对想读清单。',{reason:'wishlist'});
+            if(purchase&&(read('purchases',purchase.id)||exact.all(scope+'purchases').some(r=>{const p=JSON.parse(r.data);return p.bookId===id&&!p.deleted;})))fail(409,'已有此图书的购买记录');
+            if(purchase){const problem=validatePurchase(purchase,null);if(problem)fail(422,problem);}
+            const photos=Object.fromEntries(bookMediaFields.filter(k=>typeof draft[k]==='string'&&draft[k]).map(k=>[k,draft[k]]));
+            const book={...fields,...photos,...bookStates(null,{...fields,inventoryStatus:bookEditorInventory(null,fields)}),members,id,_rev:1};
+            if(draft.editionId)book.editionId=draft.editionId;
+            media.checkPhotos(scope,book);
+            const at=new Date().toISOString(),write=(k,record)=>put.run(scope+k,record.id,JSON.stringify(record),at);
+            write('books',book);
+            let wish;
+            if(w){wish={...w,ownedId:id,status:'已购买',_rev:(w._rev??1)+1};write('wishlist',wish);}
+            if(purchase){purchase._rev=1;write('purchases',purchase);}
+            del.run(scope+'drafts',id);
+            db.prepare('INSERT INTO book_confirmations(scope,id,signature) VALUES (?,?,?)').run(scope,id,signature);
+            media.checkJobs(scope,'drafts',id);
+            result={book,purchase,wish};
+          }
+          db.exec('COMMIT');
+        }catch(e){db.exec('ROLLBACK');if(e.bookData)return json(res,e.code,{error:e.message,...e.bookData});throw e;}
+        return json(res,200,result);
       }
       if(p==='/api/records' && req.method==='GET'){
         const records=all.all(scope+'%',scope).reduce((o,row)=>{(o[row.kind.slice(scope.length)]??=[]).push(JSON.parse(row.data));return o;},{});
@@ -246,7 +306,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;

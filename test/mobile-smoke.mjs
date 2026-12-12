@@ -137,6 +137,28 @@ try{
  await wait('location.pathname==="/reading-logs"&&document.querySelector("main").textContent.includes("测试绘本")');
  await open('/spending/purchases/new','记录一笔购买');await fill('[name=name]','测试账单');await fill('[name=amount]','36.50');await submit();
  await wait('document.querySelector("main").textContent.includes("测试账单")');
+ // M23: matched-state previews and cross-tab revision recovery without losing edited fields.
+ const m23='m23-editor-proof',m23Cover='/assets/samples/books/sample-book-ocean-whale-thumb.webp';
+ await putHome('drafts',m23,{kind:'books',name:'小鲸去散步',author:'示例作者',language:'中文',medium:'精装绘本',photo:m23Cover});
+ const m23URL='/books/drafts/'+m23+'/review';
+ await open(m23URL,'确认图书信息');
+ await wait('document.querySelector(".m23-cover")?.naturalWidth>0');
+ await snap('book-editor-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await snap('book-editor-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ assert.equal(await js('document.querySelectorAll(".m23-group[open]").length'),0);
+ await fill('#m23-editor [name=name]','试穿小鲸测试书');
+ await putHome('drafts',m23,{kind:'books',name:'小鲸去散步',author:'另一页的新作者',language:'中文',medium:'精装绘本',tocPhoto:m23Cover,photo:m23Cover});
+ await submit();await wait('!document.querySelector("[data-m23-refresh]")?.hidden');
+ await click('[data-m23-refresh]');
+ await wait('document.querySelector(".m23-status")?.textContent.includes("已读回最新版本")');
+ assert.equal(await js('document.querySelector("[name=name]").value'),'试穿小鲸测试书');
+ assert.equal(await js('document.querySelector("[name=author]").value'),'另一页的新作者');
+ await click('.m23-draft');
+ await wait('document.querySelector(".m23-status")?.textContent.includes("草稿已保存")');
+ assert.equal((await fetch(origin+'/api/records').then(r=>r.json())).drafts.find(x=>x.id===m23).tocPhoto,m23Cover);
+ await submit();await wait('location.pathname==="/books/"+'+JSON.stringify(m23));
  const cleanDraft={name:'动物朋友',kind:'books',created:'2026-12-10'};
  await fetch(origin+'/api/records/drafts/smoke-draft',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(cleanDraft)});
  await open('/books/drafts/smoke-draft/matches?q=动物朋友','确认书目版本');await wait('!!document.querySelector(".book-choice.selected")');await snap('books-matches');
