@@ -1,3 +1,4 @@
+import {editionReading,lastBookReaction} from '../app/book-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../app/server.mjs';
@@ -310,4 +311,28 @@ test('M23 confirms the current draft, optional purchase and intended wishlist on
  await put('drafts/copy',{kind:'books',name:d.name});const copy={revision:1,fields:{name:d.name,format:'single'}};
  const conflict=await submit('copy',copy);assert.equal(conflict.status,409);const dupe=await conflict.json();assert.equal(dupe.reason,'duplicate');
  const copyResult=await submit('copy',{...copy,duplicate:dupe.token});assert.equal(copyResult.status,200);assert.equal((await records()).purchases.length,1);
+});
+
+test('M24 uses dated exact edition and child, never a newer ISBN or another child',()=>{
+ const isbn='9780140328721',other='9787533204709',a={id:'a',isbn},b={id:'b',isbn,archived:true},c={id:'c',isbn:other},d={id:'d'};
+ const row=(id,bookId,date,mood,extra={})=>({id,bookId,date,mood,childId:'child-a',...extra});
+ const logs=[
+  row('older','a','2026-12-01','不喜欢'),
+  row('archived','b','2026-12-05','很喜欢'),
+  row('same-day','a','2026-12-05','喜欢'),
+  row('snapshot','c','2026-12-04','喜欢',{isbn}),
+  row('corrected','a','2026-12-06','不喜欢',{isbn:other}),
+  row('wrong','c','2026-12-07','不喜欢'),
+  row('other-child','a','2026-12-10','不喜欢',{childId:'child-b'}),
+  row('legacy','a','2026-12-09','很喜欢',{childId:null}),
+  row('undated','a','2026-02-30','不喜欢'),
+  row('only-own','d','2026-12-01','喜欢'),
+  row('same-day','a','2026-12-05','喜欢'),
+ ];
+ const opts={books:[a,b,c,d],childId:'child-a'};
+ const exact=editionReading(a,logs,opts);
+ assert.deepEqual(exact.map(x=>x.id),['archived','same-day','snapshot','older','undated']);
+ assert.deepEqual(lastBookReaction(exact),{date:'2026-12-05',moods:['很喜欢','喜欢']});
+ assert.deepEqual(editionReading(a,logs,{...opts,childId:'child-b'}).map(x=>x.id),['other-child']);
+ assert.deepEqual(editionReading(d,logs,opts).map(x=>x.id),['only-own']);
 });

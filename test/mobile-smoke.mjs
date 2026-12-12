@@ -159,6 +159,49 @@ try{
  await wait('document.querySelector(".m23-status")?.textContent.includes("草稿已保存")');
  assert.equal((await fetch(origin+'/api/records').then(r=>r.json())).drafts.find(x=>x.id===m23).tocPhoto,m23Cover);
  await submit();await wait('location.pathname==="/books/"+'+JSON.stringify(m23));
+ // M24: physical location/price stay specific, while dated reading history follows the exact edition.
+ const a24='m24-at-home',b24='m24-lent',c24='m24-other-edition',v24='9780140328721',name24='小鲸去散步';
+ const m24Context='?from=books&theme=认知&sort=name&page=2';
+ const m24Entry=(k,day,mood,extra={})=>({name:name24,bookId:k,date:'2026-12-'+day,mood,source:'自有',...extra});
+ await putHome('books',a24,{name:name24,isbn:v24,author:'示例作者',edition:'简体精装',tag:'认知',photo:m23Cover,position:'书架第一层',provenance:'演示资料',toc:'出发\n海边故事'});
+ await putHome('books',b24,{name:name24,isbn:'0-14-032872-6',inventoryStatus:'借出',position:'第二册'});
+ await putHome('books',c24,{name:name24,isbn:'9787533204709'});
+ await putHome('purchases','m24-receipt',{bookId:a24,name:name24,category:'图书',amount:3600,date:'2026-12-03'});
+ await putHome('editions','edition-'+v24,{isbn:v24,name:name24});
+ for(const [id,k,day,mood,extra] of [
+  ['m24-1',a24,'03','喜欢',{}],['m24-2',b24,'05','喜欢',{}],['m24-3',b24,'06','很喜欢',{parentReview:'喜欢指着海浪讲故事',tag:'情绪'}],
+  ['m24-4',a24,'04','喜欢',{}],['m24-5',null,'02','喜欢',{editionId:'edition-'+v24,source:'图书馆'}],['m24-6',a24,'01','不喜欢',{}],
+  ['m24-other',c24,'07','不喜欢',{}]
+ ]){
+  await putHome('reading',id,m24Entry(k,day,mood,extra));
+ }
+ await open('/books/'+a24+m24Context,'已经一起读了');
+ await wait('document.querySelector(".m24-cover")?.naturalWidth>0');
+ const summary24=()=>js('document.querySelector(".m24-reading").textContent.replace(/\\s+/g," ")');
+ assert.match(await summary24(),/6 次.*很喜欢.*喜欢指着海浪讲故事/);
+ assert.match(await js('document.querySelector(".m24-stock").textContent'),/在家.*书架第一层[\s\S]*36\.00/);
+ await snap('book-detail-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('book-detail-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m24-quick a[href^="/reading-logs"]');
+ await wait('location.pathname==="/reading-logs"&&document.querySelectorAll("main .item").length===6');
+ assert.match(await js('document.querySelector("main .item").textContent'),/12-06/);
+ assert(await js('[...document.querySelectorAll("main .item")].some(a=>a.innerText.includes("图书馆"))'));
+ await click('main a[href^="/books/"]');await wait('location.pathname==="/books/m24-at-home"&&location.search.includes("page=2")');
+ await open('/books/'+b24,'借出');
+ assert.match(await summary24(),/6 次.*很喜欢/);
+ assert.doesNotMatch(await js('document.querySelector(".m24-stock").textContent'),/36\.00/);
+ await open('/books/'+c24,'已经一起读了');
+ assert.match(await summary24(),/1 次.*不喜欢/);
+ const archived24={name:name24,isbn:v24,archived:true,photo:m23Cover,position:'归档记录'};
+ await putHome('books',a24,archived24);
+ await open('/books/'+a24,'已归档');assert.match(await summary24(),/6 次/);
+ assert.equal(await js('!!document.querySelector("form[data-form=book-custody],.m24-bottom .primary")'),false);
+ await js(`document.querySelector('[data-action=delete][data-value="books:m24-at-home"]').closest('details').open=true;window.confirm=()=>true`);
+ await click('[data-action=delete][data-value="books:m24-at-home"]');await wait('location.pathname==="/bookshelf"');
+ await open('/books/'+b24,'借出');assert.match(await summary24(),/6 次/);
+ const stored24=await fetch(origin+'/api/records').then(r=>r.json());assert(stored24.purchases.some(x=>x.id==='m24-receipt')&&stored24.reading.some(x=>x.id==='m24-1'));
  const cleanDraft={name:'动物朋友',kind:'books',created:'2026-12-10'};
  await fetch(origin+'/api/records/drafts/smoke-draft',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(cleanDraft)});
  await open('/books/drafts/smoke-draft/matches?q=动物朋友','确认书目版本');await wait('!!document.querySelector(".book-choice.selected")');await snap('books-matches');
@@ -421,7 +464,7 @@ try{
  await fill('[name=q]','978-7-302-16434-0');await submit();await wait('document.querySelectorAll("[data-book-row]").length===2');
  await open('/books?theme=语言&inventoryStatus=借出','晚安小月亮',reminderOrigin);
  await click('[data-book-row=m20-b] .m20-row');await wait('!!document.querySelector("[data-form=book-custody]")');
- await fill('[name=loanNote]','已取回');await submit();await wait('document.querySelector("[data-form=book-custody] h2")?.textContent==="登记借出"');
+ await js('document.querySelector("[data-form=book-custody]").closest("details").open=true');await fill('[name=loanNote]','已取回');await submit();await wait('document.querySelector("[data-form=book-custody] h2")?.textContent==="登记借出"');
  const read20=async id=>(await m19Read()).books.find(b=>b.id===id);
  assert.equal((await read20('m20-b')).readingStatus,'未读');
  assert.equal((await read20('m20-b')).returnNote,'已取回');
