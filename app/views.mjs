@@ -1,7 +1,7 @@
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
-import {captureTarget,captureSlot,captureURL,garmentSlots,garmentEditorURL} from './capture.mjs';
+import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthBack,growthEvidence} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
@@ -205,6 +205,9 @@ const captureIcon=n=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none
  album:'<rect x="2" y="3" width="20" height="18" rx="3"/><path d="m3 17 5-5 4 4 4-4 5 5"/><circle cx="7" cy="8" r="1"/>',
  scan:'<path d="M8 3H4v5m12-5h4v5M4 16v5h4m12-5v5h-4"/>',
  tag:'<path d="m3 13 10-10h6a2 2 0 0 1 2 2v6L11 21a1 1 0 0 1-1.4 0L3 14a1 1 0 0 1 0-1Z"/><circle cx="16.5" cy="7.5" r="1.1"/><path d="m7 13 4 4"/>',
+ book:'<path d="M4 6c4-2 6-2 8 0 2-2 4-2 8 0v13c-4-2-6-2-8 0-2-2-4-2-8 0Z"/><path d="M12 6v13"/>',
+ barcode:'<path d="M3 4v16m4-13v10m4-10v10m4-10v10m3-10v10m3-13v16"/>',
+ pencil:'<path d="M4 20l1-5L17 3l4 4L9 19l-5 1Zm10-14 4 4"/>',
  shirt:'<path d="M8 3 4 5l-2 7 4 2 1-3v10h10V11l1 3 4-2-2-7-4-2a4 4 0 0 1-8 0Z"/>'
  })[n]}</svg>`;
 export function captureFrame(slot,src,status='',error=false){
@@ -233,16 +236,34 @@ function garmentCapture({url:u,canEdit}){
  <p class="m10-status" role="status" data-m10-status></p>
  <p class="m10-privacy"><span>ⓘ 原图与草稿私有保存，可继续补拍。没有相机权限可选相册。${scope.mode==='edit'?'':' 当前仅核对照片，不做自动识别。'}</span>${state.settings.demo!==false?'<small>M10 · 演示数据</small>':''}</p>`;
 }
-function capture(kind,{url:u,canEdit}){
- const scope=captureTarget(u.searchParams,kind,one),existing=scope.row;
+const bookSlotPrompt={photo:'拍清书名与封面，保持完整入镜',copyrightPhoto:'拍清版权、版次及 ISBN',tocPhoto:'请拍清目录文字',boxPhoto:'拍清套装外盒名称和册数'};
+export function bookCaptureFrame(slot,src,status='',error=false,demoScene=false){
+ const visual=src&&/^blob:/.test(src)?`<img src="${tx(src)}" alt="当前录入照片">`:img(src,'已保存照片');
+ return (visual|| (demoScene&&slot==='photo'?img(A+'samples/books/sample-book-capture-scene.webp','封面拍摄示例，不会保存'):`<div class="m21-no-photo">${captureIcon('book')}<strong>${tx(bookSlots.find(([k])=>k===slot)?.[1]||'封面')}</strong><small>拍照或从相册选一张</small></div>`))+
+  `<div class="m21-framing${demoScene&&!src&&slot==='photo'?' already-framed':''}" aria-hidden="true"></div><div class="m21-frame-label">${captureIcon('camera')} ${bookSlotPrompt[slot]||bookSlotPrompt.photo}</div>
+  <span role="status" class="m21-photo-status${error?' is-error':''}"${status?'':' hidden'}>${tx(status)}</span>`;
+}
+function bookCapture({url:u,canEdit}){
+ const scope=captureTarget(u.searchParams,'books',one),row=scope.row,slot=captureSlot(u.searchParams,'books');
  if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱','/drafts','tiny'));
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架','/bookshelf','tiny'));
- return heading('录入一本书',control('存草稿','capture-save',kind,'tiny'))+
- `<div class="chips"><button class="chip on" data-action="capture-slot" data-value="photo">拍封面</button><button class="chip" data-action="capture-slot" data-value="isbn">扫ISBN</button><button class="chip" data-action="capture-slot" data-value="manual">手动输入</button></div>
- <div id="photo-frame" class="photo-frame" data-capture="${kind}">${existing?.photo?img(existing.photo,'已保存照片'):'<div><h2>把完整封面放进画面</h2><small>也可以输入书名或 ISBN</small></div>'}</div>
- <div class="actions"><label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-photo></label><label class="btn danger">从相册选<input class="visuallyhidden" type="file" accept="image/*" data-photo></label></div>
- <div class="stack">${control('查找书目','capture-review',kind,'primary')}${control('手动录入','capture-manual',kind,'tiny')}</div>
- <p class="caption">私有原图与预览分开保存。未接入自动识别，不会外发照片。</p>`;
+ const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
+ return `<header class="m21-title"><a class="m21-back" href="${row?'/drafts':'/bookshelf'}" aria-label="返回">${icon('back')}</a><h1>录入一本书</h1>
+ <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
+ ${control('存草稿','capture-save','books','m21-save tiny')}</header>
+ <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
+ <div class="m21-tabs" aria-label="选择录入方式">
+ <button type="button" class="btn${slot==='photo'?' on':''}" data-action="capture-slot" data-value="photo" aria-pressed="${slot==='photo'}">${captureIcon('camera')} 拍封面<span data-book-dot aria-hidden="true">${row?.photo?' ✓':''}</span></button>
+ ${control(captureIcon('barcode')+' 扫ISBN','capture-slot','isbn')}
+ ${control(captureIcon('pencil')+' 手动输入','capture-manual','books')}</div>
+ <div id="photo-frame" class="m21-frame" data-capture="books" data-book-demo="${demo()}">${bookCaptureFrame(slot,row?.[slot],row?.[slot]?'已保存':'',false,demo())}</div>
+ <details class="m21-more"${slot==='photo'?'':' open'}><summary>${media('icons/book-set.svg')}<span><b>补充资料 · 选填</b><small>版权页、目录、套装外盒，无需上传整本书。</small></span></summary><div class="m21-slots">${bookSlots.slice(1).map(([k,l])=>slotButton(k,l)).join('')}</div></details>
+ <div class="m21-sources"><label class="btn">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="image/jpeg,image/png,image/webp" capture="environment" data-photo></label>
+ <label class="btn">${captureIcon('album')} 从相册选<input class="visuallyhidden" type="file" aria-label="从相册选" accept="image/jpeg,image/png,image/webp" data-photo></label></div>
+ ${control(captureIcon('scan')+' 查找书目 <span aria-hidden="true">→</span>','capture-review','books','primary m21-next')}
+ <p class="m21-tip">ⓘ 无 ISBN 也能手动录入</p>
+ <p class="m21-status" data-m10-status role="status"></p>
+ <p class="m21-private">封面和补充照片仅在保存时存入小屋。当前可扫 ISBN 或按书名查本机藏书，暂不识别封面文字。</p>`;
 }
 
 const editorGlyph=(kind)=>`<svg class="m11-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${({
@@ -424,7 +445,7 @@ function bookList({url:u,canEdit=true}){
 function bookEdit({id,url:u}){
  const b=one('books',id)||one('drafts',id)||{};
  return heading('确认图书信息',u.searchParams.get('from')==='books'?btn('回图书管理',booksURL('/books',u.searchParams),'tiny'):'')+(b.photo?card(img(b.photo,b.name,'detail-image')+`<h2>${tx(b.name||'新图书')}</h2><small>核对后再加入书架</small>`,'detail-card'):'')+
- (b.kind==='books'?note(b.chosenFrom?'已选本机藏书版本，可更正。':'编辑或先核实这个版本。',pathForDraft(b.id,'matches')):'')+
+ (b.kind==='books'?note(b.editionNeedsReview?'ISBN 已更改，请核对保留的原字段和封面。':b.chosenFrom?'已选本机藏书版本，可更正。':'编辑或先核实这个版本。',pathForDraft(b.id,'matches'))+btn('更正 ISBN 或补拍资料','/books/new?draftId='+encodeURIComponent(b.id),'tiny'):'')+
  form('book',b.id,field('书名','name',b.name,'text','required')+
  field('作者','author',b.author)+field('译者','translator',b.translator)+field('出版社','publisher',b.publisher)+field('版次','edition',b.edition)+field('ISBN（选填）','isbn',b.isbn)+
  select('语言','language',['中文','英文','双语','其他'],b.language)+select('图书形式','medium',['精装绘本','平装','纸板书','其他'],b.medium)+
@@ -464,7 +485,7 @@ function matches({id,url:u}){
  const d=one('drafts',id);if(!d||d.kind!=='books')return blank('没有找到这次录入草稿',btn('重新录入','/books/new','primary'));
  const q=bookQuery(u,d),hits=q.invalid?[]:related(q).filter(h=>h.rank>1&&h.held&&!h.member);
  const h=editionSelection(hits,q.isbn,u.searchParams.get('pick')),pickId=h?.book.id,key=isbnKey(q.isbn);
- return heading('确认书目版本')+note('请对照手中的书，不会自动入库。')+
+ return heading('确认书目版本',btn('返回拍照与扫码','/books/new?draftId='+encodeURIComponent(id),'tiny'))+note(d.editionNeedsReview?'ISBN 已更改，请重新核对原录入字段和封面；不会自动入库。':'请对照手中的书，不会自动入库。')+
  (d.photo?card(`<div class="line"><h2 class="grow">你拍摄的封面</h2>${img(d.photo,'待确认封面','capture-cover')}</div>`):'')+
  search(u,'补充书名或有效 ISBN')+(key?note('已核验 ISBN：'+key+'。只有同版 ISBN 可选用。'):'')+
  (q.invalid?note('ISBN 校验未通过，请更正或手动录入。'):hits.length?
@@ -1054,7 +1075,7 @@ export const views={
  M15:outfitEditorView,M16:outfit,
  M17:wearView,
  M18:weatherPage,M19:remindersPage,
- M20:bookList,M21:c=>capture('books',c),M22:matches,M23:bookEdit,M24:bookDetail,M25:bookSet,M26:duplicates,M27:compare,M28:recommendations,
+ M20:bookList,M21:bookCapture,M22:matches,M23:bookEdit,M24:bookDetail,M25:bookSet,M26:duplicates,M27:compare,M28:recommendations,
  M29:({url:u})=>heading('共读历史',btn('记录共读','/reading-logs/new','primary tiny'))+
  (list('reading').filter(x=>(!u.searchParams.get('bookId')||x.bookId===u.searchParams.get('bookId'))&&(!u.searchParams.get('editionId')||x.editionId===u.searchParams.get('editionId'))).map(r=>item(r.name,'/reading-logs/'+r.id,readingSummary(r))).join('')||blank('还没有共读记录')),
  M30:reading,
@@ -1073,7 +1094,7 @@ export const views={
  M51:fallback,
  M53:wishlist,M54:catalogDetail,
  M52:()=>heading('录入草稿箱')+note('草稿保存在本机，未确认不会进入库存。')+
- (list('drafts').map(d=>card(`<div class="line">${img(d.photo,'','cover')}<div class="grow"><h2>${tx(d.name||'未命名草稿')}</h2><small>${d.kind==='garmentedit'?'已有衣物的编辑草稿':d.kind==='garments'?'衣物':'图书'} · ${tx(d.updated||d.created||'本机保存')} · ${[d.photo,d.back,d.label].filter(Boolean).length} 张照片</small></div></div>
+ (list('drafts').map(d=>card(`<div class="line">${img(d.photo,'','cover')}<div class="grow"><h2>${tx(d.name||'未命名草稿')}</h2><small>${d.kind==='garmentedit'?'已有衣物的编辑草稿':d.kind==='garments'?'衣物':'图书'} · ${tx(d.updated||d.created||'本机保存')} · ${(d.kind==='books'?bookSlots.map(([key])=>d[key]):[d.photo,d.back,d.label]).filter(Boolean).length} 张照片</small></div></div>
  <div class="actions">${btn('继续编辑',d.kind==='garmentedit'?garmentEditorURL(true,d.garmentId,new URLSearchParams()):(d.kind==='garments'?'/wardrobe/drafts/':'/books/drafts/')+d.id+'/review','tiny primary')}${d.kind==='garmentedit'?'':btn('补拍',(d.kind==='garments'?'/wardrobe/items/new':'/books/new')+'?draftId='+encodeURIComponent(d.id),'tiny')}${control('丢弃','delete-draft',d.id,'danger tiny')}</div>`)).join('')||blank('还没有草稿')),
 
 };

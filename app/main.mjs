@@ -1,13 +1,13 @@
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
-import {captureTarget,captureSlot,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
+import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,validRefund} from './ledger.mjs';
 import {growthBack,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {init,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,cleanThresholds,tomorrow} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
-import {candidates,isbnKey,normText,editionPatch,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame} from './views.mjs';
+import {candidates,isbnKey,normText,editionPatch,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from './media-ui.mjs';
@@ -94,17 +94,17 @@ function render(scroll=false){
  const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19',m20=context.page?.id==='M20';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
- const kind=m10?'garments':context.page?.id==='M21'?'books':null;
+ const m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
- camera.source=Object.fromEntries(garmentSlots.filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
+ camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
@@ -159,6 +159,60 @@ function modal(title,body){
  sheet.innerHTML=`<div class="line between"><h2>${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
  if(!sheet.open)sheet.showModal();
 }
+function openISBN(){
+ if(camera.kind!=='books'||camera.busy||camera.target?.mode==='missing')return;
+ modal('扫 ISBN 或手动输入',`<form class="stack m21-isbn" data-form="isbn">
+ <p>请对准书背的 ISBN 条码。扫码照片只在设备上读取，不会上传或保存。</p>
+ <div class="m21-sources" data-isbn-sources hidden>
+  <label class="btn">拍条码<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-isbn-photo aria-label="拍条码"></label>
+  <label class="btn">从相册扫<input class="visuallyhidden" type="file" accept="image/*" data-isbn-photo aria-label="从相册扫"></label>
+ </div>
+ <div data-isbn-results aria-label="识别到的 ISBN"></div>
+ <label class="field">ISBN<input name="isbn" type="text" maxlength="26" autocomplete="off" required placeholder="也可输入书背条码数字" value="${tx(camera.target.row?.isbn||'')}"></label>
+ <p data-isbn-status aria-live="polite">正在检查本机扫码支持…</p>
+ <button type="submit" class="btn primary">使用 ISBN</button></form>`);
+ const f=sheet.querySelector('[data-form=isbn]'),origin=context,active=()=>context===origin&&f.isConnected&&sheet.open;
+ const status=f.querySelector('[data-isbn-status]');
+ Promise.resolve().then(async()=>{
+  const Decoder=globalThis.BarcodeDetector;
+  if(!Decoder||!(await Decoder.getSupportedFormats()).includes('ean_13'))throw Error();
+  if(!active())return;
+  f.detector=new Decoder({formats:['ean_13']});
+  f.querySelector('[data-isbn-sources]').hidden=false;
+  status.textContent='可拍照或选择相册；号码也可手动输入。';
+ }).catch(()=>{if(active())status.textContent='这个浏览器不支持扫码，可以手动输入 ISBN。';});
+ f.elements.isbn.addEventListener('input',()=>{
+  f.scanPick=null;f.querySelector('[data-isbn-results]').replaceChildren();status.textContent='正在手动输入。';
+ });
+}
+document.addEventListener('change',async e=>{
+ const target=e.target;if(!target.matches('[data-isbn-photo]'))return;
+ const file=target.files[0];target.value='';
+ const f=target.form,origin=context,pick=Symbol();
+ if(!file||!f?.detector||!sheet.open||camera.busy)return;
+ f.scanPick=pick;
+ const active=()=>context===origin&&f.isConnected&&sheet.open&&f.scanPick===pick;
+ const status=f.querySelector('[data-isbn-status]'),out=f.querySelector('[data-isbn-results]');
+ out.replaceChildren();status.textContent='正在本机扫条码…';
+ let bitmap;
+ try{
+  if(!file.type.startsWith('image/')||file.size>20*1024*1024)throw Error('请选择 20 MB 以内的图片。');
+  bitmap=await createImageBitmap(file);
+  if(!active())return;
+  const values=detectedISBNs(await f.detector.detect(bitmap));
+  if(!active())return;
+  if(values.length===0){status.textContent='没扫到有效 ISBN，可换一张照片或手动输入。';return;}
+  if(values.length===1){f.elements.isbn.value=values[0];status.textContent='已读到 ISBN，请核对后使用。';return;}
+  f.elements.isbn.value='';
+  status.textContent='读到多个 ISBN，请选择手中这本的号码。';
+  for(const value of values){
+   const b=document.createElement('button');b.type='button';b.className='btn tiny';b.textContent=value;
+   b.addEventListener('click',()=>{if(!active())return;f.elements.isbn.value=value;out.replaceChildren();status.textContent='已选 ISBN，请核对后使用。';});
+   out.append(b);
+  }
+ }catch(x){if(active())status.textContent='未能读取这张照片，可重拍或手动输入。';}
+ finally{bitmap?.close();}
+});
 async function imageFile(file){
  if(!/\.(?:heic|heif)$/i.test(file?.name||'')&&!['image/jpeg','image/png','image/webp'].includes(file?.type))throw Error('请选择 JPEG、PNG 或 WebP');
  if(/\.(?:heic|heif)$/i.test(file?.name||''))throw Error('此版本尚未支持 HEIC，请在相册中选 JPEG、PNG 或 WebP');
@@ -170,7 +224,7 @@ function photoStatus(c,key){
  const src=c.pending[key]?.url||c.source[key];
  if(c.uploads[key])return '正在处理照片…';
  if(c.issues[key])return c.issues[key]+(src?'。已保留上一张照片。':'。请重新拍照或从相册选择。');
- const name=garmentSlots.find(([k])=>k===key)?.[1]||'照片';
+ const name=captureSlots(c.kind).find(([k])=>k===key)?.[1]||'照片';
  return c.pending[key]?(c.pending[key].saved?'已上传，等待写入记录':name+'已选 · 待保存'):src?name+'已保存':'';
 }
 function showPhoto(){
@@ -186,6 +240,14 @@ function showPhoto(){
    b.querySelector('[data-step-mark]').textContent=done?'✓':b.dataset.step;
   });
   for(const b of document.querySelectorAll('[data-photo-shortcut]'))b.classList.toggle('filled',!!(c.source[b.dataset.value]||c.pending[b.dataset.value]));
+ }else if(c.kind==='books'){
+  frame.innerHTML=bookCaptureFrame(key,src,status,!!c.issues[key],frame.dataset.bookDemo==='true');
+  frame.setAttribute('aria-busy',String(!!c.uploads[key]));
+  for(const b of document.querySelectorAll('.m21-main [data-action=capture-slot]:not([data-value=isbn])')){
+   const item=b.dataset.value,done=!!(c.source[item]||c.pending[item]);
+   b.classList.toggle('on',key===item);b.classList.toggle('filled',done);b.setAttribute('aria-pressed',String(key===item));
+   b.querySelector('[data-book-dot]').textContent=done?' ✓':'';
+  }
  }else if(src){
   frame.textContent='';
   const i=document.createElement('img');i.src=src;i.alt='当前录入照片';frame.append(i);
@@ -193,7 +255,7 @@ function showPhoto(){
 }
 function captureBusy(c){
  const blocked=c.busy;
- for(const el of document.querySelectorAll('.m10-main [data-photo], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
+ for(const el of document.querySelectorAll('.m10-main [data-photo], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
   if('disabled' in el)el.disabled=blocked;
  }
  const line=document.querySelector('[data-m10-status]');
@@ -216,11 +278,11 @@ document.addEventListener('change',async e=>{
   if(view!==context||c.picks[key]!==pick)return;
   if(c.pending[key])URL.revokeObjectURL(c.pending[key].url);
   c.pending[key]={source:f,preview,url:URL.createObjectURL(preview)};
-  if(c.kind!=='garments')pop('已选照片，保存时保留私有原图');
+  if(!c.kind)pop('已选照片，保存时保留私有原图');
  }catch(error){
   if(view!==context||c.picks[key]!==pick)return;
   c.issues[key]=error.message||'照片格式暂不支持';
-  if(c.kind!=='garments'||c.slot!==key)pop(c.issues[key]+(c.pending[key]||c.source[key]?'。已保留上一张照片。':''));
+  if(!c.kind||c.slot!==key)pop(c.issues[key]+(c.pending[key]||c.source[key]?'。已保留上一张照片。':''));
  }finally{
   if(c.uploads[key]===pick)delete c.uploads[key];
   if(view===context&&c.picks[key]===pick)showPhoto();
@@ -787,9 +849,8 @@ async function click(e){
   }
   case 'capture-save':await draft(v,{},'saved');break;
   case 'capture-slot':
-   if(v==='manual'){await draft('books');break;}
-   if(v==='isbn'){modal('输入 ISBN','<form class="stack" data-form="isbn"><label class="field">ISBN<input name="isbn" type="text" inputmode="numeric" required placeholder="输入背面条形码数字"></label><button class="btn primary">使用 ISBN</button></form>');break;}
-   if(!camera.busy&&garmentSlots.some(([k])=>k===v)){camera.slot=v;showPhoto();if(camera.kind==='books')document.querySelectorAll('[data-action=capture-slot]').forEach(x=>x.classList.toggle('on',v===x.dataset.value));}break;
+   if(v==='isbn'){openISBN();break;}
+   if(!camera.busy&&captureSlots(camera.kind).some(([k])=>k===v)){camera.slot=v;showPhoto();}break;
   case 'capture-review':case 'capture-manual':
    if(a==='capture-review'&&v==='books'){await draft(v,{},'matches');break;}
    if(a==='capture-review'&&v==='garments'){await draft(v,{},'check');break;}await draft(v);break;
@@ -798,7 +859,7 @@ async function click(e){
    if(d?.kind!=='books'||!book)throw Error('书目候选已经不可用');
    const expected=isbnKey(d.isbn)||isbnKey(context.url.searchParams.get('isbn'))||isbnKey(context.url.searchParams.get('q'));
    const patch=editionPatch(d,book,expected);
-   await save('drafts',{...d,...patch,photo:d.photo||book.photo,chosenFrom:book.id},{optimistic:true});
+   await save('drafts',{...d,...patch},{optimistic:true});
    go('/books/drafts/'+did+'/review');break;
   }
   case 'set-remove':{
@@ -983,7 +1044,19 @@ async function draft(kind,extra={},step='review'){
     if(snapshot.length)pop('照片已更新');return;
    }
    c.draftId ||= row?.id||uid();
-   const d=await save('drafts',{name:kind==='books'?'新图书':'新衣物',kind,created:day(),...row,...prepared,...extra,updated:day(),id:c.draftId},{optimistic:true});
+   let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),...row,...prepared,updated:day(),id:c.draftId};
+   if(kind==='books'&&value.editionSelection?.cover&&Object.hasOwn(c.pending,'photo')){
+    const {cover,...selection}=value.editionSelection;value={...value,editionSelection:selection};
+   }
+   if(kind==='books'&&Object.hasOwn(extra,'isbn')){
+    value=bookISBNChange(value,extra.isbn,{newCover:Object.hasOwn(c.pending,'photo')});
+    const exact=list('books').filter(b=>isbnKey(b.isbn)===value.isbn);
+    if(value.isbn&&exact.length===1&&!value.editionNeedsReview){
+     value={...value,...editionPatch(value,exact[0],value.isbn)};
+     step='review';
+    }
+   }else value={...value,...extra};
+   const d=await save('drafts',value,{optimistic:true});
    if(current!==context)return;
    c.target={mode:'draft',row:d};
    const path=(kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+encodeURIComponent(d.id)+'/';
@@ -1237,7 +1310,11 @@ async function submitted(e){
    }).join('')}</ol><p>${retry?'已刷新并仅勾选当前页需要复查的 '+retry+' 件。请核对最新状态再操作。':refreshed?'已刷新当前列表。请核对后再选择，不会自动重试。':'没有刷新成功，请重新打开列表核对，避免重复操作。'}</p>`);
    return;
   }
-  if(m==='isbn'){const x=isbnKey(o.isbn);if(!x)throw Error('ISBN 校验不通过，请检查位数和末位');await draft('books',{isbn:x},'matches');return;}
+  if(m==='isbn'){
+   const x=isbnKey(o.isbn),status=f.querySelector('[data-isbn-status]');f.scanPick=null;
+   if(!x){status.textContent='ISBN 校验不通过，请检查位数和末位。';f.elements.isbn.focus();return;}
+   status.textContent='正在保存草稿并查找本机书目…';await draft('books',{isbn:x},'matches');return;
+  }
   if(m==='catalog-lookup'){
    const isbn=isbnKey(o.isbn);
    if(!isbn)throw Error('ISBN 校验未通过，请检查数字及末位');
@@ -1287,7 +1364,9 @@ async function submitted(e){
     if(o.readingStatus!==''&&!bookReadingStates.includes(o.readingStatus))throw Error('请选择阅读状态');
     Object.assign(o,bookStates(old,{readingStatus:o.readingStatus}));
     if(o.isbn&&!isbnKey(o.isbn))throw Error('ISBN 格式不正确，可留空后再补');
-    o.isbn=isbnKey(o.isbn);o.exclude=o.exclude==='yes';
+    o.isbn=isbnKey(o.isbn);
+    if(d&&(d.chosenFrom||d.editionId||d.wishlistId)&&o.isbn!==isbnKey(d.isbn))throw Error('请先用“更正 ISBN 或补拍资料”更新号码，再核对书目信息。');
+    o.exclude=o.exclude==='yes';
     for(const k of ['setCount','minMonths','maxMonths'])o[k]=o[k]===''?null:Number(o[k]);
     if(o.minMonths!=null&&o.maxMonths!=null&&o.maxMonths<o.minMonths)throw Error('适龄上限不能小于起始月龄');
     if(o.format!=='set'&&old?.members?.length)throw Error('请先解除已有册目再改回单册');

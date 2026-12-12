@@ -1,6 +1,6 @@
 // Portable reports are deliberately not a restorable backup.
 const groups = ['garments','books','editions','reading','wear','outfits','observations','purchases','wishlist','weather','reminders'];
-const omit = new Set(['photo','cover','front','back','label','preview','original','image','images','thumbnail','avatar','modelVersion','_rev']);
+const omit = new Set(['photo','cover','front','back','label','copyrightPhoto','tocPhoto','boxPhoto','editionSelection','preview','original','image','images','thumbnail','avatar','modelVersion','_rev']);
 const mediaText = /data:\s*(?:image|application|video|audio)\s*\/|blob:|\/api\/media\/|\/(?:assets\/)?.+\.(?:png|jpe?g|webp|gif|svg|avif|glb|gltf)(?:\?|#|$)/i;
 const dayKey = (s) => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
  !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;

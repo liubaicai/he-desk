@@ -3,7 +3,7 @@ import {createHash,randomUUID} from 'node:crypto';
 const error=(code,message)=>Object.assign(Error(message),{code});
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const originLimit=20*1024*1024,previewLimit=2*1024*1024;
-const slots={photo:'正面 / 封面',back:'背面',label:'标签'};
+const slots={photo:'正面 / 封面',back:'背面',label:'标签',copyrightPhoto:'版权页',tocPhoto:'目录',boxPhoto:'套装外盒'};
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const mediaRx=new RegExp('^/api/media/('+uuid+')/(preview|source)$');
 const assetRx=new RegExp('^/api/media/('+uuid+')/preview$');

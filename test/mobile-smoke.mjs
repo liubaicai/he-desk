@@ -92,6 +92,45 @@ try{
  assert.deepEqual([unknown.category,unknown.season,unknown.fit,unknown.care],['','','','']);
  await open('/try-on?garmentId='+unknownId,'只保留当前可穿的单品');
  await open('/wardrobe/items','衣物管理');await wait('document.querySelector("main").textContent.includes("测试小外套")');
+ // M21: sample art is not data, photo slots survive resume, scan-only images never upload.
+ await open('/books/new','录入一本书');
+ await wait('document.querySelector(".m21-frame img")?.naturalWidth>0');await snap('m21-capture-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m21-capture-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await putHome('drafts','m21-resume',{kind:'books',name:'继承的旧书名',isbn:'9787302164340',chosenFrom:'old-local-id',
+  author:'我手填的作者',publisher:'继承的出版社',notes:'我的备注',photo:'/assets/samples/books/sample-book-moon-boat-thumb.webp',
+  editionSelection:{id:'old-local-id',isbn:'9787302164340',fields:{name:'继承的旧书名',author:'旧作者',publisher:'继承的出版社'},cover:'/assets/samples/books/sample-book-moon-boat-thumb.webp'}});
+ await open('/books/new?draftId=m21-resume','录入一本书');
+ await js(`window.BarcodeDetector=class {static async getSupportedFormats(){return ['ean_13']}async detect(){return [
+  {format:'ean_13',rawValue:'9787533256739'},{format:'ean_13',rawValue:'9787533256739'},
+  {format:'ean_13',rawValue:'9787302164340'},{format:'ean_13',rawValue:'9790000000001'},
+  {format:'ean_13',rawValue:'12345'},{format:'qr_code',rawValue:'9787533276812'}]}}; 0`);
+ const pickM21=(sel,tone)=>js(`(async()=>{const cv=document.createElement('canvas');cv.width=380;cv.height=222;const ctx=cv.getContext('2d');
+ ctx.fillStyle='${tone}';ctx.fillRect(0,0,380,222);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ const d=new DataTransfer();d.items.add(new File([blob],'synthetic.png',{type:'image/png'}));const el=document.querySelector('${sel}');
+ el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ const scanOnly=requests.filter(x=>x.endsWith('/api/media')).length;
+ await click('[data-value=isbn]');await wait('!document.querySelector("[data-isbn-sources]").hidden');
+ await pickM21('[data-isbn-photo]','#ffdba0');await wait('document.querySelectorAll("[data-isbn-results] button").length===2');await snap('m21-scan-390');
+ assert.equal(await js('document.querySelector(".m21-isbn [name=isbn]").value'),'');
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,scanOnly);
+ await click('[data-isbn-results] button');await click('.m21-isbn button[type=submit]');await wait('location.pathname==="/books/drafts/m21-resume/matches"');
+ const readM21=async()=> (await (await fetch(origin+'/api/records')).json()).drafts.find(x=>x.id==='m21-resume');
+ let m21=await readM21();assert.equal(m21.isbn,'9787533256739');assert.equal(m21.author,'我手填的作者');assert.equal(m21.notes,'我的备注');
+ assert(!m21.chosenFrom&&!m21.photo&&!m21.publisher&&m21.name!=='继承的旧书名');
+ await open('/books/new?draftId=m21-resume&slot=copyrightPhoto','补充资料');await pickM21('[data-photo]','#dcc4ff');
+ await wait('document.querySelector(".m21-photo-status").textContent.includes("待保存")');
+ await click('[data-value=tocPhoto]');await pickM21('[data-photo]','#d8ffbc');
+ await wait('document.querySelector(".m21-photo-status").textContent.includes("待保存")');await click('[data-action=capture-save]');
+ await wait('location.pathname==="/drafts"');m21=await readM21();assert(m21.copyrightPhoto?.startsWith('/api/media/')&&m21.tocPhoto?.startsWith('/api/media/'));assert.notEqual(m21.copyrightPhoto,m21.tocPhoto);assert(!m21.photo);
+ await open('/books/new?draftId=m21-resume&slot=tocPhoto','补充资料');
+ await wait('document.querySelector(".m21-frame img")?.naturalWidth>0');
+ await js('window.BarcodeDetector=undefined');await click('[data-value=isbn]');
+ await wait('document.querySelector("[data-isbn-status]").textContent.includes("不支持扫码")');
+ await fill('.m21-isbn [name=isbn]','123');await click('.m21-isbn button[type=submit]');
+ await wait('document.querySelector("[data-isbn-status]").textContent.includes("校验不通过")');
+ assert.equal((await readM21()).isbn,'9787533256739');
  await open('/books/new','录入一本书');await click('[data-action=capture-manual]');await wait('document.querySelector("form[data-form=book]")');
  await fill('[name=name]','测试绘本');await submit();await wait('location.pathname.startsWith("/books/")&&!!document.querySelector("a[href*=reading-logs]")');
  const bookId=await js('location.pathname.split("/").pop()');await open('/reading-logs/new?bookId='+bookId,'记录这次共读');await submit();

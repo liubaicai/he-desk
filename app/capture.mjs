@@ -1,9 +1,11 @@
 import {wardrobeOriginURL} from './wardrobe.mjs';
 
 export const garmentSlots=[['photo','正面'],['back','背面'],['label','标签']];
+export const bookSlots=[['photo','封面'],['copyrightPhoto','版权页'],['tocPhoto','目录'],['boxPhoto','套装外盒']];
+export const captureSlots=kind=>kind==='books'?bookSlots:garmentSlots;
 export function captureSlot(input,kind){
  const slot=input.get('slot');
- return kind==='garments'&&garmentSlots.some(([key])=>key===slot)?slot:'photo';
+ return captureSlots(kind).some(([key])=>key===slot)?slot:'photo';
 }
 export function captureURL(input,{draftId,update,slot,editor}={}){
  const url=new URL(wardrobeOriginURL('/wardrobe/items/new',input),'https://wardrobe.invalid');
