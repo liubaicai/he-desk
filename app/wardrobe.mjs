@@ -48,6 +48,9 @@ export function wardrobeQuery(rows,input) {
  }
  return {f,bay,matches,wearable:matches.filter(canWear).length,wash:matches.filter(g=>g.care==='待洗').length};
 }
+export function canMarkLaundry(g){
+ return !!g&&!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用')&&['可穿','待洗'].includes(g.care);
+}
 export function canWear(g){return !!g&&!g.archived&&g.care==='可穿'&&g.fit==='合身'&&(!g.lifecycle||g.lifecycle==='在用');}
 export function wearReason(g){
  if(!g||g.archived)return '已归档或缺少记录';

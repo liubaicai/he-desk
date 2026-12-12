@@ -1,0 +1,93 @@
+import {A,tx,list,one,state,day} from './store.mjs';
+import {outfitIds,garmentSlot,wearPath} from './outfits.mjs';
+import {canWear,canMarkLaundry} from './wardrobe.mjs';
+import {editorThumb,m15Icon} from './outfit-editor.mjs';
+
+const paths={edit:'<path d="m14 5 5 5M3 21l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20z"/>',pin:'<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',therm:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0Z"/><path d="M12 10v7"/>',wash:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 8h18M7 5.5h.1m3 0h.1"/><circle cx="12" cy="14.5" r="3.8"/>',check:'<path d="m4 12 5 5L20 6"/>',snow:'<path d="M12 2v20M3 7l18 10M21 7 3 17M9 4l3 3 3-3M9 20l3-3 3 3"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',next:'<path d="m9 5 7 7-7 7"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/>'};
+const icon=(n)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[n]+'</svg>';
+const img=(p,c='')=>'<img class="'+c+'" src="'+A+p+'" alt="">';
+const feedback=[['有点冷','偏冷','snow'],['刚刚好','合适','check'],['有点热','偏热','sun']];
+const normalize=v=>({'偏冷':'有点冷','合适':'刚刚好','偏热':'有点热'})[v]||v||'';
+function shortDate(s){const m=/^\d{4}-(\d{2})-(\d{2})$/.exec(s||'');return m?m[1]+'月'+m[2]+'日':'日期未记';}
+const ordered=(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id).localeCompare(String(a.id));
+const outdoors=s=>/户外|公园|散步|出游|室外|游乐/.test(s||'');
+const sceneMark=(s)=>img(outdoors(s)?'decorations/decoration-sprout.svg':'decorations/prop-house-lamp-thumb.webp');
+const garment=id=>one('garments',id);
+const thumb=(z)=>editorThumb({...z,slot:garmentSlot(z)||'other'});
+const link=(c,url,cl='')=>'<a class="'+cl+'" href="'+tx(url)+'">'+c+'</a>';
+const control=(c,action,value,cl='',data='')=>'<button type="button" class="'+cl+'" data-action="'+action+'" data-value="'+tx(value)+'" '+data+'>'+c+'</button>';
+const snapshot=(x)=>Array.isArray(x?.garmentIds)?x.garmentIds.map(id=>x.items?.find?.(i=>i?.id===id)||{id,name:'未保存名称的单品'}):[];
+function thumbDeck(items){
+ return items.length?'<div class="m17-thumbs" data-count="'+Math.min(items.length,4)+'">'+items.slice(0,4).map(thumb).join('')+'</div>':'<p class="m17-no-thumbs">选择本次穿过的衣物</p>';
+}
+function sceneView(x){
+ const name=x.scene||'未填写';
+ return '<div class="m17-scene"><span>'+icon('pin')+'场景</span><b>'+tx(name)+'</b>'+
+  (outdoors(name)?img('decorations/prop-oak-plank-thumb.webp','m17-land-wood')+img('decorations/prop-pothos-thumb.webp','m17-land-tree'):img('decorations/prop-house-lamp-thumb.webp','m17-land-home'))+'</div>';
+}
+function washRow(p,prior,edit,selected,fresh){
+ const g=garment(p.id),on=edit&&canMarkLaundry(g)&&selected;
+ return '<label class="m17-wash-row" '+(fresh&&!selected?'hidden':'')+'>'+(edit?'<input type="checkbox" name="laundry" value="'+tx(p.id)+'" data-revision="'+(g?._rev??(g?.demo?0:1))+'" '+(on?'':'disabled')+' data-eligible="'+(canMarkLaundry(g)?'yes':'no')+'">':
+  '<span class="m17-frozen-wash" aria-label="'+(prior?'记录中曾标记待洗':'记录中未标记待洗')+'">'+(prior?icon('check'):'')+'</span>')+thumb(p)+'<b>'+tx(p.name||'未命名单品')+'</b>'+
+  (prior?'<small>曾标待洗</small>':edit&&selected&&!on?'<small>'+tx(g?.care==='晾晒'?'正在晾晒':'目前不可标记')+'</small>':'')+'</label>';
+}
+function historicMeta(x){
+ return '<details class="m17-meta" data-m17-meta><summary>日期、标题、场景及备注</summary>'+metaFields(x)+'</details>';
+}
+function metaFields(x){
+ return '<div class="m17-meta-fields"><label>日期<input type="date" name="date" required value="'+tx(x.date||day())+'"></label><label>搭配标题<input type="text" name="name" maxlength="80" required value="'+tx(x.name||'今天这套衣服')+'"></label><label>场景<input type="text" maxlength="60" name="scene" value="'+tx(x.scene||'')+'" placeholder="例如：户外 · 公园"></label><label>备注<textarea name="notes" rows="2" maxlength="600">'+tx(x.notes||'')+'</textarea></label></div>';
+}
+const noRows=(label,action='')=>'<div class="m17-empty"><b>'+label+'</b>'+action+'</div>';
+export function wearView({url:u,id,canEdit=true}){
+ const q=u.searchParams,ofilter=q.get('outfitId'),gfilter=q.get('garmentId'),today=q.get('today')==='1',fresh=u.pathname==='/wear-logs/new';
+ const x=one('wear',id),o=ofilter&&one('outfits',ofilter);
+ const edit=fresh&&canEdit||x&&canEdit&&q.get('mode')==='edit';
+ const root=wearPath({source:ofilter,garment:gfilter}),search=new URL(root,u).search,create=wearPath({source:ofilter,garment:gfilter,create:true});
+ const detail=(id,edit=false)=>'/wear-logs/'+encodeURIComponent(id)+search+(edit?(search?'&':'?')+'mode=edit':'');
+ const rows=list('wear').filter(v=>(!gfilter||v.garmentIds?.includes(gfilter))&&(!ofilter||v.sourceOutfitId===ofilter)).sort(ordered);
+ const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','m17-back',x||fresh?root:'/wardrobe','btn m17-back');
+ const createBtn=canEdit&&!fresh&&(!ofilter||o)?link(m15Icon('plus')+'新记录',create,'btn primary m17-new'):'<span class="m17-head-spacer"></span>';
+ const header='<header class="m17-head">'+back+'<h1>穿着记录</h1>'+createBtn+'</header>';
+ const sourceName=x?.sourceOutfitName||(!id&&(o?.name||(fresh?'':rows.find(v=>v.sourceOutfitName)?.sourceOutfitName)));
+ const source=ofilter||x?.sourceOutfitId?'<p class="m17-source">搭配来源：'+tx(sourceName||'原搭配已不在收藏')+'</p>':'';
+ const timeline=fresh?'':rows.length?'<div class="m17-timeline" aria-label="历史穿着">'+rows.map(r=>{
+  const chosen=r.id===id,scene=r.scene||r.name||'穿着记录';
+  return '<div class="m17-tick'+(chosen?' active':'')+'"><a data-m17-row="'+tx(r.id)+'" '+(chosen?'aria-current="true"':'')+' href="'+tx(detail(r.id))+'">'+sceneMark(scene)+
+   '<time datetime="'+tx(r.date)+'">'+shortDate(r.date)+'</time><span title="'+tx(r.name||scene)+'">'+tx(r.name||scene)+'</span>'+icon('next')+'</a></div>';
+ }).join('')+'</div>':!id?noRows('还没有关联的穿着记录',ofilter||gfilter?link('查看全部','/wear-logs','btn tiny'):''):'';
+ if(id&&!x)return header+source+timeline+noRows('没找到这条穿着记录',link('返回记录',root,'btn tiny'));
+ if(fresh&&!canEdit)return header+noRows('当前角色只能查看',link('返回记录',root,'btn tiny'));
+ if(fresh&&ofilter&&!o)return header+source+noRows('这套搭配已不可用',link('不关联搭配，重新记录','/wear-logs/new','btn primary tiny'));
+ if(!fresh&&!x)return header+source+timeline+(state.settings.demo!==false?'<p class="m17-caption">M17 · 演示数据</p>':'');
+ const presets=q.has('ids')||!!ofilter||!!gfilter;
+ const ids=q.has('ids')?(q.get('ids')||'').split(',').filter(Boolean):o?outfitIds(o):gfilter?[gfilter]:[];
+ const stock=list('garments');
+ const eligible=today||ofilter&&!q.has('ids')?stock.filter(canWear):stock;
+ const picks=fresh?[...new Set(ids)].map(key=>eligible.find(g=>g.id===key)).filter(Boolean):snapshot(x);
+ const all=fresh?[...picks,...eligible.filter(g=>!picks.some(p=>p.id===g.id))]:picks;
+ const dropped=fresh&&presets&&ids.some(key=>!picks.some(p=>p.id===key));
+ const model=x||{date:day(),name:o?.name,scene:o?.scene};
+ const prior=new Set(Array.isArray(x?.laundryGarmentIds)?x.laundryGarmentIds:[]);
+ const headLine=x?shortDate(x.date)+(edit?' · 编辑记录':' · '+(x.name||'穿着详情')):'记录今天的穿着';
+ const intro='<section class="m17-card">'+
+  '<div class="m17-wood">'+icon(edit?'edit':'info')+'<h2>'+tx(headLine)+'</h2>'+
+  (x&&!edit&&canEdit?link('编辑',detail(x.id,true),'btn tiny m17-edit'):'')+'</div>'+
+  '<div class="m17-outfit" role="group" aria-label="实际穿着与场景">'+thumbDeck(picks)+sceneView(model)+'</div>';
+ const current=normalize(model.feedback);
+ const feelings='<section class="m17-section"><h3>'+icon('therm')+'温感反馈</h3><div class="m17-feelings">'+feedback.map(([v,label,mark])=>edit?'<label><input type="radio" name="feedback" value="'+tx(v)+'" '+(v===current?'checked':'')+'><span>'+icon(mark)+label+'</span></label>':'<span class="'+(v===current?'active':'')+'">'+icon(mark)+label+'</span>').join('')+'</div>'+
+ (!edit&&!current?'<small>没有记录温感</small>':'')+'</section>';
+ const laundry='<section class="m17-section m17-washes"><h3>'+icon('wash')+(edit?'哪些衣物需要洗？':'当时穿着的单品')+'</h3>'+
+  '<div class="m17-wash-list">'+(all.length?all.map(z=>washRow(z,prior.has(z.id),edit,!fresh||picks.some(v=>v.id===z.id),fresh)).join(''):'<p>没有可显示的单品。</p>')+'</div>'+
+  (edit?'<p class="m17-hint">'+icon('info')+(x?'只处理本次新勾选的衣物，旧洗护不会重放。':'只将勾选衣物转为待洗。')+'</p>':'')+'</section>';
+ const fields=fresh?metaFields(model):historicMeta(model);
+ const wearPicker=fresh?'<details class="m17-meta" data-m17-picker '+(!picks.length?'open':'')+'><summary>选择实际穿过的单品</summary><div class="m17-pick-list">'+
+ all.map(g=>'<label><input type="checkbox" name="worn" value="'+tx(g.id)+'" '+(picks.some(p=>p.id===g.id)?'checked':'')+'>'+tx(g.name)+'</label>').join('')+
+ (!all.length?'<p>没有可选衣物，可先返回衣柜。</p>':'')+'</div></details>':'';
+ const history=x?'<div class="m17-read-meta">'+tx(x.date||'日期未记')+(x.notes?'<p>'+tx(x.notes)+'</p>':'')+'</div>':'';
+ const body=intro+feelings+laundry+(edit?fields+wearPicker+
+  (dropped?'<p class="notice">部分预选衣物已不可用，请核对后再记录。</p>':'')+
+  '<p class="m17-form-status" data-m17-status role="status" hidden></p><button type="submit" class="btn primary m17-save">'+icon('check')+(x?'保存更正':'保存穿着记录')+'</button>':history)+
+  (x&&canEdit?control('删除记录','m17-delete',x.id,'m17-delete','data-revision="'+(x._rev??1)+'" aria-label="删除穿着记录"'):'')+'</section>';
+ return header+source+timeline+(edit?'<form data-form="wear" data-id="'+tx(x?.id||'')+'" data-revision="'+(x?._rev??0)+'">'+body+'</form>':body)+
+  (state.settings.demo!==false?'<p class="m17-caption">M17 · 演示数据</p>':'');
+}

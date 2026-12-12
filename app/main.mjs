@@ -91,7 +91,7 @@ function render(scroll=false){
   return;
  }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- const m14=context.page?.id==='M14',m16=context.page?.id==='M16';
+ const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
  const kind=m10?'garments':context.page?.id==='M21'?'books':null;
@@ -101,10 +101,10 @@ function render(scroll=false){
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(garmentSlots.filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
@@ -118,6 +118,7 @@ function render(scroll=false){
  if(tryPage&&context.url.searchParams.get('replace')==='1'&&one('outfits',context.url.searchParams.get('outfitId'))){
   const launch=app.querySelector('[data-action=pick-garment]');if(launch)queueMicrotask(()=>{if(launch.isConnected)launch.click();});
  }
+ if(m17){const rail=app.querySelector('.m17-timeline');const selected=rail?.querySelector('.m17-tick.active');if(selected&&selected.offsetTop+selected.offsetHeight>rail.clientHeight)rail.scrollTop=Math.max(0,selected.offsetTop-47);}
  if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}}
 
 }
@@ -674,6 +675,18 @@ async function click(e){
  if(a.startsWith('media-'))return mediaAction(a,v,b);
  switch(a){
   case 'back':if(history.state?.internal)history.back();else go(context.page?.id==='M16'?'/outfits':'/today');break;
+  case 'm17-back':if(history.state?.internal)history.back();else go(v);break;
+  case 'm17-delete':{
+   const scope=context,row=one('wear',v);
+   if(scope.page?.id!=='M17'||scope.id!==v||!row||b.disabled||userFlow.session.account?.role==='viewer')break;
+   if(!confirm('删除这条穿着记录？已发生的洗护变更不会撤销。'))break;
+   b.disabled=true;
+   try{
+    await remove('wear',{...row,_rev:Number(b.dataset.revision)},{optimistic:true});
+    if(context===scope){const q=scope.url.searchParams;go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId')}));pop('穿着记录已删除，衣物状态不变');}
+   }finally{if(b.isConnected)b.disabled=false;}
+   break;
+  }
   case 'close':sheet.close();break;
   case 'outfit-favorite':await favoriteOutfit(b,v);break;
   case 'm15-pick':await openOutfitPicker(b,v);break;
@@ -1255,16 +1268,21 @@ async function submitted(e){
    await save('purchases',next,{optimistic:true});render();pop('退款已保存');
   }else if(m==='wear'){
    const scope=context,q=scope.url.searchParams,old=one('wear',id),ids=old?.garmentIds||data.getAll('worn');
-   const laundry=old?[]:data.getAll('laundry');
-   if(id&&!old)throw Error('这条穿着记录已不存在');
-   if(!ids.length&&!old)throw Error('请选择本次实际穿过的衣物');
-   if(laundry.some(k=>!ids.includes(k)))throw Error('待洗只可选这次确实穿过的衣物');
+   const row=f.querySelector('[data-m17-status]');
+   const fail=(message)=>{row.hidden=false;row.textContent=message;row.scrollIntoView({block:'nearest'});};
+   row.hidden=true;
+   if(id&&!old){fail('这条穿着记录已不存在');return;}
+   if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
+   const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
    const source=q.get('outfitId')||'';
-   await save('wear',{...old,...o,id,garmentIds:ids,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})},{optimistic:true});
-   const results=await Promise.allSettled(laundry.map(id=>{const g=one('garments',id);return g?save('garments',{...g,care:'待洗'},{optimistic:true}):Promise.reject(Error('未找到衣物'));}));
+   try{
+    await save('wear',{...old,...o,id,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})},{optimistic:true});
+   }catch(e){if(context===scope)fail(e.message+'。本页输入仍保留。');return;}
+   let ready=true;
+   if(laundry.length)try{await refreshGarments();}catch{ready=false;}
    if(context!==scope)return;
    go(wearPath({source,garment:q.get('garmentId')}));
-   if(results.some(x=>x.status==='rejected')){pop('穿着已保存，部分待洗更新失败，可在衣柜重试');return;}
+   if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
   }
   else if(m==='weather'){
    const w=weatherInput(o,day());await save('weather',{...w,id:'home',updated:day(),recordedAt:new Date().toISOString()});
@@ -1285,6 +1303,17 @@ async function submitted(e){
  }finally{if(['garment','wear'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else button.disabled=false;}}
 }
 document.addEventListener('change',e=>{
+ if(e.target.matches('.m17-main [name=worn]')){
+  const f=e.target.form,check=e.target,rows=[...f.querySelectorAll('[name=laundry]')];
+  const match=rows.find(el=>el.value===check.value);
+  if(match){match.closest('.m17-wash-row').hidden=!check.checked;match.disabled=!check.checked||match.dataset.eligible!=='yes';if(match.disabled)match.checked=false;}
+  const chosen=rows.filter(el=>!el.closest('.m17-wash-row').hidden);
+  const before=f.querySelector('.m17-outfit').firstElementChild;
+  const next=document.createElement(chosen.length?'div':'p');next.className=chosen.length?'m17-thumbs':'m17-no-thumbs';
+  if(chosen.length){next.dataset.count=String(Math.min(4,chosen.length));for(const el of chosen.slice(0,4))next.append(el.parentElement.querySelector('.m15-thumb').cloneNode(true));}
+  else next.textContent='选择本次穿过的衣物';
+  before.replaceWith(next);
+ }
  if(e.target.matches('[data-m14-season]')&&context.page?.id==='M14'){
   const u=new URL(context.url),value=e.target.value;
   const typed=app.querySelector('.m14-search input')?.value?.trim();
@@ -1310,6 +1339,6 @@ document.addEventListener('input',e=>{
   const label=app.querySelector('[data-m15-scene-label]');if(label)label.textContent=input.value.trim()||'添加场景';
  }
 });
-document.addEventListener('invalid',e=>{if(e.target.closest('#m11-editor'))for(let node=e.target.closest('details');node;node=node.parentElement.closest('details'))node.open=true;},true);
+document.addEventListener('invalid',e=>{if(e.target.closest('#m11-editor,.m17-main'))for(let node=e.target.closest('details');node;node=node.parentElement.closest('details'))node.open=true;},true);
 document.addEventListener('submit',e=>submitted(e).catch(x=>pop(x.message)));
 try{await reloadFamily();render();}catch{app.textContent='没能载入小屋，刷新页面试试。';}

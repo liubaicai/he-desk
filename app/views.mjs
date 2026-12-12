@@ -1,3 +1,4 @@
+import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,garmentSlots,garmentEditorURL} from './capture.mjs';
@@ -962,43 +963,7 @@ export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
  M14:outfitCollection,
  M15:outfitEditorView,M16:outfit,
- M17:({url:u,id,canEdit=true})=>{
-  const q=u.searchParams,gfilter=q.get('garmentId'),ofilter=q.get('outfitId'),x=one('wear',id);
-  const o=ofilter&&one('outfits',ofilter),today=q.get('today')==='1';
-  const route=(create=false)=>wearPath({source:ofilter,garment:gfilter,create});
-  if(u.pathname==='/wear-logs'){
-   const rows=list('wear').filter(x=>(!gfilter||x.garmentIds?.includes(gfilter))&&(!ofilter||x.sourceOutfitId===ofilter)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-   const ref=o?.name||rows.find(r=>r.sourceOutfitName)?.sourceOutfitName;
-   return heading('穿着记录',canEdit&&(!ofilter||o)?btn('新增',route(true),'primary tiny'):'')+
-    (ofilter?note('搭配来源：'+tx(ref||'原搭配已不在收藏'),o?'/outfits/'+encodeURIComponent(o.id):undefined):'')+
-    (rows.map(x=>item(x.name||'穿着记录','/wear-logs/'+encodeURIComponent(x.id)+new URL(route(),u).search,[x.date,x.feedback].filter(Boolean).join(' · '))).join('')||blank('还没有关联的穿着记录',ofilter?btn('查看所有穿着记录','/wear-logs','tiny'):undefined));
-  }
-  if(id&&!x)return blank('没找到这条穿着记录',btn('返回记录',route()));
-  if(!x&&ofilter&&!o)return heading('记录今天的穿着')+blank('这套搭配已不可用',btn('不关联搭配，重新记录','/wear-logs/new','primary tiny'));
-  if(!x&&!canEdit)return heading('穿着记录')+blank('当前角色只能查看',btn('返回记录',route()));
-  const historical=x?.items?.length?'当时穿了：'+x.items.map(g=>g.name).join('、'):'';
-  const label=x?.sourceOutfitName||(!x&&o?.name);
-  const intro=(label?note('搭配来源：'+tx(label)):'')+(historical?note(tx(historical)):'');
-  if(x&&(!canEdit||q.get('mode')!=='edit')){
-   const next=new URL(u);next.searchParams.set('mode','edit');
-   return heading(tx(x.name||'穿着记录'),canEdit?btn('编辑',next.pathname+next.search,'tiny'):'')+intro+
-    note(tx([x.date,x.scene,x.feedback,x.notes].filter(Boolean).join(' · ')))+
-    btn('返回穿着记录',route(),'tiny')+(canEdit?control('删除穿着记录','delete','wear:'+x.id,'tiny danger'):'');
-  }
-  const presetted=q.has('ids')||!!ofilter||!!gfilter;
-  const ids=x?.garmentIds||(q.has('ids')?(q.get('ids')||'').split(',').filter(Boolean):o?outfitIds(o):gfilter?[gfilter]:[]);
-  const isWearable=today||!presetted||ofilter&&!q.has('ids');
-  const allowed=g=>isWearable?canWear(g):true,inventory=list('garments').filter(allowed);
-  const source=presetted&&q.has('ids')?ids.map(k=>one('garments',k)).filter(g=>g&&allowed(g)):inventory;
-  const dropped=presetted&&ids.some(k=>!source.some(g=>g.id===k));
-  return heading(x?'编辑穿着记录':'记录今天的穿着')+intro+
-   (!x&&dropped?note('部分预选衣物已不可用。这里只勾选可用单品，请核对。'):'')+
-   (!x&&presetted&&!source.length?note('没有可直接记录的单品，可回搭配换件。',o?'/outfits/'+encodeURIComponent(o.id):undefined):'')+
-   form('wear',x?.id,date('日期','date',x?.date)+field('搭配标题','name',x?.name||o?.name||'今天这套衣服','text','required')+
-   select('冷暖反馈','feedback',['刚刚好','有点冷','有点热'],x?.feedback)+field('场景','scene',x?.scene??o?.scene)+area('活动或备注','notes',x?.notes)+
-   (!x?`<div class="fields"><h3>${presetted?'这次穿的单品':'选择本次穿着单品'}</h3>${source.map(g=>`<label class="line"><input type="checkbox" name="worn" value="${tx(g.id)}" ${ids.includes(g.id)?'checked':''}>${tx(g.name)}</label>`).join('')}<h3>这次要转待洗（选填）</h3>${source.map(g=>`<label class="line"><input type="checkbox" name="laundry" value="${tx(g.id)}">${tx(g.name)}</label>`).join('')}</div>`:''),
-   '保存穿着记录');
- },
+ M17:wearView,
  M18:weatherPage,M19:remindersPage,
  M20:bookList,M21:c=>capture('books',c),M22:matches,M23:bookEdit,M24:bookDetail,M25:bookSet,M26:duplicates,M27:compare,M28:recommendations,
  M29:({url:u})=>heading('共读历史',btn('记录共读','/reading-logs/new','primary tiny'))+

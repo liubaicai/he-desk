@@ -1,4 +1,4 @@
-import {fitSnapshot,canWear} from './wardrobe.mjs';
+import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
 import {validatePurchase} from './ledger.mjs';
@@ -151,39 +151,66 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             x.bookId=null;x.name=snap.name;x.tag=snap.tag||'';x.isbn=snap.isbn||'';
           }
           if(m[1]==='wear'){
-            const old=previous?JSON.parse(previous.data):null;
+            const old=previous?JSON.parse(previous.data):null,form=x.wearEntry===1;
+            const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
+            const key=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
+            const demo=family.local&&record('settings','home')?.demo!==false;
+            const getGarment=id=>{
+              const g=record('garments',id);
+              return g&&!g.deleted&&!g.archived?g:!g&&demo?demoGarment(id):null;
+            };
             if(old){
-              for(const k of ['garmentIds','items','sourceOutfitId','sourceOutfitName']){
+              for(const k of ['garmentIds','items','sourceOutfitId','sourceOutfitName','laundryGarmentIds']){
                 if(Object.hasOwn(old,k))x[k]=old[k];else delete x[k];
               }
-              if(x.wearEntry===1&&req.headers['if-match']==null)return json(res,428,{error:'请刷新穿着记录后再修改'});
+              if(form&&req.headers['if-match']==null)return json(res,428,{error:'请刷新穿着记录后再修改'});
+              if(form&&Object.hasOwn(x,'sourceOutfitId')&&!x.sourceOutfitId)delete x.sourceOutfitId;
             }else{
-              const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
-              const key=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
+              delete x.laundryGarmentIds;
               if(x.sourceOutfitId){
                 const src=key(x.sourceOutfitId)&&record('outfits',x.sourceOutfitId);
                 if(!src||src.archived||src.deleted)return json(res,409,{error:'来源搭配已不在当前小屋，请返回后重新选择'});
                 x.sourceOutfitName=String(src.name||'未命名搭配').slice(0,80);
               }else{delete x.sourceOutfitId;delete x.sourceOutfitName;}
-              if(x.wearEntry===1||x.sourceOutfitId){
-                const ids=x.garmentIds,d=x.date;
-                const utc=typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T00:00:00Z'):null;
-                if(!Array.isArray(ids)||ids.length<1||ids.length>24||ids.some(id=>!key(id))||new Set(ids).size!==ids.length||
-                  typeof x.name!=='string'||!x.name.trim()||!utc||!Number.isFinite(utc.valueOf())||utc.toISOString().slice(0,10)!==d)
-                 return json(res,422,{error:'请填写有效日期、标题及实际穿过的衣物'});
-                const demo=family.local&&record('settings','home')?.demo!==false;
-                const getGarment=id=>{
-                  const g=record('garments',id);
-                  return g&&!g.deleted&&!g.archived?g:!g&&demo?demoGarment(id):null;
-                };
-                const present=ids.map(getGarment);
+            }
+            if(form||!old&&x.sourceOutfitId){
+              const d=x.date,utc=typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T00:00:00Z'):null;
+              if(typeof x.name!=='string'||!x.name.trim()||x.name.trim().length>80||!utc||!Number.isFinite(utc.valueOf())||utc.toISOString().slice(0,10)!==d)
+                return json(res,422,{error:'请填写有效日期及穿着标题（80 字以内）'});
+              x.name=x.name.trim();
+              if(!old){
+                const ids=x.garmentIds;
+                if(!Array.isArray(ids)||ids.length<1||ids.length>24||ids.some(id=>!key(id))||new Set(ids).size!==ids.length)
+                  return json(res,422,{error:'请选择本次实际穿过的衣物'});
                 const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
-                if(present.some(g=>!g||x.wearToday===true&&d===localDay&&!canWear(g)))
+                if(ids.map(getGarment).some(g=>!g||x.wearToday===true&&d===localDay&&!canWear(g)))
                   return json(res,409,{error:'衣物状态已变化，请核对当前衣柜后再记录'});
                 x.items=fitSnapshot(ids,getGarment);
               }
             }
+            const laundry=x.laundry,changes=[];
+            if(form&&laundry!=null){
+              const ids=new Set(Array.isArray(x.garmentIds)?x.garmentIds:[]);
+              if(!Array.isArray(laundry)||laundry.length>24||laundry.some(row=>!row||!key(row.id)||!ids.has(row.id)||!Number.isInteger(row.revision))||new Set(laundry.map(row=>row.id)).size!==laundry.length)
+                return json(res,422,{error:'待洗只可选择这条记录实际穿过的衣物'});
+              for(const {id,revision:expected} of laundry){
+                const stored=record('garments',id),garment=getGarment(id),version=stored?(stored._rev||1):0;
+                if(!canMarkLaundry(garment)||version!==expected)return json(res,409,{error:'有衣物的洗护状态已变化，未保存任何修改；刷新并核对后重试'});
+                if(garment.care!=='待洗')changes.push({...garment,id,care:'待洗',_rev:version+1});
+              }
+              if(laundry.length)x.laundryGarmentIds=[...new Set([...(Array.isArray(old?.laundryGarmentIds)?old.laundryGarmentIds:[]),...laundry.map(x=>x.id)])];
+            }
             delete x.wearEntry;delete x.wearToday;delete x.worn;delete x.laundry;
+            if(changes.length){
+              media.checkPhotos(scope,x);
+              x.id=m[2];x._rev=revision+1;const at=new Date().toISOString();
+              db.exec('BEGIN');
+              try{
+                for(const row of changes)put.run(scope+'garments',row.id,JSON.stringify(row),at);
+                put.run(scope+'wear',x.id,JSON.stringify(x),at);db.exec('COMMIT');
+              }catch(e){db.exec('ROLLBACK');throw e;}
+              return json(res,200,x);
+            }
           }
           if(m[1]==='purchases'){
             const paymentError=validatePurchase(x,previous?JSON.parse(previous.data):null);
@@ -205,7 +232,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|capture|outfits|outfit-editor|demo-garments)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
