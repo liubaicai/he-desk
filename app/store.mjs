@@ -18,7 +18,8 @@ const seeded = {
 let live={};
 export const state={
  get settings(){return live.settings?.find(x=>x.id==='home')??{demo:true,nickname:'宝贝',household:'小鲸成长屋',city:''};},
- get weather(){return live.weather?.[0];},
+ get weather(){return live.weather?.find(x=>x.id==='home');},
+ get weatherPlan(){return live.weather?.find(x=>x.id==='plan');},
  get list(){return live;}
 };
 export function list(kind,{archive=false}={}){

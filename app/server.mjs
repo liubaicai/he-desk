@@ -1,3 +1,4 @@
+import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
@@ -110,6 +111,18 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             updateFavorite.run(JSON.stringify(next),scope+m[1],m[2]);
             return json(res,200,next);
           }
+          if(m[1]==='weather'&&x.manualEntry===1){
+            if(req.headers['if-match']==null)return json(res,428,{error:'请加载最新天气后重试'});
+            const today=localWeatherDay(),previousWeather=previous?JSON.parse(previous.data):null;
+            let w;
+            try{w=weatherInput(x,today);}catch(e){return json(res,400,{error:e.message});}
+            if(typeof x.date!=='string'||weatherKind(w,today)!==m[2])return json(res,400,{error:'请为当天或未来的计划填写对应天气'});
+            const unchanged=previousWeather&&['date','city','temp','rain'].every(k=>previousWeather[k]===w[k]);
+            const now=new Date().toISOString(),next={...w,id:m[2],kind:m[2]==='plan'?'assumption':'actual',updated:today,
+                recordedAt:unchanged&&previousWeather.recordedAt||now,_rev:revision+1};
+            put.run(scope+'weather',m[2],JSON.stringify(next),now);
+            return json(res,200,next);
+          }
           if(m[1]==='outfits'&&x.composer===1){
             const prior=previous?JSON.parse(previous.data):null;
             if(prior?.archived||prior?.deleted)return json(res,404,{error:'这套搭配已不在列表，不会覆盖旧记录'});
@@ -118,8 +131,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const demo=family.local&&record('settings','home')?.demo!==false;
             let weather;
             if(!prior&&x.weatherRev!=null){
-              weather=record('weather','home');
-              if(!weather||(weather._rev??1)!==x.weatherRev)
+              const weatherId=x.weatherId??'home';
+              weather=['home','plan'].includes(weatherId)?record('weather',weatherId):null;
+              if(!weather||(weather._rev??1)!==x.weatherRev||weatherKind(weather,localWeatherDay())!==weatherId)
                 return json(res,422,{error:'天气条件已变化。清除天气关联后可手动保存，或重新从天气页选搭配'});
             }
             const result=composeOutfit(prior,x,id=>{

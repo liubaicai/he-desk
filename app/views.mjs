@@ -7,7 +7,7 @@ import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
-import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds} from './advice.mjs';
+import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL} from './wardrobe.mjs';
 import {candidates,compareBooks,isbnKey,normText,ownedPicks,editionSelection} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
@@ -765,26 +765,60 @@ function tryon({url:u,canEdit=true}){
  ${waiting?note('衣柜有 '+waiting+' 件待洗','/wardrobe/items?care=待洗'):''}</section>`;
 }
 const manualIds=(u)=>u.searchParams.getAll('pick').reduce((o,v)=>{const j=v.indexOf(':');if(j>0)o[v.slice(0,j)]=v.slice(j+1);return o;},{});
-function weatherPage({url:u}){
- const w=state.weather,prefs=state.settings,scene=w?.activity||prefs.activity||'日常';
- const dateKey=w?.date||w?.updated,outdated=!!w&&dateKey<day();
- const current=w&&!outdated?outfitAdvice(list('garments'),{...w,minutes:w.minutes||60,space:w.space||'室外',activity:scene},prefs,manualIds(u)):null;
+function weatherPage({url:u,canEdit=true}){
+ const example=u.searchParams.get('example')==='1',plan=u.searchParams.get('plan')==='1',today=day();
+ const w=example?{date:'2026-12-08',city:'杭州',temp:20,rain:'no',period:'afternoon',space:'室外',minutes:60,activity:'户外散步'}:
+   plan?state.weatherPlan:state.weather;
+ const prefs=state.settings,dateKey=w?.date||w?.updated;
+ const valid=!!w&&(example||(plan?dateKey>today:dateKey===today))&&w.temp!=null&&w.temp!==''&&Number.isFinite(+w.temp);
+ const city=w?.city||prefs.city||'',scene=w?.activity||prefs.activity||'日常';
+ const current=valid&&!example?outfitAdvice(list('garments'),{...w,minutes:w.minutes||60,space:w.space||'室外',activity:scene},prefs,manualIds(u)):null;
  const ids=current?.rows.map(x=>x.item.id).join(',')||'';
  const stage=current?.rows.length&&current.rows.every(x=>resolveModel(x.item).model);
- const shortPeriod=times.find(x=>x[0]===w?.period)?.[1]||'任意时段';
- const iso=timestamp=>{const d=new Date(timestamp||'');return Number.isFinite(d.valueOf())?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(d):'本机记录';};
- return heading('天气与出行',btn('偏好','/settings/preferences','tiny'))+
- card(`<div class="weather-top">${media('decorations/decoration-sun.svg')}<div><span class="pillcount">${tx(w?.city||prefs.city||'城市未设置')}</span><h2>${w?`${tx(w.temp)}<span>°C</span>`:'待填天气'}</h2><p>${tx(conditions.find(x=>x[0]===w?.rain)?.[1]||'降雨待确认')} · ${shortPeriod}</p></div></div>
- <p class="muted">${w?`${outdated?'历史条件，不代表今天':dateKey>day()?'计划日期 · 手动输入，不是实时预报':'手动输入，不是实时预报'} · ${iso(w.recordedAt||w.updated)}`:'暂无天气记录；手填后可从衣柜选出穿搭。'}</p>`,'weather-banner')+
- (outdated?note('上次记录时间不是今天；更新日期和温度后再生成穿搭。'):'')+
- form('weather','home',`<h2>出行条件</h2><div class="two-cols">${field('城市','city',w?.city||prefs.city,'text','required maxlength="40"')}${date('日期','date',outdated?day():w?.date)}</div>
- <div class="two-cols">${select('目标时段','period',times,w?.period||'all')}${select('室内 / 室外','space',['室内','室外'],w?.space||'室外')}</div>
- <div class="two-cols">${field('活动时长（分钟）','minutes',w?.minutes??60,'number','min="10" max="720" required')}${select('活动','activity',activeKinds,scene)}</div>
- <details class="manual-weather" open><summary>手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',w?.temp,'number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,w?.rain||'unknown')}</div></details>`,
- '生成穿搭建议')+
- (current?card(`<h2>从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
+ const place=plan?'计划':dateKey===today?'今天':'缓存';
+ const stamp=w?.recordedAt||w?.updated;
+ const time=new Date(stamp||'');
+ const updated=Number.isFinite(time.valueOf())?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(time):'时间未记录';
+ const info=example?'演示天气来源 · 12月08日09:00更新':valid?(plan?'未来计划假设':'手动输入')+' · '+updated+' · 非实时预报':w?
+    '历史／缓存条件 · '+tx(dateKey||'日期不明')+(w.temp!=null&&w.temp!==''?' · '+tx(w.temp)+'°C':'')+'，不会用于新建议':'未接入实时预报，可手动输入';
+ const sky=type=>'<span class="m18-sky '+type+'" aria-hidden="true">'+media('decorations/decoration-sun.svg')+media('decorations/decoration-cloud.svg')+'</span>';
+ const edit=!example&&canEdit,periods=times.map(([k,l])=>[k,({morning:'08:00—11:00',afternoon:'14:00—16:00',evening:'18:00—21:00'})[k]||l]);
+ const row=(mark,html)=>'<div class="m18-row"><span aria-hidden="true">'+mark+'</span>'+html+'</div>';
+ const initially=example?dateKey:plan?(valid?dateKey:tomorrow(today)):today;
+ return `<div class="m18-head">${example?btn(icon('back')+'<span class="visuallyhidden">返回天气</span>','/weather','m18-back'):control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m18-back')}<span>${media('decorations/decoration-whale.svg')}<b>小鲸成长屋</b><small>M18</small></span></div>
+ <section class="m18-hero">
+  <h1>天气与出行</h1>
+  ${media('decorations/prop-house-lamp-thumb.webp','m18-house')}${media('decorations/prop-pothos-thumb.webp','m18-plant')}
+  ${sky(example?'cloudy':w?.rain==='heavy'||w?.rain==='light'?'rain':valid&&w?.rain==='no'?'cloudy':'neutral')}
+  ${edit?'<button type="button" class="m18-city" data-action="weather-city">📍 '+tx(city||'设置城市')+(city?' · 更换 ›':' ›')+'</button>':'<span class="m18-city">📍 '+tx(city||'城市未设置')+'</span>'}
+  <div class="m18-temp">${valid?'<strong>'+tx(w.temp)+'<sup>°C</sup></strong><b>'+tx(example?'多云':conditions.find(x=>x[0]===w.rain)?.[1]||'降雨待确认')+'</b>':'<b>待填'+(plan?'计划条件':'天气')+'</b>'}</div>
+  <p>${info}</p>
+ </section>
+ ${example?`<section class="m18-hours" aria-label="逐时预报演示">${[[10,19],[12,21],[14,22],[16,20]].map(([hour,temp],i)=>`<div><span>${hour}时</span>${sky(i===3?'neutral':'cloudy')}<b>${temp}°</b></div>`).join('')}</section>`:
+ `<section class="m18-no-hours"><div><b>逐时预报</b><span>暂不可用</span></div><a href="/weather?example=1">看演示 ›</a></section>`}
+ <form class="m18-form" data-form="weather" data-id="${plan?'plan':'home'}" data-home-rev="${state.weather?state.weather._rev??1:0}" data-plan-rev="${state.weatherPlan?state.weatherPlan._rev??1:0}" data-date="${tx(initially)}">
+  <fieldset class="m18-fields"${edit?'':' disabled'}>
+   <section class="m18-outing">
+    <h2>🎒 出行条件</h2>
+    ${row('🕒',select('目标时段','period',periods,w?.period||'all'))}
+    ${row('🌳','<div class="m18-space" role="group" aria-label="室内或室外"><b>室内 / 室外</b><span>'+['室内','室外'].map(s=>'<label><input type="radio" name="space" value="'+s+'" '+(s===(w?.space||'室外')?'checked':'')+'><span>'+s+'</span></label>').join('')+'</span></div>')}
+    ${row('⌛',select('活动时长','minutes',[...new Set([15,30,45,60,90,120,180,240,360,480,720,Number(w?.minutes)||60])].sort((a,b)=>a-b).map(n=>[n,n===60?'约1小时':n<60||n%60?n+'分钟':n/60+'小时']),w?.minutes||60))}
+    ${row('👟',select('活动','activity',activeKinds.map(s=>[s,s==='户外散步'?'公园散步':s]),scene))}
+    ${example?'':row('📅',field('出行日期','date',initially,'date','required min="'+today+'"'))}
+   </section>
+   ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}<small>不使用定位，也不会把城市发送给天气服务。</small></details>`}
+   <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
+   <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期或城市后，请重新填写天气。'}</p>
+   <p class="m18-status" data-m18-status role="status" hidden></p>
+   <button type="submit" class="btn primary m18-generate">🪄 生成穿搭建议</button>
+  </fieldset>
+ </form>
+ ${example?'<p class="m18-caption">M18 · 演示数据，不会用于实际穿搭 · <a href="/weather">返回手填</a></p>':
+    `<p class="m18-caption">${place==='缓存'&&!w?'手动天气':place+'条件'} · ${plan?'<a href="/weather">查看今天</a>':'<a href="/weather?plan=1">查看出行计划</a>'}</p>`}
+ ${!edit&&!example?note('仅可查看。家庭编辑成员可以生成建议。'):''}`+
+ (current?card(`<h2 id="m18-suggestion-title" tabindex="-1">从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
  <details class="manual-weather" open><summary>为什么这样搭</summary><ul>${current.reasons.map(x=>'<li>'+tx(x)+'</li>').join('')}</ul></details>
- ${ids?`<div class="actions">${btn('收藏为搭配','/outfits/new?ids='+encodeURIComponent(ids)+'&source=weather','tiny primary')}${btn('记下实际穿着','/wear-logs/new?ids='+encodeURIComponent(ids),'tiny')}</div>`:''}
+ ${ids&&canEdit?`<div class="actions">${btn('收藏为搭配','/outfits/new?ids='+encodeURIComponent(ids)+'&source=weather&weatherId='+(plan?'plan':'home')+'&weatherRev='+(w._rev??1),'tiny primary')}${plan?'':btn('记下实际穿着','/wear-logs/new?ids='+encodeURIComponent(ids),'tiny')}</div>`:''}
  ${stage?btn('打开 3D 模板预览','/try-on?ids='+encodeURIComponent(ids),'tiny'):''}
  `,'weather-suggestion'):'');
 }
@@ -935,7 +969,7 @@ function outfit({id,canEdit=true}){
   '<div class="m16-display"><div class="m16-rail" aria-hidden="true"></div>'+media('decorations/prop-wood-pedestal.webp','m16-pedestal')+
   '<div class="m16-preview" data-count="'+show.length+'">'+show.map(z=>'<div class="m16-preview-piece is-'+tx(z.slot)+'">'+(z.slot!=='shoes'?outfitMark('hanger'):'')+editorThumb(z)+'</div>').join('')+(show.length?'':'<p>未保存单品</p>')+'</div>'+(extra?'<small class="m16-extra">另有 '+extra+' 件</small>':'')+'</div></section>'+
   '<section class="m16-advice">'+media('decorations/decoration-sprout.svg')+'<div><h2>'+tx(headline)+'</h2><p>'+tx(description)+'</p></div></section>'+
-  '<p class="m16-weather">'+icon('sun')+(w?tx((w.source==='demo'?'演示天气':'手填天气')+' · '+(w.date||'日期未记录')+(logTime?' · '+logTime+'录入':'')+(w.date!==day()?' · 历史条件':' · 保存时条件')):'自建搭配 · 未关联天气'+(o.season?' · '+tx(o.season):''))+'</p>'+
+  '<p class="m16-weather">'+icon('sun')+(w?tx((w.source==='demo'?'演示天气':w.kind==='assumption'?'计划天气':'手填天气')+' · '+(w.date||'日期未记录')+(logTime?' · '+logTime+'录入':'')+(w.kind==='assumption'?' · 计划假设':w.date!==day()?' · 历史条件':' · 保存时条件')):'自建搭配 · 未关联天气'+(o.season?' · '+tx(o.season):''))+'</p>'+
   '<section class="m16-composition"><h2>组成单品 <small>（'+display.length+'件）</small></h2><div class="m16-items">'+(display.map(z=>{
    const live=get(z.id),note=live&&[live.weight,live.material].filter(Boolean).join(' · ')||live?.season;
    const body=editorThumb(z)+'<div class="m16-item-name"><b>'+tx(z.name)+'</b><small>'+tx(note||(!live?'保留保存时的记录':'衣柜单品'))+'</small></div><span class="m16-status'+(z.why?' unavailable':'')+'">'+tx(z.why||'✓ 可穿')+'</span>';

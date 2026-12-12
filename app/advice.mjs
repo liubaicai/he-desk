@@ -3,16 +3,22 @@ export const defaultThresholds={'上装':2,'下装':2,'鞋袜':2};
 export const times=[['morning','上午'],['afternoon','下午'],['evening','晚上'],['all','任意时段']];
 export const conditions=[['no','无雨'],['light','小雨'],['heavy','明显降雨'],['unknown','不确定']];
 export const activeKinds=['日常','户外散步','公园玩耍','出游'];
-const plainDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s??'')&&Number.isFinite(new Date(s+'T00:00:00Z').valueOf());
+const plainDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s??'')&&Number.isFinite(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 const shiftDay=(s,n)=>new Date(new Date(s+'T00:00:00Z').valueOf()+n*86400000).toISOString().slice(0,10);
 export function weatherInput(o,today){
  const temp=o.temp===''||o.temp==null?NaN:Number(o.temp), minutes=Number(o.minutes||60);
  const city=String(o.city||'').trim().slice(0,40),date=plainDate(o.date)?o.date:today;
+ if(o.date!=null&&!plainDate(o.date))throw Error('请选择有效的出行日期');
  if(!city||!Number.isFinite(temp)||temp<-70||temp>65)throw Error('请填写城市和有效温度');
  if(!Number.isInteger(minutes)||minutes<10||minutes>720)throw Error('活动时长须在 10 到 720 分钟之间');
  const value=(v,has,otherwise)=>has.includes(v)?v:otherwise;
  return {city,temp,date,period:value(o.period,times.map(x=>x[0]),'all'),space:value(o.space,['室内','室外'],'室外'),
    minutes,activity:value(o.activity,activeKinds,'日常'),rain:value(o.rain,conditions.map(x=>x[0]),'unknown'),source:'manual'};
+}
+export const localWeatherDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+export function weatherKind(w,today){
+ const date=w?.date||w?.updated;
+ return plainDate(date)?date>today?'plan':date===today?'home':null:null;
 }
 export function outfitAdvice(garments,weather,settings={},replacements={}){
  if(weather?.temp==null||weather.temp===''||!Number.isFinite(Number(weather.temp)))return null;
