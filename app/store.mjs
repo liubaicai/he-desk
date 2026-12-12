@@ -31,6 +31,11 @@ export function list(kind,{archive=false}={}){
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);
 async function readRecords(){const r=await fetch('/api/records');if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function init(allow=true){live={};if(allow)live=await readRecords();}
+export async function refreshReminderInputs(){
+ const current=live,records=await readRecords();
+ if(live!==current)throw Error('小屋已切换');
+ for(const k of ['garments','reminders','settings'])live[k]=records[k]||[];
+}
 export async function refreshGarments(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');live.garments=records.garments||[];}
 export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];}
 export async function refreshOutfits(){

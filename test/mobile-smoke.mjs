@@ -15,6 +15,9 @@ const shelfOrigin='http://127.0.0.1:'+shelfApp.address().port;
 const growthApp=await createApp({file:':memory:'});
 await new Promise(r=>growthApp.listen(0,'127.0.0.1',r));
 const growthOrigin='http://127.0.0.1:'+growthApp.address().port;
+const reminderApp=await createApp({file:":memory:"});
+await new Promise(r=>reminderApp.listen(0,"127.0.0.1",r));
+const reminderOrigin="http://127.0.0.1:"+reminderApp.address().port;
 const codes=new Map();let familyOffset=0,failDelivery=true;
 const family=await createApp({file:':memory:',mode:'mail',now:()=>Date.now()+familyOffset,deliver:(email,code)=>{if(email==='retry@example.test'&&failDelivery){failDelivery=false;throw Error('isolated mail fixture');}codes.set(email,code);}});
 await new Promise(r=>family.listen(0,'127.0.0.1',r));
@@ -246,10 +249,64 @@ try{
  await wait('!!document.querySelector("form[data-form=outfit]")');await fill('[name=name]','未来出行试搭');await submit();
  await wait('document.querySelector(".m16-weather")?.textContent.includes("计划假设")');
  await open('/today','今日穿搭');assert.match(await js('document.querySelector(".today-weather").textContent'),/16℃.*手填/);
- await open('/reminders','提醒中心');await wait('!!document.querySelector("[data-action=alert-snooze]")');await snap('inventory-reminders');
- await click('[data-action=alert-snooze]');await wait('document.querySelector("main").textContent.includes("下次复查")||document.querySelector("main").textContent.includes("已暂缓")');
- await open('/reminders?status=snoozed','提醒中心');await wait('!!document.querySelector("[data-action=alert-clear]")');await click('[data-action=alert-clear]');
- await wait('!document.querySelector("[data-action=alert-clear]")');
+ const m19Put=async(kind,id,row)=>{
+  const r=await fetch(reminderOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(row)});
+  assert.equal(r.status,200,await r.text());
+ };
+ const m19Read=async()=>await fetch(reminderOrigin+'/api/records').then(r=>r.json());
+ const m19Fit={category:'上装',fit:'合身',care:'可穿',name:'已到期条纹上衣',fitCheckedAt:m18Date(-70)};
+ const m19Sock={category:'鞋袜',fit:'合身',care:'可穿',name:'可穿袜'};
+ await Promise.all([
+  m19Put('settings','home',{demo:false,thresholds:{'鞋袜':3,'外套':1},fitReviewDays:60}),
+  m19Put('garments','m19-fit-due',m19Fit),
+  m19Put('garments','m19-fit-tag',{...m19Fit,fit:'待复查',fitCheckedAt:beijingDay,name:'手动待复查上衣'}),
+  m19Put('garments','m19-fit-new',{...m19Fit,fitCheckedAt:beijingDay,name:'刚核实上衣'}),
+  ...['可穿','可穿','待洗','晾晒','晾晒'].map((care,i)=>m19Put('garments','m19-sock-'+i,{...m19Sock,care,name:'合成袜 '+i})),
+  m19Put('garments','m19-archive',{...m19Sock,archived:true,care:'待洗',name:'归档不应出现'}),
+ ]);
+ const m19Link=k=>'[data-alert-id='+k+'] .m19-related';
+ const m19Open=k=>click('[data-alert-id='+k+']>summary');
+ await open('/reminders','暂时不够穿',reminderOrigin);
+ await wait('document.querySelectorAll("[data-alert-card]").length===3');
+ await nap(125);await snap('reminders-m19-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await open('/reminders','暂时不够穿',reminderOrigin);assert(await js('document.documentElement.scrollWidth<=innerWidth'));
+ await nap(125);await snap('reminders-m19-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/reminders?type=size&status=open','上装尺码待复查',reminderOrigin);
+ assert.equal(await js('document.querySelectorAll("[data-alert-card]").length'),1);
+ await click(m19Link('fit-0'));await wait('location.pathname==="/wardrobe/items"&&!!document.querySelector("[data-alert-scope]")');
+ const rowLabels=()=>js('Array.from(document.querySelectorAll(".m09-row h3"),x=>x.textContent).sort()');
+ assert.deepEqual(await rowLabels(),['已到期条纹上衣','手动待复查上衣'].sort());
+ await click('.m09-title a[aria-label=返回提醒中心]');await wait('location.pathname==="/reminders"');
+ await m19Open('fit-0');await wait('document.querySelector(".m19-done").dataset.value==="fit-0"');
+ await click('.m19-done');await wait('document.querySelector("[data-alert-id=fit-0]")?.dataset.alertState==="done"');
+ assert.equal((await m19Read()).garments.find(g=>g.id==='m19-fit-due').fit,'合身');
+ await open('/reminders?status=done','上装尺码待复查',reminderOrigin);
+ await click('[data-action=alert-clear]');await wait('document.querySelector("[data-alert-card]")==null');
+ await open('/reminders?type=laundry&status=pending','暂时不够穿',reminderOrigin);
+ await click(m19Link('temporary-4'));await wait('!!document.querySelector("[data-alert-scope]")');
+ assert.deepEqual(await rowLabels(),['合成袜 2','合成袜 3','合成袜 4']);
+ await click('.m09-title a.primary');await wait('!!document.querySelector("[data-form=garment-batch]")');
+ assert.equal(await js('document.querySelectorAll("[name=selected]").length'),3);
+ await open('/reminders?type=laundry','暂时不够穿',reminderOrigin);
+ await click('[data-action=alert-snooze]');await wait('document.querySelector("[data-alert-card]")?.dataset.alertState==="snoozed"');
+ await open('/reminders?status=snoozed','暂时不够穿',reminderOrigin);
+ await click('[data-action=alert-clear]');await wait('document.querySelector("[data-alert-card]")==null');
+ await open('/reminders?type=laundry','暂时不够穿',reminderOrigin);
+ await m19Put('garments','m19-sock-3',{...m19Sock,name:'洗好一件',care:'可穿'});
+ await click('[data-action=alert-snooze]');await wait('document.querySelector("[data-alert-card]")==null');
+ assert.equal(((await m19Read()).reminders||[]).length,0);
+ await open('/wardrobe/items?alert=temporary-4&batch=1','这个提醒已解决',reminderOrigin);
+ assert.deepEqual(await rowLabels(),[]);
+ await m19Put('garments','m19-sock-3',{...m19Sock,name:'恢复原起点',care:'晾晒'});
+ await open('/reminders?type=laundry','暂时不够穿',reminderOrigin);
+ await click('.m19-done');await wait('document.querySelector("[data-alert-card]")?.dataset.alertState==="done"');
+ await m19Put('garments','m19-sock-3',{...m19Sock,name:'洗好一件',care:'可穿'});
+ await open('/reminders?type=laundry','当前没有这类提醒',reminderOrigin);
+ await m19Put('garments','m19-sock-3',{...m19Sock,name:'恢复原起点',care:'晾晒'});
+ await open('/reminders?type=laundry&status=open','暂时不够穿',reminderOrigin);
+ assert.equal(await js('document.querySelector("[data-alert-card]").dataset.alertState'),'pending');
  await open('/settings/preferences','偏好与提醒');await js('document.querySelector("#inventory").open=true');await snap('inventory-preferences');
  // A legacy inventory row can still carry the old draft kind. The edit detour must update that row.
  await putHome('garments',wornId,{...washable,care:'可穿',kind:'garments'});
@@ -1080,6 +1137,6 @@ try{
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
- ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();
+ ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();reminderApp.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
 }

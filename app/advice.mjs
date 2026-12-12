@@ -61,14 +61,15 @@ export function cleanThresholds(value){
 }
 export function wardrobeAlerts(garments,prefs={},saved=[],today){
  const thresholds=cleanThresholds(prefs.thresholds??defaultThresholds),reviewDays=Number(prefs.fitReviewDays||0),alerts=[];
- const live=garments.filter(g=>!g.archived&&(!g.lifecycle||g.lifecycle==='在用'));
+ const live=garments.filter(g=>!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用'));
  const previous=new Map(saved.map(x=>[x.id,x]));
- const affected=(g,care)=>[g.id,g.fit||'',care?g.care||'':''].join(':');
+ const rev=g=>Number.isInteger(g?._rev)?g._rev:0;
+ const affected=(g,care)=>[g.id,g.fit||'',care?g.care||'':'',rev(g)].join(':');
  function add(a,signature){
-  const fingerprint=JSON.stringify(signature);
+  const fingerprint=JSON.stringify([rev(prefs),...signature]);
   const ack=previous.get(a.id);
-  const current=ack?.fingerprint===fingerprint&&ack.until>today;
-  alerts.push({...a,fingerprint,state:current?ack.state:'pending',until:current?ack.until:null});
+  const current=ack?.fingerprint===fingerprint&&(ack.state==='done'||ack.state==='snoozed'&&ack.until>today);
+  alerts.push({...a,fingerprint,state:current?ack.state:'pending',until:current&&ack.state==='snoozed'?ack.until:null});
  }
  for(const category of categories){
   const rows=live.filter(g=>g.category===category),target=thresholds[category]||0;
@@ -78,18 +79,20 @@ export function wardrobeAlerts(garments,prefs={},saved=[],today){
    const temporary=fit.length>=target;
    const id=(temporary?'temporary':'shortage')+'-'+categories.indexOf(category);
    const washImpact=temporary&&ready.length+dirty.length>=target;
-   const action='/wardrobe/items?category='+encodeURIComponent(category)+(washImpact?'&care='+encodeURIComponent('待洗')+'&batch=1':'');
+   const affectedRows=temporary?(washImpact?dirty:fit.filter(g=>!canWear(g))):rows;
+   const action='/wardrobe/items?alert='+id;
    add({id,category,type:temporary?'temporary':'shortage',title:temporary?category+'暂时不够穿':category+'库存不足',
+     kind:washImpact?'laundry':'stock',stats:{fit:fit.length,ready:ready.length,dirty:dirty.length,target,washImpact},
      summary:'合身 '+fit.length+' 件 · 可穿 '+ready.length+' 件 · 最低 '+target+' 件',
      explanation:temporary?(washImpact?'部分合身衣物待洗或晾晒，洗护完成后会重新计算。':'部分合身衣物当前不可穿，请检查洗护或收纳状态。'):'即使合身衣物都洗好，数量还是低于你设置的最低值。先清点衣柜，不会自动购买。',
-     action,label:'查看相关衣物',items:(temporary?fit.filter(g=>!canWear(g)):rows).map(g=>({id:g.id,name:g.name}))},
+     action,label:'查看相关衣物',items:affectedRows.map(g=>({id:g.id,name:g.name}))},
      [target,...rows.map(g=>affected(g,true)).sort()]);
   }
   const due=rows.filter(g=>g.fit==='待复查'||reviewDays>0&&plainDate(g.fitCheckedAt)&&shiftDay(g.fitCheckedAt,reviewDays)<=today);
   if(due.length)add({id:'fit-'+categories.indexOf(category),category,type:'fit',title:category+'尺码待复查',
-   summary:due.length+' 件需要确认尺码',explanation:'来自「待复查」标记或上次核实日期。不根据孩子年龄自动猜尺码。',
-   action:'/wardrobe/items?category='+encodeURIComponent(category)+'&fit='+encodeURIComponent('待复查'),label:'检查相关衣物',
-   items:due.map(g=>({id:g.id,name:g.name}))},[reviewDays,...due.map(g=>g.id+':'+g.fit+':'+(g.fitCheckedAt||'')).sort()]);
+   kind:'size',reviewDays,summary:due.length+' 件需要确认尺码',explanation:'来自「待复查」标记或上次核实日期。不根据孩子年龄自动猜尺码。',
+   action:'/wardrobe/items?alert=fit-'+categories.indexOf(category),label:'检查相关衣物',
+   items:due.map(g=>({id:g.id,name:g.name}))},[reviewDays,...due.map(g=>g.id+':'+g.fit+':'+(g.fitCheckedAt||'')+':'+rev(g)).sort()]);
  }
  return alerts.sort((a,b)=>['temporary','fit','shortage'].indexOf(a.type)-['temporary','fit','shortage'].indexOf(b.type));
 }

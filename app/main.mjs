@@ -3,7 +3,7 @@ import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,validRefund} from './ledger.mjs';
 import {growthBack,hasGrowthTheme,observationTypes} from './growth.mjs';
-import {init,refreshGarments,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
+import {init,refreshGarments,refreshReminderInputs,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,cleanThresholds,tomorrow} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,editionPatch} from './books.mjs';
@@ -91,7 +91,7 @@ function render(scroll=false){
   return;
  }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18';
+ const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
  const kind=m10?'garments':context.page?.id==='M21'?'books':null;
@@ -101,10 +101,10 @@ function render(scroll=false){
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(garmentSlots.filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
@@ -649,6 +649,14 @@ async function click(e){
  const link=e.target.closest('a[href]');
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
+  if(link.matches('.m19-related')&&context.page?.id==='M19'){
+   if(link.getAttribute('aria-busy')==='true')return;
+   const scope=context;link.setAttribute('aria-busy','true');
+   try{await refreshReminderInputs();if(context===scope)go(link.href);}
+   catch{if(context===scope)pop('无法核对衣物，请重试');}
+   finally{link.removeAttribute('aria-busy');}
+   return;
+  }
   if(link.dataset.m16Action&&context.page?.id==='M16'){
    await launchOutfitDetail(link);return;
   }
@@ -856,11 +864,30 @@ async function click(e){
    go(u.pathname+u.search,{replace:true});break;
   }
   case 'alert-snooze':case 'alert-handled':case 'alert-clear': {
-   const row=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===v);
-   if(!row)return;
-   if(a==='alert-clear'){const old=one('reminders',v);if(old)await remove('reminders',old);}
-   else await save('reminders',{id:v,fingerprint:row.fingerprint,state:a==='alert-snooze'?'snoozed':'done',until:tomorrow(day())});
-   render();pop(a==='alert-clear'?'已恢复待处理':a==='alert-snooze'?'已暂缓一天':'已记录；条件变化会重新提醒');break;
+   const scope=context,main=b.closest('.m19-main');
+   if(!main||scope.page?.id!=='M19'||main.dataset.busy||userFlow.session.account?.role==='viewer')return;
+   const card=[...main.querySelectorAll('[data-alert-card]')].find(x=>x.dataset.alertId===v);
+   if(!card||a==='alert-handled'&&!card.open)return;
+   main.dataset.busy='yes';b.disabled=true;
+   try{
+    await refreshReminderInputs();if(context!==scope)return;
+    const row=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===v);
+    if(!row||row.fingerprint!==card.dataset.alertFp||row.state!==card.dataset.alertState){
+     render();pop('提醒已变化，已重新计算，请核对后再处理');return;
+    }
+    const old=one('reminders',v);
+    if(a==='alert-clear'){if(old)await remove('reminders',old,{optimistic:true});}
+    else if(row.state==='pending')await save('reminders',{id:v,_rev:old?old._rev??1:0,
+     fingerprint:row.fingerprint,state:a==='alert-snooze'?'snoozed':'done',until:a==='alert-snooze'?tomorrow(day()):null},{optimistic:true});
+    if(context===scope){
+     render();pop(a==='alert-clear'?'已恢复待处理':a==='alert-snooze'?'已暂缓一天':'已标记；条件变化时会重新提醒');
+    }
+   }catch(err){
+    if(context!==scope)return;
+    if(err.status===409){try{await refreshReminderInputs();if(context!==scope)return;render();}catch{}}
+    pop(err.message);
+   }finally{delete main.dataset.busy;if(b.isConnected)b.disabled=false;}
+   break;
   }
   case 'fit-check': {
    const g=one('garments',v);if(!g)return;
@@ -1336,6 +1363,11 @@ function clearM18Weather(f){
  const status=f.querySelector('[data-m18-status]');
  status.hidden=false;status.textContent='日期或城市已更改，请重新填写天气。';
 }
+document.addEventListener('toggle',e=>{
+ if(!e.target.matches?.('[data-alert-card]'))return;
+ const main=e.target.closest('.m19-main'),selected=main?.querySelector('[data-alert-card][open]'),button=main?.querySelector('.m19-done');
+ if(button){button.hidden=selected?.dataset.alertState!=='pending';button.dataset.value=selected?.dataset.alertId||'';}
+},true);
 document.addEventListener('change',e=>{
  const forecast=e.target.form;
  if(forecast?.dataset.form==='weather'&&e.target.name==='date'&&e.target.value!==forecast.dataset.date){

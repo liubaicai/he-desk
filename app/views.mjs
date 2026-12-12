@@ -159,10 +159,13 @@ export function garmentListHeader(){
  return `<header class="apphead m09-head">${media('decorations/prop-pothos-thumb.webp','m09-plant')}<a href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/decoration-little-book.svg','m09-book')}</header>`;
 }
 function garmentList({url:u,canEdit}){
- const p=u.searchParams,{f,bay,matches:gs,wearable,wash}=wardrobeQuery(list('garments'),p);
+ const p=u.searchParams,all=list('garments'),alertId=p.get('alert');
+ const scoped=alertId?wardrobeAlerts(all,state.settings,list('reminders'),day()).find(x=>x.id===alertId):null;
+ const alertIds=alertId?new Set(scoped?.items.map(x=>x.id)||[]):null;
+ const {f,bay,matches:gs,wearable,wash}=wardrobeQuery(alertIds?all.filter(g=>alertIds.has(g.id)):all,p);
  const multi=canEdit&&p.get('batch')==='1';
  const {page,last,items}=wardrobePage(gs,p),path='/wardrobe/items';
- const back=wardrobeURL('/wardrobe',p),clear=path+(multi?'?batch=1':'');
+ const back=alertId?'/reminders':wardrobeURL('/wardrobe',p),clear=path+(multi?'?batch=1':'');
  const lists=[['类别','category',cats],['季节','season',seasons],['合身','fit',fit],['洗护','care',care],['尺码','size',[...new Set(list('garments').map(x=>x.size).filter(Boolean))].sort()]];
  const active=garmentFilters.filter(k=>f[k]&&k!=='q'&&k!=='sort');
  const toggle=(k,value,label)=>chip(f[k]===value?label+' ×':label,wardrobeURL(path,p,{[k]:f[k]===value?'':value,page:''}),f[k]===value);
@@ -186,9 +189,10 @@ function garmentList({url:u,canEdit}){
  ${select('操作','operation',[['可穿','设为可穿'],['待洗','设为待洗'],['晾晒','设为晾晒'],['收纳','设为收纳'],['fit','复查尺码'],['archive','归档']])}<button class="btn tiny" type="submit" data-batch-quick disabled>应用</button></div></details>
  <div class="m09-quick"><button class="btn primary" type="submit" data-batch-quick value="可穿" disabled>✓ 设为可穿</button><button class="btn danger" type="submit" data-batch-quick value="待洗" disabled>♧ 设为待洗</button><button class="btn" type="submit" data-batch-quick value="收纳" disabled>▣ 收纳</button></div>
  ${state.settings.demo!==false?'<small class="m09-demo">M09 · 演示数据</small>':''}</div>`;
- return `<div class="m09-title"><a class="btn tiny" href="${tx(back)}" aria-label="返回衣柜">‹</a><h1>衣物管理</h1>${canEdit?btn(multi?'完成':'多选',wardrobeURL(path,p,{batch:multi?'':'1'}),'primary tiny'):'<span></span>'}</div>`+filters+
+ return `<div class="m09-title"><a class="btn tiny" href="${tx(back)}" aria-label="${alertId?'返回提醒中心':'返回衣柜'}">‹</a><h1>衣物管理</h1>${canEdit?btn(multi?'完成':'多选',wardrobeURL(path,p,{batch:multi?'':'1'}),'primary tiny'):'<span></span>'}</div>`+filters+
+ (alertId?`<div class="notice m19-scope" data-alert-scope><span>${scoped?'提醒范围：'+tx(scoped.title):'这个提醒已解决或不再适用。'}</span>${btn('看全部衣物',clear,'tiny')}</div>`:'')+
  `<div class="m09-scope"><div class="chips">${bay?chip(wardrobeBays.find(b=>b.id===bay).name+' ×',wardrobeURL(path,p,{bay:'',page:''}),true):''}${p.get('wearable')==='1'?chip('在用可穿 ×',wardrobeURL(path,p,{wearable:'',page:''}),true):''}${active.filter(k=>!['fit','care'].includes(k)).map(k=>chip(f[k]+' ×',wardrobeURL(path,p,{[k]:'',page:''}),true)).join('')}${toggle('fit',f.fit||'合身',f.fit||'合身')}${toggle('care',f.care||'可穿',f.care||'可穿')}</div>${multi?'<b data-count aria-live="polite">已选 0 件</b>':''}</div>`+
- `<a class="notice m09-note" href="${tx(back)}" aria-label="返回实体衣柜；找到 ${gs.length} 件，可穿 ${wearable} 件，待洗 ${wash} 件"><span>ⓘ 洗护与合身状态分别管理。</span>${media('decorations/decoration-whale.svg')}</a>`+
+ `<a class="notice m09-note" href="${tx(back)}" aria-label="${alertId?'返回提醒中心':'返回实体衣柜'}；找到 ${gs.length} 件，可穿 ${wearable} 件，待洗 ${wash} 件"><span>ⓘ 洗护与合身状态分别管理。</span>${media('decorations/decoration-whale.svg')}</a>`+
  (gs.length?(multi?`<form data-form="garment-batch" class="stack">${gsList}${pager}${toolbar}</form>`:gsList+pager):blank('没有符合条件的衣物',btn('清空筛选',clear,'tiny')))+
  (!multi&&canEdit?btn(icon('camera')+' 拍照录入','/wardrobe/items/new','primary'):'');
 }
@@ -822,20 +826,45 @@ function weatherPage({url:u,canEdit=true}){
  ${stage?btn('打开 3D 模板预览','/try-on?ids='+encodeURIComponent(ids),'tiny'):''}
  `,'weather-suggestion'):'');
 }
-function remindersPage({url:u}){
- const filter=u.searchParams.get('status')||'all';
- const rows=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day());
- const xs=rows.filter(x=>filter==='all'||x.state===filter);
- return heading('提醒中心',btn('规则','/settings/preferences#inventory','tiny'))+
- `<div class="chips">${[['all','全部'],['pending','待处理'],['snoozed','已暂缓']].map(([k,t])=>chip(t,withQ(u,'status',k==='all'?'':k),k===filter)).join('')}</div>`+
- (xs.length?xs.map((x,i)=>card(`<details ${i===0?'open':''}><summary>
- <span><b>${tx(x.title)}</b><small>${tx(x.summary)}</small></span><span class="pillcount ${x.type==='shortage'?'pink':''}">${x.state==='snoozed'?'已暂缓':x.state==='done'?'已标记处理':x.type==='fit'?'尺码':x.type==='temporary'?'洗护影响':'库存短缺'}</span>
- </summary><p class="muted">${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):''}</p>
- ${x.items.length?`<div class="chips">${x.items.map(g=>chip(g.name,'/wardrobe/items/'+g.id)).join('')}</div>`:''}
- <div class="actions">${btn(x.label,x.action,'primary tiny')}${x.state==='pending'?control('暂缓一天','alert-snooze',x.id,'tiny danger'):control('恢复提醒','alert-clear',x.id,'tiny')}</div>
- ${x.state==='pending'?control('标记当前提醒已处理','alert-handled',x.id,'tiny'):''}
- </details>`,'reminder-box')).join(''):blank('当前没有这类提醒',btn('修改提醒规则','/settings/preferences#inventory','tiny')))+
- note('库存变化后重新计算；暂缓和已处理只对应这次状态。');
+function remindersPage({url:u,canEdit=true}){
+ const states=[['all','全部'],['open','待处理'],['snoozed','已暂缓'],['done','已处理']];
+ const types=[['all','全部类型'],['laundry','洗护'],['size','尺码'],['stock','库存']];
+ const statusKey=u.searchParams.get('status'),typeKey=u.searchParams.get('type');
+ const status=statusKey==='pending'?'open':states.some(([k])=>k===statusKey)?statusKey:'all';
+ const type=types.some(([k])=>k===typeKey)?typeKey:'all';
+ const rows=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).filter(x=>
+  (status==='all'||(x.state==='pending'?'open':x.state)===status)&&(type==='all'||x.kind===type));
+ const typeLabel=Object.fromEntries(types)[type],first=rows[0];
+ const art=(x,big=false)=>x.kind==='laundry'&&big?
+  '<div class="m19-basket" aria-hidden="true"><span></span>'+media('samples/garments/sample-garment-socks-cream-thumb.webp')+'</div>':
+  '<span class="m19-thumb" aria-hidden="true">'+media('samples/garments/sample-garment-'+(x.kind==='size'?'cardigan-blue':x.kind==='laundry'?'socks-cream':x.category==='鞋袜'?'shoes-mary-jane':'sweater-oat')+'-thumb.webp')+'</span>';
+ const tabs=(opts,key,val)=>opts.map(([k,label])=>chip(label,withQ(u,key,k==='all'?'':k),k===val)).join('');
+ const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
+ '<h1><span aria-hidden="true">🔔</span> 提醒中心</h1>'+btn('规则','/settings/preferences#inventory','m19-rules')+'</div>';
+ const cards=rows.map((x,i)=>{
+  const s=x.stats,tag=x.kind==='size'?'尺码':x.kind==='laundry'?'洗护影响':x.type==='temporary'?'暂不可穿':'库存短缺';
+  const title=x.kind==='laundry'?'暂时不够穿':x.title;
+  const summary=x.kind==='laundry'?x.category+' · 待洗或晾晒 '+s.dirty+' 件':x.kind==='size'?x.summary:'可穿 '+s.ready+' 件 · 最低 '+s.target+' 件';
+  const related=new URLSearchParams({alert:x.id,from:'list'});
+  return `<details name="m19-cards" class="m19-card kind-${x.kind}" data-alert-card data-alert-id="${x.id}" data-alert-state="${x.state}" data-alert-fp="${tx(x.fingerprint)}" ${i===0?'open':''}>
+   <summary>${art(x)}<span class="m19-summary"><span class="m19-title"><b>${tx(title)}</b><small>${tag}</small></span><span class="m19-sub">${tx(summary)}</span></span>${icon('chevron-down')}</summary>
+   <div class="m19-card-body">
+    <div class="m19-evidence">${art(x,true)}<div>
+    ${s?`<p><b>${tx(x.category)}</b>共 <strong>${s.fit}</strong> 件合身，${s.dirty?`<strong>${s.dirty}</strong> 件待洗或晾晒，`:''}可穿 <strong>${s.ready}</strong> 件</p><p class="m19-limit">ⓘ 低于设置的 <strong>${s.target}</strong> 件</p>`:
+    `<p>${tx(x.summary)}${x.reviewDays?' · 复查间隔 '+x.reviewDays+' 天':''}</p>`}
+    <small>${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):x.state==='done'?' · 本次已处理':''}</small>
+    </div></div>
+    ${x.items.length?`<details class="m19-items"><summary>相关衣物 ${x.items.length} 件</summary><div>${x.items.map(g=>btn(tx(g.name),wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(g.id),related),'tiny')).join('')}</div></details>`:''}
+    <div class="m19-controls">${btn(wardrobeGlyph('hanger')+' '+x.label,x.action,'primary m19-related')}${canEdit?(x.state==='pending'?control('⊜ 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
+   </div>
+  </details>`;
+ }).join('');
+ return head+`<div class="m19-tabs" aria-label="提醒状态">${tabs(states,'status',status)}</div>`+
+ (rows.length?'<div class="m19-cards">'+cards+'</div>':blank('当前没有这类提醒',btn('查看全部提醒','/reminders','tiny')))+
+ (rows.length&&canEdit?`<button class="btn primary m19-done" type="button" data-action="alert-handled" data-value="${first.id}"${first.state==='pending'?'':' hidden'}>✓ 标记当前提醒已处理</button>`:'')+
+ '<p class="m19-recalc">ⓘ 处理后重新计算库存</p>'+
+ `<details class="m19-types"${type!=='all'?' open':''}><summary>按类型筛选 · ${typeLabel}</summary><div class="chips">${tabs(types,'type',type)}</div></details>`+
+ (demo()?'<p class="m19-demo">M19 · 演示数据</p>':'');
 }
 function preferences(){
  const x=state.settings,t=x.thresholds??defaultThresholds;

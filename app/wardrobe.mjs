@@ -11,14 +11,15 @@ export const wardrobeBays=[
  {id:'accessory',name:'配饰',categories:['帽子','其他'],limit:3}
 ];
 export const garmentBay=g=>wardrobeBays.find(b=>b.categories.includes(g?.category))||wardrobeBays[3];
-const wardrobeKeys=[...garmentFilters,'bay','wearable'];
+const wardrobeKeys=[...garmentFilters,'bay','wearable','alert'];
 export function wardrobeURL(path,input,overrides={}){
  const p=new URLSearchParams();
  for(const k of [...wardrobeKeys,'page','batch']){
   const value=Object.hasOwn(overrides,k)?overrides[k]:input.get(k);
   if(value)p.set(k,value);
  }
- if(path==='/wardrobe'){p.delete('batch');p.delete('page');}
+ if(path==='/wardrobe'){p.delete('batch');p.delete('page');p.delete('alert');}
+ if(!/^(temporary|shortage|fit)-[0-6]$/.test(p.get('alert')||''))p.delete('alert');
  if(p.get('wearable')!=='1')p.delete('wearable');
  if(!wardrobeBays.some(b=>b.id===p.get('bay')))p.delete('bay');
  const q=p.toString();return path+(q?'?'+q:'');
