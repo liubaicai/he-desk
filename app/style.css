@@ -1016,3 +1016,46 @@ main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-
 .m21-isbn .m21-sources label.btn{min-height:42px;font-size:15px}
 .m21-isbn [data-isbn-results]{display:flex;flex-wrap:wrap;gap:4px}
 .m21-isbn p{font-size:13px;margin:0}
+
+/* M22 · rolling book-record evidence and explicit edition selection */
+main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13px;gap:9px;color:#244957;background:radial-gradient(ellipse at 80% 12%,#fffaf3,#fff6ee 54%,#f8ede1)}
+.m22-head{display:flex;background:none;padding:7px 0 0;align-items:center;min-height:45px;gap:8px}
+.m22-head h1{position:relative;margin:0;color:#204c5d;font-size:clamp(20px,6vw,29px);font-weight:870;white-space:nowrap}
+.m22-head h1::after{content:'';position:absolute;height:4px;bottom:-4px;left:0;right:10%;border-bottom:2px solid #f4c6b4;border-radius:50%;transform:rotate(-1deg)}
+.m22-back{background:#edeae5;color:#365e71;width:35px;height:35px;display:grid;place-items:center;border-radius:50%;flex:none}
+.m22-decor{position:absolute;display:flex;align-items:flex-end;justify-content:center;gap:0;right:0;top:8px;width:clamp(71px,24vw,112px);height:43px;border-bottom:5px solid #d9b18c;border-radius:5px;pointer-events:none}
+.m22-decor img{height:31px;width:40%;object-fit:contain}.m22-decor img:last-child{height:37px;width:57%}
+.m22-note{margin:1px 42px 3px 20px;color:#63594e;font-size:13px;line-height:1.45}
+.m22-draft-cover{display:flex;justify-content:center;align-items:center;gap:min(8vw,35px);margin:2px 4px;padding:7px 8px;min-height:81px;border:1px solid #edd6ba;border-radius:16px;background:repeating-linear-gradient(178deg,#f9e7cc99 0px,#fff5e2 13px,#f6e3cdab 24px);box-shadow:0 3px 6px #734b2b26}
+.m22-draft-cover span{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:24px;background:#d6e7eb;color:#2b6177;font-size:clamp(12px,3.55vw,16px);font-weight:820}
+.m22-draft-cover span img{width:16px;height:16px}
+.m22-draft-cover>img{width:min(28%,110px);height:clamp(65px,21vw,96px);object-fit:contain}
+.m22-isbn-note{color:#295c70;font-size:12px;margin:0 4px;overflow-wrap:anywhere}
+.m22-main .book-choice{position:relative;background:#fff9f2;border:1px solid #efddcc;border-radius:18px;margin:0 2px;padding:9px 10px;box-shadow:0 3px 7px #683b2723}
+.m22-main .book-choice.selected{background:#fff5ef;border:2px solid #e8a4a3;box-shadow:inset 0 0 0 1px #f1c4bc,0 3px 7px #683b2733;padding:8px 9px}
+.m22-main .pillcount{display:inline-flex;padding:3px 9px;font-size:clamp(10px,3.45vw,15px);color:#fff;background:#618c9e;border-radius:25px}
+.m22-radio{position:absolute;right:13px;top:11px;color:#a69889;display:grid;place-items:center;min-width:22px;min-height:22px;font-size:20px;font-weight:800}
+.m22-radio:empty{display:none}
+.m22-main .selected .m22-radio{background:#cf7a76;color:#fff;border-radius:50%;font-size:15px}
+.m22-card-body{display:grid;grid-template-columns:minmax(72px,31%) minmax(0,1fr);gap:12px;align-items:start;margin-top:6px}
+.m22-cover{width:100%;height:clamp(80px,26vw,108px);object-fit:contain;border-radius:7px;background:#f4e2cc}
+.m22-placeholder{display:grid;place-items:center;color:#775d48;font-size:12px}
+.m22-card-body h2{margin:0 0 2px;color:#244c5d;font-size:clamp(15px,4.9vw,21px);overflow-wrap:anywhere}
+.m22-card-body p,.m22-card-body dl{margin:2px 0;color:#4b4641;font-size:clamp(11px,3.4vw,15px);line-height:1.25}
+.m22-card-body dl div{display:flex;min-width:0}
+.m22-card-body dt{flex:none}
+.m22-card-body dd{margin:0;overflow-wrap:anywhere}
+.m22-source{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0 0;color:#315e72;font-size:11px;font-weight:700}
+.m22-source span{border-radius:15px;padding:3px 7px;background:#e3eef0;max-width:100%;overflow-wrap:anywhere}
+.m22-source .m22-owned{background:#fbe0d9;color:#9b403c}
+.m22-main .evidence-only{box-shadow:none;border-style:dashed}
+.m22-actions{display:grid;gap:6px;margin:5px 12px 0}
+.m22-actions .btn{min-height:36px;color:#266781;border:1px solid #4a8596;border-radius:32px;background:#fff9f2;font-weight:800;font-size:16px}
+.m22-actions .btn.primary{min-height:43px;background:linear-gradient(120deg,#4a859a,#30687b);color:#fff;font-size:clamp(18px,5.45vw,24px)}
+.m22-more{margin:0 15px;font-size:12px;color:#625a50}.m22-more .search{margin-top:6px}
+.m22-tail{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.m22-tail .btn{border:0;background:transparent;color:#365c70;text-decoration:underline}
+.m22-demo{text-align:center;font-size:11px;color:#716459;margin:0}
+@media(max-width:360px){.m22-head h1{font-size:20px}.m22-card-body{gap:8px}.m22-source{font-size:10px}.m22-note{font-size:12px;margin-left:17px}}
+.m22-clues{margin:1px 15px;color:#516674;font-size:12px}
+.m22-clues>div{display:grid;gap:7px;margin-top:6px}

@@ -141,6 +141,37 @@ try{
  await fetch(origin+'/api/records/drafts/smoke-draft',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(cleanDraft)});
  await open('/books/drafts/smoke-draft/matches?q=动物朋友','确认书目版本');await wait('!!document.querySelector(".book-choice.selected")');await snap('books-matches');
  await click('[data-action=select-edition]');await wait('document.querySelector("form[data-form=book] [name=name]")?.value==="动物朋友"');
+ // M22: replacement/rejection do not inherit stale fields; comparison returns to exact draft and choice.
+ const v22='9787533204709',name22='小鲸去散步',a22='m22-copy-a',b22='m22-copy-b',draft22='m22-review';
+ const cover22='/assets/samples/books/sample-book-ocean-whale-thumb.webp';
+ await putHome('books',a22,{name:name22,isbn:v22,author:'示例作者',publisher:'示例出版社',translator:'旧版译者',edition:'简体精装',toc:'旧版目录',photo:cover22,format:'single'});
+ await putHome('books',b22,{name:name22,isbn:v22,author:'第二册记录',edition:'简体平装',format:'single',inventoryStatus:'借出'});
+ await putHome('books','m22-history',{name:name22,isbn:v22,archived:true,format:'single'});
+ await putHome('drafts',draft22,{kind:'books',name:name22,isbn:v22,isbnSource:'entered',author:'家长已手填',notes:'家长备注',copyrightPhoto:cover22});
+ // Inherited cover is intentionally not called a captured photo.
+ const review22='/books/drafts/'+draft22+'/matches?q='+encodeURIComponent(name22);
+ const pick22=id=>review22+'&pick='+encodeURIComponent('owned~'+id);
+ const read22=async()=>{const r=await (await fetch(origin+'/api/records')).json();return {d:r.drafts.find(x=>x.id===draft22),created:r.books.some(b=>b.id===draft22),spent:r.purchases.some(b=>b.bookId===draft22)};};
+ await open(pick22(a22),'确认书目版本');await click('[data-action=select-edition]');
+ await wait('location.pathname==="/books/drafts/m22-review/review"');assert.equal((await read22()).d.translator,'旧版译者');
+ await open(pick22(a22),'候选版本封面');await wait('document.querySelector(".m22-draft-cover>img")?.naturalWidth>0');
+ assert.equal(await js('document.querySelector("main").textContent.includes("你拍摄的封面")'),false);
+ await snap('m22-matches-390');await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m22-matches-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.book-choice[href*=m22-copy-b]');await wait('document.querySelector(".selected").href.includes("m22-copy-b")');
+ await click('.m22-tail a[href^="/books/check"]');await wait('location.pathname==="/books/check"');
+ await click('a[href^="/books/compare?"]');await wait('location.pathname==="/books/compare"'); 
+ assert(await js('new URLSearchParams(location.search).get("left")!=="m22-history"'));
+ await click('a[href^="/books/check?"]');await wait('location.pathname==="/books/check"');
+ await click('a[href^="/books/drafts/m22-review/matches"]');await wait('location.pathname==="/books/drafts/m22-review/matches"');
+ assert.equal(await js('new URLSearchParams(location.search).get("pick")'),'owned~m22-copy-b');
+ await click('[data-action=select-edition]');await wait('location.pathname==="/books/drafts/m22-review/review"');
+ let ver22=await read22();assert.equal(ver22.d.chosenFrom,b22);assert(!ver22.d.translator&&!ver22.d.publisher&&!ver22.d.toc&&!ver22.d.photo);
+ assert.deepEqual([ver22.d.author,ver22.d.notes,ver22.d.copyrightPhoto],['家长已手填','家长备注',cover22]);
+ await open(pick22(b22),'确认书目版本');await click('[data-action=reject-edition]');
+ await wait('location.pathname==="/books/drafts/m22-review/review"');
+ ver22=await read22();assert(!ver22.d.chosenFrom&&!ver22.d.editionSelection&&!ver22.d.edition);assert.equal(ver22.d.isbn,v22);assert(!ver22.created&&!ver22.spent);
  await open('/book-sets/demo-forest-music','套装详情');await snap('book-set');
  await click('a[href$="?mode=edit"]');await wait('!!document.querySelector("[data-form=set-member]")');await fill('[name=name]','新册目');await submit();
  await wait('document.querySelector("main").textContent.includes("新册目")');

@@ -13,29 +13,68 @@ export function editionSelection(hits,isbn,requested){
  return eligible.find(h=>h.book.id===requested)||eligible[0]||null;
 }
 const editionFields=['name','author','translator','publisher','edition','language','tag','toc','summary','medium','minMonths','maxMonths'];
-export function editionPatch(draft,book,inputISBN){
- const expected=isbnKey(draft?.isbn)||isbnKey(inputISBN),incoming=isbnKey(book?.isbn);
- if(expected&&incoming!==expected)throw Error('候选版本的 ISBN 与已核验号码不同；请保留原号码并手动填写。');
- const snapshot=Object.fromEntries(editionFields.filter(k=>book[k]!=null).map(k=>[k,book[k]]));
- const inherited=draft?.editionSelection?.fields||{};
- // Never replace a user-entered field or their explicitly attached cover.
- const fields=Object.fromEntries(Object.entries(snapshot).filter(([k])=>draft[k]==null||draft[k]===''||k==='name'&&draft.name==='新图书'||Object.hasOwn(inherited,k)&&draft[k]===inherited[k]));
- const sameCover=!!draft.photo&&draft.photo===draft.editionSelection?.cover;
- const cover=!draft.photo||sameCover?book.photo||(sameCover?draft.photo:null):null;
- const carried=Object.fromEntries(Object.entries(inherited).filter(([k,v])=>draft[k]===v));
- return {...fields,isbn:expected||incoming,chosenFrom:book.id,editionNeedsReview:!!draft.editionNeedsReview,
-  ...(cover?{photo:cover}:{}),editionSelection:{id:book.id,isbn:expected||incoming,fields:{...carried,...fields},...(cover?{cover}:{})}};
-}
-export function bookISBNChange(row,next,{newCover=false}={}){
- const isbn=isbnKey(next);
- if(isbn===isbnKey(row.isbn))return {...row,isbn};
- const {editionSelection:prev,chosenFrom,editionId,wishlistId, ...kept}=row;
+export const verifiedBookISBN = d => d?.isbnSource==='candidate'?'':isbnKey(d?.isbn);
+function cleanCandidate(row,{newCover=false}={}){
+ const {editionSelection:prev,chosenFrom,...kept}=row;
  if(prev){
   for(const k of editionFields)if(Object.hasOwn(prev.fields||{},k)&&prev.fields[k]===kept[k])delete kept[k];
   if(!newCover&&prev.cover&&prev.cover===kept.photo)delete kept.photo;
+ }else if(chosenFrom)kept.editionNeedsReview=true;
+ if(row.isbnSource==='candidate'){
+  delete kept.isbn;delete kept.isbnSource;delete kept.editionId;delete kept.wishlistId;
  }
- if(!prev&&(chosenFrom||editionId||wishlistId))kept.editionNeedsReview=true;
- return {...kept,isbn};
+ return kept;
+}
+export function rejectEdition(draft){
+ const d=cleanCandidate(draft);
+ if(!draft.editionSelection&&draft.chosenFrom){delete d.editionId;delete d.wishlistId;}
+ return d;
+}
+export function editionPatch(draft,book,inputISBN,source='owned'){
+ const expected=verifiedBookISBN(draft)||isbnKey(inputISBN),incoming=isbnKey(book?.isbn);
+ if(expected&&incoming!==expected)throw Error('候选版本的 ISBN 与已核验号码不同；请保留原号码并手动填写。');
+ const base=cleanCandidate(draft);
+ const fields=Object.fromEntries(editionFields.filter(k=>book[k]!=null&&book[k]!==''&&(base[k]==null||base[k]===''||k==='name'&&base.name==='新图书')).map(k=>[k,book[k]]));
+ const cover=base.photo?null:book.photo||null;
+ return {...base,...fields,isbn:expected||incoming,isbnSource:expected?'entered':incoming?'candidate':'',
+  chosenFrom:book.id,...(cover?{photo:cover}:{}),editionSelection:{id:book.id,source,isbn:expected||incoming,fields,...(cover?{cover}:{})}};
+}
+export function bookISBNChange(row,next,{newCover=false}={}){
+ const isbn=isbnKey(next);
+ if(isbn===isbnKey(row.isbn))return {...row,isbn,isbnSource:'entered'};
+ const kept=cleanCandidate(row,{newCover});
+ if(!row.editionSelection&&(row.editionId||row.wishlistId))kept.editionNeedsReview=true;
+ delete kept.editionId;delete kept.wishlistId;
+ return {...kept,isbn,isbnSource:'entered'};
+}
+export function bookMatchQuery(params,d){
+ const raw=(params.get('q')||'').trim().slice(0,140),typed=(params.get('isbn')||'').trim().slice(0,26);
+ const explicit=verifiedBookISBN(d),queryISBN=isbnKey(raw),fromParam=isbnKey(typed);
+ return {name:raw&&!queryISBN?raw:d?.name==='新图书'?'':d?.name,author:d?.author,
+  isbn:explicit||fromParam||queryISBN||'',verified:explicit,invalid:!!(!explicit&&(typed&&!fromParam||/^[\d\sXx-]{9,18}$/.test(raw)&&!queryISBN))};
+}
+export function matchCandidates(active,archive,catalog,q){
+ if(q.invalid)return [];
+ const rankCatalog=candidates(catalog,q).filter(h=>h.rank>1&&!h.member).map(x=>({...x,held:false,source:'catalog'}));
+ const known=new Map([...active,...archive].map(b=>[b.id,b]));
+ const heights=[...candidates(active,q,{archive}).filter(x=>x.rank>1).map(x=>{
+  const linked=x.member?.bookId&&known.get(x.member.bookId);
+  return {...x,source:x.member?'member':x.held?'owned':'archive',linked:linked||null};
+ }),...rankCatalog];
+ const completeness=x=>['photo','publisher','author','translator','edition','medium'].reduce((n,k)=>n+Number(!!x.book[k]),0);
+ return heights.map((h,i)=>({...h,key:h.source+'~'+h.book.id+(h.member?'~'+i:''),selectable:['owned','catalog'].includes(h.source)&&(!q.isbn||isbnKey(h.book.isbn)===q.isbn)}))
+  .sort((a,b)=>Number(b.selectable)-Number(a.selectable)||b.rank-a.rank||Number(b.held)-Number(a.held)||completeness(b)-completeness(a));
+}
+export function bookEvidenceURL(path,params,draftId,extra={}){
+ const query=new URLSearchParams();
+ if(draftId){
+  if(path==='/books/check'||path==='/books/compare'){query.set('draftId',draftId);if(params.get('from')==='matches')query.set('from','matches');}
+  for(const [k,lim] of Object.entries({q:140,isbn:26,pick:180})){
+   const v=params.get(k);if(v)query.set(k,v.slice(0,lim));
+  }
+ }
+ for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
+ return path+(query.size?'?'+query:'');
 }
 export function detectedISBNs(codes){
  return [...new Set(codes.filter(x=>x?.format==='ean_13'&&/^\d{13}$/.test(x.rawValue)).map(x=>isbnKey(x.rawValue)).filter(Boolean))];
