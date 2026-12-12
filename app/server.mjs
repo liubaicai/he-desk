@@ -1,3 +1,4 @@
+import {fitSnapshot,canWear} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
 import {validatePurchase} from './ledger.mjs';
@@ -148,6 +149,41 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if((!row&&old?.editionId!==x.editionId)||!['图书馆','借阅'].includes(x.source))return json(res,409,{error:'馆外共读须关联当前小屋的书目并填写来源'});
             const snap=old?.editionId===x.editionId?old:JSON.parse(row.data);
             x.bookId=null;x.name=snap.name;x.tag=snap.tag||'';x.isbn=snap.isbn||'';
+          }
+          if(m[1]==='wear'){
+            const old=previous?JSON.parse(previous.data):null;
+            if(old){
+              for(const k of ['garmentIds','items','sourceOutfitId','sourceOutfitName']){
+                if(Object.hasOwn(old,k))x[k]=old[k];else delete x[k];
+              }
+              if(x.wearEntry===1&&req.headers['if-match']==null)return json(res,428,{error:'请刷新穿着记录后再修改'});
+            }else{
+              const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
+              const key=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
+              if(x.sourceOutfitId){
+                const src=key(x.sourceOutfitId)&&record('outfits',x.sourceOutfitId);
+                if(!src||src.archived||src.deleted)return json(res,409,{error:'来源搭配已不在当前小屋，请返回后重新选择'});
+                x.sourceOutfitName=String(src.name||'未命名搭配').slice(0,80);
+              }else{delete x.sourceOutfitId;delete x.sourceOutfitName;}
+              if(x.wearEntry===1||x.sourceOutfitId){
+                const ids=x.garmentIds,d=x.date;
+                const utc=typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T00:00:00Z'):null;
+                if(!Array.isArray(ids)||ids.length<1||ids.length>24||ids.some(id=>!key(id))||new Set(ids).size!==ids.length||
+                  typeof x.name!=='string'||!x.name.trim()||!utc||!Number.isFinite(utc.valueOf())||utc.toISOString().slice(0,10)!==d)
+                 return json(res,422,{error:'请填写有效日期、标题及实际穿过的衣物'});
+                const demo=family.local&&record('settings','home')?.demo!==false;
+                const getGarment=id=>{
+                  const g=record('garments',id);
+                  return g&&!g.deleted&&!g.archived?g:!g&&demo?demoGarment(id):null;
+                };
+                const present=ids.map(getGarment);
+                const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+                if(present.some(g=>!g||x.wearToday===true&&d===localDay&&!canWear(g)))
+                  return json(res,409,{error:'衣物状态已变化，请核对当前衣柜后再记录'});
+                x.items=fitSnapshot(ids,getGarment);
+              }
+            }
+            delete x.wearEntry;delete x.wearToday;delete x.worn;delete x.laundry;
           }
           if(m[1]==='purchases'){
             const paymentError=validatePurchase(x,previous?JSON.parse(previous.data):null);

@@ -61,3 +61,20 @@ export function composeOutfit(prior,request,get,weather){
  });
  return {row:{...prior,...values,garmentIds:ids,items,...(!prior&&weather?{weather,source:'weather'}:{})}};
 }
+
+// Saved origin is independent of the actual pieces selected after a try-on swap.
+export function tryOnOrigin(params,get){
+ const keys=['outfitId','fromOutfit'].filter(k=>params.has(k));
+ if(keys.length!==1||params.getAll(keys[0]).length!==1)return '';
+ const key=keys[0],id=params.get(key);
+ if(key==='fromOutfit'?params.getAll('ids').length!==1||params.has('garmentId'):params.has('ids')||params.has('garmentId'))return '';
+ return keyOf(id)&&get(id)?id:'';
+}
+export function wearPath({ids,source,garment,create=false,today=false}={}){
+ const q=new URLSearchParams();
+ if(source)q.set('outfitId',source);
+ if(garment)q.set('garmentId',garment);
+ if(ids?.length)q.set('ids',ids.join(','));
+ if(today)q.set('today','1');
+ return '/wear-logs'+(create?'/new':'')+(q.size?'?'+q:'');
+}

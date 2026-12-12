@@ -120,9 +120,10 @@ export function tryOnPicks(selection,items){
  }
  return variants;
 }
-export function tryOnURL(items,avatar,live=false){
+export function tryOnURL(items,avatar,live=false,origin){
  const params=new URLSearchParams({ids:items.map(x=>x.id).join(',')});
  if(avatar!==null&&avatar!==undefined)params.set('avatarVersionId',avatar);
  if(live)params.set('view','3d');
+ if(origin)params.set('fromOutfit',origin);
  return '/try-on?'+params;
 }
