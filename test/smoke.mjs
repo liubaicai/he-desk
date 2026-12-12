@@ -221,11 +221,13 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  const input={type:'template-input',kind:'garments',target:'fixture'};
  const started=await (await send('/api/jobs',input)).json(), duplicate=await (await send('/api/jobs',input)).json();
  assert.equal(started.id,duplicate.id);assert.equal(started.base,'wardrobe-v1@8490fd77');
+ assert.equal(started.targetAvailable,true);assert.equal(started.inputsCurrent,true);
  assert.deepEqual(started.pins.map(x=>x.sha),[p.sha,p.sha]);
  const j='/api/jobs/'+started.id, inspect=async path=>(await (await request(path)).json()).status;
  assert.equal((await (await send(j+'/cancel',{})).json()).status,'cancel_requested');
  await new Promise(r=>setTimeout(r,420));
  assert.equal(await inspect(j),'cancelled');
+ const stopped=await (await request(j)).json();assert.equal(stopped.targetAvailable,true);assert.equal(stopped.inputsCurrent,false);
  const retry=await (await send('/api/jobs',input)).json(), rj='/api/jobs/'+retry.id;
  assert.notEqual(retry.id,started.id);
  const list=await (await request('/api/media')).json();

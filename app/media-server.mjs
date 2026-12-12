@@ -68,10 +68,14 @@ export function mediaAPI(db,{family,all,put,get,delay=180}){
   });
  }
  const refVersion=refs=>digest(JSON.stringify(refs.map(({kind,id,revision})=>[kind,id,revision]).sort()));
- const publicJob=(j,account,detail=false)=>{const values=JSON.parse(j.pins);return {
+ const publicJob=(j,account,detail=false)=>{
+  const values=JSON.parse(j.pins), target=detail&&record(j.scope,j.kind,j.target);
+  const targetAvailable=!!target&&!target.archived&&!target.deleted&&(j.kind==='garments'||j.kind==='drafts'&&target.kind==='garments');
+  return {
   id:j.id,type:j.type,kind:j.kind,target:j.target,status:j.status,step:j.step,updated:j.updated,
   base:j.base,canManage:account.role==='admin'||account.role==='editor'&&account.actor===j.creator,
-  ...(detail?{events:q('SELECT status,step,at FROM media_events WHERE scope=? AND job=? ORDER BY rowid DESC LIMIT 12').all(j.scope,j.id).reverse()}:{}),
+  ...(detail?{targetAvailable,inputsCurrent:j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j),
+    events:q('SELECT status,step,at FROM media_events WHERE scope=? AND job=? ORDER BY rowid DESC LIMIT 12').all(j.scope,j.id).reverse()}:{}),
   pins:!detail||j.status==='cancelled'?[]:values.filter(x=>meta(j.scope,x.id)).map(({slot,id,sha})=>({slot,label:slots[slot],sha,preview:assetURL(id)}))
  };};
  function validate(scope,job){

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {createApp} from '../app/server.mjs';
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 const root=await mkdtemp(join(tmpdir(),'he-desk-smoke-'));
-const app=await createApp({file:':memory:'});
+const app=await createApp({file:':memory:',jobDelay:850});
 await new Promise(r=>app.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+app.address().port;
 const shelfApp=await createApp({file:':memory:'});
@@ -300,6 +300,31 @@ try{
  assert.deepEqual(m12After.wear,m12Before.wear);assert.deepEqual(m12After.outfits,m12Before.outfits);
  const restoredM12=m12After.garments.find(g=>g.id==='m12-smoke');
  assert.equal(restoredM12.archived,false);assert.equal(restoredM12.back,rearM12);assert.equal(restoredM12.lifecycle,'已退货');
+ // Cancelling local processing never deletes the same-ID garment draft.
+ const cancelDraft='m13-cancel-draft',draftPath='/api/records/drafts/'+cancelDraft;
+ await putHome('drafts',cancelDraft,{name:'保留草稿的合成衣物',kind:'garments',photo:firstPhoto});
+ const launchCancel=await fetch(origin+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'photo-check',kind:'drafts',target:cancelDraft})});
+ assert.equal(launchCancel.status,200);
+ const cancelJob=await launchCancel.json(),cancelPath='/tasks/'+cancelJob.id;
+ assert.equal(cancelJob.targetAvailable,true);assert.equal(cancelJob.inputsCurrent,true);
+ await open(cancelPath,'照片核对');
+ await click('[data-action=media-cancel]');await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="正在取消"');
+ assert.equal(await js('document.querySelector(".m13-primary").textContent.trim()'),'继续手动填写');
+ assert(!await js('!!document.querySelector("[data-action=media-confirm]")'));
+ await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="已取消"');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m13-cancelled-320');
+ await click('.m13-title .m13-all');await wait('location.pathname==="/tasks"');
+ await click('main a[href="'+cancelPath+'"]');await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="已取消"');
+ await click('.m13-primary');await wait('location.pathname==="/wardrobe/drafts/m13-cancel-draft/review"');
+ assert.equal(await js('document.querySelector(".m11-photo img").getAttribute("src")'),firstPhoto);
+ await open(cancelPath,'已取消');
+ assert.equal((await fetch(origin+draftPath,{method:'DELETE'})).status,200);
+ await wait('document.querySelector("main").textContent.includes("原记录已不可用")&&!document.querySelector(".m13-primary")');
+ const removedJob=await (await fetch(origin+'/api/jobs/'+cancelJob.id)).json();
+ assert.equal(removedJob.targetAvailable,false);assert.equal(removedJob.inputsCurrent,false);assert.equal(removedJob.status,'cancelled');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
  // Submit a real template lookup but hold its browser response until after leaving details.
  await open('/wardrobe/items/'+wornId+'?side=back','衣物详情');
  await js(`(()=>{const f=window.fetch.bind(window);window.fetch=async (p,o)=>{
@@ -318,6 +343,10 @@ try{
 
  const modelPath='/wardrobe/items/'+wornId+'/model', tryPath='/try-on?garmentId='+wornId;
  await open('/tasks/'+heldJob,'等待模板验收');
+ await wait('[...document.querySelectorAll(".m13-pins img")].length===3&&[...document.querySelectorAll(".m13-pins img")].every(i=>i.complete&&i.naturalWidth>0)');
+ assert.equal(await js('document.querySelector(".m13-banner .media-pill").textContent'),'待确认');
+ assert(!await js('document.querySelector("main").textContent.includes("%")'));
+ await snap('m13-template-390');
  await click('a[href$="model?mode=configure"]');await wait('document.querySelector("main").textContent.includes("已核对当前两张原图")');
  const getModel=async()=>(await (await fetch(origin+'/api/models/'+wornId)).json());
  const fillVariant=async(color)=>{

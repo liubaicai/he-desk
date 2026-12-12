@@ -8,7 +8,7 @@ import {candidates,isbnKey,normText,editionPatch} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,captureFrame} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth} from './family-ui.mjs';
 
-import {isMedia,info,loadMedia,mediaView,storeImage,assetPanel} from './media-ui.mjs';
+import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
@@ -87,7 +87,7 @@ function render(scroll=false){
   return;
  }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- const m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
+ const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
  const kind=m10?'garments':context.page?.id==='M21'?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
@@ -96,10 +96,10 @@ function render(scroll=false){
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(garmentSlots.filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12?'':closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13?'':closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main':context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':''}">${isMedia(context)?'<p class="notice">正在读取小屋任务与素材…</p>':view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
  if(isMedia(context)){
@@ -113,22 +113,36 @@ function render(scroll=false){
  if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}}
 
 }
+function paintMedia(current,x){
+ const main=app.querySelector('main');
+ if(JSON.stringify(mediaRows)!==JSON.stringify(x)||main.querySelector('[data-media-error]')){
+  const focus=main.contains(document.activeElement)?document.activeElement:null;
+  const action=focus?.dataset.action,value=focus?.dataset.value,href=focus?.getAttribute('href');
+  const timelineOpen=main.querySelector('.m13-events')?.open;
+  mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id)):mediaView(current,x,userFlow.session.account?.role);
+  const events=main.querySelector('.m13-events');
+  if(timelineOpen&&events)events.open=true;
+  if(action||href)[...main.querySelectorAll('[data-action],a[href]')].find(b=>action?b.dataset.action===action&&b.dataset.value===value:b.getAttribute('href')===href)?.focus({preventScroll:true});
+ }
+}
 async function fetchMedia(){
  if(!isMedia(context)||mediaBusy)return;
  const current=context,ctl=new AbortController();mediaLoad=ctl;mediaBusy=true;
  try{
   const x=await loadMedia(current,ctl.signal);
-  if(context!==current)return;
-  const main=app.querySelector('main');
-  if(JSON.stringify(mediaRows)!==JSON.stringify(x)||main.querySelector('[data-media-error]')){
-   mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id)):mediaView(current,x,userFlow.session.account?.role);
-  }
+  if(context!==current||mediaLoad!==ctl)return;
+  paintMedia(current,x);
  }catch(e){
-  if(context!==current||e.name==='AbortError')return;
+  if(context!==current||mediaLoad!==ctl||e.name==='AbortError')return;
   const main=app.querySelector('main'),msg='暂未同步：'+tx(e.message)+' '+control('重新加载','media-refresh','','tiny');
-  if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留上次更新时间。</p>');
-  if(!mediaRows)main.innerHTML='<p data-media-error class="notice">'+msg+'</p>';
- }finally{if(context===current)mediaBusy=false;}
+  if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
+   mediaRows=null;
+   main.innerHTML=taskLoading(msg);
+  }else{
+   if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留上次更新时间。</p>');
+   if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
+  }
+ }finally{if(context===current&&mediaLoad===ctl)mediaBusy=false;}
 }
 window.addEventListener('popstate',()=>render(true));
 app.addEventListener('error',e=>{if(e.target.matches?.('[data-shelf-photo]'))e.target.remove();if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -408,12 +422,25 @@ async function mediaAction(a,v,b){
    const scope=context;
    try{
     const j=await info('jobs',{type:'template-input',kind:'garments',target:v});
-    if(context===scope)go('/tasks/'+encodeURIComponent(j.id));
+    if(context===scope)go(wardrobeOriginURL('/tasks/'+encodeURIComponent(j.id),scope.url.searchParams));
    }catch(e){if(context===scope)pop(e.message);}
    return;
   }
   const op={'media-cancel':'cancel','media-retry':'retry','media-confirm':'confirm'}[a];
-  if(op){await info('jobs/'+v+'/'+op,{});await fetchMedia();}
+  if(op){
+   const scope=context;
+   if(scope.page.id!=='M13'){await info('jobs/'+v+'/'+op,{});await fetchMedia();return;}
+   if(scope.id!==v||scope.mediaPosting)return;
+   scope.mediaPosting=true;mediaLoad?.abort();mediaLoad=null;mediaBusy=true;
+   try{
+    const fresh=await info('jobs/'+v+'/'+op,{});
+    if(context===scope)paintMedia(scope,fresh);
+   }catch(e){
+    if(context===scope)pop(e.message);
+   }finally{
+    if(context===scope){mediaBusy=false;scope.mediaPosting=false;}
+   }
+  }
  }finally{b.disabled=false;}
 }
 async function click(e){
@@ -674,7 +701,7 @@ async function draft(kind,extra={},step='review'){
     if(!Object.values(prepared).some(x=>x.startsWith('/api/media/'))){go(to);pop('没有可核对的原图，请手动填写');return;}
     try{
      const j=await info('jobs',{type:'photo-check',kind:'drafts',target:d.id});
-     if(current===context)go('/tasks/'+encodeURIComponent(j.id));
+     if(current===context)go(wardrobeOriginURL('/tasks/'+encodeURIComponent(j.id),current.url.searchParams));
     }catch(e){if(current===context){go(to);pop('草稿已保存。'+e.message);}}
     return;
    }

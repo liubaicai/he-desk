@@ -1,4 +1,6 @@
 import {tx,pic,one} from './store.mjs';
+import {garmentEditorURL} from './capture.mjs';
+import {wardrobeOriginURL} from './wardrobe.mjs';
 
 const label={queued:'排队中',running:'运行中',needs_review:'待确认',succeeded:'已完成',failed:'失败',cancel_requested:'正在取消',cancelled:'已取消'};
 const titles={'template-input':'3D 衣物素材核对','photo-check':'照片核对'};
@@ -10,7 +12,7 @@ const kb=n=>n<1024*1024?Math.round(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
 export const isMedia=c=>['M13','M46','M47','M55'].includes(c.page?.id);
 export async function info(path,data,signal){
  const r=await fetch('/api/'+path,data===undefined?{signal}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
- const x=await r.json();if(!r.ok)throw Error(x.error);return x;
+ const x=await r.json();if(!r.ok)throw Object.assign(Error(x.error),{status:r.status});return x;
 }
 export async function storeImage(source,preview){
  const head=new DataView(new ArrayBuffer(4));head.setUint32(0,preview.size);
@@ -41,20 +43,71 @@ function tasks(rows,u){
  (rows.filter(show).map(j=>`<a class="item media-task" href="/tasks/${tx(j.id)}"><div class="grow"><h3>${titles[j.type]} · ${tx(taskName(j))}</h3><small>${tx(j.step)}</small><small>${stamp(j.updated)}</small></div>${statePill(j)}<span class="arrow">›</span></a>`).join('')||
   `<section class="card empty"><img width="90" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>${link('拍照录入','/wardrobe/items/new','tiny')}</section>`);
 }
-function task(j,role){
- const edit=j.canManage;
- const to=j.kind==='drafts'?'/wardrobe/drafts/'+j.target+'/review':'/wardrobe/items/'+j.target;
- return title('生成与处理任务',link('全部任务','/tasks','tiny'))+
-  `<section class="card stack media-summary"><div class="line between"><h2>${titles[j.type]}</h2>${statePill(j)}</div><b>${tx(taskName(j))}</b><p>${tx(j.step)}</p><small>更新于 ${stamp(j.updated)}</small>${j.base?'<small>固定宝宝底模：'+tx(j.base)+'</small>':''}</section>`+
-  (j.events?.length?`<section class="card stack"><h2>任务处理进度</h2><ol class="media-steps">${j.events.map(x=>`<li><strong>${label[x.status]}</strong><small>${tx(x.step)}</small></li>`).join('')}</ol></section>`:'')+
-  (j.pins.length?`<section class="card stack"><h2>本次固定的照片</h2><div class="media-pin">${j.pins.map(x=>`<div>${cover(x.preview,x.label)}<b>${tx(x.label)}</b><small>快照 ${tx(x.sha.slice(0,9))}</small>${role==='admin'?'<a download class="btn tiny" href="'+tx(x.preview.replace('/preview','/source'))+'">下载原图</a>':''}</div>`).join('')}</div></section>`:'')+
-  (edit&&['queued','running'].includes(j.status)?button('请求取消','media-cancel',j.id,'danger'):edit&&j.status==='failed'?button('重试','media-retry',j.id,'primary'):
-   ['needs_review','succeeded'].includes(j.status)?`<div class="stack">${link(j.kind==='drafts'?'去手动确认衣物':'打开衣物详情',to,'primary')}${j.type==='template-input'?link('去配置并验收 3D 衣物','/wardrobe/items/'+encodeURIComponent(j.target)+'/model?mode=configure','')+'<small>原图核对不是生成新网格，不影响当前试穿。</small>':''}${edit&&j.status==='needs_review'?button('确认素材核对完成','media-confirm',j.id,'tiny'):''}</div>`:'');
+const taskGlyph=(n)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${{
+ list:'<path d="M7 6h13M7 12h13M7 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ coat:'<path d="M8 4h8l5 4-2 6-3-2 1 8H7l1-8-3 2-2-6zM9 4c0 4 6 4 6 0m-3 5v11"/>',
+ timer:'<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M10 2h4m-2 0v3"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 3 4 4-3 6 6M16 8h.01"/>',
+ cube:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5 12 12l8-4.5M12 12v9"/>',
+ tick:'<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.3 2.3 4.7-5.2"/>',
+ back:'<path d="m14 6-6 6 6 6"/>'
+}[n]||''}</svg>`;
+function taskHeader(to='/tasks'){
+ return `<div class="m13-house"><img src="/assets/decorations/decoration-whale.svg" alt="">小鲸成长屋<span aria-hidden="true">♡</span></div>
+ <header class="m13-title">${link(taskGlyph('back')+'<span class="m13-sr">返回</span>',to,'m13-back')}<h1>处理任务</h1>${link(taskGlyph('list')+'全部任务','/tasks','m13-all')}</header>`;
+}
+export const taskLoading=(message='')=>taskHeader()+(message?'<p data-media-error class="notice">'+message+'</p>':'<p class="notice" role="status">正在读取任务…</p>');
+function timeline(j){
+ const e=j.events||[],state=j.status;
+ const fresh=e.slice(Math.max(0,e.findLastIndex(x=>x.status==='queued')));
+ const running=fresh.some(x=>x.status==='running'),found=fresh.some(x=>x.status==='needs_review'||x.status==='succeeded');
+ const stopped=state==='cancelled'||state==='cancel_requested'||state==='failed';
+ const waiting=stopped?'未完成':'未开始';
+ const stages=[
+  ['加入本地队列',state==='queued'?'排队中':'已完成'],
+  ['核对原图',found?'已完成':state==='running'?'处理中':running&&stopped?label[state]:waiting],
+  ['检查素材结果',found?'已完成':state==='running'?'等待核对':waiting],
+  ['人工确认',state==='succeeded'?'已完成':state==='needs_review'?'待确认':waiting]
+ ];
+ return `<section class="m13-card m13-timeline">
+ <h2 class="m13-tag">${taskGlyph('timer')}任务处理阶段</h2><ol>${stages.map(([name,status])=>`<li data-step-state="${status==='已完成'?'done':['待确认','处理中','排队中','正在取消'].includes(status)?'active':'waiting'}"><span class="m13-dot" aria-hidden="true">${status==='已完成'?'✓':''}</span><div><b>${name}</b><small>${status}</small></div></li>`).join('')}</ol>
+ ${e.length?`<details class="m13-events"><summary>查看处理记录</summary><ul>${e.map(x=>`<li><b>${tx(label[x.status]||'状态更新')}</b> ${tx(x.step)}<time datetime="${tx(x.at)}">${stamp(x.at)}</time></li>`).join('')}</ul></details>`:''}</section>`;
+}
+function task(j,role,u){
+ const id=encodeURIComponent(j.target);
+ const target=j.targetAvailable?(j.kind==='drafts'?garmentEditorURL(false,j.target,u.searchParams):wardrobeOriginURL('/wardrobe/items/'+id,u.searchParams)):null;
+ const edit=j.canManage,processing=['queued','running'].includes(j.status),review=j.status==='needs_review'&&j.inputsCurrent,reviewed=j.status==='succeeded'&&j.inputsCurrent,tpl=j.type==='template-input';
+ const ready=review||reviewed;
+ const modelURL=new URL(wardrobeOriginURL('/wardrobe/items/'+id+'/model',u.searchParams),u.origin);
+ modelURL.searchParams.set('mode','configure');
+ const pins=j.pins.map(x=>`<figure>${cover(x.preview,x.slot==='photo'?'正面':x.label)}<figcaption>${tx(x.slot==='photo'?'正面':x.label)}</figcaption>${role==='admin'?'<a download class="m13-original" href="'+tx(x.preview.replace('/preview','/source'))+'">下载原图</a>':''}</figure>`).join('');
+ const fallback=j.status==='cancelled'?'已停止，不会继续处理或发布结果。':j.status==='cancel_requested'?'已请求取消，需等任务显示「已取消」。':j.status==='failed'?'本次没有得到可确认的结果。':'任务在本地运行，完成后可回来查看。';
+ const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
+ const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
+   target?link(taskGlyph('tick')+(j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
+ return taskHeader(target||'/tasks')+
+ `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
+ <div class="m13-source-body"><h3 class="m13-tag">${taskGlyph('image')}原素材</h3>
+ ${j.pins.length?`<div class="m13-inputs"><div class="m13-pins">${pins}</div>${j.base?`<div class="m13-base">${taskGlyph('cube')}<span>固定宝宝底模<strong>${tx(j.base)}</strong></span></div>`:''}</div>`:
+ `<p class="m13-note">${j.status==='cancelled'?'任务已停止，此处不再展示原素材。':'此任务暂无可展示的照片。'}</p>`}
+ <p class="m13-update"><time datetime="${tx(j.updated)}">更新于 ${stamp(j.updated)}</time></p></div></section>
+ ${timeline(j)}
+ <section class="m13-card m13-result"><h2 class="m13-tag">${taskGlyph('cube')}处理结果</h2>
+ <div class="m13-result-panel">${taskGlyph(tpl?'cube':'image')}<div><b>${ready?(tpl?'正背原图已核对':'照片已核对'):(label[j.status]||'状态待刷新')}</b><p role="status">${tx(j.step)}</p>${!j.inputsCurrent&&j.status==='succeeded'?'<small>这次结果仅供查阅，不再对应当前记录。</small>':''}</div></div>
+ <p class="m13-caution">${ready?(tpl?'这里只核对素材，不会生成新网格或自动启用模型。':'自动识别未接入，衣物信息需要手动填写。'):fallback}</p>
+ ${!target?'<p class="m13-note">原记录已不可用，不能继续填写或发布此任务。</p>':''}</section>
+ <div class="m13-actions">${primary}
+ ${tpl&&target&&ready?link('返回衣物详情',target,'m13-secondary'):''}
+ ${edit&&processing?button('请求取消','media-cancel',j.id,'danger m13-secondary'):''}
+ ${edit&&j.status==='failed'&&j.inputsCurrent?button('重试','media-retry',j.id,'m13-secondary'):''}
+ ${edit&&review?button('确认素材核对完成','media-confirm',j.id,'m13-secondary'):''}
+ ${link(taskGlyph('timer')+'稍后处理','/tasks','m13-secondary')}
+ <p class="m13-note">离开页面后仍可返回查看</p></div>`;
 }
 export function mediaView(c,data,role){
  if(c.page.id==='M46')return assets(data,c.url);
  if(c.page.id==='M47')return tasks(data,c.url);
- return task(data,role);
+ return task(data,role,c.url);
 }
 export async function loadMedia(c,signal){
  return info(c.page.id==='M55'?'models/'+encodeURIComponent(c.id):c.page.id==='M46'?'media':c.page.id==='M13'?'jobs/'+encodeURIComponent(c.id):'jobs',undefined,signal);
