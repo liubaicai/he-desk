@@ -1,3 +1,5 @@
+import {composeOutfit} from './outfits.mjs';
+import {demoGarment} from './demo-garments.mjs';
 import {validatePurchase} from './ledger.mjs';
 import {hasGrowthTheme,observationTypes} from './growth.mjs';
 import { createServer } from 'node:http';
@@ -107,6 +109,27 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             updateFavorite.run(JSON.stringify(next),scope+m[1],m[2]);
             return json(res,200,next);
           }
+          if(m[1]==='outfits'&&x.composer===1){
+            const prior=previous?JSON.parse(previous.data):null;
+            if(prior?.archived||prior?.deleted)return json(res,404,{error:'这套搭配已不在列表，不会覆盖旧记录'});
+            if(req.headers['if-match']==null)return json(res,428,{error:'请刷新搭配后重试'});
+            const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
+            const demo=family.local&&record('settings','home')?.demo!==false;
+            let weather;
+            if(!prior&&x.weatherRev!=null){
+              weather=record('weather','home');
+              if(!weather||(weather._rev??1)!==x.weatherRev)
+                return json(res,422,{error:'天气条件已变化。清除天气关联后可手动保存，或重新从天气页选搭配'});
+            }
+            const result=composeOutfit(prior,x,id=>{
+              const row=record('garments',id);
+              return row&&!row.deleted?row:!row&&demo?demoGarment(id):null;
+            },weather);
+            if(!result.row)return json(res,result.status,{error:result.error});
+            const next={...result.row,id:m[2],_rev:revision+1};
+            put.run(scope+m[1],m[2],JSON.stringify(next),new Date().toISOString());
+            return json(res,200,next);
+          }
           if(m[1]==='settings'&&m[2]==='home'){
             if(!family.local){x.household=access.name;x.demo=false;}
             else if(access.name&&typeof x.household==='string'&&x.household.trim()){
@@ -146,7 +169,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|capture)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|capture|outfits|outfit-editor|demo-garments)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;

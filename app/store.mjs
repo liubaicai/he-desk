@@ -1,15 +1,14 @@
+import {demoGarments,demoGarmentPhoto} from './demo-garments.mjs';
 import {ledgerSum} from './ledger.mjs';
 export const A='/assets/';
 export const tx = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const day = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
 export const uid = () => crypto.randomUUID();
 export const bookPic = p => A+'samples/books/sample-book-'+p+'-thumb.webp';
-export const garmentPic = p => A+'samples/garments/sample-garment-'+p+'-thumb.webp';
+export const garmentPic=demoGarmentPhoto;
 const today=day();
 const seeded = {
- garments:[
- ['cardigan-blue','雾蓝针织开衫','上装','春秋',8900,'long-sleeve'],['dress-floral','奶油碎花裙','下装','春秋',9900,'skirt'],['shoes-mary-jane','奶油玛丽珍鞋','鞋袜','四季',6900,'mary-jane'],['sweater-oat','奶油针织衫','上装','秋冬',12900,'long-sleeve'],['trousers-sage','鼠尾草休闲裤','下装','四季',7900,'trousers'],['jacket-beige','杏色外套','外套','秋冬',18000,'puffer'],['tshirt-peach','蜜桃短袖','上装','夏季',3900,'short-sleeve'],['hat-blue','雾蓝针织帽','帽子','秋冬',4900,'knit-beanie'],
- ].map(([id,name,category,season,price,model],i)=>({id:'demo-'+id,name,category,season,price,size:'90',care:i===5?'待洗':'可穿',fit:'合身',photo:garmentPic(id),model,demo:true})),
+ garments:demoGarments,
  books:[
  ['animal-friends','动物朋友','认知'],['moon-boat','晚安小月亮','语言'],['color-kitten','颜色小猫','艺术'],['touch-sheep','小手摸一摸','感官'],['feelings','我的情绪书','情绪'],['rainy-walk','雨天散步','感官'],['bunny-brushing','小手刷一刷','生活'],['forest-music','森林朋友套装','认知'],['ocean-whale','小鲸去散步','语言'],['four-seasons','小熊的四季','认知'],['train-adventure','声音的小旅行','感官'],
  ].map(([id,name,tag],i)=>({id:'demo-'+id,name,tag,photo:bookPic(id),status:i<2?'常读':'未读',demo:true,...(id==='forest-music'?{format:'set',members:[{bookId:'demo-animal-friends',name:'动物朋友'},{bookId:'demo-bunny-brushing',name:'小手刷一刷'},{name:'森林音乐会'}],setCount:4}:{}),language:'中文'})),
@@ -48,10 +47,12 @@ export async function setOutfitFavorite(row,favorite){
  return record;
 }
 export async function save(kind,x,{optimistic=false}={}){
+ const current=live;
  x={...x,id:x.id||uid()};
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
  if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'没有收到保存确认'),{status:r.status});}
  const record=await r.json();
+ if(live!==current)throw Error('小屋已切换');
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
  return record;
 }

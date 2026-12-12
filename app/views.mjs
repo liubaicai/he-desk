@@ -1,3 +1,4 @@
+import {outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthBack,growthEvidence} from './growth.mjs';
@@ -886,11 +887,6 @@ function outfitCollection({url:u,canEdit=true}){
    blank(all.length?'没有符合条件的搭配':'还没有保存的搭配',all.length&&u.pathname+u.search!==reset?btn('清除筛选',reset,'tiny'):!all.length&&canEdit?btn('新建搭配',create,'tiny primary'):'')}</div>`;
 }
 
-function outfitEdit({id,url:u}){
- const o=one('outfits',id)||{},gs=list('garments'), selected=o.garmentIds||(u.searchParams.get('ids')||u.searchParams.get('garmentId')||'').split(',').filter(Boolean);
- return heading(o.id?'编辑搭配':'新建搭配')+form('outfit',o.id,field('搭配名称','name',o.name,'text','required')+select('适合季节','season',seasons,o.season)+field('活动或场景','scene',o.scene)+
- gs.map(g=>`<label class="item">${img(g.photo,g.name,'cover')}<span class="grow"><b>${tx(g.name)}</b><small> ${tx(wearReason(g)||g.category)}</small></span><input type="checkbox" name="garmentIds" value="${tx(g.id)}" ${canWear(g)&&selected.includes(g.id)?'checked':''} ${canWear(g)?'':'disabled'}></label>`).join('')+area('适合的场景','notes',o.notes),'保存搭配');
-}
 function outfit({id}){
  const o=one('outfits',id);if(!o)return blank('没找到这套搭配',btn('返回收藏','/outfits'));
  return heading(tx(o.name),btn('编辑','/outfits/'+o.id+'/edit','tiny'))+
@@ -913,7 +909,7 @@ function fallback({page}){
 export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
  M14:outfitCollection,
- M15:outfitEdit,M16:outfit,
+ M15:outfitEditorView,M16:outfit,
  M17:({url:u,id})=>{
   const gfilter=u.searchParams.get('garmentId'),x=one('wear',id)||{};
   if(u.pathname==='/wear-logs')return heading('穿着记录',btn('新增','/wear-logs/new','primary tiny'))+
