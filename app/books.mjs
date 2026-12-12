@@ -50,7 +50,7 @@ export function ownedPicks(books,logs,{theme='',language='',months=null}={}) {
  const saved=new Map();const last=new Map();
  for(const x of logs){if(x.date>(last.get(x.bookId)||''))last.set(x.bookId,x.date);}
  for(const x of books){
-  if(x.archived||x.status==='借出'||x.exclude||x.format==='set')continue;
+  if(bookInventory(x)!=='在家'||x.exclude||x.format==='set')continue;
   if(theme&&x.tag!==theme||language&&x.language!==language)continue;
   if(months!=null && ((x.minMonths!=null&&Number(x.minMonths)>months)||(x.maxMonths!=null&&Number(x.maxMonths)<months)))continue;
   const key=isbnKey(x.isbn)||x.id, a=saved.get(key)??[];
@@ -60,4 +60,56 @@ export function ownedPicks(books,logs,{theme='',language='',months=null}={}) {
   copies.sort((a,b)=>(last.get(a.id)||'').localeCompare(last.get(b.id)||''));
   return {book:copies[0],copies,last:copies.map(x=>last.get(x.id)||'').sort().at(-1)||''};
  }).sort((a,b)=>a.last.localeCompare(b.last)||a.book.name.localeCompare(b.book.name,'zh-CN'));
+}
+
+export const bookReadingStates=['未读','常读'];
+export const bookInventoryStates=['在家','借出','暂收起'];
+export function bookReading(b){return (b?.readingStatus===''||bookReadingStates.includes(b?.readingStatus))?b.readingStatus:bookReadingStates.includes(b?.status)?b.status:b?.status==='借出'?'':'未读';}
+export function bookInventory(b){return b?.archived?'曾经持有':bookInventoryStates.includes(b?.inventoryStatus)?b.inventoryStatus:bookInventoryStates.includes(b?.status)?b.status:'在家';}
+export function bookStates(b,fields={}){
+ const reading=fields.readingStatus??bookReading(b),stock=fields.inventoryStatus??(bookInventory(b)==='曾经持有'?(b.inventoryStatus||(b.status==='借出'?'借出':'在家')):bookInventory(b));
+ return {readingStatus:reading,inventoryStatus:stock,status:stock==='借出'?'借出':reading||''};
+}
+const keys=['q','theme','format','readingStatus','inventoryStatus','sort','page','batch'];
+export function booksURL(path,p,opts={}){
+ const out=new URLSearchParams();
+ for(const k of keys){
+  const v=Object.hasOwn(opts,k)?opts[k]:p.get(k)||(k==='theme'?p.get('tag'):k==='readingStatus'&&bookReadingStates.includes(p.get('status'))?p.get('status'):k==='inventoryStatus'&&bookInventoryStates.includes(p.get('status'))?p.get('status'):'');
+  if(v)out.set(k,String(v));
+ }
+ if(path==='/bookshelf'){out.delete('batch');if(out.get('inventoryStatus')==='曾经持有')out.delete('inventoryStatus');}
+ if(opts.from)out.set('from','books');
+ return path+(out.size?'?'+out.toString():'');
+}
+export function managedBookQuery(books,p){
+ const q=String(p.get('q')||'').trim(),theme=p.get('theme')||p.get('tag')||'',format=p.get('format')||'',legacy=p.get('status');
+ const reading=bookReadingStates.includes(p.get('readingStatus')||legacy)?p.get('readingStatus')||legacy:'';
+ const inventory=[...bookInventoryStates,'曾经持有'].includes(p.get('inventoryStatus')||legacy)?p.get('inventoryStatus')||legacy:'';
+ const sort=p.get('sort')||'latest',term=normText(q),key=isbnKey(q);
+ const matches=books.filter(b=>b&&!b.deleted&&(inventory?bookInventory(b)===inventory:!b.archived)&&(!theme||b.tag===theme)&&
+  (!['single','set'].includes(format)||(b.format==='set'?'set':'single')===format)&&(!reading||(b.format!=='set'&&bookReading(b)===reading))&&
+  (!q||(key?isbnKey(b.isbn)===key:term&&[b.name,b.author,b.tag,b.isbn].some(v=>normText(v).includes(term)))));
+ if(sort==='name'||sort==='author')matches.sort((a,b)=>String(a[sort]||'').localeCompare(String(b[sort]||''),'zh-CN',{numeric:true}));
+ return {q,theme,reading,inventory,format,sort,matches};
+}
+export function bookPage(rows,p,size=6){
+ const pages=Math.max(1,Math.ceil(rows.length/size)),page=Math.min(pages,Math.max(1,Math.floor(Number(p.get('page')))||1));
+ return {pages,page,items:rows.slice((page-1)*size,page*size)};
+}
+export function groupBookRows(matches,all){
+ const records=new Map(all.filter(b=>!b.deleted).map(b=>[b.id,b])),groupedIds=new Set();
+ const members=new Map();
+ for(const b of matches){
+  if(b.format!=='set')continue;
+  const seen=new Set(),rows=[];
+  for(const m of b.members||[]){
+   const linked=m.bookId&&records.get(m.bookId);
+   if(linked&&linked.format!=='set'){
+    if(seen.has(linked.id))continue;
+    seen.add(linked.id);groupedIds.add(linked.id);rows.push({linked,name:linked.name});
+   }else rows.push({name:m.name||'册目未命名'});
+  }
+  members.set(b.id,rows);
+ }
+ return {rows:matches.filter(b=>b.format==='set'||!groupedIds.has(b.id)),members,singles:matches.filter(b=>b.format!=='set').length};
 }

@@ -36,6 +36,11 @@ export async function refreshReminderInputs(){
  if(live!==current)throw Error('小屋已切换');
  for(const k of ['garments','reminders','settings'])live[k]=records[k]||[];
 }
+export async function refreshBooks(){
+ const current=live,records=await readRecords();
+ if(live!==current)throw Error('小屋已切换');
+ live.books=records.books||[];
+}
 export async function refreshGarments(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');live.garments=records.garments||[];}
 export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];}
 export async function refreshOutfits(){

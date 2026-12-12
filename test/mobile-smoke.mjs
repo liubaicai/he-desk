@@ -307,6 +307,45 @@ try{
  await m19Put('garments','m19-sock-3',{...m19Sock,name:'恢复原起点',care:'晾晒'});
  await open('/reminders?type=laundry&status=open','暂时不够穿',reminderOrigin);
  assert.equal(await js('document.querySelector("[data-alert-card]").dataset.alertState'),'pending');
+ // M20: distinct physical copies, expanded set, and transparent statuses.
+ const art20=n=>'/assets/samples/books/sample-book-'+n+'-thumb.webp';
+ const a20={name:'小鲸去散步',author:'蓝鲸作者',tag:'语言',isbn:'9787302164340',readingStatus:'常读',inventoryStatus:'在家',photo:art20('ocean-whale')};
+ const b20={name:'晚安小月亮',author:'月亮作者',tag:'语言',isbn:'9787302164340',readingStatus:'未读',inventoryStatus:'借出',photo:art20('moon-boat')};
+ for(const [id,row] of [['m20-archive',{name:'曾经一本',archived:true}],['m20-child',{name:'真实关联单册',tag:'认知'}],['m20-set',{name:'森林朋友套装',tag:'认知',format:'set',setCount:4,photo:art20('forest-music'),members:[{bookId:'m20-child'},{bookId:'m20-child'},{bookId:'m20-archive'},{name:'只登记的册目'}]}],['m20-b',b20],['m20-a',a20]]){
+  await m19Put('books',id,row);await nap(4);
+ }
+ await open('/books','图书管理',reminderOrigin);
+ await wait('document.querySelectorAll("[data-book-row]").length===3');
+ assert(await js('document.querySelector(".m20-help").textContent.includes("3 册已登记 · 1 套装")'));
+ assert.equal(await js('document.querySelector("[data-book-row=m20-child]")'),null);
+ await nap(140);await snap('books-m20-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await open('/books','森林朋友套装',reminderOrigin);
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await nap(140);await snap('books-m20-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m20-members summary');
+ assert.equal(await js('document.querySelectorAll(".m20-members li").length'),3);
+ assert(await js('document.querySelector(".m20-members").textContent.includes("曾经持有")'));
+ await fill('[name=q]','978-7-302-16434-0');await submit();await wait('document.querySelectorAll("[data-book-row]").length===2');
+ await open('/books?theme=语言&inventoryStatus=借出','晚安小月亮',reminderOrigin);
+ await click('[data-book-row=m20-b] .m20-row');await wait('!!document.querySelector("[data-form=book-custody]")');
+ await fill('[name=loanNote]','已取回');await submit();await wait('document.querySelector("[data-form=book-custody] h2")?.textContent==="登记借出"');
+ const read20=async id=>(await m19Read()).books.find(b=>b.id===id);
+ assert.equal((await read20('m20-b')).readingStatus,'未读');
+ assert.equal((await read20('m20-b')).returnNote,'已取回');
+ await click('a[href^="/books?theme="]');await wait('location.search.includes("inventoryStatus=") && document.querySelector("main").textContent.includes("没有匹配")');
+ await open('/books?theme=语言&batch=1','批量操作',reminderOrigin);
+ await click('[name=selectedBook][value=m20-a]');await click('[name=selectedBook][value=m20-b]');
+ await m19Put('books','m20-a',{...a20,notes:'另一浏览器的新备注'});
+ await fill('[name=bookOperation]','store');await js('document.querySelector("[data-form=book-batch]").requestSubmit()');await wait('document.querySelector("dialog").textContent.includes("1 本未更新")');
+ assert.equal((await read20('m20-a')).notes,'另一浏览器的新备注');
+ assert.equal((await read20('m20-b')).inventoryStatus,'暂收起');
+ assert.equal((await read20('m20-b')).readingStatus,'未读');
+ await open('/books?inventoryStatus=暂收起&batch=1','晚安小月亮',reminderOrigin);
+ await js('window.confirm=()=>true');await click('[name=selectedBook][value=m20-b]');await fill('[name=bookOperation]','archive');await js('document.querySelector("[data-form=book-batch]").requestSubmit()');
+ await wait('document.querySelector("main").textContent.includes("没有匹配")');
+ await open('/books?inventoryStatus=曾经持有','晚安小月亮',reminderOrigin);
+ assert.equal((await read20('m20-b')).archived,true);
  await open('/settings/preferences','偏好与提醒');await js('document.querySelector("#inventory").open=true');await snap('inventory-preferences');
  // A legacy inventory row can still carry the old draft kind. The edit detour must update that row.
  await putHome('garments',wornId,{...washable,care:'可穿',kind:'garments'});
