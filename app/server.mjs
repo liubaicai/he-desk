@@ -4,7 +4,7 @@ import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
-import {validatePurchase,purchaseOrder,purchaseClaims,purchaseLines,purchaseUnallocated} from './ledger.mjs';
+import {validatePurchase,purchaseOrder,purchaseClaims,purchaseLines,purchaseUnallocated,refundHistory,refundIssue,refundLimit,isCents,isoDate,demoPurchaseRows,todayInHouse} from './ledger.mjs';
 import {hasGrowthTheme,observationTypes} from './growth.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, stat } from 'node:fs/promises';
@@ -38,7 +38,7 @@ async function body(req) {
 export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id))');
+  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS refund_creations (scope TEXT NOT NULL,purchase TEXT NOT NULL,refund TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,purchase,refund))');
   const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
   const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
@@ -47,6 +47,8 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const addReadingCreation=db.prepare('INSERT INTO reading_creations(scope,id,signature) VALUES(?,?,?)');
   const getPurchaseCreation=db.prepare('SELECT signature FROM purchase_creations WHERE scope=? AND id=?');
   const addPurchaseCreation=db.prepare('INSERT INTO purchase_creations(scope,id,signature) VALUES(?,?,?)');
+  const getRefundCreation=db.prepare('SELECT signature FROM refund_creations WHERE scope=? AND purchase=? AND refund=?');
+  const addRefundCreation=db.prepare('INSERT INTO refund_creations(scope,purchase,refund,signature) VALUES(?,?,?,?)');
   const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
   const pref=scope=>scope?scope+':':'';
@@ -99,6 +101,53 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!family.local&&!access?.home)return json(res,access?403:401,{error:access?'请先建立或加入小屋':'请先登录'});
         scope=pref(access?.home);
         if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
+      }
+      const refundRoute=/^\/api\/records\/purchases\/([a-zA-Z0-9_-]{1,100})\/refunds\/([a-zA-Z0-9_-]{1,64})$/.exec(p);
+      if(refundRoute&&['PUT','DELETE'].includes(req.method)){
+        const [,id,key]=refundRoute,expected=req.headers['if-match'];
+        if(!/^"\d+"$/.test(expected||''))return json(res,428,{error:'请先读取最新购买记录。'});
+        const deleting=req.method==='DELETE';
+        if(!deleting&&!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
+        const input=deleting?null:await body(req);
+        if(!family.local){const current=family.session(req);
+          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});}
+        const saved=stored(scope,'purchases',id);
+        const old=saved||family.local&&homeSettings(scope).demo!==false&&demoPurchaseRows(todayInHouse()).find(x=>x.id===id);
+        if(!old||old.deleted||old.archived)return json(res,404,{error:'这笔购买已不存在或归档。'});
+        const rev=saved?(saved._rev||1):0,rows=refundHistory(old),current=rows.find(r=>r.key===key);
+        let row,signature;
+        if(!deleting){
+          if(!input||!isCents(input.amount)||input.amount<=0||!isoDate(input.date)||typeof input.reason!=='string'||input.reason.length>200||
+            input.lineId!==null&&(typeof input.lineId!=='string'||!/^(books|garments):[-\w]{1,100}$/.test(input.lineId)))
+            return json(res,422,{error:'请输入有效的退款金额、实际日期和原因（最多 200 字）。'});
+          if(input.lineId===null&&old.lines?.length&&current?.lineId!==null)
+            return json(res,422,{error:'请选择已有实付分摊的购买行。'});
+          row={key,lineId:input.lineId,amount:input.amount,date:input.date,reason:input.reason.trim()};
+          signature=createHash('sha256').update(JSON.stringify(row)).digest('hex');
+          if(input.intent==='new'){
+            const receipt=getRefundCreation.get(scope,id,key);
+            if(receipt){
+              if(receipt.signature===signature&&current&&JSON.stringify(current)===JSON.stringify(row))return json(res,200,old);
+              return json(res,409,{error:'这笔退款已处理，请核对历史，不会重复新增。'});
+            }
+            if(current||key==='legacy')return json(res,409,{error:'退款编号已使用，打开退款历史核对。'});
+          }else if(input.intent!=='edit'||!current)return json(res,404,{error:'找不到要更正的退款。'});
+        }
+        if(expected!==`"${rev}"`)return json(res,409,{error:'购买或退款已在别处更新，重新读取后再核对。'});
+        if(deleting&&!current)return json(res,404,{error:'这笔退款已不存在。'});
+        if(!deleting&&!current&&rows.length>=refundLimit)return json(res,422,{error:'此订单已达到退款记录上限。'});
+        const rest=rows.filter(r=>r.key!==key),next=deleting?rest:[...rest,row];
+        const issue=refundIssue(old,next);
+        if(issue)return json(res,422,{error:issue});
+        const x={...old,refunds:next,_rev:rev+1};
+        delete x.refund;delete x.refundDate;
+        const write=()=>put.run(scope+'purchases',id,JSON.stringify(x),new Date().toISOString());
+        if(!deleting&&input.intent==='new'){
+          db.exec('BEGIN IMMEDIATE');
+          try{write();addRefundCreation.run(scope,id,key,signature);db.exec('COMMIT');}
+          catch(e){db.exec('ROLLBACK');throw e;}
+        }else write();
+        return json(res,200,x);
       }
       if(setMembers&&req.method==='PATCH'){
         const expected=req.headers['if-match'];
@@ -415,6 +464,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           if(m[1]==='purchases'){
             const old=previous?JSON.parse(previous.data):null, readItem=(kind,id)=>purchaseInventory(scope,kind,id);
             if(purchaseForm&&x.refundChange===true)return json(res,422,{error:'请在退款记录里更正退款。'});
+            if(Array.isArray(old?.refunds)){
+              if(x.refundChange===true||x.refund!=null||x.refundDate||Object.hasOwn(x,'refunds')&&JSON.stringify(x.refunds)!==JSON.stringify(old.refunds))
+                return json(res,422,{error:'请在退款记录里更正或删除退款。'});
+              x.refunds=old.refunds;
+            }else if(Object.hasOwn(x,'refunds'))return json(res,422,{error:'请从购买详情添加退款。'});
             const paymentError=validatePurchase(x,old);
             if(paymentError)return json(res,422,{error:paymentError});
             if(purchaseForm){
@@ -428,6 +482,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
                 return json(res,422,{error:'请在购买编辑中核对分摊与付款类型。'});
               x.source=x.gift?'礼物':x.amount==null?'价格未知':'购买';
             }else if(Object.hasOwn(x,'lines'))return json(res,422,{error:'请从购买编辑关联物品。'});
+            if(refundHistory(old).length&&x.category!==old.category)return json(res,422,{error:'有退款的购买不能变更账本类别。'});
+            if(Array.isArray(x.refunds)){
+              const issue=refundIssue(x);
+              if(issue)return json(res,422,{error:issue});
+            }
             if(purchaseDuplicate(scope,x,m[2],readItem,old))return json(res,409,{error:'物品或套装册目已有购买记录，请先核对原账目。'});
             delete x.purchaseEntry;
             if(purchaseSignature){

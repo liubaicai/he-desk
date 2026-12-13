@@ -581,3 +581,46 @@ test('M35 splits an order without double charging, blocking duplicate copies, st
   assert.equal(res.status,200);assert.equal((await res.json()).amount,amount);
  }
 });
+
+test('M36 keeps separate refund events, line caps, revision-safe correction, and no duplicate replay',async t=>{
+ const app=await createApp({file:':memory:'});await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));const base='http://127.0.0.1:'+app.address().port;
+ const api=(url,method,body,rev)=>fetch(base+url,{method,headers:{'content-type':'application/json',...(rev==null?{}:{'if-match':'"'+rev+'"'})},...(body?{body:JSON.stringify(body)}:{})});
+ const put=(k,id,row,rev)=>api('/api/records/'+k+'/'+id,'PUT',row,rev);
+ const path='/api/records/purchases/order';
+ const add=(key,body,rev)=>api(path+'/refunds/'+key,'PUT',body,rev);
+ const input=(lineId,amount,date,intent='new')=>({lineId,amount,date,intent,reason:'退货'});
+ await put('settings','home',{demo:false});
+ await put('books','a',{name:'小熊套装'});await put('books','b',{name:'另一本'});
+ const order={purchaseEntry:1,name:'12 月绘本',category:'图书',source:'购买',gift:false,amount:18000,date:'2026-12-03',channel:'书店',notes:'',discountNote:'',beneficiary:'shared',beneficiaryChildId:null,lines:[{kind:'books',id:'a',amount:10000},{kind:'books',id:'b',amount:5000}]};
+ assert.equal((await put('purchases','order',order,0)).status,200);
+ const a=input('books:a',4000,'2026-12-08'),b=input('books:a',3500,'2027-01-03');
+ assert.equal((await add('x',a)).status,428);
+ assert.equal((await add('x',a,1)).status,200);
+ assert.equal((await add('x',a,1)).status,200);
+ assert.equal((await add('y',b,1)).status,409);
+ assert.equal((await add('y',b,2)).status,200);
+ assert.equal((await add('over',input('books:a',2501,'2027-01-04'),3)).status,422);
+ assert.equal((await add('unassigned',input(null,100,'2027-01-04'),3)).status,422);
+ assert.equal((await add('x',input('books:a',6500,'2026-12-08','edit'),3)).status,200);
+ assert.equal((await add('x',input('books:a',6501,'2026-12-08','edit'),4)).status,422);
+ assert.equal((await add('z',input('books:b',2200,'2027-01-09'),4)).status,200);
+ const staleRemove=await api(path+'/refunds/y','DELETE',null,4);assert.equal(staleRemove.status,409);
+ assert.equal((await put('purchases','order',{...order,lines:[{kind:'books',id:'a',amount:9999},order.lines[1]]},5)).status,422);
+ assert.equal((await put('purchases','order',{...order,refunds:[]},5)).status,422);
+ const rows=(await fetch(base+'/api/records').then(r=>r.json())).purchases;
+ const stats=m=>purchaseTransactions(rows,transactionQuery(new URLSearchParams({period:'month',month:m})));
+ assert.deepEqual(stats('2026-12').rows.map(r=>[r.id,r.amount]),[['order:refund:x',-6500],['order:payment',18000]]);
+ assert.equal(stats('2027-01').net,-5700);
+ const csv=await api('/api/export?scope=transactions&format=csv&period=month&month=2027-01','POST');
+ const csvText=await csv.text();assert.match(csvText,/order:refund:z[^\n]*"-2200"/);assert.match(csvText,/order:refund:y[^\n]*"-3500"/);assert.doesNotMatch(csvText,/order:payment/);
+ assert.equal((await api(path+'/refunds/y','DELETE',null,5)).status,200);
+ assert.equal((await add('y',b,2)).status,409);
+ assert.equal((await put('purchases','legacy',{name:'原账目',category:'衣物',amount:9000,date:'2026-11-25',refund:1000,refundDate:'2026-12-02'})).status,200);
+ const legacy=await api('/api/records/purchases/legacy/refunds/extra','PUT', input(null,500,'2027-01-10'),1);assert.equal(legacy.status,200);
+ const migrated=await legacy.json();assert.deepEqual(migrated.refunds.map(r=>r.key),['legacy','extra']);assert.equal(Object.hasOwn(migrated,'refund'),false);
+ const tx=purchaseTransactions([migrated],transactionQuery(new URLSearchParams()));assert(tx.rows.some(r=>r.id==='legacy:refund'&&r.amount===-1000));
+ assert.equal((await api(path,'DELETE',null,6)).status,200);
+ const final=await fetch(base+'/api/records').then(r=>r.json());
+ assert(final.books.some(b=>b.id==='a')&&final.books.some(b=>b.id==='b'));assert(!final.purchases.some(p=>p.id==='order'));
+});

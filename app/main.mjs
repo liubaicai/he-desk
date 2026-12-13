@@ -2,10 +2,10 @@ import {readingListReturn,readingSelection,readingSources,readingInput,readingDa
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
-import {ledgerQuery,validMonth,validYear,validRefund,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories} from './ledger.mjs';
+import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,refreshBookEditor,refreshBookComparison,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,refreshBookEditor,refreshBookComparison,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,cleanThresholds,tomorrow} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
@@ -96,18 +96,19 @@ function render(scroll=false){
  const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19',m20=context.page?.id==='M20';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
- const m35=context.page?.id==='M35',m34=context.page?.id==='M34',m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
+ const m36=context.page?.id==='M36',m35=context.page?.id==='M35',m34=context.page?.id==='M34',m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(m35)purchaseEditorSync(app.querySelector('#m35-editor'));
+ if(m36){const panel=app.querySelector('#m36-panel');if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});}
  if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
@@ -968,10 +969,27 @@ async function click(e){
    finally{if(b.isConnected)b.disabled=false;}
    break;
   }
-  case 'refund-void':{
-   const p=one('purchases',v);if(!p?.refund)return;
-   if(!confirm('撤销误录的退款？这会更新相应日期的账本，不会删除购买记录。'))return;
-   await save('purchases',{...p,refund:0,refundDate:'',refundChange:true},{optimistic:true});render();pop('已撤销这笔退款');break;
+  case 'm36-refund-delete':{
+   const before=context,id=before.id,p=one('purchases',id);
+   if(!p||b.disabled||userFlow.session.account?.role==='viewer'||!refundHistory(p).some(x=>x.key===v))return;
+   if(!confirm('删除这笔误录的退款？相应日期的统计会重算，其他退款和购买记录不会删除。'))return;
+   b.disabled=true;
+   try{await changePurchaseRefund(id,v,baseRev(p),null);
+    if(before===context){go(purchaseDetailURL(id,before.url),{replace:true});pop('已删除这笔退款');}}
+   catch(e){if(before===context)pop(e.message);}
+   finally{if(b.isConnected)b.disabled=false;}
+   break;
+  }
+  case 'm36-order-delete':{
+   const before=context,x=one('purchases',v);
+   if(!x||b.disabled||userFlow.session.account?.role==='viewer')return;
+   const n=refundHistory(x).length;
+   if(!confirm('确认删除购买'+(n?'和全部 '+n+' 笔退款':'')+'？将从统计移除，但保留库存及阅读记录。'))return;
+   b.disabled=true;
+   try{await remove('purchases',x,{optimistic:true});if(before===context)go(transactionReturn(before.url)||'/spending/transactions');}
+   catch(e){if(before===context)pop(e.message);}
+   finally{if(b.isConnected)b.disabled=false;}
+   break;
   }
   case 'archive':case 'restore':case 'delete':{
    const [kind,id]=v.split(':');const x=one(kind,id)||list(kind,{archive:true}).find(k=>k.id===id);if(!x)return;
@@ -1353,7 +1371,6 @@ async function draft(kind,extra={},step='review'){
    c.busy=false;if(current===context){showPhoto();captureBusy(c);}
  }
 }
-const cash=v=>v===''||v==null?null:Math.round(Number(v)*100);
 async function addWish(x){
  const identity=isbnKey(x.isbn)||[normText(x.name),normText(x.author)].filter(Boolean).join(':');
  if(!identity)throw Error('请先填写书名');
@@ -1591,6 +1608,7 @@ app.addEventListener('change',ev=>{const f=ev.target.closest('#m35-editor');if(!
  purchaseEditorSync(f);
 });
 app.addEventListener('click',ev=>{
+ if(ev.target.closest('[data-m36-reload]')){ev.preventDefault();ev.stopImmediatePropagation();location.reload();return;}
  const b=ev.target.closest('[data-m35-type],[data-m35-pick],[data-m35-close]'),f=b?.closest('#m35-editor');if(!f||f.dataset.saving)return;
  if(b.dataset.m35Type){f.elements.source.value=b.dataset.m35Type;purchaseEditorSync(f);return;}
  const panel=f.querySelector('[data-m35-picker]'),open=b.hasAttribute('data-m35-pick')&&panel.hidden;
@@ -1618,7 +1636,7 @@ async function savePurchaseEditor(f,o,id){
    category:o.category,source:o.source,amount,gift,date:o.date,channel:o.channel.trim(),notes:o.notes.trim(),
    discountNote:o.discountNote.trim(),beneficiary:o.beneficiary,
    beneficiaryChildId:o.beneficiary==='child'?(prev?.beneficiary==='child'?prev.beneficiaryChildId:purchaseChildId(state.settings)):null,lines};
-  if(prev?.refund&&!validRefund(row))throw Error('已有退款，不能转为礼物、未知价格或把实付改到低于退款。请先核对退款。');
+  if(refundHistory(prev).length){const problem=refundIssue(row);if(problem)throw Error('已有退款：'+problem);}
   f.dataset.saving='yes';saveButton.disabled=true;
   const saved=await save('purchases',row,{optimistic:true});
   if(context!==before)return;
@@ -1636,9 +1654,34 @@ async function savePurchaseEditor(f,o,id){
   report(err instanceof TypeError?'没收到保存确认。当前内容仍保留，重试不会重复新增。':err.message);
  }finally{delete f.dataset.saving;saveButton.disabled=false;}
 }
+async function saveRefundPanel(f,o,id){
+ if(f.dataset.saving)return;
+ const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),b=f.querySelector('button[type=submit]');
+ if(!current||baseRev(current)!==Number(f.dataset.rev)||userFlow.session.account?.role==='viewer')return pop('这笔购买已发生变化，请核对后重试。');
+ status.hidden=true;
+ try{
+  const editing=f.dataset.key||'',key=editing||(f.dataset.intent??=uid());
+  const prior=refundHistory(current).find(r=>r.key===editing);
+  const amount=purchaseCents(o.refund),lineId=o.lineId==='order'?null:o.lineId;
+  if(!amount||!isoDate(o.refundDate))throw Error('请输入大于零的退款金额和实际退款日期。');
+  const option=refundBudget(current,prior).find(v=>v.id===lineId);
+  if(!option||option.limit==null||amount>option.limit)throw Error('退款金额不能超过这笔购买或该物品剩余可退金额。');
+  b.disabled=true;f.dataset.saving='yes';
+  const row=await changePurchaseRefund(id,key,Number(f.dataset.rev),{intent:editing?'edit':'new',amount,date:o.refundDate,reason:o.reason.trim(),lineId});
+  if(before!==context)return;
+  go(purchaseDetailURL(row.id,before.url,{refundId:refundEventId(row.id,key)}),{replace:true});pop(editing?'退款已更正':'退款已记录');
+ }catch(err){
+  if(before===context){
+   status.hidden=false;
+   status.textContent=err instanceof TypeError?'没收到保存确认。保留本页内容，重试不会重复记退款。':err.message;
+   if(err.status===409){const link=document.createElement('a');link.textContent='重新读取这笔购买';link.href=before.url.pathname+before.url.search;link.dataset.m36Reload='1';status.append(' ',link);}
+  }
+ }finally{b.disabled=false;delete f.dataset.saving;}
+}
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='purchase'){await savePurchaseEditor(f,o,id);return;}
+ if(m==='refund'){await saveRefundPanel(f,o,id);return;}
  if(m==='observation'){await saveObservation(f);return;}
  if(m==='outfit'){await saveOutfitEdit(f,e.submitter?.value||'save');return;}
  if(['garment','wear','weather','book','reading'].includes(m)&&f.dataset.saving)return;
@@ -1963,11 +2006,7 @@ async function submitted(e){
    }
    return;
   }
-  else if(m==='refund'){
-   const p=one('purchases',id),next={...p,refund:cash(o.refund),refundDate:o.refundDate,refundChange:true};
-   if(!p||!validRefund(next))throw Error('请填写实际退款日期；退款须大于零且不能超过实付。');
-   await save('purchases',next,{optimistic:true});render();pop('退款已保存');
-  }else if(m==='wear'){
+  else if(m==='wear'){
    const scope=context,q=scope.url.searchParams,old=one('wear',id),ids=old?.garmentIds||data.getAll('worn');
    const row=f.querySelector('[data-m17-status]');
    const fail=(message)=>{row.hidden=false;row.textContent=message;row.scrollIntoView({block:'nearest'});};

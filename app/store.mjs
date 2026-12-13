@@ -119,3 +119,19 @@ export async function confirmBookDraft(id,input){
  if(out.replayed)try{await refreshBookEditor();}catch{/* confirmed reply is authoritative */ }
  return out.book;
 }
+
+export async function changePurchaseRefund(id,key,revision,update){
+ const current=live;
+ const response=await fetch('/api/records/purchases/'+encodeURIComponent(id)+'/refunds/'+encodeURIComponent(key),{
+  method:update?'PUT':'DELETE',
+  headers:{'if-match':'"'+revision+'"',...(update?{'content-type':'application/json'}:{})},
+  ...(update?{body:JSON.stringify(update)}:{})
+ });
+ const next=await response.json().catch(()=>null);
+ if(!response.ok)throw Object.assign(Error(next?.error||'没有收到退款确认。'),{status:response.status});
+ if(!next||next.id!==id)throw Error('没有收到有效退款确认。');
+ if(live!==current)throw Error('小屋已切换。');
+ const old=live.purchases?.find(r=>r.id===id);
+ if(!old||(old._rev??1)<=next._rev)live.purchases=[next,...(live.purchases||[]).filter(r=>r.id!==id)];
+ return next;
+}

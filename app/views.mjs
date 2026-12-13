@@ -3,7 +3,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineGroups,growthTimelineReturn} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -1205,7 +1205,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
    return `<a class="m05-row" href="${tx(purchaseUrl(x))}">
    ${img(purchaseThumb(x),'','m05-thumb')||icon(x.category==='图书'?'book-closed':'wallet')}
    <div class="grow"><h3>${tx(x.name)}</h3><small>${tx(x.date||'日期待补')}</small></div><div class="m05-row-money"><b>${title}</b>
-   ${validRefund(x)?`<small class="m05-refund">已退款 ${yuan(x.refund)}</small>`:''}</div></a>`;
+   ${validRefund(x)?`<small class="m05-refund">已退款 ${yuan(refundedTotal(x))}</small>`:''}</div></a>`;
  }).join('')}</div>`:blank('本期没有购买',canEdit?btn('记一笔购买','/spending/purchases/new','tiny'):''))+
  `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(queryPath('/spending/transactions',new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
  <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
@@ -1313,28 +1313,86 @@ function purchaseEdit({id,url:u,canEdit}){
  <label class="m35-date">${m35Glyph('calendar')}<span>购买日期</span><span class="m35-date-input"><small data-m35-date>${isoDate(e?.date)?tx(e.date.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,d)=>y+'年'+Number(m)+'月'+Number(d)+'日')):'日期待补'}</small><input name="date" type="date" value="${isoDate(e?.date)?tx(e.date):''}" aria-label="实际购买日期"></span></label>
  ${more('渠道与折扣备注','shop',details,!primary&&!e?.name)}
  ${more('多物品金额分配','box','<p>分摊不产生额外流水。金额留空就先不分给这一件。</p><p data-m35-unallocated role="status"></p><div data-m35-allocations>'+allocations+'</div>')}
- ${e?.refund?'<p class="m35-refund-note">已有退款 '+yuan(e.refund)+'，实付不得低于已退金额。</p>':''}
+ ${refundHistory(e).length?'<p class="m35-refund-note">已有退款 '+yuan(refundedTotal(e))+'，实付不得低于已退金额。</p>':''}
  <aside class="m35-note" aria-label="记账提示">${media('decorations/decoration-little-book.svg')}<ul><li>套装只记一笔，子册不重复计费。</li><li>未知价格可暂不填写。</li></ul></aside>
  <p data-m35-status class="m35-status" role="status" hidden></p>
  <button type="submit" class="btn primary m35-save">${m35Glyph('save')} 保存购买记录</button>
  <p class="m35-caption">${demo()?'M35 · 演示数据':'仅保存在当前小屋'}</p></form>`;
 }
+const m36Date=d=>isoDate(d)?d.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,k)=>y+'年'+Number(m)+'月'+Number(k)+'日'):'日期待补';
+const m36Short=d=>isoDate(d)?Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日':'日期待核对';
+const m36Glyph=k=>'<svg class="m36-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
+ history:'<path d="m7 5-4 4 4 4m-4-4h11a6 6 0 0 1 0 12H8"/>',
+ link:'<path d="m9 15 6-6m-7 4-3 3a3 3 0 0 0 4 4l4-4a3 3 0 0 0 0-4m3-1 3-3a3 3 0 0 0-4-4l-4 4a3 3 0 0 0 0 4"/>',
+ add:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/>',
+ pen:'<path d="m4 15 11-11a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-5 1v-6Z M13 6l5 5"/>',
+ bin:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/>',
+ tune:'<path d="M4 8h16M4 16h16"/><circle cx="8" cy="8" r="2.6" fill="#fcf3e9"/><circle cx="16" cy="16" r="2.6" fill="#fcf3e9"/>'
+})[k]+'</svg>';
 function purchaseDetail({id,url:u,canEdit}){
- const back=transactionReturn(u),x=one('purchases',id);if(!x)return blank('没有这笔购买记录',btn('查看流水',back||'/spending/transactions'));
- const q=transactionParams(transactionQuery(u.searchParams));q.set('fromLedger','1');
- const isRefund=validRefund(x)&&u.searchParams.getAll('refundId').length===1&&u.searchParams.get('refundId')===refundEventId(x.id);
- if(isRefund)q.set('refundId',refundEventId(x.id));
- const edit=back?queryPath(purchaseUrl(x)+'/edit',q):purchaseUrl(x)+'/edit';
- return heading('购买详情',`<span class="line">${back?btn('返回流水',back,'tiny m34-return'):''}${canEdit?btn('编辑',edit,'tiny'):''}</span>`)+
- (isRefund?card(`<h2>实际退款</h2><p>${shownYuan(-x.refund)} · <time datetime="${tx(x.refundDate)}">${tx(x.refundDate)}</time></p>`,'m34-refund-focus'):'')+
- card(`<h2>${tx(x.name)}</h2><p>${x.gift?'礼物':yuan(x.amount)} · ${tx(x.date||'日期待补')}</p>
- ${validRefund(x)?`<p>已退 ${yuan(x.refund)}（${tx(x.refundDate)}） · 净投入 ${shownYuan(x.amount-x.refund)}</p>`:x.refund?'<p>已有退款待核对，未计入汇总。</p>':''}
- <small>${tx(x.channel)} ${tx(x.discountNote)} ${tx(x.notes)}</small>
- ${x.beneficiary?'<p>支出归属：'+tx(x.beneficiary==='shared'?'家庭共享':x.beneficiaryName||'宝贝')+'</p>':''}
- ${x.lines?.length?'<ul class="m35-detail-lines">'+x.lines.map(l=>'<li>'+tx(l.name)+' <b>'+tx(x.gift?'礼物':x.amount==null?'价格未知':l.amount==null?'未分摊':yuan(l.amount))+'</b></li>').join('')+'</ul>':''}
- ${x.lines?.length&&purchaseUnallocated(x)>0?'<small>待分摊 '+yuan(purchaseUnallocated(x))+'</small>':''}`)+
- (canEdit&&!x.gift&&x.amount!=null?form('refund',id,field('退款金额（元）','refund',x.refund?x.refund/100:'','number','required min="0.01" step="0.01"')+field('实际退款日期','refundDate',x.refundDate,'date','required'),x.refund?'更正这笔退款':'记录一次退款'):'')+
- (canEdit?`<div class="actions">${x.refund?control('撤销误录退款','refund-void',id,'tiny'):''}${control('删除购买记录','delete','purchases:'+id,'tiny danger')}</div>`:'');
+ const x=one('purchases',id),back=transactionReturn(u),plainURL=purchaseDetailURL(id,u),q=u.searchParams;
+ const val=k=>q.getAll(k).length===1?q.get(k):'';
+ const history=x?refundHistory(x):[],problem=x?refundIssue(x):'',paid=x?.amount,refunded=refundedTotal(x);
+ const event=r=>refundEventId(id,r.key),focus=history.find(r=>event(r)===val('refundId')),panel=val('panel'),editing=panel==='refund'?focus:null;
+ const detail=(patch={})=>purchaseDetailURL(id,u,patch);
+ const editURL=plainURL.replace(/(\?|$)/,'/edit$1')+(focus&&back?(plainURL.includes('?')?'&':'?')+'refundId='+encodeURIComponent(event(focus)):'');
+ const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${back?'返回流水':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/decoration-leaf.svg','m36-leaf')}</header>`;
+ if(!x)return mast+blank('没有这笔购买记录',btn('查看流水',back||'/spending/transactions','tiny'));
+ const numeric=Number.isSafeInteger(paid)&&!x.gift,net=numeric?paid-refunded:null,balance=refundBudget(x),available=balance.reduce((n,v)=>n+Math.max(v.limit??0,0),0);
+ const remaining=numeric?Math.min(paid-refunded,available):0;
+ const fval=n=>n==null?'—':shownYuan(n);
+ const title=x.category==='图书'?'《'+x.name+'》':x.name;
+ const links=purchaseLines(x),primary=links[0],set=primary?.kind==='books'&&historicalBook(primary.id);
+ const pic0=purchaseThumb(x)||set?.photo;
+ const hero=`<section class="m36-hero">${img(pic0,'','m36-cover')||'<span class="m36-cover m36-cover-empty">'+icon(x.category==='图书'?'book-set':'wallet')+'</span>'}<div><h2>${tx(title)}</h2>
+ ${set?.format==='set'&&set.setCount?'<b>'+tx(set.setCount)+' 册</b>':''}
+ <p>${m35Glyph('calendar')} <span>购买日期：${tx(m36Date(x.date))}</span></p>${x.channel?'<small>渠道：'+tx(x.channel)+'</small>':''}</div>
+ <span class="m36-shelf" aria-hidden="true">${media('decorations/prop-oak-plank-thumb.webp')}${media('decorations/decoration-little-book.svg')}${media('decorations/prop-whale-plush.webp')}</span></section>`;
+ const cost=`<section class="m36-cost"><div class="m36-cost-grid">
+ <div><b>实付</b><strong data-m36-paid="${numeric?paid:''}">${x.gift?'礼物':numeric?fval(paid):'待补'}</strong></div>
+ <div><b>累计退款</b><strong data-m36-refunded="${refunded}">${fval(refunded)}</strong></div>
+ <div><b>净投入</b><strong data-m36-net="${net??''}">${fval(net)}</strong></div></div>
+ ${numeric?'<p class="m36-math">'+tx((paid/100).toString()+' − '+(refunded/100).toString()+' = '+(net/100).toString())+'</p>':''}
+ ${x.discountNote||x.notes||x.beneficiary?'<small class="m36-purchase-note">'+tx([x.beneficiary?(x.beneficiary==='shared'?'家庭共享':x.beneficiaryName||'宝贝'):'',x.discountNote,x.notes].filter(Boolean).join(' · '))+'</small>':''}
+ ${x.lines?.length&&purchaseUnallocated(x)>0?'<small class="m36-purchase-note">待分摊 '+fval(purchaseUnallocated(x))+'</small>':''}
+ </section>`;
+ const itemLinks=links.map(l=>{
+  const obj=l.kind==='books'?historicalBook(l.id):one('garments',l.id),key=purchaseLineKey(l);
+  const href=obj&&!obj.archived&&!obj.deleted?(l.kind==='books'?(obj.format==='set'?'/book-sets/':'/books/'):'/wardrobe/items/')+encodeURIComponent(l.id):'';
+  const label=l.kind==='books'?'《'+(l.name||obj?.name||'原图书')+'》'+(obj?.setCount?'（'+obj.setCount+' 册）':''):l.name||obj?.name||'原衣物';
+  return `<div class="m36-item-link"><span>${m36Glyph('link')} 关联物品</span>
+  ${href?'<a href="'+tx(href)+'">'+tx(label)+arrow+'</a>':'<span class="m36-item-text">'+tx(label)+' · 已移出库存</span>'}
+  ${Array.isArray(x.lines)?'<small>'+tx(l.amount==null?'待分摊':fval(l.amount))+'</small>':''}
+  ${canEdit&&links.length>1&&balance.some(o=>o.id===key&&o.limit>0)?btn('退此项',detail({panel:'refund-new',purchaseLineId:key}),'tiny m36-line-refund'):''}</div>`;
+ }).join('');
+ const entries=[...history].sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key)).map(r=>{
+  const line=links.find(l=>purchaseLineKey(l)===r.lineId),isFocus=r===focus;
+  return `<div class="m36-refund-row ${isFocus?'m34-refund-focus':''}" data-m36-refund="${tx(r.key)}"><span class="m36-refund-mark">${m36Glyph('history')}</span>
+   <div><div><time datetime="${tx(r.date)}">${tx(m36Short(r.date))}</time> · ${r.amount===paid?'全额退款':'部分退款'} <b>${isCents(r.amount)?fval(r.amount):'待核对'}</b></div>
+   ${line?.name||r.reason?'<small>'+tx([line?.name,r.reason].filter(Boolean).join(' · '))+'</small>':''}</div>
+   ${canEdit?'<div class="m36-actions">'+btn(m36Glyph('pen')+' 更正',detail({panel:'refund',refundId:event(r)}),'tiny m36-correct')+control(m36Glyph('bin')+' 删除','m36-refund-delete',r.key,'tiny m36-void')+'</div>':''}</div>`;
+ }).join('');
+ let sheet='';
+ if(canEdit&&((panel==='refund-new'&&!q.has('refundId'))||editing)){
+  const opts=refundBudget(x,editing),lineParam=val('purchaseLineId');
+  const entries=opts.filter(o=>(o.limit??0)>0||o.id===editing?.lineId);
+  const choices=entries.map(o=>[o.id||'order',o.name+' · 可退 '+fval(o.limit)]);
+  const selectValue=editing?(editing.lineId||'order'):lineParam&&entries.some(o=>o.id===lineParam)?lineParam:choices[0]?.[0];
+  const bool=(!lineParam||entries.some(o=>o.id===lineParam))&&q.getAll('purchaseLineId').length<=1;
+  sheet=`<section class="m36-panel" id="m36-panel" aria-label="${editing?'更正退款':'添加退款'}"><header><h2>${editing?'更正退款':'添加退款'}</h2>${btn('关闭',plainURL,'tiny')}</header>
+  ${choices.length&&bool?`<form data-form="refund" data-id="${tx(id)}" data-rev="${x._rev??(x.demo?0:1)}" data-key="${tx(editing?.key||'')}">
+  ${select('购买行','lineId',choices,selectValue)}
+  <div class="m36-refund-fields">${field('退款金额（元）','refund',moneyInput(editing?.amount),'text','inputmode="decimal" maxlength="14" required')}${field('实际退款日期','refundDate',isoDate(editing?.date)?editing.date:'','date','required')}</div>
+  ${field('退款原因','reason',editing?.reason,'text','maxlength="200" placeholder="例如：退回一本书（可留空）"')}
+  <p data-m36-panel-status role="status" hidden></p><button type="submit" class="btn primary">保存退款</button></form>`:'<p>没有可退款的购买行，或该行已变化。请先核对实付或分摊。</p>'}</section>`;
+ }else if(panel||q.has('refundId')&&!focus)sheet='<p class="m36-alert">指定的退款已不存在，或当前角色不能修改。</p>';
+ const add=canEdit?(remaining>0?btn(m36Glyph('add')+' 添加退款 <small>剩余可退 '+fval(remaining)+'</small>',detail({panel:'refund-new'}),'primary m36-add'):
+ `<p class="m36-alert">${x.gift?'礼物不计入支出，不能退款。':paid==null?'请先补记实付金额，不能对未知价格退款。':paid-refunded>0?'请先分摊购买行金额，再记录对应退款。':'没有剩余可退实付。'}</p>`):'';
+ return mast+hero+cost+itemLinks+
+ `<section class="m36-history"><h2>${m36Glyph('history')} 退款历史</h2>${entries||'<p class="m36-empty">还没有退款。</p>'}${problem?'<p class="m36-alert">退款有待核对，修正前不计入汇总。</p>':''}</section>
+ ${add}${sheet}<p data-m36-status class="m36-alert" role="status" hidden></p>
+ ${canEdit?`<details class="m36-more" open><summary>${m36Glyph('tune')} 更多操作 ${icon('chevron-down')}</summary><div>${control(m36Glyph('bin')+' 删除购买','m36-order-delete',id,'tiny m36-order-delete')}<p>从统计中移除这笔购买及其所有退款，保留关联的库存与阅读记录。</p></div></details>`:''}
+ <p class="m36-caption">${demo()?'M36 · 演示数据':'仅记录退款，不会向商家发起退款'}</p>`;
 }
 
 function tryon({url:u,canEdit=true}){

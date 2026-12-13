@@ -6,7 +6,7 @@ export const isoDate=s=>{
 };
 export const validMonth=s=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 export const validYear=s=>typeof s==='string'&&/^\d{4}$/.test(s);
-export const validRefund=x=>isCents(x.refund)&&x.refund>0&&!x.gift&&isCents(x.amount)&&x.refund<=x.amount&&isoDate(x.refundDate);
+const legacyRefundValid=x=>isCents(x.refund)&&x.refund>0&&!x.gift&&isCents(x.amount)&&x.refund<=x.amount&&isoDate(x.refundDate);
 export const comparePurchaseDate=(a,b)=>String(isoDate(b.date)?b.date:'').localeCompare(isoDate(a.date)?a.date:'');
 export const withinPeriod=(date,period,asof)=>period==='all'||isoDate(date)&&date.startsWith(asof.slice(0,period==='year'?4:7));
 export function ledgerQuery(q,today){
@@ -29,10 +29,8 @@ export function ledgerSum(records,period,asof) {
    if(!isoDate(x.date))z.undated+=x.amount;
    if(withinPeriod(x.date,period,asof)){z.paid+=x.amount;z[k]+=x.amount;}
   }
-  if(x.refund){
-   if(!validRefund(x)){z.invalid++;continue;}
-   if(withinPeriod(x.refundDate,period,asof)){z.refund+=x.refund;z[k]-=x.refund;}
-  }
+  if(refundHistory(x).length&&refundIssue(x)){z.invalid++;continue;}
+  for(const r of refundHistory(x))if(withinPeriod(r.date,period,asof)){z.refund+=r.amount;z[k]-=r.amount;}
  }
  return {...z,net:z.paid-z.refund};
 }
@@ -47,13 +45,13 @@ export function validatePurchase(x,previous){
  if(x.gift&&x.amount!=null)return '礼物不计实付金额';
  if(x.date&&!isoDate(x.date))return '请输入实际购买日期，或保留为空';
  if(x.refund!=null&&!isCents(x.refund))return '退款金额必须为非负整数分';
- if(x.refund>0&&!validRefund(x))return '已有退款：必须保留有效实付和退款日期，且实付不能低于已退金额。请先更正退款。';
+ if(x.refund>0&&!legacyRefundValid(x))return '已有退款：必须保留有效实付和退款日期，且实付不能低于已退金额。请先更正退款。';
  if(explicit&&!x.refund){x.refund=0;x.refundDate='';}
  return '';
 }
 
 export const transactionTypes=['all','payment','refund','gift'];
-export const refundEventId=id=>String(id)+':refund';
+export const refundEventId=(id,key='legacy')=>String(id)+':refund'+(key==='legacy'?'':':'+key);
 export const todayInHouse=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
 export const demoPurchaseRows=day=>[
  {id:'demo-purchase-1',name:'雾蓝毛开衫',category:'衣物',amount:8900,date:day,demo:true},
@@ -94,9 +92,9 @@ export function purchaseTransactions(records,filter){
  if(filter.invalid)return {rows,...blank};
  const q=searchKey(filter.q);
  const inRange=d=>!filter.from&&!filter.to||isoDate(d)&&(!filter.from||d>=filter.from)&&(!filter.to||d<=filter.to);
- const add=(x,kind,day,amount)=>{
+ const add=(x,kind,day,amount,refund)=>{
   if(!inRange(day)||filter.type!=='all'&&filter.type!==kind&&!(filter.type==='payment'&&kind==='unknown'))return;
-  rows.push({x,kind,date:isoDate(day)?day:'',amount,id:kind==='refund'?refundEventId(x.id):String(x.id)+':'+kind});
+  rows.push({x,kind,date:isoDate(day)?day:'',amount,id:refund?refundEventId(x.id,refund.key):String(x.id)+':'+kind,...(refund?{refund}:{})});
  };
  for(const x of records){
   if(!x||x.archived||x.deleted||!ledgerCategories.includes(x.category)||filter.category&&x.category!==filter.category)continue;
@@ -104,7 +102,7 @@ export function purchaseTransactions(records,filter){
   if(x.gift)add(x,'gift',x.date,null);
   else if(isCents(x.amount))add(x,'payment',x.date,x.amount);
   else add(x,'unknown',x.date,null);
-  if(validRefund(x))add(x,'refund',x.refundDate,-x.refund);
+  for(const r of bookedRefunds(x))add(x,'refund',r.date,-r.amount,r);
  }
  rows.sort((a,b)=>b.date.localeCompare(a.date)||Number(b.kind==='refund')-Number(a.kind==='refund')||a.id.localeCompare(b.id));
  return rows.reduce((sum,r)=>{
@@ -182,4 +180,56 @@ export function purchaseClaims(x,getItem){
   if(book?.format==='set'&&Array.isArray(book.members))for(const r of book.members)if(r?.bookId)out.push('books:'+r.bookId);
  }
  return out;
+}
+
+// A legacy refund is an order-level row with a permanent event URL.
+export const refundLimit=100;
+export const refundKey=k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(k);
+export const purchaseLineKey=l=>l.kind+':'+l.id;
+export const refundHistory=x=>Array.isArray(x?.refunds)?x.refunds:x?.refund!=null&&x.refund!==0?
+ [{key:'legacy',lineId:null,amount:x.refund,date:x.refundDate||'',reason:''}]:[];
+export function refundIssue(x,rows=refundHistory(x)){
+ if(!rows.length)return '';
+ if(rows.length>refundLimit||x?.gift||!isCents(x?.amount))
+  return '已有退款：必须保留有效实付，礼物和未知价格不能退款。';
+ const seen=new Set(),sum=new Map(),linked=Array.isArray(x.lines)?x.lines:[];let total=0;
+ for(const r of rows){
+  if(!r||!refundKey(r.key)||seen.has(r.key)||!isCents(r.amount)||!r.amount||!isoDate(r.date))
+   return '请核对退款金额与实际日期。';
+  seen.add(r.key);total+=r.amount;
+  if(!Number.isSafeInteger(total)||total>x.amount)return '累计退款不能超过订单实付。';
+  if(r.lineId!==null){
+   const line=linked.find(l=>purchaseLineKey(l)===r.lineId);
+   const amt=(sum.get(r.lineId)||0)+r.amount;
+   if(!line||!isCents(line.amount)||amt>line.amount)return '退款不能超过该物品的分摊实付；请保留原购买行。';
+   sum.set(r.lineId,amt);
+  }
+ }
+ return '';
+}
+export const bookedRefunds=x=>refundIssue(x)?[]:refundHistory(x);
+export const validRefund=x=>bookedRefunds(x).length>0;
+export const refundedTotal=x=>bookedRefunds(x).reduce((n,r)=>n+r.amount,0);
+export function refundBudget(x,editing){
+ if(x?.gift||!isCents(x?.amount))return [];
+ const rows=bookedRefunds(x).filter(r=>r.key!==editing?.key);
+ const balance=x.amount-rows.reduce((n,r)=>n+r.amount,0);
+ const linked=Array.isArray(x.lines)?x.lines:[];
+ const opts=linked.map(l=>{
+  const id=purchaseLineKey(l),used=rows.reduce((n,r)=>n+(r.lineId===id?r.amount:0),0);
+  return {id,name:l.name,limit:isCents(l.amount)?Math.min(balance,l.amount-used):null};
+ });
+ if(!linked.length||editing?.lineId===null)opts.unshift({id:null,name:'整笔购买',limit:balance});
+ return opts;
+}
+export function purchaseDetailURL(id,returnParams={},patch={}){
+ const q=new URLSearchParams();
+ const u=returnParams instanceof URL?returnParams.searchParams:returnParams;
+ if(u instanceof URLSearchParams&&oneValue(u,'fromLedger')==='1'){
+  const filter=transactionQuery(u);
+  for(const [key,value] of transactionParams(filter.invalid?{}:filter))q.set(key,value);
+  q.set('fromLedger','1');
+ }
+ for(const k of ['panel','refundId','purchaseLineId'])if(patch[k])q.set(k,patch[k]);
+ return '/spending/purchases/'+encodeURIComponent(id)+(q.size?'?'+q:'');
 }
