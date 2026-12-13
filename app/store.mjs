@@ -32,6 +32,11 @@ export function list(kind,{archive=false}={}){
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);
 async function readRecords(){const r=await fetch('/api/records');if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function init(allow=true){live={};if(allow)live=await readRecords();}
+export async function refreshReadingInputs(){
+ const current=live,records=await readRecords();
+ if(live!==current)throw Error('小屋已切换');
+ for(const k of ['reading','books','editions'])live[k]=records[k]||[];
+}
 export async function refreshReminderInputs(){
  const current=live,records=await readRecords();
  if(live!==current)throw Error('小屋已切换');

@@ -1,4 +1,4 @@
-import {readingSnapshot} from './book-history.mjs';
+import {readingSnapshot,readingSources,readingInput} from './book-history.mjs';
 import {demoBook} from './store.mjs';
 import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
@@ -38,11 +38,13 @@ async function body(req) {
 export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,catalogLookup=null}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id))');
+  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id))');
   const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
   const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
   const updateFavorite=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=?');
+  const getReadingCreation=db.prepare('SELECT signature FROM reading_creations WHERE scope=? AND id=?');
+  const addReadingCreation=db.prepare('INSERT INTO reading_creations(scope,id,signature) VALUES(?,?,?)');
   const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
   const pref=scope=>scope?scope+':':'';
@@ -183,6 +185,23 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           }
           const previous=get.get(scope+m[1],m[2]);
           const revision=previous?(JSON.parse(previous.data)._rev||1):0;
+          const readingForm=m[1]==='reading'&&x.readingEntry===1;
+          let readingValues, readingSignature, editionToCreate;
+          if(readingForm){
+            try{readingValues=readingInput(x);}catch(e){return json(res,422,{error:e.message});}
+            if(x.growthTheme!=null&&x.growthTheme!==''&&x.growthTheme!=='inherit'&&!hasGrowthTheme(x.growthTheme))
+              return json(res,422,{error:'请选择有效的成长主题'});
+            const creating=req.headers['if-match']==='"0"';
+            if(creating){
+              readingSignature=createHash('sha256').update(JSON.stringify([readingValues,x.bookId||null,x.editionId||null,x.source||'',x.growthTheme??null,
+                x.childId||null,x.editionName??'',x.editionIsbn??''])).digest('hex');
+              const receipt=getReadingCreation.get(scope,m[2]);
+              if(receipt){
+                if(receipt.signature===readingSignature&&previous&&revision===1)return json(res,200,JSON.parse(previous.data));
+                return json(res,409,{error:'这次提交已处理过。请先查阅原记录，不会重复新增。'});
+              }
+            }
+          }
           if(req.headers['if-match']!=null && req.headers['if-match']!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
           if(favoritePatch){
             if(!previous)return json(res,404,{error:'搭配已不存在'});
@@ -245,10 +264,25 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             try{lookup.stamp(x,previous?JSON.parse(previous.data):null,access);}catch(e){return json(res,409,{error:e.message});}
           }
           if(m[1]==='reading'){
-            const old=previous?JSON.parse(previous.data):null, entry=x.readingEntry===1;
+            const old=previous?JSON.parse(previous.data):null;
             delete x.readingEntry;
-            if(entry&&(typeof x.caregiver!=='string'||x.caregiver.length>40))return json(res,422,{error:'陪读者请填写 40 字以内'});
-            if(entry)x.caregiver=x.caregiver.trim();
+            if(readingForm){
+              Object.assign(x,readingValues);
+              if(x.growthTheme==='inherit')delete x.growthTheme;
+              if(x.bookId&&x.editionId)return json(res,422,{error:'请选择自有副本或馆外书目，不可同时关联'});
+              const canAddEdition=Object.values(readingSources).slice(1).includes(x.source)&&!x.editionId&&!x.bookId;
+              if(canAddEdition){
+                const title=typeof x.editionName==='string'?x.editionName.trim():'',raw=x.editionIsbn??'',isbn=isbnKey(raw);
+                if(!title||title.length>160||typeof raw!=='string'||raw.trim()&&!isbn)return json(res,422,{error:'请填写馆外书名，ISBN 可以留空'});
+                const id=isbn?'edition-'+isbn:'reading-edition-'+createHash('sha256').update(m[2]).digest('hex').slice(0,32);
+                const existing=get.get(scope+'editions',id);
+                if(!existing)editionToCreate={id,name:title,isbn,_rev:1,sourceLabel:'手动登记书目'};
+                x.editionId=id;
+              }
+              if(!x.bookId&&!x.editionId)return json(res,422,{error:'请选择这次阅读的图书'});
+              if(!x.editionId&&x.source&&x.source!==readingSources.owned)return json(res,422,{error:'馆外来源不可关联家中副本'});
+            }
+            delete x.editionName;delete x.editionIsbn;
             if(old&&!Object.hasOwn(x,'editionId')&&!Object.hasOwn(x,'bookId')){
               if(Object.hasOwn(old,'bookId'))x.bookId=old.bookId;
               if(Object.hasOwn(old,'editionId'))x.editionId=old.editionId;
@@ -260,13 +294,26 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const kind=outside?'editions':'books', id=outside?x.editionId:x.bookId;
             const row=id&&get.get(scope+kind,String(id));
             const options=get.get(scope+'settings','home');
-            const target=row?JSON.parse(row.data):!outside&&family.local&&(!options||JSON.parse(options.data).demo!==false)?demoBook(id):null;
-            if(outside&&!['图书馆','借阅'].includes(x.source))return json(res,409,{error:'请选择馆外共读来源'});
-            if(!same&&(outside||entry||old)&&(!target||target.deleted||target.archived||target.format==='set'))
+            const target=row?JSON.parse(row.data):outside?editionToCreate:family.local&&(!options||JSON.parse(options.data).demo!==false)?demoBook(id):null;
+            if(outside&&!Object.values(readingSources).slice(1).includes(x.source))return json(res,409,{error:'请选择馆外共读来源'});
+            if(!same&&(outside||readingForm||old)&&(!target||target.deleted||target.archived||target.format==='set'))
               return json(res,409,{error:'图书或书目已不可选，请返回后重新选择'});
             const snap=same?old:target&&!target.deleted&&!target.archived&&target.format!=='set'?target:null;
             if(snap){for(const k of ['name','tag','isbn'])delete x[k];Object.assign(x,readingSnapshot(snap));}
             if(outside)x.bookId=null;
+            if(readingForm||old)delete x.demo;
+            if(editionToCreate||readingSignature){
+              media.checkPhotos(scope,x);
+              x.id=m[2];x._rev=revision+1;const at=new Date().toISOString();
+              db.exec('BEGIN');
+              try{
+                if(editionToCreate)put.run(scope+'editions',editionToCreate.id,JSON.stringify(editionToCreate),at);
+                put.run(scope+'reading',x.id,JSON.stringify(x),at);
+                if(readingSignature)addReadingCreation.run(scope,x.id,readingSignature);
+                db.exec('COMMIT');
+              }catch(e){db.exec('ROLLBACK');throw e;}
+              return json(res,200,x);
+            }
           }
           if(m[1]==='wear'){
             const old=previous?JSON.parse(previous.data):null,form=x.wearEntry===1;

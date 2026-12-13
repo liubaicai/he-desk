@@ -68,3 +68,26 @@ export function lastBookReaction(rows){
  const date=dates[0]?.date;
  return {date,moods:date?[...new Set(dates.filter(x=>x.date===date).map(x=>x.mood))]:[]};
 }
+
+export const readingProgress=['读了一会儿','读完了'];
+export const readingSources={owned:'自有',borrowed:'借阅',library:'图书馆',other:'其他'};
+export const readingSourceKey=s=>Object.keys(readingSources).find(k=>readingSources[k]===s);
+export const readingTextLimits={caregiver:40,parentReview:1200,pages:80,characters:120,notes:1600};
+export function readingInput(x){
+ if(!isoDate(x.date))throw Error('请填写有效的共读日期');
+ if(x.progress&&!readingProgress.includes(x.progress)||x.mood&&!readingMoods.includes(x.mood))throw Error('请重新选择阅读进度或孩子喜好');
+ if(x.minutes!=null&&(!Number.isInteger(x.minutes)||x.minutes<1||x.minutes>1440))throw Error('时长可留空，填写时请输入 1 到 1440 分钟');
+ const values={date:x.date,progress:x.progress||'',mood:x.mood||'',minutes:x.minutes??null};
+ for(const [k,limit] of Object.entries(readingTextLimits)){
+  const value=x[k]??'';
+  if(typeof value!=='string'||value.trim().length>limit)throw Error('选填内容过长，请缩短后再保存');
+  values[k]=value.trim();
+ }
+ return values;
+}
+
+export function readingDateText(value){
+ if(!isoDate(value))return '请选择日期';
+ const [y,m,d]=value.split('-').map(Number);
+ return y+'年'+m+'月'+d+'日';
+}

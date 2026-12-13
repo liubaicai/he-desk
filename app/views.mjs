@@ -1,4 +1,4 @@
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -597,7 +597,7 @@ function bookReadingHistory({url:u,canEdit=true}){
   const src=r.source&&r.source!=='自有'?r.source:'';
   const verifiedCover=candidate&&(!snap||snap===isbnKey(candidate.isbn))?candidate.photo:'';
   const photo=img(r.photo||verifiedCover,'','m29-cover');
-  const title=r.name||'书名未记录',to='/reading-logs/'+encodeURIComponent(r.id)+'?'+new URLSearchParams({history});
+  const title=r.name||'书名未记录',to='/reading-logs/'+encodeURIComponent(r.id)+'?'+new URLSearchParams({history,mode:'view'});
   const mood=r.mood||'喜好未记录',minutes=typeof r.minutes==='number'&&Number.isFinite(r.minutes)&&r.minutes>0?r.minutes+'分钟':'未记录';
   const portrait=photo||`<span class="m29-cover m29-fallback">${icon('book-closed')}<small>封面未记录</small></span>`;
   // Cover links to its current physical copy; the card leads to the original log.
@@ -908,22 +908,80 @@ function catalogDetail({id}){
  (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+id,'tiny'):'');
 }
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
+const m30Art={heart:'decoration-heart.svg',star:'decoration-star.svg',cloud:'decoration-cloud.svg',bubble:'decoration-bubble.svg'};
+const m30Symbol=(name)=>{
+ const paths={clock:'<path d="M6 3h12M6 21h12M7 3v4c0 3 3 3 5 5-2 2-5 2-5 5v4m10-18v4c0 3-3 3-5 5 2 2 5 2 5 5v4"/>',pencil:'<path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/>',save:'<path d="M4 3h14l3 3v15H3V3h1Zm4 0v6h8V3M7 21v-7h10v7"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>'};
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
+};
 function reading({id,url:u,canEdit=true}){
- const found=one('reading',id),r=found||{},bs=list('books').filter(b=>b.format!=='set'),eid=r.editionId||u.searchParams.get('editionId'),edition=one('editions',eid),outside=!!eid;
- const prior=readingListReturn(u.searchParams.get('history')),returnLink=btn('返回阅读历史',prior||'/reading-logs','tiny');
- if(id&&!found)return heading('记录这次共读',returnLink)+blank('这条共读记录已不存在');
- const selected=readingSelection(u.searchParams,[...bs,...list('books',{archive:true})],[...list('editions'),...list('editions',{archive:true})]);
- if(!found&&(selected.invalid||selected.book?.archived||selected.catalog?.archived))
-  return heading('记录这次共读',returnLink)+blank('图书或版本不匹配，请重新选择');
- if(!canEdit)return heading('记录这次共读',returnLink)+(found?card(`<h2>${tx(r.name||'书名未记录')}</h2><p>${tx(readingSummary(r))}</p><p>${tx([r.caregiver,r.notes,r.parentReview].filter(Boolean).join(' · '))}</p>`):blank('当前角色仅可查看记录'));
- if(outside&&!edition&&!r.id)return heading('记录这次共读')+blank('没有找到馆外书目',btn('先登记书目','/books/recommendations?mode=discover','primary'));
- const archived=r.bookId&&!bs.some(b=>b.id===r.bookId)?[[r.bookId,r.name+'（历史藏书）']]:[];
- const h=u.searchParams.get('historyBook')||u.searchParams.get('bookId'),back=h&&historicalBook(h)?readingHistoryLink(h,{returnTo:localBookReturn(u.searchParams.get('returnTo'),h)||'/books/'+encodeURIComponent(h)}):'';
- return heading('记录这次共读',prior?returnLink:back?btn('返回阅读历史',back,'tiny'):returnLink)+(outside?card(bookCard(edition||r,'馆外共读，不会创建藏书或账目')):'')+
- form('reading',r.id,(outside?`<input type="hidden" name="editionId" value="${tx(eid)}">${select('图书来源','source',[['','请选择来源'],'图书馆','借阅'],r.source)}`:
-  select('选择图书','bookId',[['','请选择'],...bs.map(b=>[b.id,b.name]),...archived],r.bookId||u.searchParams.get('bookId'))+note('自有图书，或去登记馆外书目。','/books/recommendations?mode=discover'))+
-  date('共读日期','date',r.date)+field('陪读者（选填）','caregiver',r.caregiver,'text','maxlength="40" placeholder="如：妈妈陪读"')+select('阅读进度','progress',['读了一会儿','读完了'],r.progress)+select('孩子的喜欢程度','mood',['很喜欢','喜欢','不喜欢','暂不确定'],r.mood)+field('时长（分钟，可不填）','minutes',r.minutes,'number','min="0" max="1440"')+area('当时的情景','notes',r.notes)+area('家长评价（选填）','parentReview',r.parentReview),'保存共读记录')+
- (r.id?control('删除这条记录','delete','reading:'+r.id,'danger tiny'):'');
+ const r=one('reading',id),q=u.searchParams;
+ const books=list('books').filter(b=>b.format!=='set'),editions=list('editions');
+ const selected=readingSelection(q,[...books,...list('books',{archive:true})],[...editions,...list('editions',{archive:true})]);
+ const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
+ const prior=readingListReturn(q.get('history'));
+ const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&localBookReturn(q.get('returnTo'),originBook);
+ const back=prior||fromBook||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
+ if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
+ const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
+ const source=known||(r?.editionId?'borrowed':r?'owned':requested&&Object.hasOwn(readingSources,requested)?requested:externalRoute?'':'owned');
+ const external=r?!!r.editionId:externalRoute||!!source&&source!=='owned';
+ if(!r&&(selected.invalid||selected.book?.archived||selected.catalog?.archived||
+  requested&&(!Object.hasOwn(readingSources,requested)||selected.book&&requested!=='owned'||externalRoute&&requested==='owned')||
+  selected.edition&&!selected.book&&!selected.catalog))
+  return mast+blank('图书或来源不匹配',btn('重新选择',back,'primary'));
+ if(!canEdit&&!r)return mast+blank('当前角色仅可查看记录');
+ const viewed=new URL(u);viewed.searchParams.set('mode','view');
+ const edit=new URL(u);edit.searchParams.set('mode','edit');
+ const name=r?.name||target?.name||'选择一本书';
+ const pickedIsbn=isbnKey(r?.isbn), canUseCover=target&&(!r||!pickedIsbn||pickedIsbn===isbnKey(target.isbn));
+ const photo=img(r?.photo||(canUseCover?target.photo:''),'','m30-cover');
+ const previewArt=icon('book-set')+media('decorations/prop-pothos-thumb.webp');
+ const openSource=(!target&&!r)||!source,editing=canEdit&&(!r||q.get('mode')!=='view');
+ const changeSource=editing&&!openSource?'<button type="button" data-action="m30-source" aria-expanded="false" aria-controls="m30-source-panel">更换图书或来源</button>':'';
+
+ const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
+ const theme=r?(Object.hasOwn(r,'growthTheme')?r.growthTheme:r.tag||target?.tag):target?.tag;
+ const themeLink=hasGrowthTheme(theme)?btn(growthIcon(theme)+tx(theme),growthNode(theme),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
+ const meaning=(label,v)=>`<div><dt>${label}</dt><dd>${tx(v||'未记录')}</dd></div>`;
+ if(r&&(!canEdit||q.get('mode')==='view')){
+  const summary=meaning('共读日期',r.date)+meaning('图书来源',r.source||'自有')+meaning('阅读进度',r.progress)+meaning('孩子喜好',r.mood)+meaning('时长',r.minutes>0?r.minutes+' 分钟':'')+meaning('陪读者',r.caregiver);
+  return mast+hero+`<dl class="m30-readout">${summary}</dl>`+
+   (r.parentReview?card('<h2>家长评价</h2><p>'+tx(r.parentReview)+'</p>','m30-note'):'')+
+   ([r.pages,r.characters,r.notes].some(Boolean)?card('<h2>页码、角色与趣事</h2><p>'+tx([r.pages,r.characters,r.notes].filter(Boolean).join(' · '))+'</p>','m30-note'):'')+
+   card('<h2>关联成长主题</h2>'+themeLink,'m30-note')+
+   (canEdit?btn(m30Symbol('pencil')+' 编辑记录',edit.pathname+edit.search,'primary m30-save'):'');
+ }
+ const physical=r?.bookId||selected.book?.id,catId=r?.editionId||selected.catalog?.id;
+ const oldPhysical=r&&physical&&!books.some(b=>b.id===physical)?[[physical,(r.name||'未命名')+'（历史藏书）']]:[];
+ const oldEdition=r&&catId&&!editions.some(b=>b.id===catId)?[[catId,(r.name||'未命名')+'（历史书目）']]:[];
+ const picker=(label,event,content,open=false)=>`<details class="m30-fold"${open?' open':''}><summary>${event}<b>${label}</b>${icon('chevron-down')}</summary><div class="m30-fold-body">${content}</div></details>`;
+ const sourceChoice=select('图书来源','sourceKey',[['','请选择来源'],...Object.entries({owned:'家中藏书',borrowed:'借入',library:'图书馆',other:'其他'})],source);
+ const bookChoice=select('家中单册','bookId',[['','请选择'],...books.map(b=>[b.id,b.name+(b.position?' · '+b.position:'')]),...oldPhysical],physical);
+ const catalogChoice=select('馆外书目','editionId',[['','登记新书目'],...editions.map(e=>[e.id,e.name+(e.isbn?' · '+e.isbn:'')]),...oldEdition],catId);
+ const sourceForm=sourceChoice+
+  `<fieldset data-m30-owned${external?' hidden disabled':''}>${bookChoice}</fieldset><fieldset data-m30-outside${external?'':' hidden disabled'}>${catalogChoice}`+
+   `<fieldset data-m30-new-edition${catId?' hidden disabled':''}>${field('馆外书名','editionName','','text','maxlength="160"')}${field('ISBN（可留空）','editionIsbn','','text','maxlength="25" inputmode="numeric"')}</fieldset><small>馆外共读只记书目和共读，不会登记为藏书或账目。</small></fieldset>`;
+ const radio=(key,options,value,icons)=>options.map((v,i)=>`<label class="m30-option"><input type="radio" name="${key}" value="${tx(v)}"${value===v?' checked':''}><span>${icons?media('decorations/'+m30Art[icons[i]]):'<i></i>'}${tx(v)}</span></label>`).join('');
+ const moodOrder=['很喜欢','喜欢','不喜欢','暂不确定'];
+ const sourcePick=picker('图书与来源',icon('book-closed'),sourceForm,openSource).replace('<details','<details id="m30-source-panel"'+(openSource?'':' hidden'));
+ const mood=`<fieldset class="m30-moods"><legend>${media('decorations/decoration-heart.svg')} 孩子的喜欢程度 <small>（选填）</small></legend><div class="m30-grid">${radio('mood',moodOrder,r?.mood,['heart','star','cloud','bubble'])}</div></fieldset>`;
+ const progress=`<fieldset class="m30-progress"><legend>${icon('book-open')} 阅读进度</legend><div>${radio('progress',readingProgress,r?.progress)}</div></fieldset>`;
+ const emptyDuration=typeof r?.minutes==='number'&&r.minutes>0?r.minutes:'';
+ const growthChoice=r&&Object.hasOwn(r,'growthTheme')?r.growthTheme:'inherit';
+ const body=`<div class="m30-date">${m29Glyph('date')}<label class="field">共读日期<span class="m30-datebox"><span aria-hidden="true" data-m30-date>${readingDateText(r?.date||day())}</span>${icon('chevron-down')}<input type="date" name="date" value="${tx(r?.date||day())}" required></span></label></div>${progress}${mood}`+
+  `<div class="m30-clear"><button type="button" data-action="m30-clear" data-value="progress">清除进度</button><button type="button" data-action="m30-clear" data-value="mood">清除喜好</button></div>`+
+  picker('时长与陪读者 <small>· 选填</small>',m30Symbol('clock'),field('时长（分钟，可留空）','minutes',emptyDuration,'number','min="1" max="1440"')+field('陪读者','caregiver',r?.caregiver,'text','maxlength="40" placeholder="如：妈妈陪读"'))+
+  picker('家长评价 <small>· 选填</small>',m30Symbol('pencil'),area('家长评价','parentReview',r?.parentReview))+
+  picker('页码、角色与趣事 <small>· 选填</small>',icon('book-open'),field('页码','pages',r?.pages,'text','maxlength="80"')+field('角色','characters',r?.characters,'text','maxlength="120"')+area('这次的趣事','notes',r?.notes))+
+  picker('关联成长主题',media('decorations/decoration-sprout.svg'),themeLink+select('主题','growthTheme',[['inherit','随书目主题'],['','不关联'],...growthThemes],growthChoice));
+ return mast+hero+`<form data-form="reading" data-id="${tx(r?.id||'')}" class="m30-editor">
+ ${sourcePick}${body}
+ <p class="m30-status" data-m30-status role="status" aria-live="polite" hidden></p>
+ <button type="button" class="btn tiny" data-action="m30-refresh" hidden>重新加载最新记录</button>
+ <button class="btn primary m30-save" type="submit">${m30Symbol('save')} 保存共读记录</button>
+ </form>`+(r?`<div class="m30-bottom">${control(m30Symbol('trash')+' 删除记录','delete','reading:'+r.id,'m30-delete')}${btn('查看记录',viewed.pathname+viewed.search,'tiny')}</div>`:'')+
+ `<div class="m30-end-art" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/decoration-branch.svg')}</div>`;
 }
 
 const growthItems=[

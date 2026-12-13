@@ -16,7 +16,7 @@ export const growthBack=url=>{
 export const evidenceDate=(a,b)=>String(b.date||'').localeCompare(String(a.date||''));
 export function growthEvidence(reading,observations,books=[]){
  const byBook=new Map(books.map(b=>[b.id,b]));
- const events=[...reading.map(r=>({...r,kind:'reading',tag:r.tag||byBook.get(r.bookId)?.tag||''})),
+ const events=[...reading.map(r=>({...r,kind:'reading',tag:Object.hasOwn(r,'growthTheme')?r.growthTheme:r.tag||byBook.get(r.bookId)?.tag||''})),
   ...observations.map(o=>({...o,kind:'observation'}))].sort(evidenceDate);
  const nodes=growthThemes.map(tag=>{
   const sources=events.filter(x=>x.tag===tag);

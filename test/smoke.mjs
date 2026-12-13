@@ -446,3 +446,36 @@ test('M29 preserves blank historical identity and separates matching physical co
  assert.deepEqual(ids({editionId:otherEdition}),[]);
  assert.equal(records.books.length,3);assert.equal(records.purchases,undefined);
 });
+
+test('M30 creates one outside log on replay, cannot resurrect it, and keeps growth and inventory independent',async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));
+ const root='http://127.0.0.1:'+app.address().port+'/api/records';
+ const send=(kind,id,data,rev,method='PUT')=>fetch(root+'/'+kind+'/'+id,{method,headers:{'content-type':'application/json',...(rev!=null?{'if-match':'"'+rev+'"'}:{})},...(method==='PUT'?{body:JSON.stringify(data)}:{})});
+ const read=()=>fetch(root).then(r=>r.json());
+ const draft={readingEntry:1,source:'其他',editionId:null,bookId:null,editionName:'小种子',editionIsbn:'',
+  date:'2026-12-08',minutes:null,caregiver:'妈妈',parentReview:'读得开心',pages:'4—10',characters:'小种子',notes:'看见叶子',growthTheme:'感官'};
+ assert.equal((await send('reading','fixture',{...draft,minutes:0},0)).status,422);
+ assert.deepEqual(await read(),{});
+ const saved=await (await send('reading','fixture',draft,0)).json();
+ const replay=await (await send('reading','fixture',draft,0)).json();
+ assert.deepEqual(replay,saved);assert.equal(saved._rev,1);
+ assert.deepEqual([saved.progress,saved.mood,saved.minutes,saved.pages],['','',null,'4—10']);
+ assert.equal((await send('reading','fixture',{...draft,notes:'另一次内容'},0)).status,409);
+ const current=await read();assert.equal(current.editions.length,1);assert.equal(current.reading.length,1);assert(!current.books&&!current.purchases);
+ const edition=current.editions[0];assert.equal(saved.editionId,edition.id);
+ assert.equal((await send('observations','independent',{name:'摸树叶',date:draft.date,tag:'感官',evidence:'observed'})).status,200);
+ const {growthEvidence}=await import('../app/growth.mjs');
+ const node=x=>growthEvidence(x.reading||[],x.observations||[],[]).nodes.find(n=>n.tag==='感官');
+ assert.deepEqual(node(await read()).labels,['接触过','家长观察']);
+ const patch={...saved,readingEntry:1,growthTheme:'',editionId:edition.id,notes:'只改备注'};
+ assert.equal((await send('reading','fixture',patch,0)).status,409);
+ assert.equal((await send('reading','fixture',patch,1)).status,200);
+ assert.deepEqual(node(await read()).labels,['家长观察']);
+ assert.equal((await send('reading','fixture',null,1,'DELETE')).status,409);
+ assert.equal((await send('reading','fixture',null,2,'DELETE')).status,200);
+ assert.equal((await send('reading','fixture',draft,0)).status,409);
+ const after=await read();assert.equal(after.reading,undefined);assert.equal(after.editions.length,1);
+ assert.deepEqual(node(after).labels,['家长观察']);assert(!after.books&&!after.purchases);
+});
