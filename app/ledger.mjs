@@ -51,3 +51,66 @@ export function validatePurchase(x,previous){
  if(explicit&&!x.refund){x.refund=0;x.refundDate='';}
  return '';
 }
+
+export const transactionTypes=['all','payment','refund','gift'];
+export const refundEventId=id=>String(id)+':refund';
+export const todayInHouse=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+export const demoPurchaseRows=day=>[
+ {id:'demo-purchase-1',name:'雾蓝毛开衫',category:'衣物',amount:8900,date:day,demo:true},
+ {id:'demo-purchase-2',name:'动物绘本套装',category:'图书',amount:12000,date:day,demo:true},
+ {id:'demo-purchase-3',name:'保暖外套',category:'衣物',amount:18000,refund:4000,refundDate:day,date:day,demo:true},
+];
+const oneValue=(p,k)=>{const a=p.getAll(k);return a.length===1?a[0]:'';};
+const searchKey=s=>String(s||'').normalize('NFKC').trim().toLocaleLowerCase('zh-CN');
+const monthLast=m=>{
+ const [y,n]=m.split('-').map(Number);
+ const days=[31,y%4===0&&(y%100!==0||y%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
+ return m+'-'+days[n-1];
+};
+export function transactionQuery(p,now=todayInHouse()){
+ const f=oneValue(p,'from'),t=oneValue(p,'to');
+ let from=f,to=t;
+ const invalid=p.getAll('from').length>1||p.getAll('to').length>1||!!(f&&!isoDate(f)||t&&!isoDate(t)||f&&t&&f>t);
+ if(!p.has('from')&&!p.has('to')&&!invalid){
+  const {period,asof}=ledgerQuery(new URLSearchParams([['period',oneValue(p,'period')||'all'],['month',oneValue(p,'month')],['year',oneValue(p,'year')]]),now);
+  if(period==='month'){from=asof+'-01';to=monthLast(asof);}
+  if(period==='year'){from=asof.slice(0,4)+'-01-01';to=asof.slice(0,4)+'-12-31';}
+ }
+ const category=oneValue(p,'category'),choice=oneValue(p,'type');
+ const type=transactionTypes.includes(choice)?choice:oneValue(p,'kind')==='gift'?'gift':'all';
+ return {from,to,category:ledgerCategories.includes(category)?category:'',type,q:oneValue(p,'q').trim().slice(0,140),invalid};
+}
+export const transactionParams=filter=>new URLSearchParams(Object.entries({
+ from:isoDate(filter.from)?filter.from:'',to:isoDate(filter.to)?filter.to:'',category:filter.category,
+ type:filter.type==='all'?'':filter.type,q:filter.q
+}).filter(([,v])=>v));
+export const transactionPath=filter=>{const p=transactionParams(filter);return '/spending/transactions'+(p.size?'?'+p:'');};
+export function transactionReturn(u){
+ if(oneValue(u.searchParams,'fromLedger')!=='1')return '';
+ const f=transactionQuery(u.searchParams);return transactionPath(f.invalid?{}:f);
+}
+export function purchaseTransactions(records,filter){
+ const rows=[],blank={paid:0,refund:0,net:0,unknown:0};
+ if(filter.invalid)return {rows,...blank};
+ const q=searchKey(filter.q);
+ const inRange=d=>!filter.from&&!filter.to||isoDate(d)&&(!filter.from||d>=filter.from)&&(!filter.to||d<=filter.to);
+ const add=(x,kind,day,amount)=>{
+  if(!inRange(day)||filter.type!=='all'&&filter.type!==kind&&!(filter.type==='payment'&&kind==='unknown'))return;
+  rows.push({x,kind,date:isoDate(day)?day:'',amount,id:kind==='refund'?refundEventId(x.id):String(x.id)+':'+kind});
+ };
+ for(const x of records){
+  if(!x||x.archived||x.deleted||!ledgerCategories.includes(x.category)||filter.category&&x.category!==filter.category)continue;
+  if(q&&![x.name,x.channel].some(v=>searchKey(v).includes(q)))continue;
+  if(x.gift)add(x,'gift',x.date,null);
+  else if(isCents(x.amount))add(x,'payment',x.date,x.amount);
+  else add(x,'unknown',x.date,null);
+  if(validRefund(x))add(x,'refund',x.refundDate,-x.refund);
+ }
+ rows.sort((a,b)=>b.date.localeCompare(a.date)||Number(b.kind==='refund')-Number(a.kind==='refund')||a.id.localeCompare(b.id));
+ return rows.reduce((sum,r)=>{
+  if(r.kind==='payment')sum.paid+=r.amount;
+  if(r.kind==='refund')sum.refund-=r.amount;
+  if(r.kind==='unknown')sum.unknown++;
+  sum.net=sum.paid-sum.refund;return sum;
+ },{rows,...blank});
+}

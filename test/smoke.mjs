@@ -3,6 +3,7 @@ import {editionReading,lastBookReaction,filterReading} from '../app/book-history
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../app/server.mjs';
+import {transactionQuery,transactionReturn,purchaseTransactions} from '../app/ledger.mjs';
 import {spend} from '../app/store.mjs';
 
 test('66 URL contracts, record write/read/delete and manual-cost semantics', async t=>{
@@ -189,6 +190,7 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  assert.equal((await get(asset.preview.replace('preview','source'),guest)).status,404);
  assert.equal((await get('/api/media',guest)).status,403);
  assert.equal((await post(exportPath,{},guest)).status,403);
+ assert.equal((await post(exportPath+'?scope=transactions&format=csv',{},guest)).status,403);
  assert.equal((await post(record+'/garments/same',{name:'不能改'},guest,'PUT')).status,403);
  const mine=await (await get(api+'session',guest)).json(), members=await (await get(api+'members',guest)).json();
  assert.equal(members.members.length,1);
@@ -518,4 +520,33 @@ test('M33 groups actual dates and scope, and can only return to its own filtered
  const url=q=>new URL('/reading-logs/one?'+q,'https://example.test');
  assert.equal(growthTimelineReturn(url('fromGrowth=timeline&type=reading&month=2026-12&returnTo=https://other.test')),'/growth/timeline?month=2026-12&type=reading');
  assert.equal(growthTimelineReturn(url('fromGrowth=timeline&fromGrowth=unknown')),'');
+});
+
+test('M34 transaction CSV reconciles signed filtered rows without altering the M45 record archive',async t=>{
+ const app=await createApp({file:':memory:'});await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));const base='http://127.0.0.1:'+app.address().port;
+ const request=(path,init)=>fetch(base+path,init);
+ const rows=[{id:'old',category:'图书',name:'小熊',channel:'淘宝',amount:10000,date:'2026-11-29',refund:2500,refundDate:'2026-12-02'},
+  {id:'new',category:'图书',name:'=小熊',amount:1600,date:'2026-12-03'},
+  {id:'zero',category:'图书',name:'零元书',amount:0,date:'2026-12-04'},
+  {id:'gift',category:'衣物',name:'礼物',amount:null,gift:true,date:'2026-12-06'},
+  {id:'missing',category:'衣物',name:'外套',date:'2026-12-05'}];
+ const put=async(k,id,v)=>assert.equal((await request('/api/records/'+k+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(v)})).status,200);
+ await put('settings','home',{demo:false});
+ for(const r of rows)await put('purchases',r.id,r);
+ const dec='from=2026-12-01&to=2026-12-31',q=s=>transactionQuery(new URLSearchParams(s),'2026-12-13');
+ const grouped=purchaseTransactions(rows,q(dec));assert.deepEqual([grouped.paid,grouped.refund,grouped.net,grouped.unknown],[1600,2500,-900,1]);
+ const csv=async(s)=>{const r=await request('/api/export?scope=transactions&format=csv&'+s,{method:'POST'});assert.equal(r.status,200);return {rows:r.headers.get('X-He-Desk-Records'),text:await r.text()};};
+ const d=await csv(dec);assert.equal(d.rows,'5');
+ assert(d.text.includes('"old:refund","old","2026-12-02","退款","图书","小熊","淘宝","-2500","实际"'));
+ assert(!d.text.includes('"old:payment"'));
+ assert(d.text.includes('"'+"'"+"=小熊"+'","","1600","实际"'));
+ assert(d.text.includes('"零元书","","0","实际"')&&d.text.includes('"外套","","","实际"')&&d.text.includes('"礼物","","","实际"'));
+ const r=await csv(dec+'&type=refund&category='+encodeURIComponent('图书')+'&q='+encodeURIComponent('淘宝'));assert.equal(r.rows,'1');assert.match(r.text,/-2500/);
+ const nov=await csv('period=month&month=2026-11');assert.equal(nov.rows,'1');assert.match(nov.text,/10000/);assert.doesNotMatch(nov.text,/-2500/);
+ const generic=await (await request('/api/export?'+dec,{method:'POST'})).json();
+ assert.equal(generic.schema,'he-desk-records-v1');assert(!generic.records.purchases.some(x=>x.id==='old'));
+ assert.equal((await request('/api/export?scope=transactions&format=csv&from=2026-12-31&to=2026-12-01',{method:'POST'})).status,400);
+ assert.equal(transactionReturn(new URL('https://example.test/?fromLedger=1&'+dec+'&returnTo=https://outside.test')),'/spending/transactions?'+dec);
+ assert.equal(transactionReturn(new URL('https://example.test/?fromLedger=1&fromLedger=x')),'');
 });

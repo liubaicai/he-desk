@@ -1,3 +1,4 @@
+import {demoPurchaseRows,purchaseTransactions,todayInHouse,transactionQuery} from './ledger.mjs';
 // Portable reports are deliberately not a restorable backup.
 const groups = ['garments','books','editions','reading','wear','outfits','observations','purchases','wishlist','weather','reminders'];
 const omit = new Set(['photo','cover','front','back','label','copyrightPhoto','tocPhoto','boxPhoto','editionSelection','preview','original','image','images','thumbnail','avatar','modelVersion','_rev']);
@@ -20,6 +21,7 @@ const col = x => {
 const row = values => values.map(col).join(',');
 export function exportAPI(db,family,all){
  const assets=db.prepare('SELECT id,mime,length(original) AS bytes,length(preview) AS previewBytes,created FROM media WHERE scope=? ORDER BY created DESC,id');
+ const ledgerRows=db.prepare('SELECT kind,id,data FROM records WHERE kind=? OR (kind=? AND id=?) ORDER BY updated DESC');
  return (p,u,req,res,json)=>{
   if(p!=='/api/export')return false;
   if(req.method!=='POST'){json(res,405,{error:'请从导出页面发起下载'});return true;}
@@ -28,6 +30,21 @@ export function exportAPI(db,family,all){
    json(res,a?403:401,{error:'仅本小屋管理员可导出家庭记录'});return true;
   }
   const params=u.searchParams,format=params.get('format')||'json',extras=params.get('assets')||'none';
+  if(params.get('scope')==='transactions'){
+   const f=transactionQuery(params);
+   if(format!=='csv'||extras!=='none'||f.invalid){json(res,400,{error:'请检查流水导出的格式与日期范围'});return true;}
+   const scope=a.home?a.home+':':'',saved=ledgerRows.all(scope+'purchases',scope+'settings','home'),purchases=saved.filter(r=>r.kind===scope+'purchases').map(r=>JSON.parse(r.data));
+   const mode=saved.find(r=>r.kind===scope+'settings'&&r.id==='home');
+   const ids=new Set(purchases.map(r=>r.id));
+   const withDemo=!(mode&&JSON.parse(mode.data).demo===false);
+   const stats=purchaseTransactions([...purchases,...(withDemo?demoPurchaseRows(todayInHouse()).filter(x=>!ids.has(x.id)):[])],f);
+   const types={payment:'付款',refund:'退款',gift:'礼物',unknown:'价格待补'};
+   const content='\uFEFF'+[row(['流水 ID','购买 ID','实际日期','类型','分类','物品','渠道','带符号金额（分）','数据']),
+    ...stats.rows.map(e=>row([e.id,e.x.id,e.date,types[e.kind],e.x.category,e.x.name,e.x.channel,e.amount,e.x.demo?'示例':'实际']))].join('\r\n')+'\r\n';
+   res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Cache-Control':'private, no-store',
+    'Content-Disposition':'attachment; filename="he-desk-transactions-'+todayInHouse()+'.csv"','X-He-Desk-Records':String(stats.rows.length)});
+   res.end(content);return true;
+  }
   const from=params.get('from')||'',to=params.get('to')||'';
   if(!['json','csv'].includes(format)||!['none','list'].includes(extras)||format==='csv'&&extras!=='none'||from&&!dayKey(from)||to&&!dayKey(to)||from&&to&&from>to){
    json(res,400,{error:'请检查导出格式和日期范围'});return true;

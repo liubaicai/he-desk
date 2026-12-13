@@ -1,8 +1,8 @@
 import {demoGarments,demoGarmentPhoto} from './demo-garments.mjs';
-import {ledgerSum} from './ledger.mjs';
+import {ledgerSum,demoPurchaseRows,todayInHouse} from './ledger.mjs';
 export const A='/assets/';
 export const tx = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const day = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+export const day=todayInHouse;
 export const uid = () => crypto.randomUUID();
 export const bookPic = p => A+'samples/books/sample-book-'+p+'-thumb.webp';
 export const garmentPic=demoGarmentPhoto;
@@ -13,7 +13,6 @@ const seeded = {
  ['animal-friends','动物朋友','认知'],['moon-boat','晚安小月亮','语言'],['color-kitten','颜色小猫','艺术'],['touch-sheep','小手摸一摸','感官'],['feelings','我的情绪书','情绪'],['rainy-walk','雨天散步','感官'],['bunny-brushing','小手刷一刷','生活'],['forest-music','森林朋友套装','认知'],['ocean-whale','小鲸去散步','语言'],['four-seasons','小熊的四季','认知'],['train-adventure','声音的小旅行','感官'],
  ].map(([id,name,tag],i)=>({id:'demo-'+id,name,tag,photo:bookPic(id),status:i<2?'常读':'未读',demo:true,...(id==='forest-music'?{format:'set',members:[{bookId:'demo-animal-friends',name:'动物朋友'},{bookId:'demo-bunny-brushing',name:'小手刷一刷'},{name:'森林音乐会'}],setCount:4}:{}),language:'中文'})),
  reading:[{id:'demo-read',bookId:'demo-animal-friends',name:'动物朋友',date:today,minutes:12,mood:'很喜欢',notes:'一起找藏在森林里的小动物。',demo:true}],
- purchases:[{id:'demo-purchase-1',name:'雾蓝毛开衫',category:'衣物',amount:8900,date:today,demo:true},{id:'demo-purchase-2',name:'动物绘本套装',category:'图书',amount:12000,date:today,demo:true},{id:'demo-purchase-3',name:'保暖外套',category:'衣物',amount:18000,refund:4000,refundDate:today,date:today,demo:true}],
 };
 export const demoBook=id=>seeded.books.find(b=>b.id===id);
 let live={};
@@ -26,7 +25,7 @@ export const state={
 export function list(kind,{archive=false}={}){
  const saved=live[kind]||[];
  const ids=new Set(saved.map(x=>x.id));
- const seed=state.settings.demo===false?[]:(seeded[kind]||[]).filter(x=>!ids.has(x.id));
+ const seed=state.settings.demo===false?[]:(kind==='purchases'?demoPurchaseRows(day()):seeded[kind]||[]).filter(x=>!ids.has(x.id));
  return [...saved,...seed].filter(x=>!x.deleted && (archive?!!x.archived:!x.archived));
 }
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);

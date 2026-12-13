@@ -1349,13 +1349,49 @@ try{
  await fill('.m05-period [name=month]','2026-02');await click('.m05-period button');
  await wait('document.querySelector("[data-net]").dataset.net==="0" && location.search.includes("month=2026-02")');
  assert.equal(await js('document.querySelector("[data-ledger-chart]").dataset.ledgerChart'),'zero');
- await open('/spending/transactions?month=2026-01&period=month','购买流水',growthOrigin);
- assert(await js('document.querySelector("main").textContent.includes("实际退款")&&document.querySelector("main").textContent.includes("以前的外套")'));
+ await open('/spending/transactions?month=2026-01&period=month','购买与退款',growthOrigin);
+ assert(await js('document.querySelector(".m34-refund")?.textContent.includes("以前的外套")'));
  await open('/spending/purchases/ledger-old/edit','记录一笔购买',growthOrigin);
  await fill("[name=source]","礼物");await submit();
  await wait('document.querySelector("#notice").textContent.includes("已有退款") && location.pathname.endsWith("/edit")');
  const unchanged=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.id==='ledger-old');
  assert.deepEqual([unchanged.amount,unchanged.refund,unchanged.refundDate],[7000,1500,'2026-01-07']);
+ // M34: December cash flow contains the refund, not its November payment.
+ const cover34='/assets/samples/books/sample-book-forest-music-thumb.webp';
+ await putGrowth('books','m34-archived-book',{name:'小熊绘本套装',archived:true,photo:cover34});
+ await putGrowth('purchases','m34-old',{name:'小熊绘本套装',category:'图书',bookId:'m34-archived-book',channel:'淘宝',amount:10000,date:'2026-11-29',refund:2500,refundDate:'2026-12-08'});
+ await putGrowth('purchases','m34-new',{name:'小熊绘本套装',category:'图书',channel:'京东',photo:cover34,amount:1600,date:'2026-12-03'});
+ await putGrowth('purchases','m34-unknown',{name:'棉质外套',category:'衣物',photo:'/assets/samples/garments/sample-garment-cardigan-blue-thumb.webp',date:'2026-12-02'});
+ const dec34='/spending/transactions?from=2026-12-01&to=2026-12-31';
+ await open(dec34,'购买与退款',growthOrigin);
+ const amounts34='[...document.querySelectorAll("[data-m34-event]")].map(a=>[a.dataset.m34Event,a.dataset.m34Amount])';
+ assert.deepEqual(await js(amounts34),[['m34-old:refund','-2500'],['m34-new:payment','1600'],['m34-unknown:unknown','']]);
+ assert.equal(await js('document.querySelector("[data-m34-net]").dataset.m34Net'),'-900');
+ await wait('[...document.querySelectorAll(".m34-thumb")].filter(i=>i.tagName==="IMG").every(i=>i.complete&&i.naturalWidth>0)');
+ if(shouldSnap('m34-dec-390')){
+  for(const width of [390,320]){
+   await c('Emulation.setDeviceMetricsOverride',{width,height:width===390?844:720,deviceScaleFactor:1,mobile:true});
+   assert(await js('document.documentElement.scrollWidth===innerWidth'));
+   await snap('m34-dec-'+width);
+  }
+ }
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ await click('.m34-refund');await wait('document.querySelector(".m34-refund-focus time")?.dateTime==="2026-12-08"');
+ await click('.m34-return');await wait('location.pathname==="/spending/transactions" && location.search.includes("from=2026-12-01")');
+ await click('.m34-types a[href*="type=refund"]');await wait('location.search.includes("type=refund")');
+ assert.deepEqual(await js(amounts34),[['m34-old:refund','-2500']]);
+ await fill('#m34-q','淘宝');await js('document.querySelector(".m34-search").requestSubmit()');
+ await click('.m34-cats a[href*="category=%E5%9B%BE"]');
+ await wait('new URL(location.href).searchParams.get("q")==="淘宝" && new URL(location.href).searchParams.get("category")==="图书"');
+ assert.deepEqual(await js(amounts34),[['m34-old:refund','-2500']]);
+ await click('[data-action=m34-export]');
+ let signedCSV='';
+ for(let i=0;i<36&&!signedCSV;i++){try{signedCSV=await readFile(join(downloads,'小鲸成长屋-流水-'+beijingDay+'.csv'),'utf8');}catch{await nap(80);}}
+ assert(signedCSV.includes('"m34-old:refund","m34-old","2026-12-08","退款","图书","小熊绘本套装","淘宝","-2500"')&&!signedCSV.includes('m34-new:payment'),'m34 CSV must follow the active signed filter');
+ await click('.m34-range summary');await fill('input[name=month]','2026-11');
+ await click('.m34-date-form button[value=month]');await wait('new URL(location.href).searchParams.get("from")==="2026-11-01" && document.querySelector(".m34-empty")');
+ await click('.m34-types a[href*="type=payment"]');await wait('location.search.includes("type=payment")');
+ assert.deepEqual(await js(amounts34),[['m34-old:payment','10000']]);
  // M14: dress rail shows saved history, while today uses only currently wearable items.
  const m14Put=async(kind,id,record)=>{
   const r=await fetch(growthOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(record)});
