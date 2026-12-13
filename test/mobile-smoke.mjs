@@ -323,7 +323,45 @@ try{
  assert.equal(log.minutes,null);assert.equal(log.bookId,null);assert.equal(log.source,'图书馆');assert.equal(log.progress,'读了一会儿');
  assert.deepEqual(afterRead.books,readingBefore.books);assert.deepEqual(afterRead.purchases,readingBefore.purchases);
  await open('/growth/nodes/'+encodeURIComponent('认知'),'图书馆');await snap('catalog-library-growth');
+ // M26: matched fixture, incomplete sets, historical copies and ISBN-only handoff.
+ const b26='demo-four-seasons',isbn26='9787302164340',tag26='四季主题',cover26='/assets/samples/books/sample-book-four-seasons-thumb.webp';
+ const match26={name:'小熊的四季',author:'林小暖 文 / 叶舟 图',publisher:'草苗童书',edition:'2022年1月第1版',medium:'精装',tag:tag26,format:'single'};
+ const save26=(id,x)=>putHome('books','m26-'+id,x);
+ await Promise.all([
+  putHome('books',b26,{...match26,isbn:isbn26,photo:cover26,inventoryStatus:'借出'}),
+  save26('soft',{...match26,isbn:'9780140328721',edition:'平装版'}),
+  save26('sensory',{...match26,isbn:'9787533256739',edition:'触摸版'}),
+  save26('history',{...match26,isbn:isbn26,archived:true}),
+  save26('set',{name:'四季绘本套装',format:'set',setCount:3,members:[{name:match26.name}]}),
+  ...['一起去听雨','冬日动物朋友','春天的花园'].map((name,n)=>save26('topic-'+n,{name,tag:tag26,format:'single'})),
+  putHome('drafts','m26-draft',{kind:'books',...match26,isbn:isbn26})
+ ]);
+ const before26=await fetch(origin+'/api/records').then(r=>r.json());
+ const query26='/books/check?draftId=m26-draft&q='+encodeURIComponent(match26.name);
+ await open(query26,'同版已有');
+ assert.match(await js('document.querySelector(".m26-stock").textContent'),/已有 1 册.*含借出/);
+ assert.match(await js('document.querySelector(".m26-warning").textContent'),/查重可能不完整/);
+ assert.match(await js('Array.from(document.querySelectorAll(".m26-fold summary")).map(x=>x.textContent).join("|")'),/同作品不同版.*2.*套装包含.*1.*主题相近.*3.*曾经拥有.*1/);
+ await wait('document.querySelector(".m26-cover").naturalWidth>0');await snap('m26-duplicate-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m26-duplicate-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m26-fold summary');assert(await js('!!document.querySelector(".m26-fold[open]")'));
+ await click('.m26-stock a');await wait('location.pathname==="/books/demo-four-seasons"');
+ await click('.m24-head a:first-child');await wait('location.pathname==="/books/check"&&new URLSearchParams(location.search).get("draftId")==="m26-draft"');await click('.m26-primary');await wait('location.pathname==="/books/drafts/m26-draft/review"');
+ await open('/books/check?q=978-7-302-16434-1','ISBN 校验不通过');
+ assert(!await js("!!document.querySelector("+JSON.stringify('main a[href^="/books/wishlist"]')+")"));
+ await open('/books/check?q=9780140328721&isbn='+isbn26,'当前号码不同');
+ assert(!await js('!!document.querySelector(".m26-match")'));
  await open('/books/check?q='+isbn,'当前本机数据里没查到');
+ await click('main a[href^="/books/wishlist?"]');await wait('document.querySelector("[data-form=wishlist-new] [name=isbn]")?.value==='+JSON.stringify(isbn));
+ assert.equal(await js('document.querySelector("[data-form=wishlist-new] [name=name]").value'),'');
+ await fill('[data-form=wishlist-new] [name=name]','查重后手动填写');
+ await js('document.querySelector("[data-form=wishlist-new]").requestSubmit()');await wait('document.querySelector("main").textContent.includes("查重后手动填写")');
+ const after26=await fetch(origin+'/api/records').then(r=>r.json());
+ assert.equal(after26.wishlist.find(w=>w.name==='查重后手动填写').isbn,isbn);
+ assert.deepEqual(after26.books,before26.books);assert.deepEqual(after26.purchases,before26.purchases);
+ assert.deepEqual(after26.drafts,before26.drafts);
  await open('/catalog/books/edition-'+isbn,'候选书目详情');await click('a[href*="/books/compare?left="]');
  await wait('!!document.querySelector("[data-form=compare]")');await fill('[name=right]','fixture-standard');await submit();
  await wait('document.querySelector("main").textContent.includes("馆外候选")&&document.querySelector("main").textContent.includes("相同之处")');
@@ -637,7 +675,7 @@ try{
  await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="已取消"');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m13-cancelled-320');
- await click('.m13-title .m13-all');await wait('location.pathname==="/tasks"');
+ await click('.m13-title .m13-all');await wait('location.pathname==="/tasks"&&!!document.querySelector('+JSON.stringify('main a[href="'+cancelPath+'"]')+')');
  await click('main a[href="'+cancelPath+'"]');await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="已取消"');
  await click('.m13-primary');await wait('location.pathname==="/wardrobe/drafts/m13-cancel-draft/review"');
  assert.equal(await js('document.querySelector(".m11-photo img").getAttribute("src")'),firstPhoto);

@@ -127,12 +127,12 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if((draft.chosenFrom||draft.editionId||draft.wishlistId)&&fields.isbn!==isbnKey(draft.isbn))
               fail(422,'请先更正 ISBN 或补拍，再确认当前书目');
             const holdings=exact.all(scope+'books').map(r=>JSON.parse(r.data)).filter(b=>b.id!==id&&!b.archived&&!b.deleted);
+            const members=bookEditorMembers(x.members,bid=>read('books',bid),fields,id);
             const duplicates=candidates(holdings,fields).filter(c=>c.rank>=2);
             if(duplicates.length){
-              const token=createHash('sha256').update(JSON.stringify(duplicates.map(c=>[c.book.id,c.book._rev??1,c.type,c.member?.name||'']).sort())).digest('hex');
+              const token=createHash('sha256').update(JSON.stringify([scope,id,signature,members,duplicates.map(c=>[c.book.id,c.book._rev??1,c.type,c.member?.name||'']).sort()])).digest('hex');
               if(x.duplicate!==token)fail(409,'书架已有可能相同的图书',{reason:'duplicate',token,count:duplicates.length,name:duplicates[0].book.name});
             }
-            const members=bookEditorMembers(x.members,bid=>read('books',bid),fields,id);
             const w=draft.wishlistId&&read('wishlist',draft.wishlistId);
             if(draft.wishlistId&&(!w||w.deleted||w.archived||w.ownedId&&w.ownedId!==id||w.status==='已购买'&&w.ownedId!==id))
               fail(409,'关联的想读记录已变更，未登记图书或支出。请先核对想读清单。',{reason:'wishlist'});

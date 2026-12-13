@@ -45,7 +45,7 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
 });
 
 test('local book evidence, version keys and non-inflated recommendations', async ()=>{
- const {isbnKey,candidates,compareBooks,ownedPicks}=await import('../app/books.mjs');
+ const {isbnKey,candidates,compareBooks,ownedPicks,bookCheckQuery,checkBookGroups}=await import('../app/books.mjs');
  assert.equal(isbnKey('0-14-032872-6'),'9780140328721');
  assert.equal(isbnKey('9780140328722'),'');
  const a={id:'a',name:'图书甲',author:'甲',isbn:'0-14-032872-6',tag:'认知',toc:'目录甲\n目录乙'};
@@ -53,6 +53,12 @@ test('local book evidence, version keys and non-inflated recommendations', async
  const c={id:'c',name:'已归档',isbn:a.isbn,archived:true};
  assert.equal(candidates([a,b],{isbn:b.isbn},{archive:[c]}).filter(x=>x.type==='同版 ISBN'&&x.held).length,2);
  assert.equal(candidates([a,b],{isbn:'9780140328722'}).length,0);
+ const query=bookCheckQuery(new URLSearchParams({q:'0-14-032872-6'}));
+ const groups=checkBookGroups([b,{id:'set',name:'小套装',format:'set',setCount:2,members:[{bookId:'b',name:b.name}]}],[c],[],query);
+ assert.deepEqual([groups.exact.length,groups.members.length,groups.history.length,groups.unknown],[1,1,1,1]);
+ const mismatched=bookCheckQuery(new URLSearchParams({isbn:'9787302164340'}),null,b);
+ assert.equal(mismatched.name,'');assert.equal(mismatched.isbn,'9787302164340');
+
  assert.equal(candidates([{name:'套装',format:'set',members:[{name:'图书甲'}]}],{name:'图书甲'})[0].type,'套装册目');
  assert.deepEqual(compareBooks(a,b).common,['目录甲']);
  assert.equal(compareBooks(a,{id:'x'}).coverage,'只有一边有目录');
@@ -310,6 +316,14 @@ test('M23 confirms the current draft, optional purchase and intended wishlist on
  state=await records();assert.equal(state.books.length,2);assert.equal(state.purchases.length,1);assert(!state.drafts);assert.equal(state.books.find(b=>b.id==='existing').inventoryStatus,'借出');
  await put('drafts/copy',{kind:'books',name:d.name});const copy={revision:1,fields:{name:d.name,format:'single'}};
  const conflict=await submit('copy',copy);assert.equal(conflict.status,409);const dupe=await conflict.json();assert.equal(dupe.reason,'duplicate');
+ const editionDiff={...copy,fields:{...copy.fields,edition:'新修订版'},duplicate:dupe.token};
+ const editionRetry=await submit('copy',editionDiff);assert.equal(editionRetry.status,409);
+ assert.notEqual((await editionRetry.json()).token,dupe.token);
+ const memberIntent={revision:1,fields:{name:d.name,format:'set',setCount:2},members:[{name:'甲'},{name:'乙'}]};
+ const firstOrder=await submit('copy',memberIntent);assert.equal(firstOrder.status,409);const orderToken=(await firstOrder.json()).token;
+ const reordered=await submit('copy',{...memberIntent,members:[...memberIntent.members].reverse(),duplicate:orderToken});
+ assert.equal(reordered.status,409);assert.notEqual((await reordered.json()).token,orderToken);
+ assert.equal((await records()).books.length,2);
  const copyResult=await submit('copy',{...copy,duplicate:dupe.token});assert.equal(copyResult.status,200);assert.equal((await records()).purchases.length,1);
 });
 

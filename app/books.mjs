@@ -69,12 +69,55 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  const query=new URLSearchParams();
  if(draftId){
   if(path==='/books/check'||path==='/books/compare'){query.set('draftId',draftId);if(params.get('from')==='matches')query.set('from','matches');}
-  for(const [k,lim] of Object.entries({q:140,isbn:26,pick:180})){
-   const v=params.get(k);if(v)query.set(k,v.slice(0,lim));
-  }
+ }
+ for(const [k,lim] of Object.entries({q:140,isbn:26,...(draftId?{pick:180}:{candidateId:100})})){
+  const v=params.get(k);if(v)query.set(k,v.slice(0,lim));
  }
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
  return path+(query.size?'?'+query:'');
+}
+export function bookCheckQuery(params,draft=null,reference=null){
+ const raw=(params.get('q')||'').trim().slice(0,140),typed=(params.get('isbn')||'').trim().slice(0,26);
+ const given=isbnKey(raw),explicit=isbnKey(typed),verified=verifiedBookISBN(draft);
+ const numbers=new Set([given,explicit,verified].filter(Boolean));
+ const codeLike=/^[\d\sX-]{9,26}$/i.test(raw.normalize('NFKC'));
+ const conflict=numbers.size>1,invalid=!!(typed&&!explicit||codeLike&&!given);
+ const text=raw&&!given&&!codeLike?raw:'';
+ const number=verified||explicit||given||isbnKey(draft?.isbn),candidateISBN=isbnKey(reference?.isbn);
+ const accepted=reference&&(!number||candidateISBN===number)&&(!text||normText(reference.name)===normText(text));
+ const isbn=number||(accepted?candidateISBN:'');
+ const base=draft||(accepted?reference:null);
+ return {name:text||(base?.name==='新图书'?'':base?.name)||'',author:base?.author,tag:base?.tag,
+  input:raw||typed||base?.name||(verified||''),isbn,verified,conflict,invalid,has:!!(raw||typed||base)};
+}
+export function checkBookGroups(active,archived,catalog,q){
+ const out={exact:[],editions:[],members:[],topics:[],history:[],unknown:0};
+ if(!q.has||q.invalid||q.conflict)return out;
+ const anchor=q.isbn&&[...active,...archived,...catalog].find(b=>isbnKey(b.isbn)===q.isbn);
+ const intent={...q,name:q.name||anchor?.name,author:q.author||anchor?.author,tag:q.tag||anchor?.tag};
+ const hits=candidates(active,intent,{archive:archived});
+ for(const h of hits){
+  if(!h.held){if(h.rank>=2)out.history.push(h);continue;}
+  if(h.member){out.members.push(h);continue;}
+  if(h.rank===4)out.exact.push(h);
+  else if(h.rank>=2)out.editions.push(h);
+  else out.topics.push(h);
+ }
+ const byId=new Map(active.map(b=>[b.id,b])),title=normText(intent.name);
+ for(const book of active.filter(b=>b.format==='set')){
+  const list=book.members||[];
+  if(!Number.isInteger(Number(book.setCount))||Number(book.setCount)<=0||list.length<Number(book.setCount)||
+    list.some(m=>!byId.get(m.bookId)||byId.get(m.bookId).format==='set'))out.unknown++;
+  for(const member of list){
+   const linked=byId.get(member.bookId);
+   if(!linked||linked.format==='set')continue;
+   const linkedISBN=isbnKey(linked.isbn),same=!!intent.isbn&&intent.isbn===linkedISBN;
+   if(same||title&&normText(linked.name)===title){
+    out.members.push({book,member,held:true,type:'套装册目',reason:same?'关联单册的 ISBN 一致':'关联单册书名相同，版本仍需核对'});
+   }
+  }
+ }
+ return out;
 }
 export function detectedISBNs(codes){
  return [...new Set(codes.filter(x=>x?.format==='ean_13'&&/^\d{13}$/.test(x.rawValue)).map(x=>isbnKey(x.rawValue)).filter(Boolean))];

@@ -10,7 +10,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL} from './wardrobe.mjs';
-import {candidates,compareBooks,isbnKey,normText,ownedPicks,bookMatchQuery,matchCandidates,bookEvidenceURL,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows} from './books.mjs';
+import {candidates,compareBooks,isbnKey,normText,ownedPicks,bookMatchQuery,bookCheckQuery,checkBookGroups,matchCandidates,bookEvidenceURL,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -497,10 +497,18 @@ const versionReads=(subject,outside=false)=>editionReading(subject,list('reading
  books:[...list('books'),...list('books',{archive:true}),...(state.list.books||[]).filter(x=>x.deleted)],
  editions:[...list('editions'),...list('editions',{archive:true})],outside,childId:state.settings.childId});
 const readingHistoryLink=(id,extra={})=>'/reading-logs?'+new URLSearchParams({bookId:id,...extra});
+function checkBack(u){
+ const p=u.searchParams;
+ if(p.get('from')!=='check')return '';
+ const safe=new URLSearchParams(p);
+ if(p.get('checkFrom')==='matches')safe.set('from','matches');else safe.delete('from');
+ const draft=one('drafts',p.get('draftId'));
+ return bookEvidenceURL('/books/check',safe,draft?.kind==='books'?draft.id:null);
+}
 function bookDetail({id,url:u,canEdit=true}){
  const q=u.searchParams,b=historicalBook(id);
  const originSet=one('books',q.get('setId'));
- const back=originSet?.format==='set'&&originSet.members?.some(m=>m?.bookId===id)?setOrigin(u,originSet.id):q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf';
+ const back=checkBack(u)||(originSet?.format==='set'&&originSet.members?.some(m=>m?.bookId===id)?setOrigin(u,originSet.id):q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf');
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit});
@@ -562,10 +570,6 @@ function bookCard(b,sub='',side=''){
 }
 const versionFields=['name','author','translator','publisher','edition','isbn','language','tag','toc','summary','medium','minMonths','maxMonths'];
 const pathForDraft=(id,step='review')=>'/books/drafts/'+encodeURIComponent(id)+'/'+step;
-const bookQuery=(u,d)=>{
- const raw=(u.searchParams.get('q')||'').trim(),explicit=isbnKey(d?.isbn)||u.searchParams.get('isbn')||d?.isbn;
- return {...(d||{}),name:raw&&!isbnKey(raw)?raw:d?.name==='新图书'?'':d?.name,isbn:explicit||isbnKey(raw),invalid:/^[\d\sXx-]{9,18}$/.test(raw)&&!isbnKey(raw)||explicit&&!isbnKey(explicit)};
-};
 const related=q=>candidates(list('books'),q,{archive:list('books',{archive:true})});
 function matches({id,url:u,canEdit=true}){
  const d=one('drafts',id),header=`<header class="m22-head"><a href="${d?'/books/new?draftId='+encodeURIComponent(id):'/drafts'}" class="m22-back" aria-label="返回">${icon('back')}</a><h1>确认书目版本</h1><span class="m22-decor" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/prop-whale-plush.webp')}</span></header>`;
@@ -600,18 +604,58 @@ function matches({id,url:u,canEdit=true}){
  <div class="m22-tail">${btn('查看重复证据',evidence,'tiny')}${q.isbn?btn('查馆外书目','/books/recommendations?mode=discover&isbn='+encodeURIComponent(q.isbn),'tiny'):''}</div>
  ${demo()?'<p class="m22-demo">M22 · 演示数据</p>':''}`;
 }
-function duplicates({url:u}){
- const p=u.searchParams,found=one('drafts',p.get('draftId')),x=found?.kind==='books'?found:null;
- const q=x&&p.get('from')==='matches'?bookMatchQuery(p,x):bookQuery(u,x),filter=p.has('q')||p.has('isbn')||x;
- const hits=filter&&!q.invalid?related(q):[],cmp=[...new Set(hits.filter(h=>h.held&&!h.member).map(h=>h.book.id))];
- const comparePath=bookEvidenceURL('/books/compare',p,x?.id,cmp.length>=2?{left:cmp[0],right:cmp[1]}:{});
- const backMatches=x&&p.get('from')==='matches'?bookEvidenceURL(pathForDraft(x.id,'matches'),p,x.id):null;
- return heading('买前查一查')+search(u,'搜索书名 / ISBN')+
- (q.invalid?note('ISBN 校验不通过，请更正后重新查。'):hits.length?
- hits.map(p=>bookCard(p.member?{...p.member,photo:one('books',p.member.bookId)?.photo}:p.book,[p.type,p.member?'册目线索，不计库存':p.held?bookInventory(p.book):'曾经拥有',p.reason].join(' · '),p.held&&!p.member?btn('详情',bookPath(p.book),'tiny'):'')).join(''):
- blank(filter?'当前本机数据里没查到':'查询你已经拥有的绘本',filter?'<p class="muted">未核实的册目、离线目录和缺少 ISBN 的书可能未被查到。</p>':''))+
- btn(cmp.length>=2?'比较两本':'按已有书目比较',comparePath)+
- (x?btn(backMatches?'返回书目候选':'回草稿，继续确认',backMatches||pathForDraft(x.id),'primary'):btn('加到想读清单','/books/wishlist'+(q.name?'?title='+encodeURIComponent(q.name):''),'primary'));
+function duplicates({url:u,canEdit=true}){
+ const p=u.searchParams,x=one('drafts',p.get('draftId')),draft=x?.kind==='books'?x:null;
+ const catalog=list('editions'),active=list('books'),archive=list('books',{archive:true});
+ const candidate=draft?null:catalog.find(b=>b.id===p.get('candidateId'));
+ const q=bookCheckQuery(p,draft,candidate),results=checkBookGroups(active,archive,catalog,q);
+ const {exact,editions,members,topics,history,unknown}=results,valid=q.has&&!q.invalid&&!q.conflict;
+ const cmp=[...new Set([...exact,...editions].map(h=>h.book.id))];
+ const detail=b=>{
+  const src=new URL(bookEvidenceURL('/books/check',p,draft?.id),u.origin).searchParams;
+  if(src.get('from')==='matches')src.set('checkFrom','matches');
+  src.set('from','check');
+  return bookPath(b)+'?'+src;
+ };
+
+ const comparePath=bookEvidenceURL('/books/compare',p,draft?.id,cmp.length>=2?{left:cmp[0],right:cmp[1]}:cmp.length?{left:cmp[0]}:{});
+ const toDraft=step=>bookEvidenceURL(pathForDraft(draft.id,step),p,draft.id);
+ const back=draft?p.get('from')==='matches'?toDraft('matches'):toDraft('review'):'/bookshelf';
+ const intake='/books/new'+(draft?'?draftId='+encodeURIComponent(draft.id):'');
+ const publicTitle=q.name||exact[0]?.book.name||'';
+ const identity=new URLSearchParams({...publicTitle?{title:publicTitle}:{},...q.isbn?{isbn:q.isbn}:{}});
+ const hint=draft?intake:intake+'?'+new URLSearchParams(valid?{...Object.fromEntries(identity),from:'check'}:{from:'check'});
+ const wishlistPath='/books/wishlist'+(valid&&identity.size?'?'+identity:'');
+ const row=(h)=>bookCard(h.member?{...h.member,photo:one('books',h.member.bookId)?.photo}:h.book,
+   [h.type,h.member?'册目线索，不计库存':h.held?bookInventory(h.book):'曾经拥有，不计当前库存',h.reason].join(' · '),
+   h.held?btn(h.member?'看套装':'详情',detail(h.book),'tiny'):'');
+ const fold=(label,asset,rows,countLabel='条')=>`<details class="m26-fold"${rows.length?'':' data-empty'}><summary>${media(asset)}<b>${label} <small>（${rows.length} ${countLabel}）</small></b>${icon('chevron-down')}</summary><div>${rows.length?rows.map(row).join(''):'<p class="muted">暂无这类证据</p>'}</div></details>`;
+ const first=exact[0]?.book;
+ const firstBlock=first?`<section class="m26-match"><span class="m26-badge">✓ 同版已有</span>
+   <div class="m26-book">${img(first.photo,first.name,'m26-cover')||'<span class="m26-cover m26-fallback" aria-label="封面待补">▤</span>'}
+   <div><h2>《${tx(first.name.replace(/^《|》$/g,''))}》</h2><p>作者：${tx([first.author,first.translator].filter(Boolean).join(' · ')||'待补')}</p>
+   <p>出版社：${tx(first.publisher||'待补')}</p><p>版本：${tx([first.medium,first.edition].filter(Boolean).join(' · ')||'待核实')}</p>
+   <p>ISBN：${tx(first.isbn)}</p><b class="m26-proof">✓ 证据：同版 ISBN 一致</b></div></div>
+   <div class="m26-stock">${media('decorations/decoration-little-book.svg')}<span>我的藏书：已有 ${exact.length} ${exact.every(h=>h.book.format==='set')?'套':exact.every(h=>h.book.format!=='set')?'册':'份'}${exact.some(h=>bookInventory(h.book)==='借出')?'（含借出）':'（同一版本）'}</span>${btn('查看藏书 ›',detail(first),'tiny')}</div>
+   ${exact.length>1?`<details class="m26-copies"><summary>查看其它同版记录</summary>${exact.slice(1).map(row).join('')}</details>`:''}</section>`:'';
+ const other=editions.length+members.length+topics.length+history.length;
+ const feedback=q.conflict?'输入的 ISBN 与当前号码不同，请核对后重新查。':q.invalid?'ISBN 校验不通过，请更正后重新查。':p.has('draftId')&&!draft?'原草稿已不可用，可独立查询，不会更改原记录。':'';
+ const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}">${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/decoration-little-book.svg','m26-shelf-decor')}<h1>买前查重与重复结果</h1></header>
+ <div class="m26-query">
+ <form data-form="book-check" role="search">${icon('search')}<input name="q" type="search" maxlength="140" aria-label="搜索书名或 ISBN" placeholder="搜书名或 ISBN" value="${tx(q.input)}"><button type="submit" class="m26-submit" aria-label="查重">查重</button></form>
+ ${canEdit?btn(captureIcon('scan')+' 拍封面',hint,'m26-capture') :''}</div>`;
+ const again=draft?toDraft('matches'):q.name&&q.isbn?'/books/check?'+new URLSearchParams({q:q.name}):'/books/check';
+ const actions=`<div class="m26-actions">
+ ${canEdit&&!q.invalid&&!q.conflict?(draft?btn(exact.length?'＋ 仍要添加副本':'继续确认草稿',toDraft('review'),'primary m26-primary'):
+ exact.length?btn('＋ 仍要添加副本',hint,'primary m26-primary'):btn('＋ 加到想读清单',wishlistPath,'primary m26-primary')):''}
+ <div class="m26-secondary">${valid?(draft?btn('✓ 确认不同，核对草稿',again,'m26-different'):q.isbn&&q.name?btn('✓ 改按书名核对',again,'m26-different'):canEdit&&exact.length?btn('＋ 加到想读清单',wishlistPath,'m26-different'):''):''}
+ ${btn('⚖ 比较内容',comparePath,'m26-compare')}</div></div>`;
+ return top+(feedback?`<p role="status" class="m26-warning">${tx(feedback)}</p>`:'')+
+ (q.invalid||q.conflict?'':firstBlock||blank(valid&&!other?'当前本机数据里没查到':valid?'当前本机数据里没查到同版':'查询你已经拥有的绘本',valid?'<p>这不是确认不重复。借阅和馆外目录不算家庭藏书。</p>':'<p>输入书名或 ISBN 查当前藏书。拍封面后可手动输入书名，目前不会自动识别封面。</p>'))+
+ (valid?fold(editions.length&&editions.every(h=>h.rank===3&&h.type.includes('ISBN 不同'))?'同作品不同版':'不同版本与书名候选','icons/book-open.svg',editions)+fold('套装包含','icons/book-set.svg',members)+fold('主题相近','decorations/decoration-sprout.svg',topics,'本')+
+ (history.length?fold('曾经拥有','decorations/decoration-little-book.svg',history):'')+
+ (unknown?`<p class="m26-warning">ⓘ 有 ${unknown} 个套装的册目不全或未核实，查重可能不完整。${media('decorations/decoration-little-book.svg')}</p>`:''):'')+
+ actions+(demo()?'<small class="m26-demo">M26 · 演示数据</small>':'');
 }
 function setOrigin(u,id,mode='',slot=''){
  const src=u.searchParams;
@@ -621,7 +665,7 @@ function setOrigin(u,id,mode='',slot=''){
  return out.pathname+out.search;
 }
 function bookSet({id,url:u,canEdit=true}){
- const b=one('books',id),q=u.searchParams,back=q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf';
+ const b=one('books',id),q=u.searchParams,back=checkBack(u)||(q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf');
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
  const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>套装详情</h1>${media('decorations/decoration-leaf.svg','m25-leaf')}${action}</header>`;
  if(!b||b.format!=='set')return mast()+blank('未找到这个套装',btn('回图书管理',back));
@@ -726,7 +770,7 @@ function wishlist({url:u}){
  chips(['全部','想读','已购买'],f,u,'status')+
  (rows.length?rows.map(w=>bookCard(w,(w.status||'想读')+' · '+(w.notes||'价格未核实'),
  `<div class="stack">${btn('买前查重','/books/check?q='+encodeURIComponent(w.isbn||w.name),'tiny')}${w.ownedId&&one('books',w.ownedId)?btn('查看藏书',bookPath(one('books',w.ownedId)),'tiny'):control('已买，去录入','wishlist-intake',w.id,'primary tiny')}${control('移除','wishlist-remove',w.id,'tiny danger')}</div>`)).join(''):blank('还没有符合条件的收藏'))+
- form('wishlist-new',null,field('要加入的书名','name',u.searchParams.get('title'),'text','required')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn')+area('想读理由','notes'),'＋ 手动加入想读')+
+ form('wishlist-new',null,field('要加入的书名','name',(u.searchParams.get('title')||'').slice(0,140),'text','required maxlength="160"')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn',isbnKey(u.searchParams.get('isbn')))+area('想读理由','notes'),'＋ 手动加入想读')+
  btn('看看家中推荐','/books/recommendations');
 }
 export function catalogForm(x={},value=''){
