@@ -1,3 +1,4 @@
+import {isoDate} from './ledger.mjs';
 // Evidence comes only from the local holdings and fields entered by the user.
 export const normText = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'');
 export function isbnKey(s) {
@@ -170,20 +171,54 @@ export function compareBookChoices(owned,archive,catalog){
 export function compareBookSelection(candidates,key){
  return candidates.find(x=>x.key===key||x.value===key)||null;
 }
-export function ownedPicks(books,logs,{theme='',language='',months=null}={}) {
- const saved=new Map();const last=new Map();
- for(const x of logs){if(x.date>(last.get(x.bookId)||''))last.set(x.bookId,x.date);}
+export function recommendationAge(book,months){
+ const min=book.minMonths!=null&&book.minMonths!==''&&Number.isInteger(Number(book.minMonths))&&Number(book.minMonths)>=0&&Number(book.minMonths)<=216?Number(book.minMonths):null;
+ const max=book.maxMonths!=null&&book.maxMonths!==''&&Number.isInteger(Number(book.maxMonths))&&Number(book.maxMonths)>=0&&Number(book.maxMonths)<=216?Number(book.maxMonths):null;
+ return {min,max,match:months==null||(min==null||months>=min)&&(max==null||months<=max)};
+}
+const rotationKey=b=>verifiedBookISBN(b)?'isbn:'+verifiedBookISBN(b):'copy:'+b.id;
+export function ownedPicks(books,logs,{theme='',language='',months=null,childId,archive=[],editions=[],asOf}={}) {
+ const saved=new Map(),last=new Map(),lastCopy=new Map();
+ const byId=new Map([...archive,...books].filter(x=>x.format!=='set').map(x=>[x.id,x]));
+ const catalog=new Set(editions.map(x=>x.id));
+ const children=new Set(logs.filter(x=>!x.deleted&&!x.archived).map(x=>x.childId).filter(Boolean));
+ const current=childId||(!children.size?null:children.size===1?[...children][0]:null);
+ const allowLegacy=children.size===0||children.size===1&&children.has(current);
+ const recent=(m,k,d)=>{if(d>(m.get(k)||''))m.set(k,d);};
+ for(const r of logs){
+  if(r.archived||r.deleted||!isoDate(r.date)||asOf&&r.date>asOf||(r.childId?r.childId!==current:!allowLegacy))continue;
+  const ref=byId.get(r.bookId),isbn=isbnKey(r.isbn);
+  if(r.editionId){if(!r.bookId&&catalog.has(r.editionId)&&isbn&&['图书馆','借阅'].includes(r.source))recent(last,'isbn:'+isbn,r.date);continue;}
+  if(!ref)continue;
+  // Unidentified old dates affect the recorded physical copy only.
+  if(!isbn||isbn===verifiedBookISBN(ref))recent(lastCopy,ref.id,r.date);
+  if(isbn)recent(last,'isbn:'+isbn,r.date);
+ }
  for(const x of books){
-  if(bookInventory(x)!=='在家'||x.exclude||x.format==='set')continue;
-  if(theme&&x.tag!==theme||language&&x.language!==language)continue;
-  if(months!=null && ((x.minMonths!=null&&Number(x.minMonths)>months)||(x.maxMonths!=null&&Number(x.maxMonths)<months)))continue;
-  const key=isbnKey(x.isbn)||x.id, a=saved.get(key)??[];
+  if(x.deleted||bookInventory(x)!=='在家'||x.exclude||x.format==='set')continue;
+  if((theme&&x.tag!==theme)||(language&&x.language!==language)||!recommendationAge(x,months).match)continue;
+  const key=rotationKey(x), a=saved.get(key)??[];
   a.push(x);saved.set(key,a);
  }
- return [...saved.values()].map(copies=>{
-  copies.sort((a,b)=>(last.get(a.id)||'').localeCompare(last.get(b.id)||''));
-  return {book:copies[0],copies,last:copies.map(x=>last.get(x.id)||'').sort().at(-1)||''};
+ return [...saved].map(([key,copies])=>{
+  copies.sort((a,b)=>(lastCopy.get(a.id)||'').localeCompare(lastCopy.get(b.id)||'')||String(a.id).localeCompare(String(b.id)));
+  return {book:copies[0],copies,last:[last.get(key)||'',...copies.map(x=>lastCopy.get(x.id)||'')].sort().at(-1)||''};
  }).sort((a,b)=>a.last.localeCompare(b.last)||a.book.name.localeCompare(b.book.name,'zh-CN'));
+}
+
+export const catalogSourceLabel=b=>b?.catalogEvidence?.provider==='openlibrary'&&b.catalogEvidence.isbn===isbnKey(b.isbn)?'Open Library · ISBN 已匹配':'手动登记';
+export const referenceCents=value=>{
+ const s=String(value??'').trim();
+ if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(s))return null;
+ const [whole,decimal='']=s.split('.');
+ return Number(whole)*100+Number(decimal.padEnd(2,'0'));
+};
+export function discoveryPicks(rows,books,{theme='',language='',months=null,budget=null}={}){
+ const owned=new Set(books.filter(x=>!x.archived&&!x.deleted).map(verifiedBookISBN).filter(Boolean));
+ return rows.filter(b=>!b.deleted&&!b.archived&&!b.exclude&&!owned.has(verifiedBookISBN(b))&&(!theme||b.tag===theme)&&
+  (!language||b.language===language)&&recommendationAge(b,months).match&&
+  (budget==null||!Number.isSafeInteger(b.referencePrice)||b.referencePrice<=budget))
+  .sort((a,b)=>Number(Number.isSafeInteger(b.referencePrice))-Number(Number.isSafeInteger(a.referencePrice)));
 }
 
 export const bookReadingStates=['未读','常读'];

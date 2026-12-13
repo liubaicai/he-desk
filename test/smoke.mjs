@@ -45,7 +45,7 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
 });
 
 test('local book evidence, version keys and non-inflated recommendations', async ()=>{
- const {isbnKey,candidates,compareBooks,ownedPicks,bookCheckQuery,checkBookGroups,compareBookChoices,compareBookSelection}=await import('../app/books.mjs');
+ const {isbnKey,candidates,compareBooks,ownedPicks,bookCheckQuery,checkBookGroups,compareBookChoices,compareBookSelection,discoveryPicks,referenceCents}=await import('../app/books.mjs');
  assert.equal(isbnKey('0-14-032872-6'),'9780140328721');
  assert.equal(isbnKey('9780140328722'),'');
  const a={id:'a',name:'图书甲',author:'甲',isbn:'0-14-032872-6',tag:'认知',toc:'目录甲\n目录乙'};
@@ -70,6 +70,16 @@ test('local book evidence, version keys and non-inflated recommendations', async
  assert.equal(compareBookSelection(choices,'a'),null);assert.equal(compareBookSelection(choices,'catalog~a').book.name,'同编号馆外目录');
 
  assert.deepEqual(ownedPicks([a,b,c],[],{theme:'认知'}).map(x=>x.book.id),['a']);
+ const other={id:'other',name:a.name,isbn:'9787302164340',tag:'认知'},standalone={id:'standalone',name:'另一册',tag:'认知'};
+ const log=[{bookId:'b',isbn:b.isbn,childId:'kid',date:'2026-12-09'},{bookId:'other',isbn:other.isbn,childId:'other-child',date:'2026-12-12'},
+  {editionId:'catalog',isbn:b.isbn,source:'图书馆',childId:'kid',date:'2026-12-11'},{bookId:'c',date:'2026-12-12',childId:'kid'}];
+ const rotation={childId:'kid',asOf:'2026-12-12',archive:[c],editions:[{id:'catalog'}]};
+ assert.deepEqual(ownedPicks([a,b,other,standalone,{...a,id:'excluded',exclude:true},{...b,id:'set',format:'set'}],log,rotation).map(p=>[p.book.id,p.copies.length,p.last]),
+  [['standalone',1,''],['other',1,''],['a',1,'2026-12-11']]);
+ assert.equal(ownedPicks([a,other],log.filter(x=>!x.editionId),{...rotation,archive:[b,c]})[1].last,'2026-12-09');
+ assert.equal(ownedPicks([a],log.filter(x=>x.bookId==='c'),rotation)[0].last,'');
+ assert.equal(referenceCents('30.05'),3005);
+ assert.deepEqual(discoveryPicks([{...a,id:'catalog-a'},{id:'known',name:'测试',referencePrice:3005},{id:'costly',referencePrice:3100},{id:'unknown'},{id:'hidden',exclude:true}],[a],{budget:3005}).map(x=>x.id),['known','unknown']);
 });
 
 test('manual weather keeps unwearable clothes out; reminder follows the inventory', async ()=>{
@@ -288,7 +298,17 @@ test('ISBN requires exact edition evidence; a catalog or library log is not owne
  assert.equal(found.status,'found');assert.equal(found.book.isbn,want);
  const id='edition-'+want;
  assert.equal((await send('/api/records/reading/fixture',{editionId:id,source:'图书馆'},'PUT')).status,409);
- assert.equal((await send('/api/records/editions/'+id,{...found.book,tag:'认知'},'PUT')).status,200);
+ const alternate='edition-'+standard,path='/api/records/editions/';
+ const bad=await send(path+alternate,{...found.book,isbn:standard,evidenceToken:found.evidenceToken},'PUT');
+ assert.equal(bad.status,409);assert.match((await bad.json()).error,/凭据/);
+ const manual=await (await send(path+alternate,{...found.book,isbn:standard,catalogEvidence:{isbn:standard,provider:'openlibrary'},provenance:'Open Library（ISBN 已匹配）'},'PUT')).json();
+ assert.equal(manual.catalogEvidence,undefined);assert.equal(manual.sourceUrl,undefined);assert.equal(manual.provenance,'');
+ const scoped=await (await send(path+id,{...found.book,name:'手动修正标题',tag:'认知',referencePrice:2550,evidenceToken:found.evidenceToken},'PUT')).json();
+ assert.equal(scoped.catalogEvidence.isbn,want);assert.equal(scoped.catalogEvidence.provider,'openlibrary');
+ assert.deepEqual(scoped.catalogEvidence.manualFields,['name']);assert.deepEqual(scoped.catalogEvidence.fields.name,q.name);
+ assert.equal(scoped.sourceUrl,'https://openlibrary.org/books/OL123M');assert.equal(scoped.evidenceToken,undefined);
+ const afterEdit=await (await send(path+id,{...scoped,toc:'目录手动添加',catalogEvidence:{isbn:want,provider:'openlibrary',fields:{}}},'PUT')).json();
+ assert.deepEqual(afterEdit.catalogEvidence,scoped.catalogEvidence);assert.equal(afterEdit.referencePrice,2550);
  assert.equal((await send('/api/records/reading/fixture',{editionId:id,bookId:'forged',source:'图书馆',minutes:null,progress:'读了一会儿'},'PUT')).status,200);
  const data=await (await fetch(root+'/api/records')).json();
  assert.equal(data.reading.length,1);assert.equal(data.reading[0].bookId,null);assert.equal(data.reading[0].tag,'认知');assert.equal(data.reading[0].minutes,null);

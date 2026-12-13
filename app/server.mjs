@@ -69,7 +69,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       if(await family.handle(p,req,res,body,json))return;
       if(await media.handle(p,req,res,body,json))return;
       if(await model.handle(p,req,res,body,json))return;
-      if(await lookup(p,req,res,body,json))return;
+      if(await lookup.handle(p,req,res,body,json))return;
       let scope='', access;
       const bookConfirm=/^\/api\/books\/drafts\/([a-zA-Z0-9_-]{1,100})\/confirm$/.exec(p);
       const setMembers=/^\/api\/books\/sets\/([a-zA-Z0-9_-]{1,100})\/members$/.exec(p);
@@ -240,6 +240,8 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const name=typeof x.name==='string'?x.name.trim().slice(0,160):'',key=isbnKey(x.isbn);
             if(!name||x.isbn&&!key||key&&m[2]!=='edition-'+key)return json(res,400,{error:'书目缺少名称或有效 ISBN'});
             x.name=name;x.isbn=key;
+            if(x.referencePrice!=null&&(!Number.isSafeInteger(x.referencePrice)||x.referencePrice<0||x.referencePrice>999999999))return json(res,400,{error:'参考价格格式不正确'});
+            try{lookup.stamp(x,previous?JSON.parse(previous.data):null,access);}catch(e){return json(res,409,{error:e.message});}
           }
           if(m[1]==='reading'&&x.editionId){
             const old=previous?JSON.parse(previous.data):null, row=get.get(scope+'editions',String(x.editionId));
