@@ -336,3 +336,32 @@ test('M24 uses dated exact edition and child, never a newer ISBN or another chil
  assert.deepEqual(editionReading(a,logs,{...opts,childId:'child-b'}).map(x=>x.id),['other-child']);
  assert.deepEqual(editionReading(d,logs,opts).map(x=>x.id),['only-own']);
 });
+
+test('M25 only edits one set position against the current revision and existing copy',async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));
+ const base='http://127.0.0.1:'+app.address().port, h={'content-type':'application/json'};
+ const put=(k,id,data)=>fetch(base+'/api/records/'+k+'/'+id,{method:'PUT',headers:h,body:JSON.stringify(data)});
+ const member=(rev,body)=>fetch(base+'/api/books/sets/set/members',{method:'PATCH',headers:{...h,...(rev!=null?{'if-match':'"'+rev+'"'}:{})},body:JSON.stringify(body)});
+ const own={name:'原套装',format:'set',setCount:2,notes:'未更改',members:[{name:'第一册',bookId:'a'},{name:'第二册',summary:'保留原简介'}]};
+ for(const [id,name,extra] of [['a','第一册',{}],['b','同名之外的版本',{}],['old','第二册',{archived:true}],['another-set','另一套',{format:'set'}]]){
+  assert.equal((await put('books',id,{name,...extra})).status,200);
+ }
+ assert.equal((await put('books','set',own)).status,200);
+ assert.equal((await put('purchases','receipt',{name:'整套账目',category:'图书',amount:12800,date:'2026-12-06',bookId:'set'})).status,200);
+ assert.equal((await member(null,{op:'remove',index:0})).status,428);
+ assert.equal((await member(1,{op:'add',name:'第三册'})).status,422);
+ assert.equal((await member(1,{op:'link',index:1,bookId:'old',copyRevision:1})).status,409);
+ assert.equal((await member(1,{op:'link',index:1,bookId:'another-set',copyRevision:1})).status,409);
+ const request={op:'link',index:1,bookId:'b',copyRevision:1};
+ assert.equal((await member(1,request)).status,422);
+ const link=await member(1,{...request,confirmedMismatch:true});assert.equal(link.status,200);
+ const linked=await link.json();assert.deepEqual(linked.members[1],{...own.members[1],bookId:'b'});
+ assert.equal((await member(1,{op:'remove',index:0})).status,409);
+ const detach=await member(2,{op:'detach',index:1});assert.equal(detach.status,200);
+ assert.deepEqual((await detach.json()).members[1],{...own.members[1],bookId:null});
+ const data=await fetch(base+'/api/records').then(r=>r.json());
+ assert.equal(data.books.find(x=>x.id==='set').notes,'未更改');
+ assert(data.books.some(x=>x.id==='b')&&data.purchases.some(x=>x.id==='receipt'&&x.amount===12800));
+});

@@ -1,3 +1,4 @@
+import {demoBook} from './store.mjs';
 import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
@@ -15,7 +16,7 @@ import {modelAPI} from './model-server.mjs';
 import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
 import {exportAPI} from './export-server.mjs';
 import {isbnKey,candidates,bookStates} from './books.mjs';
-import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields} from './book-editor.mjs';
+import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields,editSetMember} from './book-editor.mjs';
 import {createHash} from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -71,11 +72,33 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       if(await lookup(p,req,res,body,json))return;
       let scope='', access;
       const bookConfirm=/^\/api\/books\/drafts\/([a-zA-Z0-9_-]{1,100})\/confirm$/.exec(p);
-      if(bookConfirm||p==='/api/records'||p.startsWith('/api/records/')){
+      const setMembers=/^\/api\/books\/sets\/([a-zA-Z0-9_-]{1,100})\/members$/.exec(p);
+      if(bookConfirm||setMembers||p==='/api/records'||p.startsWith('/api/records/')){
         access=family.session(req);
         if(!family.local&&!access?.home)return json(res,access?403:401,{error:access?'请先建立或加入小屋':'请先登录'});
         scope=pref(access?.home);
         if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
+      }
+      if(setMembers&&req.method==='PATCH'){
+        const expected=req.headers['if-match'];
+        if(typeof expected!=='string')return json(res,428,{error:'请先读取最新套装册目'});
+        if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
+        const command=await body(req),id=setMembers[1],current=family.session(req);
+        if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋编辑权限已变更'});
+        const demo=family.local&&JSON.parse(get.get(scope+'settings','home')?.data||'{}').demo!==false;
+        const readBook=bid=>{const row=get.get(scope+'books',bid);return row?JSON.parse(row.data):demo?demoBook(bid):null;};
+        db.exec('BEGIN IMMEDIATE');
+        try{
+          const set=readBook(id);
+          if(!set||set.format!=='set'||set.archived||set.deleted)throw Object.assign(Error('没有可编辑的套装'),{code:404});
+          const revision=set._rev??(set.demo?0:1);
+          if(expected!=='"'+revision+'"')throw Object.assign(Error('另一页已修改套装，请读取最新册目再操作'),{code:409});
+          const members=editSetMember(set,command,bid=>{const b=readBook(bid);return !set.demo&&b?.demo?null:b;});
+          const next={...set,members,_rev:revision+1};
+          put.run(scope+'books',id,JSON.stringify(next),new Date().toISOString());
+          db.exec('COMMIT');
+          return json(res,200,next);
+        }catch(e){db.exec('ROLLBACK');throw e;}
       }
       if(bookConfirm&&req.method==='POST'){
         if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});

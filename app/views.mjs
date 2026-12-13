@@ -499,10 +499,11 @@ const versionReads=(subject,outside=false)=>editionReading(subject,list('reading
 const readingHistoryLink=(id,extra={})=>'/reading-logs?'+new URLSearchParams({bookId:id,...extra});
 function bookDetail({id,url:u,canEdit=true}){
  const q=u.searchParams,b=historicalBook(id);
- const back=q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf';
+ const originSet=one('books',q.get('setId'));
+ const back=originSet?.format==='set'&&originSet.members?.some(m=>m?.bookId===id)?setOrigin(u,originSet.id):q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf';
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
- if(b.format==='set')return mast()+bookSet({id,url:u,canEdit});
+ if(b.format==='set')return bookSet({id,url:u,canEdit});
  const stock=b.archived?'已归档':bookInventory(b),writable=canEdit&&!b.archived,key=encodeURIComponent(id);
  const history=readingHistoryLink(id,q.get('from')==='books'?{returnTo:u.pathname+u.search}:{}),reading=versionReads(b),reaction=lastBookReaction(reading);
  const parent=reading.find(x=>typeof x.parentReview==='string'&&x.parentReview.trim()),purchase=list('purchases').find(x=>x.bookId===id);
@@ -612,24 +613,70 @@ function duplicates({url:u}){
  btn(cmp.length>=2?'比较两本':'按已有书目比较',comparePath)+
  (x?btn(backMatches?'返回书目候选':'回草稿，继续确认',backMatches||pathForDraft(x.id),'primary'):btn('加到想读清单','/books/wishlist'+(q.name?'?title='+encodeURIComponent(q.name):''),'primary'));
 }
+function setOrigin(u,id,mode='',slot=''){
+ const src=u.searchParams;
+ const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:src.get('from')==='books'}),u.origin);
+ if(mode)out.searchParams.set('mode',mode);
+ if(slot)out.searchParams.set('slot',slot);
+ return out.pathname+out.search;
+}
 function bookSet({id,url:u,canEdit=true}){
- const b=one('books',id);if(!b||b.format!=='set')return blank('未找到这个套装',btn('回书架','/bookshelf'));
- const members=b.members||[],slots=Math.max(0,Number(b.setCount||0)-members.length),edit=u.searchParams.get('mode')==='edit',siblings=list('books').filter(x=>x.format!=='set'&&!members.some(m=>m.bookId===x.id));
- const purchase=list('purchases').find(x=>x.bookId===b.id);
- const groups=members.map((m,i)=>{
-  const linked=one('books',m.bookId),read=linked?list('reading').filter(x=>x.bookId===linked.id).length:0;
-  return card(`<div class="line between"><div class="grow"><b>${tx(linked?.name||m.name)}</b><p class="muted">${linked?`已关联藏书 · 共读 ${read} 次`:'仅登记册目 · 尚未关联持有副本'}</p></div>${linked?btn('查看',bookURL(linked),'tiny'):''}${edit?control('解除','set-remove',b.id+':'+i,'tiny danger'):''}</div>`);
- }).join('');
- return (u.searchParams.get('from')==='books'?btn('‹ 返回图书管理',booksURL('/books',u.searchParams,{batch:''}),'tiny'):'')+heading('套装详情',btn(edit?'完成':'管理册目','/book-sets/'+b.id+(edit?'':'?mode=edit'),'primary tiny'))+
- card(`<div class="suite-rail">
- ${b.photo?img(b.photo,b.name,'set-main-cover'):'<span class="rail-placeholder">📚</span>'}
- ${members.slice(0,4).map(m=>{const x=one('books',m.bookId);return x?.photo?img(x.photo,x.name):'<span class="rail-placeholder">册目</span>';}).join('')}
- ${slots?'<span class="rail-placeholder">？</span>':''}
- </div><div class="suite-caption"><h2>${tx(b.name)}</h2><small>共 ${b.setCount||'未知'} 册 · 已核实 ${members.length} 册${slots?` · 待补 ${slots} 册`:''}</small></div>`,'set-header')+
- note('整套实付 '+(purchase?(purchase.gift?'礼物':yuan(purchase.amount)):'待补')+' · 关联册目不新增支出',purchase?'/spending/purchases/'+purchase.id:'/spending/purchases/new?bookId='+encodeURIComponent(b.id))+
- groups+(!members.length||slots?note('册目未齐，买前查重可能不完整。'):'')+
- (edit?form('set-member',b.id,select('关联我的单册','bookId',[['','不关联，先只记录册目'],...siblings.map(x=>[x.id,x.name])])+field('册目书名（未选择已有书时）','name')+area('简介（选填）','summary'),'补充或关联单册'):btn('补充或关联单册','/book-sets/'+b.id+'?mode=edit','primary'))+
- btn('编辑套装信息','/books/'+b.id+'/edit');
+ const b=one('books',id),q=u.searchParams,back=q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf';
+ const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
+ const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>套装详情</h1>${media('decorations/decoration-leaf.svg','m25-leaf')}${action}</header>`;
+ if(!b||b.format!=='set')return mast()+blank('未找到这个套装',btn('回图书管理',back));
+ const members=Array.isArray(b.members)?b.members:[],rev=b._rev??(b.demo?0:1);
+ const total=/^\d{1,3}$/.test(String(b.setCount))&&Number(b.setCount)>0?Number(b.setCount):null;
+ const missing=total==null?null:Math.max(0,total-members.length);
+ const purchase=list('purchases').find(x=>x.bookId===id);
+ const hasPrice=!purchase?.gift&&Number.isSafeInteger(purchase?.amount)&&purchase.amount>=0;
+ const currency=n=>'¥'+(n/100).toFixed(2);
+ const price=purchase?.gift?'礼物':hasPrice?currency(purchase.amount):'待补';
+ const purchaseHref=purchase?'/spending/purchases/'+encodeURIComponent(purchase.id):'/spending/purchases/new?bookId='+encodeURIComponent(id);
+ const rawSlot=q.get('slot')||'',slot=/^\d{1,2}$/.test(rawSlot)?Number(rawSlot):-1;
+ const selected=slot>=0&&members[slot]&&!members[slot].bookId?members[slot]:null;
+ const addAllowed=members.length<99&&(total==null||members.length<total);
+ const siblings=list('books').filter(x=>x.format!=='set'&&(!x.demo||b.demo)&&!members.some(m=>m?.bookId===x.id));
+ const bookLink=x=>{const route=new URL(booksURL('/books/'+encodeURIComponent(x.id),q,{from:q.get('from')==='books',batch:''}),u.origin);route.searchParams.set('setId',id);return route.pathname+route.search;};
+ const detailLink=i=>href('edit',String(i))+'#m25-manage';
+ const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback">${icon('book-closed')}</span>`;
+ const countReads=x=>versionReads(x).length;
+ const gapNote='册目未齐，查重结果可能不完整';
+ const info=(m,i)=>{
+  const x=m?.bookId?historicalBook(m.bookId):null;
+  const named=typeof m?.name==='string'&&m.name.trim()?m.name:x?.name||'未命名册目';
+  const historical=!!m?.bookId&&(!x||x.archived);
+  const readCount=x&&!historical?countReads(x):0;
+  const state=historical?(x?'关联副本已归档':'原关联副本已移除'):x?(bookReading(x)==='常读'?'常读':readCount?'读过':'未读'):'已登记册名 · 未关联';
+  const hits=related(x||{name:named}).filter(h=>h.rank>=2&&h.book.id!==id&&h.book.id!==x?.id);
+  const duplicateLink=hits.length?btn('核对重复线索','/books/check?'+new URLSearchParams({q:x?.isbn||named}),'tiny'):'';
+  const ops=edit?`<div class="m25-row-tools">${m?.bookId?control('解除关联','m25-detach',i,'tiny'):btn('关联到该册',detailLink(i),'tiny')}${control('删除册目','m25-remove',i,'tiny danger')}</div>`:'';
+  const source=edit&&x&&!historical?btn('补录共读','/reading-logs/new?'+new URLSearchParams({bookId:x.id,setId:id}),'tiny'):'';
+  const cardTop=`${art(x?.photo,named)}<span><b>${tx(named)}</b><span class="m25-badges"><small class="${state==='常读'||state==='读过'?'is-read':''}">${tx(state)}</small>${hits.length?'<small class="is-dup">重复候选</small>':''}${x&&!historical?`<small>${readCount} 次共读</small>`:''}</span></span>${arrow}`;
+  const supporting=[m?.summary,x&&x.name!==named?'关联藏书：'+x.name:null].filter(Boolean);
+  return `<article class="m25-member" data-member-index="${i}">
+   ${x?`<a class="m25-row" href="${tx(bookLink(x))}">${cardTop}</a>`:`<details><summary class="m25-row">${cardTop}</summary><div class="m25-member-details"><p>${tx(m?.summary||'暂无册目简介。未核实子册版本或持有状态。')}</p>${!edit?duplicateLink:''}</div></details>`}
+   ${(x&&supporting.length||source||edit&&duplicateLink)?`<div class="m25-member-extra">${x?supporting.map(t=>`<p>${tx(t)}</p>`).join(''):''}${edit?duplicateLink:''}${source}</div>`:''}${ops}
+  </article>`;
+ };
+ const unknown=missing==null||missing>0||members.some(m=>!m?.bookId||!one('books',m.bookId));
+ const gaps=Array.from({length:Math.min(missing||0,3)},(_,i)=>`<div class="m25-member m25-gap"><div class="m25-row">${art('', '')}<span><b>第${members.length+i+1}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>${canEdit?`<a class="arrow" href="${tx(href('edit')+'#m25-manage')}" aria-label="补充册目">›</a>`:''}</div></div>`).join('');
+ const titleEdit=booksURL('/books/'+encodeURIComponent(id)+'/edit',q,{from:q.get('from')==='books',batch:''});
+ const selector=`<label class="field">搜索已有单册<input type="search" data-m25-search placeholder="书名、作者或 ISBN"></label><label class="field">关联已有单册<select name="bookId"><option value="">${selected?'请选择已有单册':'先记录册名，不关联实物'}</option>${siblings.map(x=>`<option value="${tx(x.id)}" data-search="${tx([x.name,x.author,x.isbn,x.edition].filter(Boolean).join(' '))}">${tx([x.name,x.edition||x.isbn||'编号 '+x.id.slice(-6)].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`;
+ const manage=edit?`<section class="m25-manage" id="m25-manage" data-set-rev="${rev}">
+ <div class="m25-feedback" role="status" aria-live="polite" hidden><span></span>${control('读取最新册目','m25-refresh','','tiny')}</div>
+ ${selected?form('set-member',id,`<h2>关联第${slot+1}册：${tx(selected.name||'未命名册目')}</h2><input type="hidden" name="op" value="link"><input type="hidden" name="index" value="${slot}">${selector}<p>保留原册目名称、简介与顺序，不增加库存或支出。</p>`,'确认关联'):addAllowed?form('set-member',id,`<h2>补充一个册目</h2><input type="hidden" name="op" value="add">${selector}${field('册目书名','name','','text','maxlength="160"')}${area('简介（选填）','summary')}<p>只登记册目或关联已有单册，不会新增支出。</p>`,'保存册目'):'<p>套装册目已满。可在已有册目位置点「关联到该册」，或先调整总册数。</p>'}
+ ${btn('编辑套装信息',titleEdit,'tiny')}${selected?btn('取消本次关联',href('edit'),'tiny'):''}</section>`:'';
+ return mast(canEdit?btn(icon('book-set')+(edit?'完成':'管理册目'),href(edit?'':'edit'),'m25-manage-link'):'')+
+ `<section class="m25-hero"><div class="m25-rail">${media('decorations/prop-pothos-thumb.webp','m25-pothos')}${art(b.photo,b.name,'m25-pack')}${members.slice(0,3).map(m=>{const x=m?.bookId?one('books',m.bookId):null;return art(x?.photo,m?.name);}).join('')}${missing?'<span class="m25-cover m25-question">?</span>':''}</div>
+ <div class="m25-caption"><h2>${tx(b.name)}</h2><p>共${total==null?'未知':total}册 · 已登记${members.length}册 · <strong>${missing==null?'总册数待核实':'待补'+missing+'册'}</strong></p></div></section>
+ <section class="m25-price">${icon('wallet')}<b>整套${purchase?.gift?'来源':'实付'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
+ <section class="m25-members" aria-label="套装册目" data-set-rev="${rev}">${members.map(info).join('')}${gaps}${missing>3?`<p>另有 ${missing-3} 册待补充。</p>`:''}${unknown&&!missing?`<p class="m25-incomplete">${gapNote}。</p>`:''}</section>`+
+ manage+`<div class="m25-actions">${!edit&&canEdit?btn('⊕ 补充或关联单册',href('edit')+'#m25-manage','primary'):''}
+ ${purchase||canEdit?btn(icon('wallet')+(purchase?'查看整套购买':'登记整套购买'),purchaseHref,'m25-buy'):''}</div>
+ <details class="m25-allocation"><summary>◷ 金额分析分摊 · 可选${icon('chevron-down')}</summary>
+ <p>${hasPrice&&total!=null?`按 ${total} 册均分，平均约 ${currency(Math.round(purchase.amount/total))} / 册。这只是实付金额估算，不会写入单册、账本或退款。`:'需要填写总册数和实付金额后才能估算。不产生新的账目。'}</p></details>
+ ${b.demo?'<small class="m25-demo">M25 · 演示数据</small>':''}`;
 }
 function compare({url:u}){
  const bs=list('books'),eds=list('editions'),find=id=>one('books',id)||one('editions',id),a=find(u.searchParams.get('left')),b=find(u.searchParams.get('right'));

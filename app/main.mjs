@@ -4,7 +4,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,validRefund} from './ledger.mjs';
 import {growthBack,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,refreshBookEditor,confirmBookDraft,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
+import {init,changeBookSet,refreshBookEditor,confirmBookDraft,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,cleanThresholds,tomorrow} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
@@ -95,17 +95,17 @@ function render(scroll=false){
  const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19',m20=context.page?.id==='M20';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
- const m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
+ const m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
@@ -156,7 +156,7 @@ async function fetchMedia(){
  }finally{if(context===current&&mediaLoad===ctl)mediaBusy=false;}
 }
 window.addEventListener('popstate',()=>render(true));
-app.addEventListener('error',e=>{if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement.querySelector('.m24-empty');if(fallback)fallback.hidden=false;e.target.remove();}if(e.target.matches?.('[data-shelf-photo]'))e.target.remove();if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
+app.addEventListener('error',e=>{if(e.target.matches?.('img.m25-cover')){const span=document.createElement('span');span.className=e.target.className+' m25-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement.querySelector('.m24-empty');if(fallback)fallback.hidden=false;e.target.remove();}if(e.target.matches?.('[data-shelf-photo]'))e.target.remove();if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 function modal(title,body){
  sheet.innerHTML=`<div class="line between"><h2>${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
  if(!sheet.open)sheet.showModal();
@@ -329,6 +329,15 @@ function updateCode(){
  f.querySelector('[type=submit]').disabled=!available||busy||!!f.dataset.verifying;
 }
 app.addEventListener('input',e=>{
+ if(e.target.matches('[data-m25-search]')){
+  const value=e.target.value.trim(),key=isbnKey(value)||normText(value),selector=e.target.form.elements.bookId;
+  for(const option of selector.options)if(option.value){
+   const show=!key||normText(option.dataset.search).includes(key);option.hidden=!show;option.disabled=!show;
+  }
+  if(selector.selectedOptions[0]?.disabled)selector.value='';
+  return;
+ }
+
  const setup=e.target.closest('[data-form=family-setup]');
  if(setup){
   rememberSetup(setup);
@@ -878,11 +887,24 @@ async function click(e){
    finally{for(const c of controls)c.disabled=false;}
    break;
   }
-  case 'set-remove':{
-   const [id,index]=v.split(':'),b=one('books',id),i=Number(index);
-   if(!b?.members?.[i])return;
-   if(!confirm('只解除套装关系，保留这本藏书和购买记录？'))return;
-   await save('books',{...b,members:b.members.filter((_,j)=>j!==i)});render();pop('已解除册目关系');break;
+  case 'm25-detach':case 'm25-remove':{
+   const op=a==='m25-detach'?'detach':'remove',index=Number(v);
+   if(!confirm(op==='detach'?'解除这册的关联？册目、藏书、共读和账目都保留。':'从套装移除这个册目？不会删除关联藏书、共读或账目。'))return;
+   await submitSetOperation(b,{op,index});break;
+  }
+  case 'm25-refresh':{
+   const scope=context,f=app.querySelector('.m25-manage [data-form=set-member]'),fields=f?.elements;
+   const pending=fields?.op?.value==='add'?{name:fields.name.value,summary:fields.summary.value}:null;
+   b.disabled=true;
+   try{
+    await refreshBooks();if(context!==scope)return;
+    const u=new URL(scope.url);u.searchParams.delete('slot');
+    go(u.pathname+u.search+'#m25-manage',{replace:true});
+    const form=app.querySelector('.m25-manage [data-form=set-member]');
+    if(pending&&form?.elements.op.value==='add')for(const [k,v] of Object.entries(pending))form.elements[k].value=v;
+    pop('已读取最新册目，请重新核对位置。');
+   }catch(e){if(context===scope)pop(e.message);}
+   finally{b.disabled=false;}break;
   }
   case 'exclude-pick':{
    const b=one('books',v);if(!b)return;
@@ -1164,6 +1186,27 @@ async function saveEditor(f,values,intent){
   pop(cleanup||'衣物已保存');
  }catch(e){if(context===current)setEditorStatus(f,e.message+'；本页输入仍保留。',e.status===409);}
 }
+function reportSetOperation(message,refresh=false){
+ const status=app.querySelector('.m25-feedback');
+ if(!status){pop(message);return;}
+ status.hidden=false;status.firstElementChild.textContent=message;
+ status.querySelector('[data-action=m25-refresh]').hidden=!refresh;
+}
+async function submitSetOperation(button,command){
+ const scope=context,b=one('books',scope.id),list=app.querySelector('.m25-members'),rev=Number(list?.dataset.setRev);
+ if(button.disabled||!b||!Number.isSafeInteger(rev)||b.format!=='set'||scope.url.searchParams.get('mode')!=='edit')return;
+ button.disabled=true;
+ try{
+  await changeBookSet(b.id,rev,command);
+  if(context!==scope)return;
+  const u=new URL(scope.url);
+  if(u.searchParams.has('slot')){
+   u.searchParams.delete('slot');go(u.pathname+u.search,{replace:true});
+  }else render(false);
+  pop({add:'册目已保存',link:'已关联到原位置',detach:'已解除关联，册目与藏书仍保留',remove:'已移除册目，藏书和账目未改'}[command.op]);
+ }catch(e){if(context===scope)reportSetOperation(e.message+'。本次未保存。',[404,409,412,428].includes(e.status));}
+ finally{button.disabled=false;}
+}
 const editorSnapshot=f=>Array.from(new FormData(f));
 const editValues=(pairs,k)=>pairs.filter(([n])=>n===k).map(([,v])=>v);
 const editorTouched=(initial,now,k)=>JSON.stringify(editValues(initial,k))!==JSON.stringify(editValues(now,k));
@@ -1267,7 +1310,7 @@ async function submitted(e){
  }
  if(m==='growth-month'){const u=new URL(location.href);o.month?u.searchParams.set('month',o.month):u.searchParams.delete('month');go(growthBack(u));return;}
  if(m==='search'){let u=new URL(location.href);if(context.page?.id==='M22')u.searchParams.delete('pick');if(['/books','/bookshelf','/wardrobe/items'].includes(u.pathname))u.searchParams.delete('page');o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
- const button=m==='book'?e.submitter||f.querySelector('.m23-submit'):m==='garment'?e.submitter||f.querySelector('.m11-confirm'):m==='garment-batch'?null:(f.querySelector('button[type=submit]')||f.querySelector('button'));if(button)button.disabled=true;
+ const button=m==='book'?e.submitter||f.querySelector('.m23-submit'):m==='garment'?e.submitter||f.querySelector('.m11-confirm'):['garment-batch','set-member'].includes(m)?null:(f.querySelector('button[type=submit]')||f.querySelector('button'));if(button)button.disabled=true;
  try{
   if(m==='garment'){await saveEditor(f,o,e.submitter?.value||'confirm');return;}
   if(m==='export-records'){
@@ -1448,15 +1491,23 @@ async function submitted(e){
    await addWish({...o,name:o.name.trim(),isbn:isbnKey(o.isbn)});go('/books/wishlist',{replace:true});pop('已加入想读');return;
   }
   if(m==='set-member'){
-   const set=one('books',id),linked=one('books',o.bookId);
-   if(set?.format!=='set')throw Error('套装不可用');
-   if(o.bookId&&(!linked||linked.format==='set'))throw Error('只能关联已有单册');
-   const n=linked?.name||String(o.name).trim();
-   if(!n)throw Error('请选择已有藏书，或输入册目书名');
-   const ms=set.members||[];
-   if(ms.some(x=>linked?x.bookId===linked.id:!x.bookId&&normText(x.name)===normText(n)))throw Error('这个册目已登记');
-   if(set.setCount&&ms.length>=set.setCount)throw Error('已达到套装总册数，请先更新总册数');
-   await save('books',{...set,members:[...ms,{bookId:linked?.id||null,name:n,summary:o.summary}]});render();pop('册目已保存，不另计支出');return;
+   const set=one('books',context.id),copy=one('books',o.bookId),button=f.querySelector('button[type=submit]');
+   const command={op:o.op};
+   if(o.op==='link'){
+    command.index=Number(o.index);
+    const member=set?.members?.[command.index];
+    if(!copy||!member){reportSetOperation('请选择一个已有单册。');return;}
+    if(member.name&&normText(member.name)!==normText(copy.name)){
+     if(!confirm('册目是「'+member.name+'」，所选是「'+copy.name+'」。仍要关联并保留原册目名称？'))return;
+     command.confirmedMismatch=true;
+    }
+   }else if(o.op==='add'){
+    command.name=o.name||'';command.summary=o.summary||'';
+    if(!copy&&!command.name.trim()){reportSetOperation('请填写册目名称，或选择已有单册。');return;}
+   }
+   if(copy){command.bookId=copy.id;command.copyRevision=baseRev(copy);}
+   await submitSetOperation(button,command);
+   return;
   }
   if(m==='book'){await saveBookEditor(f,data,e.submitter?.value||'confirm');return;
   }else if(m==='reading'){

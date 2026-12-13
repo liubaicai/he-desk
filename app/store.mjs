@@ -15,6 +15,7 @@ const seeded = {
  reading:[{id:'demo-read',bookId:'demo-animal-friends',name:'动物朋友',date:today,minutes:12,mood:'很喜欢',notes:'一起找藏在森林里的小动物。',demo:true}],
  purchases:[{id:'demo-purchase-1',name:'雾蓝毛开衫',category:'衣物',amount:8900,date:today,demo:true},{id:'demo-purchase-2',name:'动物绘本套装',category:'图书',amount:12000,date:today,demo:true},{id:'demo-purchase-3',name:'保暖外套',category:'衣物',amount:18000,refund:4000,refundDate:today,date:today,demo:true}],
 };
+export const demoBook=id=>seeded.books.find(b=>b.id===id);
 let live={};
 export const state={
  get settings(){return live.settings?.find(x=>x.id==='home')??{demo:true,nickname:'宝贝',household:'小鲸成长屋',city:''};},
@@ -56,6 +57,15 @@ export async function setOutfitFavorite(row,favorite){
  if(live!==current)throw Error('小屋已切换');
  if(live.outfits?.some(x=>x.id===row.id))live.outfits=live.outfits.map(x=>x.id===row.id&&(x._rev??1)<=(record._rev??1)?record:x);
  return record;
+}
+export async function changeBookSet(id,expected,command){
+ const current=live;
+ const r=await fetch('/api/books/sets/'+encodeURIComponent(id)+'/members',{method:'PATCH',headers:{'content-type':'application/json','if-match':'"'+expected+'"'},body:JSON.stringify(command)});
+ const result=await r.json().catch(()=>null);
+ if(!r.ok)throw Object.assign(Error(result?.error||'册目未保存'),{status:r.status});
+ if(live!==current)throw Error('小屋已切换');
+ live.books=[result,...(live.books||[]).filter(x=>x.id!==id)];
+ return result;
 }
 export async function save(kind,x,{optimistic=false}={}){
  const current=live;

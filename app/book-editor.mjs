@@ -59,3 +59,46 @@ export function bookEditorPurchase(x,id,name){
  const [a,b='']=raw.split('.');
  return {id:'book-purchase-'+id,bookId:id,name,category:'图书',gift:x.source==='gift',source:{paid:'购买',gift:'礼物',unknown:'未知'}[x.source],amount:x.source==='paid'?Number(a)*100+Number(b.padEnd(2,'0')):null,date:x.date};
 }
+
+// A single revision-bound membership operation; positions in old records
+// are addressed by index only after the caller's exact revision matches.
+export function editSetMember(set,command,readCopy){
+ const fail=(code,message)=>{throw Object.assign(Error(message),{code});};
+ if(!command||typeof command!=='object'||Array.isArray(command))fail(400,'请核对册目操作');
+ const {op,index,bookId,copyRevision,confirmedMismatch}=command;
+ if(!['add','link','detach','remove'].includes(op))fail(400,'请核对册目操作');
+ if(set.members!=null&&!Array.isArray(set.members))fail(422,'原册目记录需要核对');
+ const members=(set.members||[]).slice();
+ if(op!=='add'&&(!Number.isSafeInteger(index)||index<0||index>=members.length||!members[index]))fail(409,'册目位置已有变化，请重新核对');
+ if(op==='detach'){
+  if(!members[index].bookId)fail(409,'此册目已没有关联的副本');
+  const old=members[index],copy=readCopy(old.bookId);
+  const name=(typeof old.name==='string'&&old.name.trim())||copy?.name||'未命名册目';
+  members[index]={...old,name,bookId:null};return members;
+ }
+ if(op==='remove'){members.splice(index,1);return members;}
+ let copy;
+ if(bookId){
+  if(typeof bookId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(bookId))fail(422,'请选择已有单册');
+  copy=readCopy(bookId);
+  if(!copy||copy.id===set.id||copy.archived||copy.deleted||copy.format==='set')fail(409,'这个单册已不可关联，请读取最新书架');
+  if(!Number.isSafeInteger(copyRevision)||copyRevision!==(copy._rev??(copy.demo?0:1)))fail(409,'这册藏书已有变更，请重新核对');
+  if(members.some(m=>m?.bookId===copy.id))fail(422,'这册实物已在本套装中关联');
+ }
+ if(op==='link'){
+  if(!copy)fail(422,'请选择一个已有单册');
+  const old=members[index];
+  if(old.bookId)fail(409,'该册目已有副本，请先解除关联');
+  const name=typeof old.name==='string'&&old.name.trim()?old.name:copy.name;
+  if(normText(name)!==normText(copy.name)&&confirmedMismatch!==true)fail(422,'单册书名与册目不同，请核对后再关联');
+  members[index]={...old,name,bookId:copy.id};return members;
+ }
+ const total=/^\d{1,3}$/.test(String(set.setCount))?Number(set.setCount):0;
+ if(members.length>=99||total&&members.length>=total)fail(422,'已达到套装总册数；可关联已有册目，或先修改总册数');
+ const name=(copy?.name||(typeof command.name==='string'?command.name:'')).trim();
+ const summary=typeof command.summary==='string'?command.summary.trim():'';
+ if(!name||name.length>160||summary.length>400)fail(422,'请填写册目名称，简介最多 400 字');
+ if(members.some(m=>!m?.bookId&&normText(m?.name)===normText(name)))fail(422,'已有同名册目，请先在原位置核对或关联');
+ members.push({name,bookId:copy?.id||null,...(summary?{summary}:{})});
+ return members;
+}
