@@ -550,3 +550,34 @@ test('M34 transaction CSV reconciles signed filtered rows without altering the M
  assert.equal(transactionReturn(new URL('https://example.test/?fromLedger=1&'+dec+'&returnTo=https://outside.test')),'/spending/transactions?'+dec);
  assert.equal(transactionReturn(new URL('https://example.test/?fromLedger=1&fromLedger=x')),'');
 });
+
+test('M35 splits an order without double charging, blocking duplicate copies, stale edits and replay after deletion',async t=>{
+ const app=await createApp({file:':memory:'});await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));
+ const base='http://127.0.0.1:'+app.address().port;
+ const put=(k,id,x,rev)=>fetch(base+'/api/records/'+k+'/'+id,{method:'PUT',headers:{'content-type':'application/json',...(rev==null?{}:{'if-match':'"'+rev+'"'})},body:JSON.stringify(x)});
+ const add=(id,x,rev=0)=>put('purchases',id,x,rev);
+ for(const [id,b] of [['set',{name:'小熊绘本套装',format:'set',members:[{bookId:'copy',name:'子册'}]}],['copy',{name:'子册'}],['solo',{name:'另一本'}]])assert.equal((await put('books',id,b)).status,200);
+ assert.equal((await put('settings','home',{nickname:'小鲸',demo:false,childId:'whale-child'})).status,200);
+ const order={purchaseEntry:1,name:'衣食住行绘本',category:'图书',source:'购买',gift:false,amount:18000,date:'',channel:'书店',notes:'',discountNote:'满减',beneficiary:'child',beneficiaryChildId:'whale-child',lines:[{kind:'books',id:'set',amount:12000},{kind:'books',id:'solo',amount:4000}]};
+ const amounts=(...lines)=>({...order,lines:lines.map(([id,amount])=>({kind:'books',id,amount}))});
+ assert.equal((await add('too-high',amounts(['solo',18001]))).status,422);
+ assert.equal((await add('duplicate-row',amounts(['solo',0],['solo',0]))).status,422);
+ assert.equal((await add('set-and-book',amounts(['set',null],['copy',null]))).status,409);
+ const r=await add('order',order);assert.equal(r.status,200);const p=await r.json();
+ assert.deepEqual([p.bookId,p.amount,p.date,p.beneficiaryName,p.lines[0].name,p.lines.length],['set',18000,'','小鲸','小熊绘本套装',2]);
+ assert.equal((await add('order',order)).status,200);
+ assert.equal((await add('new-order',amounts(['copy',null]))).status,409);
+ assert.equal((await add('new-order',amounts(['solo',null]))).status,409);
+ const edit=await add('order',{...order,channel:'新渠道'},1);assert.equal(edit.status,200);
+ assert.equal((await add('order',order,1)).status,409);
+ const qr=transactionQuery(new URLSearchParams({q:'另一本'}));
+ const actual=(await fetch(base+'/api/records').then(r=>r.json())).purchases;
+ assert.equal(actual.length,1);assert.deepEqual(purchaseTransactions(actual,qr).rows.map(r=>r.amount),[18000]);
+ assert.equal((await fetch(base+'/api/records/purchases/order',{method:'DELETE',headers:{'if-match':'"2"'}})).status,200);
+ assert.equal((await add('order',order)).status,409);
+ for(const [id,source,amount,gift] of [['zero','购买',0,false],['unknown','价格未知',null,false],['gift','礼物',null,true]]){
+  const res=await add(id,{...order,source,amount,gift,lines:[],beneficiary:'shared',beneficiaryChildId:null});
+  assert.equal(res.status,200);assert.equal((await res.json()).amount,amount);
+ }
+});

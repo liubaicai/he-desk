@@ -4,7 +4,7 @@ import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
-import {validatePurchase} from './ledger.mjs';
+import {validatePurchase,purchaseOrder,purchaseClaims,purchaseLines,purchaseUnallocated} from './ledger.mjs';
 import {hasGrowthTheme,observationTypes} from './growth.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, stat } from 'node:fs/promises';
@@ -38,16 +38,34 @@ async function body(req) {
 export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id))');
+  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id))');
   const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
   const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
   const updateFavorite=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=?');
   const getReadingCreation=db.prepare('SELECT signature FROM reading_creations WHERE scope=? AND id=?');
   const addReadingCreation=db.prepare('INSERT INTO reading_creations(scope,id,signature) VALUES(?,?,?)');
+  const getPurchaseCreation=db.prepare('SELECT signature FROM purchase_creations WHERE scope=? AND id=?');
+  const addPurchaseCreation=db.prepare('INSERT INTO purchase_creations(scope,id,signature) VALUES(?,?,?)');
   const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
   const pref=scope=>scope?scope+':':'';
+  const stored=(scope,kind,id)=>{const r=get.get(scope+kind,id);return r?JSON.parse(r.data):null;};
+  const homeSettings=scope=>stored(scope,'settings','home')||{};
+  const purchaseInventory=(scope,kind,id)=>stored(scope,kind,id)||
+    (family.local&&homeSettings(scope).demo!==false?(kind==='books'?demoBook(id):demoGarment(id)):null);
+  function purchaseDuplicate(scope,x,id,readItem,old){
+    if(x.deleted)return false;
+    const list=purchaseClaims(x,readItem),keys=new Set(list);
+    const prior=old&&!old.deleted?new Set(purchaseClaims(old,readItem)):new Set();
+    if(old&&!old.deleted&&keys.size===prior.size&&[...keys].every(key=>prior.has(key))&&
+       JSON.stringify(purchaseLines(old).map(l=>[l?.kind,l?.id]).sort())===JSON.stringify(purchaseLines(x).map(l=>[l?.kind,l?.id]).sort()))return false;
+    if(keys.size!==list.length)return true;
+    return keys.size>0&&exact.all(scope+'purchases').some(r=>{
+      const prior=JSON.parse(r.data);
+      return prior.id!==id&&!prior.deleted&&purchaseClaims(prior,readItem).some(key=>keys.has(key));
+    });
+  }
   const family=familyAPI(db,{mode,deliver,secure,now,setHome(scope,form){
     const kind=pref(scope)+'settings', old=get.get(kind,'home');
     const prior=old?JSON.parse(old.data):{};
@@ -139,7 +157,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const w=draft.wishlistId&&read('wishlist',draft.wishlistId);
             if(draft.wishlistId&&(!w||w.deleted||w.archived||w.ownedId&&w.ownedId!==id||w.status==='已购买'&&w.ownedId!==id))
               fail(409,'关联的想读记录已变更，未登记图书或支出。请先核对想读清单。',{reason:'wishlist'});
-            if(purchase&&(read('purchases',purchase.id)||exact.all(scope+'purchases').some(r=>{const p=JSON.parse(r.data);return p.bookId===id&&!p.deleted;})))fail(409,'已有此图书的购买记录');
+            if(purchase&&(read('purchases',purchase.id)||purchaseDuplicate(scope,purchase,purchase.id,(k,bid)=>bid===id&&k==='books'?{...fields,members}:read(k,bid))))fail(409,'这册或套装册目已有购买记录');
             if(purchase){const problem=validatePurchase(purchase,null);if(problem)fail(422,problem);}
             const photos=Object.fromEntries(bookMediaFields.filter(k=>typeof draft[k]==='string'&&draft[k]).map(k=>[k,draft[k]]));
             const book={...fields,...photos,...bookStates(null,{...fields,inventoryStatus:bookEditorInventory(null,fields)}),members,id,_rev:1};
@@ -163,7 +181,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         const records=all.all(scope+'%',scope).reduce((o,row)=>{(o[row.kind.slice(scope.length)]??=[]).push(JSON.parse(row.data));return o;},{});
         if(records.garments)records.garments=records.garments.map(g=>model.project(scope,g));
         if(access?.role==='viewer')for(const k of ['drafts','purchases','settings','observations'])delete records[k];
-        if(!family.local&&access?.role!=='admin')records.settings=[{id:'home',demo:false,household:access.name,nickname:'宝贝'}];
+        if(!family.local&&access?.role!=='admin'){
+          const child=access?.role==='editor'?homeSettings(scope):{};
+          records.settings=[{id:'home',demo:false,household:access.name,nickname:child.nickname||'宝贝',...(child.childId?{childId:child.childId}:{})}];
+        }
         return json(res,200,records);
       }
       const m=/^\/api\/records\/([a-z]+)\/([a-zA-Z0-9_-]{1,100})$/.exec(p);
@@ -199,6 +220,20 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               if(receipt){
                 if(receipt.signature===readingSignature&&previous&&revision===1)return json(res,200,JSON.parse(previous.data));
                 return json(res,409,{error:'这次提交已处理过。请先查阅原记录，不会重复新增。'});
+              }
+            }
+          }
+          const purchaseForm=m[1]==='purchases'&&x.purchaseEntry===1;
+          let purchaseSignature;
+          if(purchaseForm){
+            if(req.headers['if-match']==null)return json(res,428,{error:'请重新打开购买记录后再保存。'});
+            if(req.headers['if-match']==='"0"'){
+              purchaseSignature=createHash('sha256').update(JSON.stringify([x.name,x.category,x.source,x.amount,x.date,x.channel,x.notes,x.discountNote,
+                x.beneficiary,x.beneficiaryChildId,Array.isArray(x.lines)?x.lines.map(l=>[l?.kind,l?.id,l?.amount]):null])).digest('hex');
+              const receipt=getPurchaseCreation.get(scope,m[2]);
+              if(receipt){
+                if(receipt.signature===purchaseSignature&&previous&&revision===1)return json(res,200,JSON.parse(previous.data));
+                return json(res,409,{error:'这笔提交已处理，请先核对原账目，不会重复新增。'});
               }
             }
           }
@@ -378,8 +413,32 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }
           }
           if(m[1]==='purchases'){
-            const paymentError=validatePurchase(x,previous?JSON.parse(previous.data):null);
+            const old=previous?JSON.parse(previous.data):null, readItem=(kind,id)=>purchaseInventory(scope,kind,id);
+            if(purchaseForm&&x.refundChange===true)return json(res,422,{error:'请在退款记录里更正退款。'});
+            const paymentError=validatePurchase(x,old);
             if(paymentError)return json(res,422,{error:paymentError});
+            if(purchaseForm){
+              if(old?.deleted||old?.archived)return json(res,409,{error:'这笔购买已移除或归档，不能再保存。'});
+              const error=purchaseOrder(x,old,readItem,homeSettings(scope));
+              if(error)return json(res,422,{error});
+            }else if(Array.isArray(old?.lines)){
+              // Refund and older price entry points must not replace order links or beneficiary.
+              for(const key of ['lines','bookId','garmentId','beneficiary','beneficiaryChildId','beneficiaryName','category','discountNote'])x[key]=old[key];
+              if(x.gift!==old.gift||x.amount==null&&old.amount!=null||purchaseUnallocated(x)<0)
+                return json(res,422,{error:'请在购买编辑中核对分摊与付款类型。'});
+              x.source=x.gift?'礼物':x.amount==null?'价格未知':'购买';
+            }else if(Object.hasOwn(x,'lines'))return json(res,422,{error:'请从购买编辑关联物品。'});
+            if(purchaseDuplicate(scope,x,m[2],readItem,old))return json(res,409,{error:'物品或套装册目已有购买记录，请先核对原账目。'});
+            delete x.purchaseEntry;
+            if(purchaseSignature){
+              media.checkPhotos(scope,x);
+              x.id=m[2];x._rev=revision+1;
+              db.exec('BEGIN IMMEDIATE');
+              try{put.run(scope+'purchases',x.id,JSON.stringify(x),new Date().toISOString());
+                addPurchaseCreation.run(scope,x.id,purchaseSignature);db.exec('COMMIT');
+              }catch(e){db.exec('ROLLBACK');throw e;}
+              return json(res,200,x);
+            }
           }
           if(m[1]==='observations'){
             const date=typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?new Date(x.date+'T00:00:00Z'):null;

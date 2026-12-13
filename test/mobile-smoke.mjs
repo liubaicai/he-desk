@@ -1356,6 +1356,34 @@ try{
  await wait('document.querySelector("#notice").textContent.includes("已有退款") && location.pathname.endsWith("/edit")');
  const unchanged=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.id==='ledger-old');
  assert.deepEqual([unchanged.amount,unchanged.refund,unchanged.refundDate],[7000,1500,'2026-01-07']);
+ // M35: open matching linked set; an excessive allocation never saves.
+ await putGrowth('books','m35-set',{name:'小熊绘本套装',format:'set',setCount:4,photo:'/assets/samples/books/sample-book-snow-bear-thumb.webp'});
+ await putGrowth('books','m35-extra',{name:'补充绘本',photo:'/assets/samples/books/sample-book-rainy-walk-thumb.webp'});
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/spending/purchases/new?bookId=m35-set','记录一笔购买',growthOrigin);
+ await fill('[name=amount]','180.00');await fill('[name=date]','2026-12-03');
+ await js("document.querySelector('[name=amount]').dispatchEvent(new Event('input',{bubbles:true}))");
+ assert.equal(await js('document.querySelector("[data-m35-title]").textContent'),'小熊绘本套装 · 共4册');
+ await wait('innerWidth===390 && innerHeight===844');
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m35-editor-390');
+ if(shouldSnap('m35-editor-320')){
+  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth===320 && innerHeight===720');await nap(90);
+  assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m35-editor-320');
+  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ }
+ await click('[data-m35-pick]');await fill('[name=search]','补充');
+ await js("document.querySelector('[name=search]').dispatchEvent(new Event('input',{bubbles:true}))");
+ await click('[name=linked][value="books:m35-extra"]');await click('[data-m35-close]');
+ await click('.m35-fold:nth-of-type(2) summary');
+ await fill('[name=lineCents][data-key="books:m35-set"]','181');await submit();
+ await wait('document.querySelector("[data-m35-status]").textContent.includes("超过实付")');
+ await fill('[name=lineCents][data-key="books:m35-set"]','130');await fill('[name=lineCents][data-key="books:m35-extra"]','29');
+ await submit();await wait('location.pathname.startsWith("/spending/purchases/")&&!location.pathname.endsWith("/new")&&document.querySelector("main").textContent.includes("待分摊")');
+ const m35entry=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.bookId==='m35-set');
+ assert.deepEqual([m35entry.amount,m35entry.date,m35entry.lines.map(x=>x.amount),m35entry.beneficiary],[18000,'2026-12-03',[13000,2900],'shared']);
+ // Keep the M34 reporting fixture independent of the M35 synthetic order.
+ assert.equal((await fetch(growthOrigin+'/api/records/purchases/'+m35entry.id,{method:'DELETE'})).status,200);
  // M34: December cash flow contains the refund, not its November payment.
  const cover34='/assets/samples/books/sample-book-forest-music-thumb.webp';
  await putGrowth('books','m34-archived-book',{name:'小熊绘本套装',archived:true,photo:cover34});

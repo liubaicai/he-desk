@@ -100,7 +100,7 @@ export function purchaseTransactions(records,filter){
  };
  for(const x of records){
   if(!x||x.archived||x.deleted||!ledgerCategories.includes(x.category)||filter.category&&x.category!==filter.category)continue;
-  if(q&&![x.name,x.channel].some(v=>searchKey(v).includes(q)))continue;
+  if(q&&![x.name,x.channel,...purchaseLines(x).map(l=>l?.name)].some(v=>searchKey(v).includes(q)))continue;
   if(x.gift)add(x,'gift',x.date,null);
   else if(isCents(x.amount))add(x,'payment',x.date,x.amount);
   else add(x,'unknown',x.date,null);
@@ -113,4 +113,73 @@ export function purchaseTransactions(records,filter){
   if(r.kind==='unknown')sum.unknown++;
   sum.net=sum.paid-sum.refund;return sum;
  },{rows,...blank});
+}
+
+// M35 stores an order once. Linked rows distribute, rather than duplicate, its cash amount.
+export const purchaseLineLimit=24;
+const linkKinds=['books','garments'];
+export const purchaseKinds={books:'图书',garments:'衣物'};
+export const purchaseTypes=['购买','礼物','价格未知'];
+export function purchaseCents(value){
+ const v=String(value??'').trim();
+ if(!v)return null;
+ if(!/^\d{1,11}(?:\.\d{1,2})?$/.test(v))throw Error('金额请输入非负数字，最多两位小数。');
+ const [whole,decimal='']=v.split('.');
+ return Number(whole)*100+Number(decimal.padEnd(2,'0'));
+}
+export const moneyInput=v=>isCents(v)?(v/100).toFixed(2):'';
+export const purchaseLines=x=>Array.isArray(x?.lines)?x.lines:[
+ ...(x?.bookId?[{kind:'books',id:x.bookId,name:x.name,amount:null}]:[]),
+ ...(x?.garmentId?[{kind:'garments',id:x.garmentId,name:x.name,amount:null}]:[])
+];
+export const purchaseHas=(x,kind,id)=>purchaseLines(x).some(l=>l?.kind===kind&&l.id===id);
+export const purchaseItemAmount=(x,kind,id)=>Array.isArray(x?.lines)?
+ x.lines.find(l=>l.kind===kind&&l.id===id)?.amount??null:x?.amount??null;
+export const purchaseUnallocated=x=>isCents(x?.amount)?x.amount-purchaseLines(x).reduce((n,l)=>n+(isCents(l.amount)?l.amount:0),0):null;
+export const purchaseChildId=settings=>settings?.childId||'home';
+export function purchaseOrder(x,previous,getItem,settings){
+ if(typeof x.name!=='string'||!x.name.trim()||x.name.trim().length>140)return '请填写购买名称（最多 140 字）。';
+ if(!ledgerCategories.includes(x.category)||!purchaseTypes.includes(x.source))return '请确认类别与付款类型。';
+ if(x.source==='购买'&&!isCents(x.amount)||x.source!=='购买'&&x.amount!==null||x.gift!==(x.source==='礼物'))return '请核对付款类型和购买金额。';
+ if(typeof x.date!=='string'||x.date&&!isoDate(x.date))return '请输入实际购买日期，或保留为空。';
+ for(const [key,max] of [['channel',100],['notes',500],['discountNote',300]])if(typeof x[key]!=='string'||x[key].length>max)return '渠道或备注太长，请缩短后保存。';
+ if(!Array.isArray(x.lines)||x.lines.length>purchaseLineLimit)return '一笔购买最多关联 '+purchaseLineLimit+' 件物品。';
+ if(!['child','shared',''].includes(x.beneficiary)||!previous&&x.beneficiary==='')return '请选择受益孩子或家庭共享。';
+ const childId=purchaseChildId(settings);
+ if(x.beneficiary==='child'){
+  const expected=previous?.beneficiary==='child'?previous.beneficiaryChildId:childId;
+  if(x.beneficiaryChildId!==expected)return '受益孩子已变化，请核对家庭资料。';
+ }else if(x.beneficiaryChildId!=null)return '家庭共享不指定孩子。';
+ const refs=new Set();let assigned=0;
+ for(const l of x.lines){
+  if(!l||!linkKinds.includes(l.kind)||typeof l.id!=='string'||!/^[-\w]{1,100}$/.test(l.id)||refs.has(l.kind+':'+l.id))return '同一物品不能重复关联。';
+  if(purchaseKinds[l.kind]!==x.category)return '同一笔先关联同类物品，衣物和图书请分别记录。';
+  refs.add(l.kind+':'+l.id);
+  const item=getItem(l.kind,l.id),old=purchaseLines(previous).find(p=>p.kind===l.kind&&p.id===l.id);
+  if((!item||item.deleted||item.archived)&&!old)return '有物品已归档或移除，请重新选择。';
+  l.name=String(old?.name||item?.name||'未命名物品').slice(0,160);
+  if(l.amount!==null&&!isCents(l.amount))return '每行金额须为非负整数分，或留空待分摊。';
+  if(l.amount!==null){
+   if(!isCents(x.amount))return '礼物或价格未知不分摊金额。';
+   assigned+=l.amount;if(!Number.isSafeInteger(assigned)||assigned>x.amount)return '物品分摊合计不能超过实付。';
+  }
+ }
+ x.name=x.name.trim();x.bookId=x.lines.find(l=>l.kind==='books')?.id??null;
+ x.garmentId=x.lines.find(l=>l.kind==='garments')?.id??null;
+ if(x.beneficiary==='child'){
+  if(previous?.beneficiary!=='child')x.beneficiaryName=String(settings?.nickname||'宝贝').slice(0,100);
+  else x.beneficiaryName=previous.beneficiaryName||'宝贝';
+ }else x.beneficiaryName='';
+ return '';
+}
+export function purchaseClaims(x,getItem){
+ const out=[];
+ for(const l of purchaseLines(x)){
+  if(!l||!linkKinds.includes(l.kind)||!l.id)continue;
+  out.push(l.kind+':'+l.id);
+  if(l.kind!=='books')continue;
+  const book=getItem('books',l.id);
+  if(book?.format==='set'&&Array.isArray(book.members))for(const r of book.members)if(r?.bookId)out.push('books:'+r.bookId);
+ }
+ return out;
 }
