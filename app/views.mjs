@@ -4,7 +4,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeReturn,growthBack,growthEvidence} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineGroups,growthTimelineReturn} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -920,7 +920,7 @@ function reading({id,url:u,canEdit=true}){
  const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
  const prior=readingListReturn(q.get('history'));
  const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&localBookReturn(q.get('returnTo'),originBook);
- const back=growthNodeReturn(u)||prior||fromBook||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const back=growthNodeReturn(u)||growthTimelineReturn(u)||prior||fromBook||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
@@ -934,7 +934,7 @@ function reading({id,url:u,canEdit=true}){
  const viewed=new URL(u);viewed.searchParams.set('mode','view');
  const edit=new URL(u);edit.searchParams.set('mode','edit');
  const name=r?.name||target?.name||'选择一本书';
- const pickedIsbn=isbnKey(r?.isbn), canUseCover=target&&(!r||!pickedIsbn||pickedIsbn===isbnKey(target.isbn));
+ const canUseCover=target&&(!r||String(r.name||'').trim()===String(target.name||'').trim()&&isbnKey(r.isbn)===isbnKey(target.isbn));
  const photo=img(r?.photo||(canUseCover?target.photo:''),'','m30-cover');
  const previewArt=icon('book-set')+media('decorations/prop-pothos-thumb.webp');
  const openSource=(!target&&!r)||!source,editing=canEdit&&(!r||q.get('mode')!=='view');
@@ -995,8 +995,12 @@ const growthIcon=(tag,cls='')=>media('decorations/decoration-growth-'+growthIcon
 const nodeQ=tag=>new URLSearchParams({nodeId:tag});
 const observedLink=(x,q)=>'/growth/observations/'+encodeURIComponent(x.id)+(q?.size?'?'+q:'');
 const readingLink=x=>'/reading-logs/'+encodeURIComponent(x.id);
-const evidenceRow=(event,query)=>item(event.name,event.kind==='reading'?readingLink(event):observedLink(event,query),
- event.kind==='reading'?readingSummary(event):[event.date,observationLabel(event.evidence),event.tag].filter(Boolean).join(' · '),event.kind==='observation'?event.photo:'');
+const exactGrowthBook=record=>{
+ const outside=!!record.editionId,book=outside?one('editions',record.editionId):one('books',record.bookId);
+ // The historical edition keeps its own name/ISBN; never use a different book's photo.
+ if(!book||book.format==='set'||!record.name||String(record.name).trim()!==String(book.name).trim()||isbnKey(record.isbn)!==isbnKey(book.isbn))return null;
+ return {book,href:(outside?'/catalog/books/':'/books/')+encodeURIComponent(book.id),outside};
+};
 const growthBadges=node=>`<span class="growth-badges">${(node?.labels?.length?node.labels:['尚待探索']).map(text=>`<small>${text}</small>`).join('')}</span>`;
 function growth({canEdit}){
  const data=growthData(),{events,nodes,readingCount,activeCount,observationCount}=data;
@@ -1027,17 +1031,13 @@ function growth({canEdit}){
  `<a href="/growth/timeline" class="m04-recent">${media('decorations/decoration-leaf.svg')}<b>最近的成长瞬间</b><small>${last?tx([last.date,last.name].filter(Boolean).join(' · ')):'还没有可显示的记录'}</small>${arrow}</a>
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }
-function growthDetail({id,canEdit}){
- const mast=(title)=>`<header class="m31-head"><a href="/growth" aria-label="返回成长树">${icon('back')}</a><b>${tx(title)}</b></header>`;
+function growthDetail({id,url:u,canEdit}){
+ const back=growthTimelineReturn(u)||'/growth';
+ const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="返回成长来源">${icon('back')}</a><b>${tx(title)}</b></header>`;
  if(!hasGrowthTheme(id))return mast('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
  const node=growthData().nodes.find(n=>n.tag===id),[,,,meaning]=growthItems[growthThemes.indexOf(id)];
  const q=nodeQ(id);q.set('mode','view');
- const bip=(record)=>{
-  const outside=!!record.editionId, book=outside?one('editions',record.editionId):one('books',record.bookId);
-  // A corrected ISBN/title must not turn the old evidence into a different edition.
-  if(!book||book.format==='set'||!record.name||String(record.name).trim()!==String(book.name).trim()||isbnKey(record.isbn)!==isbnKey(book.isbn))return null;
-  return {book,href:(outside?'/catalog/books/':'/books/')+encodeURIComponent(book.id),outside};
- };
+ const bip=exactGrowthBook;
  const related=new Map(),snapshot=record=>`《${tx(record.name||'未命名图书')}》`;
  for(const entry of node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
  const year=day().slice(0,4);
@@ -1100,7 +1100,7 @@ function growthObservation({id,url:u,canEdit}){
    ${img(o.photo,'观察照片','m04-observation-photo')}</section>`+warning+err+
    btn(m30Symbol('pencil')+' 编辑观察',observedLink(o,editQ),'primary m32-save')+del;
  }
- const selected=o?.tag||(growthNodeReturn(u)?u.searchParams.get('nodeId'):'');
+ const selected=o?.tag||(growthNodeReturn(u)?u.searchParams.get('nodeId'):q.get('tag')||'');
  const text=o?.notes||o?.name||'',sourceTitle=o?.notes?o.name:'';
  const radio=(key,label,mark)=>`<label><input type="radio" name="evidence" value="${key}"${o?.evidence===key?' checked':''} required><span>${mark} ${label}</span></label>`;
  return header+`<form data-form="observation" data-id="${tx(o?.id||'')}" data-revision="${o?o._rev||1:0}" class="m32-editor">
@@ -1125,18 +1125,46 @@ function growthObservation({id,url:u,canEdit}){
   </form>${del}`;
 }
 function growthTimeline({url:u,canEdit}){
- const back=growthBack(u),q=new URLSearchParams(back.split('?')[1]||''),type=q.get('type')||'all',month=q.get('month')||'',tag=q.get('tag')||'';
- const events=growthData().events.filter(e=>(type==='all'||e.kind===type)&&(!month||String(e.date||'').startsWith(month+'-'))&&(!tag||e.tag===tag));
- function refine(k,v){const p=new URLSearchParams(q);if(v)p.set(k,v);else p.delete(k);return '/growth/timeline'+(p.size?'?'+p:'');}
+ const q=timelineFilters(u.searchParams),type=q.get('type')||'all',month=q.get('month')||'',tag=q.get('tag')||'';
+ const refine=(key,value)=>{const p=new URLSearchParams(q);value?p.set(key,value):p.delete(key);return timelinePath(p);};
+ const groups=timelineGroups(growthData().events,q,canEdit);
+ const detailQ=new URLSearchParams(q);detailQ.set('mode','view');detailQ.set('fromGrowth','timeline');
  const add='/growth/observations/new'+(q.size?'?'+q:'');
- const rows=[];
- for(const e of events){const m=String(e.date||'').slice(0,7)||'未填写日期';if(rows.at(-1)?.month!==m)rows.push({month:m,items:[]});rows.at(-1).items.push(e);}
- return heading('成长回忆',canEdit?btn('添加观察',add,'primary tiny'):'')+
- `<div class="chips">${chip('全部',refine('type',''),type==='all')}${chip('共读',refine('type','reading'),type==='reading')}${canEdit?chip('家长观察',refine('type','observation'),type==='observation'):''}</div>
- <form data-form="growth-month" class="line">${field('月份（可不选）','month',month,'month')}<button class="btn tiny" type="submit">查看</button></form>`+
- `<div class="chips">${['全部主题',...themes].map((t,i)=>chip(t,refine('tag',i?t:''),i?t===tag:!tag)).join('')}</div>`+
- (rows.length?rows.map(row=>card(`<h2>${tx(row.month)}</h2>`+row.items.map(x=>evidenceRow(x,q)).join(''))).join(''):
- blank((type!=='all'||month||tag)?'没有符合筛选的成长记录':'还没有可显示的成长记录',btn(type!=='all'||month||tag?'清空筛选':'去书架共读',type!=='all'||month||tag?'/growth/timeline':'/bookshelf','tiny')));
+ const bookArt=`<span class="m33-shelf" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/prop-pothos-thumb.webp')}${media('decorations/decoration-branch.svg')}</span>`;
+ const monthLabel=m=>m?m.slice(0,4)+'年'+Number(m.slice(5))+'月':'所有月份';
+ const glyph=(kind)=>kind==='reading'?icon('book-open'):media('decorations/decoration-leaf.svg');
+ const pick=(id,name)=>`<a class="m33-type${type===id?' on':''}" href="${tx(refine('type',id))}"${type===id?' aria-current="true"':''}>${id==='all'?'':glyph(id)}${name}</a>`;
+ const mast=`<header class="m33-head"><a href="/growth" aria-label="返回成长树">${icon('back')}</a>
+ <div><p>${media('decorations/decoration-whale.svg')}小鲸成长屋</p><h1>成长回忆</h1></div>${bookArt}</header>`;
+ const choices=`<div class="m33-tools">
+ <details class="m33-month"><summary>${m29Glyph('date')}<span>${monthLabel(month)}</span>${icon('chevron-down')}</summary>
+ <form data-form="growth-month" class="m33-time-pick">${field('选择月份','month',month,'month')}<button class="btn" type="submit">查看</button>
+ ${month?btn('所有月份',refine('month',''),'m33-clear-month'):''}</form></details>
+ <details class="m33-topics"><summary>${media('decorations/decoration-leaf.svg')}${tx(tag||'主题筛选')}${icon('chevron-down')}</summary>
+ <div class="m33-topic-options">${['',...growthThemes].map(t=>`<a href="${tx(refine('tag',t))}"${t===tag?' aria-current="true"':''}>${tx(t||'全部主题')}</a>`).join('')}</div></details></div>
+ <div class="m33-types" aria-label="记录类型">${pick('all','全部')}${pick('reading','共读')}${canEdit?pick('observation','生活观察'):''}</div>`;
+ const row=e=>{
+  const read=e.kind==='reading',exact=read?exactGrowthBook(e):null,href=read?readingLink(e)+'?'+detailQ:observedLink(e,detailQ);
+  const title=read?'共读了《'+(e.name||'未命名图书')+'》':e.name||'未命名观察';
+  const description=read?[e.source,e.minutes>0?e.minutes+' 分钟':''].filter(Boolean).join(' · '):e.notes&&e.notes!==e.name?e.notes:'';
+  const photo=read?e.photo||exact?.book.photo:e.photo, thumb=img(photo,read?'图书封面':'观察照片','m33-thumb');
+  const clock=isoDate(e.date)?`<time datetime="${tx(e.date)}">${Number(e.date.slice(5,7))}月${Number(e.date.slice(8))}日</time>`:'<span class="m33-no-date">日期未填</span>';
+  const badge=read?'共读记录':'生活观察 · '+observationLabel(e.evidence);
+  const nodeQ=new URLSearchParams(q);nodeQ.set('fromGrowth','timeline');
+  const node=hasGrowthTheme(e.tag)?growthNode(e.tag)+'?'+nodeQ:'';
+  return `<article class="m33-entry ${read?'m33-reading':'m33-observed'}" data-m33-id="${tx(e.id)}" data-m33-kind="${e.kind}">
+  <div class="m33-entry-head">${clock}<a href="${tx(href)}" class="m33-badge">${glyph(e.kind)}${tx(badge)}${arrow}</a></div>
+  <div class="m33-entry-body${thumb?'':' no-photo'}">${thumb?`<a href="${tx(href)}" class="m33-image" aria-label="${tx(title)}">${thumb}</a>`:''}
+  <div class="m33-copy"><a href="${tx(href)}" class="m33-detail"><h3>${tx(title)}</h3>${arrow}</a>
+  ${read?'<small class="m33-count">1 次共读</small>':''}${description?`<p>${tx(description)}</p>`:''}
+  ${node||exact?`<div class="m33-related">${node?`<a class="m33-related-node" href="${tx(node)}">${growthIcon(e.tag)}${tx(e.tag)}</a>`:''}${exact?`<a class="m33-related-book" href="${tx(exact.href)}">${icon('book-open')} 查看图书</a>`:''}</div>`:''}</div></div></article>`;
+ };
+ const list=groups.length?groups.map(([key,events])=>`<section class="m33-group" data-m33-month="${key}" aria-label="${key?monthLabel(key):'日期未填'}">
+ ${!month?`<h2>${key?monthLabel(key):'日期未填'}</h2>`:''}<div class="m33-rail">${events.map(row).join('')}</div></section>`).join(''):
+ `<section class="m33-empty">${media('decorations/decoration-sprout.svg')}<h2>${q.size?'没有符合筛选的成长记录':'还没有可显示的成长记录'}</h2>
+ ${q.size?btn('清空筛选','/growth/timeline'):btn('去书架共读','/bookshelf')}</section>`;
+ return mast+choices+list+`<div class="m33-refresh">${control('刷新记录','m33-refresh','','tiny')}<small data-m33-status role="status"></small></div>`+
+ (canEdit?`<footer class="m33-footer" aria-label="成长操作">${media('decorations/decoration-little-book.svg')}${btn(icon('add')+' 添加生活观察',add,'primary m33-add')}${media('decorations/decoration-whale.svg')}</footer>`:'');
 }
 
 const spendPeriods={month:'按月',year:'按年',all:'累计'};

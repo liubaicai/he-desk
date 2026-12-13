@@ -3,7 +3,7 @@ import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOn
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,validRefund} from './ledger.mjs';
-import {growthBack,growthNode,growthNodeReturn,hasGrowthTheme,observationTypes} from './growth.mjs';
+import {growthBack,growthNode,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
 import {init,changeBookSet,refreshBookEditor,refreshBookComparison,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,cleanThresholds,tomorrow} from './advice.mjs';
@@ -96,17 +96,17 @@ function render(scroll=false){
  const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19',m20=context.page?.id==='M20';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
- const m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
+ const m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
  document.documentElement.dataset.scale=user.displayScale||'normal';
  document.documentElement.dataset.motion=user.motion||'normal';
@@ -964,7 +964,7 @@ async function click(e){
     if(userFlow.session.account?.role==='viewer'||b.disabled||app.querySelector('[data-form=reading]')?.dataset.saving)return;
     if(!confirm('删除共读记录后会重算阅读次数、最近喜好和成长主题的共读来源。单独记录的家长观察、藏书及账目不会删除。确定删除？'))return;
     const before=context; b.disabled=true;
-    try{await remove(kind,x,{optimistic:true});if(context===before){go(growthNodeReturn(before.url)||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');pop('共读已删除，成长记录已更新');}}
+    try{await remove(kind,x,{optimistic:true});if(context===before){go(growthNodeReturn(before.url)||growthTimelineReturn(before.url)||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');pop('共读已删除，成长记录已更新');}}
     catch(e){if(context===before){
      const f=app.querySelector('[data-form=reading]');
      if(f)reportReading(f,e.status===409?'这条记录已修改，未删除。请先查看最新记录。':'未能确认删除，请重试。',e.status===409);
@@ -1014,11 +1014,12 @@ async function click(e){
    finally{c.busy=false;if(b.isConnected)b.disabled=false;}
    break;
   }
-  case 'm31-refresh':{
+  case 'm31-refresh':
+  case 'm33-refresh':{
    if(b.disabled)return;
-   const before=context,status=app.querySelector('[data-m31-status]');
+   const key=a==='m31-refresh'?'m31':'m33',before=context,status=app.querySelector('[data-'+key+'-status]');
    b.disabled=true;status.textContent='正在读取最新成长记录…';
-   try{await refreshGrowthInputs(()=>before===context);if(before===context){render();app.querySelector('[data-m31-status]').textContent='已重新核对来源。';app.querySelector('[data-action=m31-refresh]').focus({preventScroll:true});}}
+   try{await refreshGrowthInputs(()=>before===context);if(before===context){render();app.querySelector('[data-'+key+'-status]').textContent='已重新核对来源。';app.querySelector('[data-action='+key+'-refresh]').focus({preventScroll:true});}}
    catch{if(before===context)status.textContent='没能读取最新资料，仍显示上次加载的记录。可再试一次。';}
    finally{if(b.isConnected)b.disabled=false;}
    break;
@@ -1557,7 +1558,7 @@ async function submitted(e){
   for(const k of ['from','to','reaction','caregiver'])if(Object.hasOwn(o,k))o[k]?p.set(k,o[k]):p.delete(k);
   go('/reading-logs'+(p.size?'?'+p:''));return;
  }
- if(m==='growth-month'){const u=new URL(location.href);o.month?u.searchParams.set('month',o.month):u.searchParams.delete('month');go(growthBack(u));return;}
+ if(m==='growth-month'){const u=new URL(location.href);o.month?u.searchParams.set('month',o.month):u.searchParams.delete('month');go(timelinePath(u.searchParams));return;}
  if(m==='book-check'){
   const u=new URL(context.url);u.searchParams.delete('isbn');u.searchParams.delete('candidateId');
   const text=String(o.q||'').trim().slice(0,140);
@@ -1835,7 +1836,7 @@ async function submitted(e){
     const returnTo=q.get('returnTo'),path='/books/'+encodeURIComponent(r.bookId);
     const fromBook=r.bookId&&returnTo&&(returnTo===path||returnTo.startsWith(path+'?'));
     const fallback=new URLSearchParams(outside&&editionKnown?{editionId:r.editionId}:r.bookId?{bookId:r.bookId}:{});
-    go(growthNodeReturn(readingPage.url)||history||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
+    go(growthNodeReturn(readingPage.url)||growthTimelineReturn(readingPage.url)||history||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){
     if(context===readingPage&&status?.isConnected)reportReading(f,e.status?e.message:e instanceof TypeError?'未收到保存确认。保留当前内容，再点保存不会重复新增。':e.message,e.status===409);

@@ -1,4 +1,4 @@
-import {growthEvidence,growthNodeReturn} from '../app/growth.mjs';
+import {growthEvidence,growthNodeReturn,growthTimelineReturn,timelineFilters,timelineGroups} from '../app/growth.mjs';
 import {editionReading,lastBookReaction,filterReading} from '../app/book-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -502,4 +502,20 @@ test('M31 scopes evidence, separates statuses and preserves historical opt-out',
  assert.equal(link(new URLSearchParams({nodeId:'感官'})),'/growth/nodes/'+encodeURIComponent('感官'));
  assert.equal(link('nodeId=https://outside.example'),'');
  assert.equal(link(new URLSearchParams([['nodeId','感官'],['nodeId','认识']])),'');
+});
+
+test('M33 groups actual dates and scope, and can only return to its own filtered timeline',()=>{
+ const books=[{id:'b',tag:'语言'}];
+ const events=growthEvidence([{id:'r1',bookId:'b',childId:'A',date:'2026-12-21',growthTheme:'感官'},
+  {id:'r2',bookId:'b',childId:'A',date:'2026-11-30'}, {id:'r3',bookId:'b',childId:'B',date:'2026-12-22'},
+  {id:'legacy',childId:'A',date:'2026-12-99',growthTheme:'感官'}],
+  [{id:'o1',childId:'A',date:'2026-12-22',tag:'感官'}],books,'A').events;
+ const list=(q,observe=true)=>timelineGroups(events,new URLSearchParams(q),observe).map(([m,rs])=>[m,rs.map(x=>x.id)]);
+ assert.deepEqual(list(''),[['2026-12',['o1','r1']],['2026-11',['r2']],['',['legacy']]]);
+ assert.deepEqual(list('month=2026-12&tag=感官&type=reading'),[['2026-12',['r1']]]);
+ assert.deepEqual(list('month=2026-12&type=observation',false),[]);
+ assert.deepEqual([...timelineFilters(new URLSearchParams('month=2026-12&month=2026-11&type=all&tag=不认识'))],[]);
+ const url=q=>new URL('/reading-logs/one?'+q,'https://example.test');
+ assert.equal(growthTimelineReturn(url('fromGrowth=timeline&type=reading&month=2026-12&returnTo=https://other.test')),'/growth/timeline?month=2026-12&type=reading');
+ assert.equal(growthTimelineReturn(url('fromGrowth=timeline&fromGrowth=unknown')),'');
 });

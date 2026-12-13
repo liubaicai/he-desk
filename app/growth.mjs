@@ -1,5 +1,5 @@
 import {childReading} from './book-history.mjs';
-import {isoDate} from './ledger.mjs';
+import {isoDate,validMonth} from './ledger.mjs';
 export const growthThemes=['语言','认知','情绪','感官','生活','艺术'];
 export const observationTypes={tried:'尝试过',observed:'观察到'};
 export const hasGrowthTheme=tag=>growthThemes.includes(tag);
@@ -9,16 +9,34 @@ export const growthNodeReturn=url=>{
  const values=url.searchParams.getAll('nodeId');
  return values.length===1&&hasGrowthTheme(values[0])?growthNode(values[0]):'';
 };
-export const growthBack=url=>{
- const node=growthNodeReturn(url);
- if(node)return node;
+export function timelineFilters(params){
  const q=new URLSearchParams();
- for(const k of ['month','type','tag']){
-  const x=url.searchParams.get(k);
-  if(k==='month'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x)||k==='type'&&['reading','observation'].includes(x)||k==='tag'&&hasGrowthTheme(x))q.set(k,x);
+ for(const [k,valid] of [['month',validMonth],['type',x=>['reading','observation'].includes(x)],['tag',hasGrowthTheme]]){
+  const values=params.getAll(k);
+  if(values.length===1&&valid(values[0]))q.set(k,values[0]);
  }
+ return q;
+}
+export const timelinePath=params=>{
+ const q=timelineFilters(params);
  return '/growth/timeline'+(q.size?'?'+q:'');
 };
+export const growthTimelineReturn=url=>{
+ const values=url.searchParams.getAll('fromGrowth');
+ return values.length===1&&values[0]==='timeline'?timelinePath(url.searchParams):'';
+};
+export const growthBack=url=>growthNodeReturn(url)||timelinePath(url.searchParams);
+export function timelineGroups(events,query,canObserve){
+ const q=timelineFilters(query),type=q.get('type'),month=q.get('month'),tag=q.get('tag');
+ const groups=new Map();
+ for(const e of [...events].sort(evidenceDate)){
+  const key=isoDate(e.date)?e.date.slice(0,7):'';
+  if((e.kind!=='reading'&&!canObserve)||(type&&e.kind!==type)||(month&&month!==key)||(tag&&e.tag!==tag))continue;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(e);
+ }
+ return [...groups];
+}
 export const evidenceDate=(a,b)=>(isoDate(b.date)?b.date:'').localeCompare(isoDate(a.date)?a.date:'')||String(a.id).localeCompare(String(b.id));
 export function growthEvidence(reading,observations,books=[],childId){
  const byBook=new Map(books.map(b=>[b.id,b]));

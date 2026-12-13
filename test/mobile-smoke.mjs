@@ -1239,9 +1239,29 @@ try{
  assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-12-08")'));
  await snap('growth-narrow');
  await click('.m04-recent');await wait('location.pathname==="/growth/timeline"');
- await click('a[href*="type=observation"]');await wait('location.search.includes("type=observation") && document.querySelector("main").textContent.includes("发现叶子变黄")');
- assert(await js('!document.querySelector("main").textContent.includes("小熊的四季")'));
- await fill('[name=month]','2026-02');await submit();
+ const m33Ids='[...document.querySelectorAll("[data-m33-id]")].map(a=>a.dataset.m33Kind==="reading"?a.dataset.m33Id:"observation")';
+ assert.deepEqual(await js(m33Ids),['growth-reading-2','observation','growth-reading-1']);
+ await click('.m33-month summary');await fill('[name=month]','2026-12');await submit();
+ await wait('location.search.includes("month=2026-12") && document.querySelector(".m33-observed .m33-thumb")?.naturalWidth===210');
+ const activeMonth='location.pathname==="/growth/timeline" && location.search.includes("month=2026-12")';
+ for(const width of (shouldSnap('m33-timeline-390')?[390,320]:[320])){
+  if(shouldSnap('m33-timeline-390'))await c('Emulation.setDeviceMetricsOverride',{width,height:width===390?844:720,deviceScaleFactor:1,mobile:true});
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await snap('m33-timeline-'+width);
+ }
+ await click('.m33-topics summary');
+ await click('.m33-topic-options a[href*="tag=%E6%84%9F%E5%AE%98"]');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
+ assert.equal(await js('document.querySelector(".m33-related-book").getAttribute("href")'),'/catalog/books/'+edId);
+ await click('.m33-observed .m33-badge');await wait('!!document.querySelector(".m32-read")');
+ await click('.m32-head a');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
+ await click('.m33-reading .m33-related-node');await wait('location.pathname.startsWith("/growth/nodes/")');
+ await click('.m31-head a');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
+ await click('a.m33-type[href*="type=observation"]');await wait('location.search.includes("type=observation") && document.querySelector("main").textContent.includes("发现叶子变黄")');
+ assert.deepEqual(await js(m33Ids),['observation']);
+ await click('.m33-add');await wait('!!document.querySelector("form[data-form=observation]")');
+ assert.equal(await js('document.querySelector("#m32-tag").value'),'感官');
+ await click('.m32-head a');await wait(activeMonth+' && location.search.includes("type=observation")');
+ await click('.m33-month summary');await fill('[name=month]','2026-02');await submit();
  await wait('document.querySelector("main").textContent.includes("没有符合筛选的成长记录")');
  const sensoryPath='/growth/nodes/'+encodeURIComponent('感官');
  await open(sensoryPath,'阅读证据',growthOrigin);
@@ -1267,10 +1287,13 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  assert(await js('document.documentElement.scrollWidth===innerWidth'));
  await snap('m31-detail-320');
- await click('[data-m31-evidence="growth-reading-2"] a');await wait(`!!document.querySelector('a[href*="mode=edit"]')`);
+ await open('/growth/timeline?month=2026-12&tag='+encodeURIComponent('感官'),'小熊的四季',growthOrigin);
+ await click('[data-m33-id="growth-reading-2"] .m33-detail');
+ await wait('location.search.includes("mode=view") && !!document.querySelector(".m30-readout")');
  await click('a[href*="mode=edit"]');await wait('!!document.querySelector("[data-action=delete]")');
  await js('window.confirm=()=>true');await click('[data-action=delete]');
- await wait('location.pathname==='+JSON.stringify(sensoryPath)+'&&document.querySelectorAll("[data-m31-evidence]").length===1');
+ await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官" && document.querySelectorAll("[data-m33-id]").length===1');
+ assert.deepEqual(await js(m33Ids),['observation']);
  await open('/growth/nodes/'+encodeURIComponent('感官'),'发现叶子变黄',growthOrigin);
  assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过")&&!document.querySelector(".growth-badges").textContent.includes("接触过")'));
  const observationLink='a[href^="/growth/observations/"]:not([href*="/new"])';
