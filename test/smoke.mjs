@@ -45,7 +45,7 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
 });
 
 test('local book evidence, version keys and non-inflated recommendations', async ()=>{
- const {isbnKey,candidates,compareBooks,ownedPicks,bookCheckQuery,checkBookGroups}=await import('../app/books.mjs');
+ const {isbnKey,candidates,compareBooks,ownedPicks,bookCheckQuery,checkBookGroups,compareBookChoices,compareBookSelection}=await import('../app/books.mjs');
  assert.equal(isbnKey('0-14-032872-6'),'9780140328721');
  assert.equal(isbnKey('9780140328722'),'');
  const a={id:'a',name:'图书甲',author:'甲',isbn:'0-14-032872-6',tag:'认知',toc:'目录甲\n目录乙'};
@@ -62,6 +62,13 @@ test('local book evidence, version keys and non-inflated recommendations', async
  assert.equal(candidates([{name:'套装',format:'set',members:[{name:'图书甲'}]}],{name:'图书甲'})[0].type,'套装册目');
  assert.deepEqual(compareBooks(a,b).common,['目录甲']);
  assert.equal(compareBooks(a,{id:'x'}).coverage,'只有一边有目录');
+ const incomplete=compareBooks({...a,toc:'1. 森林的一天\n1、 森林的一天\n101次旅行'},{...b,toc:''});
+ assert.deepEqual([incomplete.left,incomplete.common,incomplete.leftOnly],[['森林的一天','101次旅行'],[],[]]);
+ const compared=compareBooks({...a,toc:'1. 森林的一天\n101次旅行\nC++'},{...b,toc:'森林的一天\nC'});
+ assert.deepEqual(compared.common,['森林的一天']);assert.deepEqual(compared.leftOnly,['101次旅行','C++']);
+ const choices=compareBookChoices([a],[],[{...a,name:'同编号馆外目录'}]);
+ assert.equal(compareBookSelection(choices,'a'),null);assert.equal(compareBookSelection(choices,'catalog~a').book.name,'同编号馆外目录');
+
  assert.deepEqual(ownedPicks([a,b,c],[],{theme:'认知'}).map(x=>x.book.id),['a']);
 });
 

@@ -142,13 +142,33 @@ export function candidates(owned, query, {archive=[]}={}) {
  }
  return hits.sort((a,b)=>b.rank-a.rank || Number(b.held)-Number(a.held));
 }
-const contents=s=>String(s??'').split(/[\n；;]+/).map(x=>x.trim()).filter(Boolean);
+function contents(value){
+ const titles=new Map();
+ for(const raw of String(value??'').slice(0,6000).split(/[\n；;]+/)){
+  const title=raw.normalize('NFKC').trim().replace(/^\d{1,3}(?:、\s*|[.)]\s+)/,'').trim();
+  const key=title.toLowerCase().replace(/\s+/g,' ');
+  if(key&&!titles.has(key))titles.set(key,title);
+ }
+ return titles;
+}
 export function compareBooks(left,right) {
- const l=contents(left.toc), r=contents(right.toc), leftKeys=new Set(l.map(normText)),rightKeys=new Set(r.map(normText));
- const common=l.filter(x=>rightKeys.has(normText(x)));
- return {sameTag:!!left.tag&&left.tag===right.tag,common,
-  leftOnly:l.filter(x=>!rightKeys.has(normText(x))),rightOnly:r.filter(x=>!leftKeys.has(normText(x))),
-  coverage:l.length&&r.length?'两边均有目录':l.length||r.length?'只有一边有目录':'两边均无目录'};
+ const l=contents(left.toc),r=contents(right.toc),both=!!(l.size&&r.size);
+ return {sameTag:!!normText(left.tag)&&normText(left.tag)===normText(right.tag),both,
+  left:[...l.values()],right:[...r.values()],
+  common:both?[...l].filter(([key])=>r.has(key)).map(([,title])=>title):[],
+  leftOnly:both?[...l].filter(([key])=>!r.has(key)).map(([,title])=>title):[],
+  rightOnly:both?[...r].filter(([key])=>!l.has(key)).map(([,title])=>title):[],
+  coverage:both?'两边均有目录':l.size||r.size?'只有一边有目录':'两边均无目录'};
+}
+export const compareBookRef=(source,id)=>source+'~'+id;
+export function compareBookChoices(owned,archive,catalog){
+ const all=[...owned.map(book=>({source:'owned',book})),...archive.map(book=>({source:'archive',book})),...catalog.map(book=>({source:'catalog',book}))];
+ const counts=new Map();
+ for(const x of all)counts.set(x.book.id,(counts.get(x.book.id)||0)+1);
+ return all.map(x=>({...x,key:compareBookRef(x.source,x.book.id),value:counts.get(x.book.id)===1?x.book.id:compareBookRef(x.source,x.book.id)}));
+}
+export function compareBookSelection(candidates,key){
+ return candidates.find(x=>x.key===key||x.value===key)||null;
 }
 export function ownedPicks(books,logs,{theme='',language='',months=null}={}) {
  const saved=new Map();const last=new Map();
