@@ -1082,28 +1082,47 @@ function growthDetail({id,canEdit}){
 }
 function growthObservation({id,url:u,canEdit}){
  const o=one('observations',id),back=growthBack(u),q=new URLSearchParams(back.split('?')[1]||'');
- if(back.startsWith('/growth/nodes/')&&hasGrowthTheme(u.searchParams.get('nodeId')))q.set('nodeId',u.searchParams.get('nodeId'));
- const formUrl=id?observedLink({id},q):'/growth/observations/new';
- if(!canEdit)return heading('家长观察')+blank('这条观察不可查看或修改',btn('回成长树','/growth'));
- if(id&&!o)return heading('家长观察')+blank('未找到这条观察',btn('返回',back));
- if(o&&u.searchParams.get('mode')!=='edit'){
+ if(growthNodeReturn(u))q.set('nodeId',u.searchParams.get('nodeId'));
+ const editing=canEdit&&(!o||u.searchParams.get('mode')==='edit');
+ const title=editing?'记下一点小成长':'家长观察';
+ const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="返回来源">${icon('back')}</a><h1>${title}</h1><span>${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>
+ <div class="m32-shelf" aria-hidden="true">${media('decorations/decoration-branch.svg')}${icon('book-set')}${media('decorations/decoration-little-book.svg')}</div>`;
+ if(!canEdit)return header+blank('这条观察不可查看或修改',btn('返回成长','/growth'));
+ if(id&&!o)return header+blank('未找到这条观察',btn('返回来源',back,'primary'));
+ const warning=`<p class="m32-tip">${media('decorations/decoration-whale.svg')}<span>记录家长看到的瞬间，不作能力判断。</span></p>`;
+ const err=`<p class="m32-status" role="status" aria-live="polite" data-m32-status hidden></p><button type="button" class="btn tiny" data-action="m32-refresh" hidden>载入最新记录</button>`;
+ const del=o?control(m30Symbol('trash')+' 删除','m32-delete',o.id,'m32-delete'):'';
+ if(!editing){
   const editQ=new URLSearchParams(q);editQ.set('mode','edit');
-  return heading('家长观察',btn('编辑',observedLink(o,editQ),'tiny'))+
-   card(`<h2>${tx(o.name)}</h2><small>${tx([o.date,o.tag,observationLabel(o.evidence)].filter(Boolean).join(' · '))}</small>${img(o.photo,'观察照片','m04-observation-photo')}
-   ${o.notes?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}`,'m04-card')+
-   `<div class="actions">${btn('返回',back)}${control('删除观察','delete','observations:'+o.id,'danger')}</div>`;
+  return header+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
+   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(o.tag),growthNode(o.tag),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
+   ${o.notes&&o.notes!==o.name?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}
+   ${img(o.photo,'观察照片','m04-observation-photo')}</section>`+warning+err+
+   btn(m30Symbol('pencil')+' 编辑观察',observedLink(o,editQ),'primary m32-save')+del;
  }
- const selected=o?.tag||(hasGrowthTheme(u.searchParams.get('nodeId'))?u.searchParams.get('nodeId'):'');
- const photo=`<div id="photo-frame" class="photo-frame m04-photo-frame">${o?.photo?img(o.photo,'目前的观察照片'):'<p>照片可不填</p>'}</div>
- <div class="actions"><label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-photo></label>
- <label class="btn">从相册选<input class="visuallyhidden" type="file" accept="image/*" data-photo></label></div>
- ${o?.photo?'<label class="line"><input type="checkbox" name="removePhoto" value="yes">保存时移除关联照片</label>':''}
- <small>照片只保存在当前小屋；从本条移除不会删除其他记录的照片。</small>`;
- return heading(o?'编辑家长观察':'记录家长观察')+
- form('observation',o?.id,field('事件名称','name',o?.name,'text','required maxlength="100"')+
-  field('日期','date',o?.date||day(),'date','required')+select('成长主题','tag',[['','先选一个主题'],...themes],selected)+
-  select('这次记录什么','evidence',[['','请选择'],...Object.entries(observationTypes)],o?.evidence||'')+
-  area('当时发生了什么','notes',o?.notes)+photo,'保存观察')+btn('取消',o?formUrl:back);
+ const selected=o?.tag||(growthNodeReturn(u)?u.searchParams.get('nodeId'):'');
+ const text=o?.notes||o?.name||'',sourceTitle=o?.notes?o.name:'';
+ const radio=(key,label,mark)=>`<label><input type="radio" name="evidence" value="${key}"${o?.evidence===key?' checked':''} required><span>${mark} ${label}</span></label>`;
+ return header+`<form data-form="observation" data-id="${tx(o?.id||'')}" data-revision="${o?o._rev||1:0}" class="m32-editor">
+   <div class="m32-line m32-section">${m29Glyph('date')}<label for="m32-date">日期</label><div class="m32-date"><span data-m32-date aria-hidden="true">${readingDateText(o?.date||day())}</span>${icon('chevron-down')}<input id="m32-date" type="date" name="date" value="${tx(o?.date||day())}" required></div></div>
+   <div class="m32-line m32-section">${media('decorations/decoration-leaf.svg')}<label for="m32-tag">主题</label><div class="m32-tag"><select id="m32-tag" name="tag" required><option value="">请选择主题</option>${growthThemes.map(t=>`<option value="${tx(t)}"${t===selected?' selected':''}>${tx(t)}</option>`).join('')}</select>${icon('chevron-down')}</div></div>
+   <fieldset class="m32-section m32-choice"><legend class="visuallyhidden">记录状态</legend><span class="m32-caption">${media('decorations/decoration-ribbon.svg')}<b>记录状态</b></span><div>${radio('tried','尝试过','✓')}${radio('observed','观察到',icon('observation'))}</div></fieldset>
+   <section class="m32-section m32-event"><label for="m32-event" class="m32-caption">${m30Symbol('pencil')}<b>生活事件</b><small>（发生了什么）</small></label><div>
+   <textarea placeholder="写下刚刚发生的一件小事…" id="m32-event" name="notes" maxlength="${Math.max(200,text.length)}" rows="2">${tx(text)}</textarea><small data-m32-count>${text.length} / 200</small></div></section>
+   <section class="m32-section m32-photo">
+    <h2 class="m32-caption">${icon('camera')}照片 <small>（可选）</small></h2>
+    <div class="m32-tiles"><div id="photo-frame" class="m32-photo-frame">${img(o?.photo,'已有的观察照片')||'<span>没有照片</span>'}</div>
+    <details class="m32-pick"><summary><i aria-hidden="true">＋</i><b>${o?.photo?'更换照片':'添加照片'}</b></summary><div>
+     <label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" data-photo></label>
+     <label class="btn">${icon('add')} 从相册选<input class="visuallyhidden" type="file" accept="image/jpeg,image/png,image/webp" data-photo></label></div></details></div>
+    <small data-m32-photo-status role="status"></small>
+    <label class="m32-remove"${o?.photo?'':' hidden'}><input type="checkbox" name="removePhoto" value="yes">本次不保留照片</label>
+   </section>
+   <details class="m32-section m32-extra"><summary>${icon('book-open')}关联主题与更多备注${icon('chevron-down')}</summary>
+    <div><a data-m32-theme class="btn tiny" href="${tx(selected?growthNode(selected):'/growth')}"${selected?'':' hidden'}>${tx(selected)}</a><small data-m32-no-theme${selected?' hidden':''}>选好主题后将出现在相应成长节点。</small>
+    ${field('短标题／备注（选填）','name',sourceTitle,'text','maxlength="100" placeholder="不填时使用生活事件的开头"')}</div></details>
+   ${warning}${err}<button class="btn primary m32-save" type="submit">${m30Symbol('save')} 保存观察</button>
+  </form>${del}`;
 }
 function growthTimeline({url:u,canEdit}){
  const back=growthBack(u),q=new URLSearchParams(back.split('?')[1]||''),type=q.get('type')||'all',month=q.get('month')||'',tag=q.get('tag')||'';

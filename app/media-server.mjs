@@ -33,7 +33,7 @@ function transform(value,url,clear,state){
  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,x])=>[k,transform(x,url,clear,state)]));
  return value;
 }
-export function mediaAPI(db,{family,all,put,get,delay=180}){
+export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  db.exec(`PRAGMA secure_delete=ON;
   CREATE TABLE IF NOT EXISTS media (scope TEXT NOT NULL,id TEXT NOT NULL,creator TEXT NOT NULL,mime TEXT NOT NULL,
     original BLOB NOT NULL,preview BLOB NOT NULL,sha TEXT NOT NULL,created TEXT NOT NULL,PRIMARY KEY(scope,id));
@@ -91,7 +91,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180}){
  function schedule(j){
   const {scope,id}=j,key=scope+id;
   if(timers.has(key))return;
-  function later(f){timers.set(key,setTimeout(()=>{timers.delete(key);f();},delay));}
+  function later(f){timers.set(key,timer(()=>{timers.delete(key);f();},delay,j));}
   later(()=>{
    const row=findJob(scope,id);
    if(row?.status==='cancel_requested'){writeStatus(scope,id,'cancelled','处理已停止，没有发布结果');return;}

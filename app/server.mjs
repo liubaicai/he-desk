@@ -35,7 +35,7 @@ async function body(req) {
   for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
   try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
 }
-export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,catalogLookup=null}={}) {
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id))');
@@ -53,7 +53,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
     const prior=old?JSON.parse(old.data):{};
     put.run(kind,'home',JSON.stringify({...prior,...form,id:'home',_rev:(prior._rev||0)+1}),new Date().toISOString());
   }});
-  const media=mediaAPI(db,{family,all,put,get,delay:jobDelay});
+  const media=mediaAPI(db,{family,all,put,get,delay:jobDelay,timer:jobTimer});
   const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media});
   const exportData=exportAPI(db,family,all);
@@ -403,7 +403,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
       }
       const st=await stat(target);if(!st.isFile())return json(res,404,{error:'文件不存在'});
-      res.writeHead(code,{'Content-Type':types[extname(target)],'Content-Length':st.size,'Cache-Control':pre==='\/assets\/'?'public, max-age=3600':'no-cache'});
+      const canCacheTestCode=staticCacheSeconds>0&&(pre==='/app/'||pre==='/vendor/three/');
+      const cache=pre==='/assets/'?'public, max-age=3600':canCacheTestCode?'public, max-age='+staticCacheSeconds:'no-cache';
+      res.writeHead(code,{'Content-Type':types[extname(target)],'Content-Length':st.size,'Cache-Control':cache});
       res.end(req.method==='HEAD'?undefined:await readFile(target));
     } catch(e){if(!res.headersSent)json(res,typeof e.code==='number'?e.code:e.code==='ENOENT'?404:500,{error:typeof e.code==='number'?e.message:'未能加载内容'});else res.destroy();}
   });

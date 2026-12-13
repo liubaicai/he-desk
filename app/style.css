@@ -1368,3 +1368,63 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m31-book-list summary{cursor:pointer;list-style:none}.m31-book-list summary::-webkit-details-marker{display:none}.m31-book-list[open]{background:#fffaf3;border-radius:20px}.m31-book-list p{padding:9px 10px;color:#70554a;font-size:13px}.m31-book-list a.btn.tiny{margin:0 10px 9px}
 .m31-foot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:33px}.m31-foot small{color:#6f5140;font-size:11px}.m31-foot .btn{color:#614934;background:#fff5ec}
 @media(max-width:345px){.m31-main{padding-inline:10px}.m31-hero{min-height:95px}.m31-hero-shelf{right:-10px}.m31-status{margin-inline:5px}.m31-caution{margin-inline:3px!important}.m31-source{padding-inline:7px}.m31-evidence-body{gap:6px}.m31-view{padding-inline:5px;font-size:11px}.m31-thumb{height:61px}.m31-evidence-body h3{font-size:13px}.m31-evidence-body p{-webkit-line-clamp:3}}
+
+/* M32: independent life observation, with one optional private image. */
+.m32-main{min-height:100dvh;align-content:start;position:relative;isolation:isolate;padding:8px 12px calc(17px + env(safe-area-inset-bottom));gap:6px;color:#573a2d;background:radial-gradient(ellipse at 0 4%,#fae7d4 0,transparent 30%),linear-gradient(#fff7ee 0,#fff4e9 72%,#f8ebdb);overflow-wrap:anywhere}
+.m32-main:after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:19px;background:radial-gradient(ellipse at 18% 130%,#c6d9dd 0 45%,transparent 47%),radial-gradient(ellipse at 82% 130%,#c7d9dd 0 54%,transparent 56%)}
+.m32-head{display:grid;grid-template-columns:44px minmax(0,1fr) 66px;min-height:44px;padding:0;background:none;gap:4px}
+.m32-head>a{height:44px;width:44px;display:grid;place-items:center;background:#f9ead7;border-radius:50%}
+.m32-head h1{font:850 clamp(18px,5.55vw,26px)/1.2 "Noto Serif CJK SC","Songti SC",serif;letter-spacing:.02em;text-align:center}
+.m32-head h1:after{display:block;content:"";width:47px;height:4px;border-radius:65%;background:#e9a580;margin:4px auto 0;transform:rotate(-5deg)}
+.m32-head>span{display:flex;align-items:center;gap:2px}.m32-head>span img:first-child{width:18px}.m32-head>span img:last-child{min-width:0;flex:1}
+.m32-shelf{position:relative;height:25px;margin:0 -12px -2px;background:radial-gradient(ellipse at 29% 130%,#f4ddc4 0 51%,transparent 53%),radial-gradient(ellipse at 85% 150%,#f6dfc7 0 53%,transparent 54%)}
+.m32-shelf:after{content:"";position:absolute;right:9px;bottom:0;width:78px;height:5px;border-radius:5px;background:#d1a37c}
+.m32-shelf img:nth-child(1){position:absolute;left:0;bottom:-1px;width:36px;transform:rotate(-16deg)}
+.m32-shelf img:nth-child(2){position:absolute;right:47px;bottom:3px;width:27px;height:26px}
+.m32-shelf img:nth-child(3){position:absolute;right:17px;bottom:1px;width:30px}
+.m32-editor{display:grid;gap:6px}.m32-section{min-width:0;background:#fffaf4;border:1px solid #f4e5d9;box-shadow:0 1px 3px #b7845421;border-radius:13px;padding:6px 9px}
+.m32-line{display:grid;grid-template-columns:20px 56px minmax(0,1fr);gap:6px;align-items:center;font-weight:850}
+.m32-line>img{width:19px;height:20px;object-fit:contain}.m32-line>svg,.m32-line>span{width:19px;height:20px;color:#467991}
+.m32-date,.m32-tag{position:relative;border-radius:12px;min-height:35px;display:flex;align-items:center;padding:0 9px;background:#f0e7dc}
+.m32-date>input,.m32-tag>select{width:100%;font-weight:780;border:0;min-height:35px}
+.m32-date>input{position:absolute;inset:0;opacity:0;cursor:pointer}.m32-date>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
+.m32-date img,.m32-tag img{pointer-events:none;position:absolute;right:8px;width:14px;opacity:.85}
+.m32-tag{background:#dfeaf0;padding:0}.m32-tag>select{appearance:none;background:transparent;border-radius:12px;padding:0 23px 0 9px;cursor:pointer}
+.m32-date:focus-within,.m32-tag:focus-within{outline:2px solid #39718a}
+.m32-caption{display:flex;gap:6px;align-items:center;margin:0;font-size:14px;font-weight:820;line-height:1.3}
+.m32-caption :is(img,svg){width:19px;height:19px;object-fit:contain;color:#397b96}.m32-caption small{font-size:11px;font-weight:500}
+.m32-choice{margin:0;display:grid;grid-template-columns:87px minmax(0,1fr);gap:6px;align-items:center}
+.m32-choice>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.m32-choice label{position:relative}.m32-choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.m32-choice label span{min-height:39px;border-radius:21px;border:1px solid #ebdbc9;background:#f8eee2;display:flex;justify-content:center;align-items:center;gap:5px;font-size:13px;font-weight:820;white-space:nowrap}
+.m32-choice label img{width:17px;height:17px;opacity:.78}.m32-choice input:checked+span{background:#447f94;border-color:#447f94;color:white}.m32-choice input:checked+span img{filter:brightness(0) invert(1)}
+.m32-choice input:focus-visible+span{outline:2px solid #357990;outline-offset:1px}
+.m32-event{display:grid;gap:5px}.m32-event>div{position:relative;display:grid}
+.m32-event textarea{resize:vertical;min-height:54px;background:#fbf2e9;border:1px solid #ebddcf;border-radius:11px;padding:6px 8px 15px;font-size:14px;font-weight:620;width:100%}
+.m32-event [data-m32-count]{position:absolute;right:9px;bottom:3px;padding:0 2px;color:#725d50;background:#fbf2eb;pointer-events:none;font-size:10px}
+.m32-photo>h2{margin-bottom:5px}.m32-tiles{display:flex;align-items:flex-start;gap:8px;min-height:64px}
+.m32-photo-frame{width:86px;height:63px;border-radius:9px;background:#f1e7d9;display:grid;place-items:center;overflow:hidden;font-size:11px;color:#725747}
+.m32-photo-frame img{width:100%;height:100%;object-fit:cover}.m32-pick{min-width:80px;max-width:100%}
+.m32-pick>summary{cursor:pointer;list-style:none;min-height:63px;min-width:80px;display:grid;justify-items:center;align-content:center;border:1px dashed #bdad98;border-radius:10px;background:#fffaf4;font-size:11px;padding:3px 7px;text-align:center}
+.m32-pick>summary::-webkit-details-marker,.m32-extra>summary::-webkit-details-marker{display:none}
+.m32-pick>summary i{font-style:normal;font-size:24px;line-height:1.1;color:#7d6b5c}
+.m32-pick>div{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+.m32-pick label{padding:4px;font-size:11px;white-space:nowrap;min-height:38px}.m32-pick label:focus-within{outline:2px solid #438398}
+.m32-photo [data-m32-photo-status]:empty,.m32-status[hidden],.m32-remove[hidden]{display:none}
+.m32-photo [data-m32-photo-status],.m32-remove{font-size:11px;color:#6d5343;display:block;margin-top:4px}
+.m32-remove input{vertical-align:middle}
+.m32-extra{padding:3px}.m32-extra>summary{cursor:pointer;list-style:none;padding:5px 9px;background:#faede0;display:grid;grid-template-columns:21px 1fr 16px;gap:5px;align-items:center;border-radius:9px;font-weight:830}
+.m32-extra>div{padding:5px 7px;display:grid;gap:3px}.m32-extra .btn{justify-self:start}
+.m32-tip{margin:1px 4px;display:flex;align-items:center;gap:5px;color:#346783;font-size:11px}
+.m32-tip>img{height:25px;width:31px;object-fit:contain}.m32-tip>span{flex:1;background:#dbe9eb;border-radius:13px;padding:4px 7px;font-weight:730}
+.m32-save,.m32-delete{width:100%;min-height:44px;border-radius:22px;font-size:17px}
+.m32-save{background:#457f95}.m32-delete{color:#906650;border-color:#e8d0bf;background:#fff2e6;min-height:42px;font-weight:730}
+.m32-save svg,.m32-delete svg{width:18px;height:18px}.m32-status{background:#ffeddb;border-radius:7px;padding:4px 8px;color:#774934;font-size:12px}
+.m32-editor[aria-busy=true] button:disabled,.m32-delete:disabled{opacity:.66}
+.m32-read{padding:11px}.m32-read h2{font-size:22px}.m32-read-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0;font-size:12px}
+.m32-read-meta img{width:16px;height:16px}.m32-read .m04-observation-photo{margin-top:7px}
+@media(max-width:345px){.m32-main{padding-inline:8px}.m32-shelf{margin-inline:-8px}.m32-head{grid-template-columns:44px minmax(0,1fr) 54px}.m32-choice{grid-template-columns:76px minmax(0,1fr)}.m32-caption{font-size:13px}.m32-choice label span{font-size:12px}}
+
+.m32-main [data-action=m32-refresh][hidden],.m32-main [data-m32-theme][hidden]{display:none}
+.m32-choice .m32-caption{white-space:nowrap}
+@media(max-width:345px){.m32-choice{grid-template-columns:81px minmax(0,1fr)}}

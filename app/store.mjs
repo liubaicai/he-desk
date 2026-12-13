@@ -37,6 +37,13 @@ export async function refreshReadingInputs(){
  if(live!==current)throw Error('小屋已切换');
  for(const k of ['reading','books','editions'])live[k]=records[k]||[];
 }
+export async function refreshObservation(id,stillHere){
+ const current=live,prior=live.observations,records=await readRecords();
+ if(live!==current||!stillHere()||live.observations!==prior)throw Error('小屋或观察已变化，请重试');
+ const fresh=records.observations?.find(x=>x.id===id);
+ live.observations=[...(fresh?[fresh]:[]),...(prior||[]).filter(x=>x.id!==id)];
+ return fresh&&!fresh.archived&&!fresh.deleted?fresh:null;
+}
 export async function refreshGrowthInputs(stillHere){
  const kinds=['reading','books','editions','observations'],current=live,prior=kinds.map(k=>live[k]);
  const records=await readRecords();
