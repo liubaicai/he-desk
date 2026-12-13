@@ -1,4 +1,4 @@
-import {editionReading,lastBookReaction} from '../app/book-history.mjs';
+import {editionReading,lastBookReaction,filterReading} from '../app/book-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../app/server.mjs';
@@ -359,7 +359,8 @@ test('M24 uses dated exact edition and child, never a newer ISBN or another chil
  const row=(id,bookId,date,mood,extra={})=>({id,bookId,date,mood,childId:'child-a',...extra});
  const logs=[
   row('older','a','2026-12-01','不喜欢'),
-  row('archived','b','2026-12-05','很喜欢'),
+  row('archived','b','2026-12-05','很喜欢',{isbn}),
+  row('archived-unknown','b','2026-12-08','不喜欢'),
   row('same-day','a','2026-12-05','喜欢'),
   row('snapshot','c','2026-12-04','喜欢',{isbn}),
   row('corrected','a','2026-12-06','不喜欢',{isbn:other}),
@@ -405,4 +406,43 @@ test('M25 only edits one set position against the current revision and existing 
  const data=await fetch(base+'/api/records').then(r=>r.json());
  assert.equal(data.books.find(x=>x.id==='set').notes,'未更改');
  assert(data.books.some(x=>x.id==='b')&&data.purchases.some(x=>x.id==='receipt'&&x.amount===12800));
+});
+
+test('M29 preserves blank historical identity and separates matching physical copies from editions',async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));
+ const root='http://127.0.0.1:'+app.address().port+'/api/records';
+ const send=(kind,id,body)=>fetch(root+'/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const get=()=>fetch(root).then(r=>r.json());
+ const isbn='9780140328721',other='9787533204709';
+ const save=async(...args)=>{const r=await send(...args);assert.equal(r.status,200);return r.json();};
+ const base={name:'同名绘本'}, row={bookId:'a',date:'2026-12-12',caregiver:'爸爸',mood:'喜欢'};
+ await save('books','a',base);
+ await save('reading','legacy',{...row,isbn:'',notes:'旧记录'});
+ await save('books','a',{...base,tag:'认知',isbn});
+ await save('books','b',{...base,isbn,inventoryStatus:'借出'});
+ await save('books','c',{...base,isbn:other});
+ const outside='edition-'+isbn,otherEdition='edition-'+other;
+ await save('editions',outside,{...base,isbn});
+ await save('editions',otherEdition,{...base,isbn:other});
+ const legacy=await save('reading','legacy',{...row,readingEntry:1,isbn,tag:'认知',notes:'只改备注'});
+ assert.equal(legacy.isbn,undefined);assert.equal(legacy.tag,undefined);assert.equal(legacy.notes,'只改备注');
+ await save('reading','verified',{...row,readingEntry:1,date:'2026-12-11',mood:'很喜欢'});
+ await save('reading','other-copy',{...row,bookId:'b',caregiver:'妈妈',readingEntry:1});
+ await save('reading','outside',{editionId:outside,source:'借阅',date:'2026-12-10'});
+ await save('books','a',{...base,isbn:other});
+ const known=await save('reading','verified',{...row,readingEntry:1,isbn:other,date:'2026-12-11',mood:'很喜欢'});
+ assert.equal(known.isbn,isbn);
+ const records=await get(),params=q=>new URLSearchParams(q);
+ const selection=q=>filterReading(records.reading,params(q),records);
+ const ids=q=>selection(q).rows.map(x=>x.id);
+ assert.deepEqual(ids({bookId:'a'}),['legacy','verified']);
+ assert.deepEqual(ids({editionId:outside}),['other-copy','verified','outside']);
+ assert.deepEqual(ids({bookId:'a',editionId:otherEdition,from:'2026-12-11',to:'2026-12-12',caregiver:'爸爸',reaction:'很喜欢'}),['verified']);
+ assert(selection({bookId:'a',editionId:outside}).invalid);
+ assert(selection({from:'2026-02-30'}).invalid);
+ assert(selection({from:'2026-12-12',to:'2026-12-11'}).invalid);
+ assert.deepEqual(ids({editionId:otherEdition}),[]);
+ assert.equal(records.books.length,3);assert.equal(records.purchases,undefined);
 });

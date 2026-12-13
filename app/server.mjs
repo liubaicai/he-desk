@@ -1,3 +1,4 @@
+import {readingSnapshot} from './book-history.mjs';
 import {demoBook} from './store.mjs';
 import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
@@ -243,11 +244,29 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(x.referencePrice!=null&&(!Number.isSafeInteger(x.referencePrice)||x.referencePrice<0||x.referencePrice>999999999))return json(res,400,{error:'参考价格格式不正确'});
             try{lookup.stamp(x,previous?JSON.parse(previous.data):null,access);}catch(e){return json(res,409,{error:e.message});}
           }
-          if(m[1]==='reading'&&x.editionId){
-            const old=previous?JSON.parse(previous.data):null, row=get.get(scope+'editions',String(x.editionId));
-            if((!row&&old?.editionId!==x.editionId)||!['图书馆','借阅'].includes(x.source))return json(res,409,{error:'馆外共读须关联当前小屋的书目并填写来源'});
-            const snap=old?.editionId===x.editionId?old:JSON.parse(row.data);
-            x.bookId=null;x.name=snap.name;x.tag=snap.tag||'';x.isbn=snap.isbn||'';
+          if(m[1]==='reading'){
+            const old=previous?JSON.parse(previous.data):null, entry=x.readingEntry===1;
+            delete x.readingEntry;
+            if(entry&&(typeof x.caregiver!=='string'||x.caregiver.length>40))return json(res,422,{error:'陪读者请填写 40 字以内'});
+            if(entry)x.caregiver=x.caregiver.trim();
+            if(old&&!Object.hasOwn(x,'editionId')&&!Object.hasOwn(x,'bookId')){
+              if(Object.hasOwn(old,'bookId'))x.bookId=old.bookId;
+              if(Object.hasOwn(old,'editionId'))x.editionId=old.editionId;
+              if(old.source&&!x.source)x.source=old.source;
+            }
+            const outside=!!x.editionId;
+            const same=!!old&&(old.editionId||null)===(x.editionId||null)&&(outside||(old.bookId||null)===(x.bookId||null));
+            if(old){if(Object.hasOwn(old,'childId'))x.childId=old.childId;else delete x.childId;}
+            const kind=outside?'editions':'books', id=outside?x.editionId:x.bookId;
+            const row=id&&get.get(scope+kind,String(id));
+            const options=get.get(scope+'settings','home');
+            const target=row?JSON.parse(row.data):!outside&&family.local&&(!options||JSON.parse(options.data).demo!==false)?demoBook(id):null;
+            if(outside&&!['图书馆','借阅'].includes(x.source))return json(res,409,{error:'请选择馆外共读来源'});
+            if(!same&&(outside||entry||old)&&(!target||target.deleted||target.archived||target.format==='set'))
+              return json(res,409,{error:'图书或书目已不可选，请返回后重新选择'});
+            const snap=same?old:target&&!target.deleted&&!target.archived&&target.format!=='set'?target:null;
+            if(snap){for(const k of ['name','tag','isbn'])delete x[k];Object.assign(x,readingSnapshot(snap));}
+            if(outside)x.bookId=null;
           }
           if(m[1]==='wear'){
             const old=previous?JSON.parse(previous.data):null,form=x.wearEntry===1;

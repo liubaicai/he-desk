@@ -12,6 +12,9 @@ const origin='http://127.0.0.1:'+app.address().port;
 const shelfApp=await createApp({file:':memory:'});
 await new Promise(r=>shelfApp.listen(0,'127.0.0.1',r));
 const shelfOrigin='http://127.0.0.1:'+shelfApp.address().port;
+const readingApp=await createApp({file:':memory:'});
+await new Promise(r=>readingApp.listen(0,'127.0.0.1',r));
+const readingOrigin='http://127.0.0.1:'+readingApp.address().port;
 const growthApp=await createApp({file:':memory:'});
 await new Promise(r=>growthApp.listen(0,'127.0.0.1',r));
 const growthOrigin='http://127.0.0.1:'+growthApp.address().port;
@@ -186,9 +189,9 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('.m24-quick a[href^="/reading-logs"]');
  await wait('location.pathname==="/reading-logs"&&document.querySelectorAll("main .item").length===6');
- assert.match(await js('document.querySelector("main .item").textContent'),/12-06/);
+ assert.match(await js('document.querySelector("main .m29-day time").dateTime'),/12-06/);
  assert(await js('[...document.querySelectorAll("main .item")].some(a=>a.innerText.includes("图书馆"))'));
- await click('main a[href^="/books/"]');await wait('location.pathname==="/books/m24-at-home"&&location.search.includes("page=2")');
+ await click('.m29-head a');await wait('location.pathname==="/books/m24-at-home"&&location.search.includes("page=2")');
  await open('/books/'+b24,'借出');
  assert.match(await summary24(),/6 次.*很喜欢/);
  assert.doesNotMatch(await js('document.querySelector(".m24-stock").textContent'),/36\.00/);
@@ -202,6 +205,37 @@ try{
  await click('[data-action=delete][data-value="books:m24-at-home"]');await wait('location.pathname==="/bookshelf"');
  await open('/books/'+b24,'借出');assert.match(await summary24(),/6 次/);
  const stored24=await fetch(origin+'/api/records').then(r=>r.json());assert(stored24.purchases.some(x=>x.id==='m24-receipt')&&stored24.reading.some(x=>x.id==='m24-1'));
+ // M29: copy identity, mutually independent filters, and a matched three-day design sample.
+ const putM29=async(kind,id,value)=>{
+  const r=await fetch(readingOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+  assert.equal(r.status,200,await r.text());
+ };
+ await putM29('settings','home',{demo:false});
+ const y29=new Date(beijingDay+'T00:00:00Z'),old29=new Date(y29);y29.setUTCDate(y29.getUTCDate()-1);old29.setUTCDate(old29.getUTCDate()-4);
+ const day29=x=>x.toISOString().slice(0,10);
+ const cover29='/assets/samples/books/sample-book-four-seasons-thumb.webp',plant29='/assets/samples/books/sample-book-flower-garden-thumb.webp';
+ await putM29('books','m29-bear',{name:'小熊的四季',photo:cover29,tag:'自然观察'});
+ await putM29('books','m29-seed',{name:'小种子',photo:plant29,tag:'自然观察'});
+ for(const [key,book,d,progress,mood,minutes] of [
+  ['today','bear',beijingDay,'读了一会儿','喜欢',null],['yesterday','bear',day29(y29),'读完了','很喜欢',12],['earlier','seed',day29(old29),'读了一会儿','暂不确定',null]
+ ])await putM29('reading','m29-'+key,{bookId:'m29-'+book,date:d,progress,mood,minutes,caregiver:'妈妈陪读'});
+ const m29='/reading-logs';
+ await open(m29,'我们的共读时光',readingOrigin);await wait('[...document.querySelectorAll(".m29-cover")].slice(0,3).every(x=>x.naturalWidth>0)&&document.querySelectorAll(".m29-item").length===3');
+ await snap('reading-history-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('reading-history-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m29-picker:nth-child(2) summary');await fill('[name=readingScope]','bookId~m29-bear');await click('.m29-picker:nth-child(2) button');
+ assert.equal(await js('document.querySelectorAll(".m29-item").length'),2);
+ assert.doesNotMatch(await js('document.querySelector(".m29-timeline").textContent'),/0分钟/);
+ await click('.m29-picker:nth-child(3) summary');await fill('[name=caregiver]','妈妈陪读');await click('.m29-picker:nth-child(3) button');
+ await click('.m29-picker:first-child summary');await fill('[name=reaction]','很喜欢');await click('.m29-picker:first-child button');
+ assert.equal(await js('document.querySelectorAll(".m29-item").length'),1);assert.match(await js('document.querySelector(".m29-item").textContent'),/12分钟/);
+ await click('.m29-entry');await wait('location.pathname==="/reading-logs/m29-yesterday"&&!!document.querySelector("form[data-form=reading]")');
+ await fill('[name=notes]','保留筛选');await submit();await wait('location.pathname==="/reading-logs"&&location.search.includes("m29-bear")&&new URLSearchParams(location.search).get("reaction")==="很喜欢"');
+ await putM29('editions','edition-'+v24,{isbn:v24,name:'其他版本'});
+ await open('/reading-logs?bookId=m29-bear&editionId=edition-'+v24,'筛选条件无法匹配',readingOrigin);
+ assert(!await js('!!document.querySelector(".m29-footer a")'));await click('.m29-main .empty a');await wait('location.search===""');
  const cleanDraft={name:'动物朋友',kind:'books',created:'2026-12-10'};
  await fetch(origin+'/api/records/drafts/smoke-draft',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(cleanDraft)});
  await open('/books/drafts/smoke-draft/matches?q=动物朋友','确认书目版本');await wait('!!document.querySelector(".book-choice.selected")');await snap('books-matches');
@@ -1466,6 +1500,6 @@ try{
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
- ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();reminderApp.close();
+ ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();reminderApp.close();readingApp.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
 }
