@@ -1,3 +1,4 @@
+import {growthEvidence,growthNodeReturn} from '../app/growth.mjs';
 import {editionReading,lastBookReaction,filterReading} from '../app/book-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -478,4 +479,27 @@ test('M30 creates one outside log on replay, cannot resurrect it, and keeps grow
  assert.equal((await send('reading','fixture',draft,0)).status,409);
  const after=await read();assert.equal(after.reading,undefined);assert.equal(after.editions.length,1);
  assert.deepEqual(node(after).labels,['家长观察']);assert(!after.books&&!after.purchases);
+});
+
+test('M31 scopes evidence, separates statuses and preserves historical opt-out',()=>{
+ const books=[{id:'b',tag:'感官'}], observations=[
+  {id:'o1',tag:'感官',childId:'kid',evidence:'tried',date:'2026-12-07'},
+  {id:'o2',tag:'感官',childId:'other',evidence:'observed',date:'2026-12-09'},
+  {id:'o3',tag:'感官',childId:'kid',evidence:'observed',date:'2026-02-30'}
+ ];
+ const reading=[
+  {id:'r1',tag:'认知',growthTheme:'感官',bookId:'b',childId:'kid',date:'2026-12-08'},
+  {id:'r2',tag:'感官',growthTheme:'',bookId:'b',childId:'kid',date:'2026-12-09'},
+  {id:'r3',tag:'',bookId:'b',childId:'kid',date:'2026-12-10'},
+  {id:'r4',tag:'感官',bookId:'b',childId:'other',date:'2026-12-11'}
+ ];
+ const find=(r,o)=>growthEvidence(r,o,books,'kid').nodes.find(n=>n.tag==='感官');
+ assert.deepEqual(find(reading,observations).sources.map(x=>x.id),['r1','o1','o3']);
+ assert.deepEqual(find(reading,observations).labels,['接触过','尝试过','家长观察']);
+ assert.deepEqual(find(reading.slice(1),[observations[0]]).labels,['尝试过']);
+ assert.equal(find(reading.slice(1),[]).active,false);
+ const link=x=>growthNodeReturn(new URL('https://local/reading-logs/r?'+x));
+ assert.equal(link(new URLSearchParams({nodeId:'感官'})),'/growth/nodes/'+encodeURIComponent('感官'));
+ assert.equal(link('nodeId=https://outside.example'),'');
+ assert.equal(link(new URLSearchParams([['nodeId','感官'],['nodeId','认识']])),'');
 });

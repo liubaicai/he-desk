@@ -1194,31 +1194,55 @@ try{
  await click('.m04-node[data-node="感官"]');await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("尚待探索")');
  await click('a[href*="/growth/observations/new?nodeId"]');await wait('document.querySelector("form[data-form=observation]")');
  assert.equal(await js('document.querySelector("[name=tag]").value'),'感官');
- await fill('[name=name]','摸到一片凉凉的树叶');
- await fill('[name=date]','2026-01-01');await fill('[name=evidence]','tried');
- await js(`(async()=>{const cv=document.createElement('canvas');cv.width=210;cv.height=180;const c=cv.getContext('2d');c.fillStyle='#eaddb2';c.fillRect(0,0,210,180);c.fillStyle='#649346';c.fillRect(26,48,145,72);const b=await new Promise(r=>cv.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([b],'synthetic-leaf.png',{type:'image/png'}));const el=document.querySelector('[data-photo]');el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await fill('[name=name]','发现叶子变黄');
+ await fill('[name=date]','2026-12-07');await fill('[name=notes]','散步时，孩子指着路边的树说：「树叶变黄了，好像秋天要过去了。」');await fill('[name=evidence]','tried');
+ await js(`(async()=>{const cv=document.createElement('canvas');cv.width=210;cv.height=180;const c=cv.getContext('2d');const g=c.createLinearGradient(0,0,185,175);g.addColorStop(0,'#ded097');g.addColorStop(.53,'#7f804c');g.addColorStop(1,'#5e693d');c.fillStyle=g;c.fillRect(0,0,210,180);c.strokeStyle='#785539';c.lineWidth=4;c.beginPath();c.moveTo(2,29);c.bezierCurveTo(83,34,135,55,210,27);c.stroke();for(const [x,y,theta,col] of [[44,75,-.49,'#dcb343'],[109,96,.2,'#efc964'],[165,70,.45,'#dba949']]){c.save();c.translate(x,y);c.rotate(theta);c.fillStyle=col;c.beginPath();c.moveTo(0,-43);c.bezierCurveTo(26,-20,39,17,0,52);c.bezierCurveTo(-37,20,-22,-12,0,-43);c.fill();c.strokeStyle='#8e6e34';c.lineWidth=1.1;c.beginPath();c.moveTo(0,-50);c.lineTo(0,50);for(let k=-20;k<=32;k+=13){c.moveTo(0,k);c.lineTo(15,k-10);c.moveTo(0,k+5);c.lineTo(-15,k-4);}c.stroke();c.restore();}const b=await new Promise(r=>cv.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([b],'synthetic-leaf.png',{type:'image/png'}));const el=document.querySelector('[data-photo]');el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');
- await submit();await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("摸到一片凉凉的树叶")');
+ await submit();await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("发现叶子变黄")');
  assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过")'));
  const edId='edition-growth-library';
- await putGrowth('editions',edId,{name:'在图书馆读风的声音',tag:'感官'});
- for(const [n,d] of [[1,'2026-01-03'],[2,'2026-01-04']]){
-  await putGrowth('reading','growth-reading-'+n,{editionId:edId,source:'图书馆',date:d,minutes:7});
+ await putGrowth('editions',edId,{name:'小熊的四季',tag:'感官',photo:'/assets/samples/books/sample-book-four-seasons-thumb.webp'});
+ for(const [n,d] of [[1,'2026-12-06'],[2,'2026-12-08']]){
+  await putGrowth('reading','growth-reading-'+n,{editionId:edId,source:'图书馆',date:d,minutes:7,notes:'和孩子一起共读，认识四季中植物的变化。'});
  }
- await open('/growth','在图书馆读风的声音',growthOrigin);
+ await open('/growth','小熊的四季',growthOrigin);
  assert.equal(await js('document.querySelector("[data-growth-count]").textContent'),'1');
- assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-01-04")'));
+ assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-12-08")'));
  await snap('growth-narrow');
  await click('.m04-recent');await wait('location.pathname==="/growth/timeline"');
- await click('a[href*="type=observation"]');await wait('location.search.includes("type=observation") && document.querySelector("main").textContent.includes("摸到一片凉凉的树叶")');
- assert(await js('!document.querySelector("main").textContent.includes("在图书馆读风的声音")'));
+ await click('a[href*="type=observation"]');await wait('location.search.includes("type=observation") && document.querySelector("main").textContent.includes("发现叶子变黄")');
+ assert(await js('!document.querySelector("main").textContent.includes("小熊的四季")'));
  await fill('[name=month]','2026-02');await submit();
  await wait('document.querySelector("main").textContent.includes("没有符合筛选的成长记录")');
- for(const n of [1,2]){
-  await open('/reading-logs/growth-reading-'+n,'记录这次共读',growthOrigin);
-  await js('window.confirm=()=>true');await click('[data-action=delete]');await wait('location.pathname==="/reading-logs"');
- }
- await open('/growth/nodes/'+encodeURIComponent('感官'),'摸到一片凉凉的树叶',growthOrigin);
+ const sensoryPath='/growth/nodes/'+encodeURIComponent('感官');
+ await open(sensoryPath,'阅读证据',growthOrigin);
+ assert.deepEqual(await js('[...document.querySelectorAll("[data-m31-evidence]")].map(a=>a.dataset.m31Evidence.startsWith("growth-reading")?a.dataset.m31Evidence:"observation")'),['growth-reading-2','observation','growth-reading-1']);
+ assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过") && document.querySelector(".growth-badges").textContent.includes("接触过")'));
+ assert.equal(await js('document.querySelector("a.m31-books").getAttribute("href")'),'/catalog/books/'+edId);
+ await js(`(()=>{const original=window.fetch.bind(window);window.fetch=(input,...args)=>{if(input==="/api/records"){window.fetch=original;return Promise.resolve(new Response(null,{status:503}));}return original(input,...args);};})()`);
+ await click('[data-action=m31-refresh]');await wait('document.querySelector("[data-m31-status]").textContent.includes("仍显示上次")');
+ assert.equal(await js('document.querySelectorAll("[data-m31-evidence]").length'),3);
+ await click('[data-action=m31-refresh]');await wait('document.querySelector("[data-m31-status]").textContent.includes("已重新核对")');
+ await click('[data-m31-evidence="growth-reading-1"] a');
+ await wait('location.search.includes("mode=view")&&!!document.querySelector(".m30-readout")');
+ await click('.m30-head a');await wait('location.pathname==='+JSON.stringify(sensoryPath));
+ await click('[data-m31-evidence="growth-reading-1"] a');await wait(`!!document.querySelector('a[href*="mode=edit"]')`);
+ await click('a[href*="mode=edit"]');await wait('!!document.querySelector("[data-action=delete]")');
+ await js('window.confirm=()=>true');await click('[data-action=delete]');
+ await wait('location.pathname==='+JSON.stringify(sensoryPath)+'&&document.querySelectorAll("[data-m31-evidence]").length===2');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await wait('[...document.querySelectorAll(".m31-thumb img,.m31-thumb")].filter(x=>x.tagName==="IMG").every(i=>i.complete&&i.naturalWidth>0)');
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ if(process.env.SCREENSHOTS)await wait('!document.querySelector("#notice").classList.contains("show")');
+ await snap('m31-detail-390');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ await snap('m31-detail-320');
+ await click('[data-m31-evidence="growth-reading-2"] a');await wait(`!!document.querySelector('a[href*="mode=edit"]')`);
+ await click('a[href*="mode=edit"]');await wait('!!document.querySelector("[data-action=delete]")');
+ await js('window.confirm=()=>true');await click('[data-action=delete]');
+ await wait('location.pathname==='+JSON.stringify(sensoryPath)+'&&document.querySelectorAll("[data-m31-evidence]").length===1');
+ await open('/growth/nodes/'+encodeURIComponent('感官'),'发现叶子变黄',growthOrigin);
  assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过")&&!document.querySelector(".growth-badges").textContent.includes("接触过")'));
  const observationLink='a[href^="/growth/observations/"]:not([href*="/new"])';
  await click(observationLink);await wait('document.querySelector(".m04-observation-photo")?.naturalWidth===210');
@@ -1228,6 +1252,8 @@ try{
  await wait('location.pathname.startsWith("/growth/nodes/")&&document.querySelector(".growth-badges")?.textContent.includes("家长观察")');
  await click(observationLink);await wait('document.querySelector(".m04-observation-photo")?.naturalWidth===210');
  await js('window.confirm=()=>true');await click('[data-action=delete]');await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("尚待探索")');
+ if(process.env.SCREENSHOTS)await wait('!document.querySelector("#notice").classList.contains("show")');
+ await snap('m31-empty-320');
  const grew=await fetch(growthOrigin+'/api/records').then(r=>r.json());
  assert.deepEqual([grew.books,grew.purchases,grew.reading,grew.observations],[undefined,undefined,undefined,undefined]);
  // M05: receipt-date refunds, actual category filters, date-sorted purchases and safe edits.

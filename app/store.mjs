@@ -37,6 +37,12 @@ export async function refreshReadingInputs(){
  if(live!==current)throw Error('小屋已切换');
  for(const k of ['reading','books','editions'])live[k]=records[k]||[];
 }
+export async function refreshGrowthInputs(stillHere){
+ const kinds=['reading','books','editions','observations'],current=live,prior=kinds.map(k=>live[k]);
+ const records=await readRecords();
+ if(live!==current||!stillHere()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('成长来源已变化，请重试');
+ for(const k of kinds)live[k]=records[k]||[];
+}
 export async function refreshReminderInputs(){
  const current=live,records=await readRecords();
  if(live!==current)throw Error('小屋已切换');

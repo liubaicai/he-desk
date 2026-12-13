@@ -4,7 +4,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthBack,growthEvidence} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeReturn,growthBack,growthEvidence} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -920,7 +920,7 @@ function reading({id,url:u,canEdit=true}){
  const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
  const prior=readingListReturn(q.get('history'));
  const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&localBookReturn(q.get('returnTo'),originBook);
- const back=prior||fromBook||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const back=growthNodeReturn(u)||prior||fromBook||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
@@ -989,7 +989,7 @@ const growthItems=[
  ['social',24,48,'在故事与生活中辨认和表达情绪。'],['sensory',76,48,'用听、看、触摸等方式感受生活。'],
  ['habits',28,67,'记录生活自理、习惯和日常小事。'],['arts',72,67,'从音乐、绘画和手作体验表达。'],
 ];
-const growthData=()=>growthEvidence(list('reading'),list('observations'),list('books'));
+const growthData=()=>growthEvidence(list('reading'),list('observations'),list('books'),state.settings.childId);
 const growthIconKey=tag=>growthItems[growthThemes.indexOf(tag)]?.[0]||'language';
 const growthIcon=(tag,cls='')=>media('decorations/decoration-growth-'+growthIconKey(tag)+'.svg',cls);
 const nodeQ=tag=>new URLSearchParams({nodeId:tag});
@@ -1028,14 +1028,57 @@ function growth({canEdit}){
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }
 function growthDetail({id,canEdit}){
- if(!hasGrowthTheme(id))return heading('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
- const node=growthData().nodes.find(n=>n.tag===id),[,,,meaning]=growthItems[growthThemes.indexOf(id)], q=nodeQ(id);
- return heading(tx(id))+
- card(`<div class="m04-feature">${growthIcon(id,'m04-feature-art')}<div class="grow"><h2>${tx(id)}</h2><p>${meaning}</p>${growthBadges(node)}</div></div>`,'m04-card')+
- note('只显示这类记录，不判断掌握程度。')+
- card('<h2>共读记录</h2>'+(node.read.map(r=>evidenceRow(r)).join('')||'<p class="muted">暂无这类共读</p>'))+
- (canEdit?card('<h2>家长观察</h2>'+(node.observed.map(o=>evidenceRow(o,q)).join('')||'<p class="muted">暂无这类观察</p>')):'')+
- `<div class="actions">${canEdit?btn('添加观察','/growth/observations/new?'+q,'primary'):''}${btn('回成长树','/growth')}</div>`;
+ const mast=(title)=>`<header class="m31-head"><a href="/growth" aria-label="返回成长树">${icon('back')}</a><b>${tx(title)}</b></header>`;
+ if(!hasGrowthTheme(id))return mast('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
+ const node=growthData().nodes.find(n=>n.tag===id),[,,,meaning]=growthItems[growthThemes.indexOf(id)];
+ const q=nodeQ(id);q.set('mode','view');
+ const bip=(record)=>{
+  const outside=!!record.editionId, book=outside?one('editions',record.editionId):one('books',record.bookId);
+  // A corrected ISBN/title must not turn the old evidence into a different edition.
+  if(!book||book.format==='set'||!record.name||String(record.name).trim()!==String(book.name).trim()||isbnKey(record.isbn)!==isbnKey(book.isbn))return null;
+  return {book,href:(outside?'/catalog/books/':'/books/')+encodeURIComponent(book.id),outside};
+ };
+ const related=new Map(),snapshot=record=>`《${tx(record.name||'未命名图书')}》`;
+ for(const entry of node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
+ const year=day().slice(0,4);
+ const calendar=date=>{
+  if(!isoDate(date))return '日期未填';
+  const [y,m,d]=date.split('-').map(Number);
+  return (date.slice(0,4)===year?'':y+'年')+m+'月'+d+'日';
+ };
+ const displayDate=date=>isoDate(date)?`<time datetime="${tx(date)}" title="${tx(readingDateText(date))}">${calendar(date)}</time>`:calendar(date);
+ const binocular=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.8" cy="15.5" r="4.6"/><circle cx="17.2" cy="15.5" r="4.6"/><path d="m2.5 13.7 3.3-7.1a2.7 2.7 0 0 1 5.1 1l.5 6m10.1.1-3.3-7.1a2.7 2.7 0 0 0-5.1 1l-.5 6m-1.2 1.8h1.2"/></svg>`;
+ const group=event=>{
+  const read=event.kind==='reading', subject=read?bip(event):null, evidence=read?'共读':event.evidence==='tried'?'尝试过':'生活中发现';
+  const desc=read?(event.notes||event.parentReview||[event.source,event.progress].filter(Boolean).join(' · ')||'亲子共读记录'):event.notes||'没有填写观察详情';
+  const photo=read?event.photo||subject?.book.photo:event.photo;
+  const href=read?readingLink(event)+'?'+q:observedLink(event,q),title=read?'绘本'+snapshot(event):tx(event.name||'未命名观察');
+  return `<article class="m31-source ${read?'m31-reading':'m31-observed'}" data-m31-evidence="${tx(event.id)}">
+  <header><h2>${read?icon('book-open'):binocular}${read?'阅读证据':'家长观察'}</h2><small>${displayDate(event.date)} · ${tx(evidence)}</small></header>
+  <div class="m31-evidence-body">${img(photo,'','m31-thumb')||`<span class="m31-thumb m31-no-photo">${read?icon('book-open'):growthIcon(id)}</span>`}
+  <div><h3>${title}</h3><p>${tx(desc)}</p></div>
+  ${btn((read?'查看阅读':'查看观察')+arrow,href,'primary m31-view')}</div></article>`;
+ };
+ const sources=node.sources.filter(e=>e.kind==='reading'||canEdit);
+ const labels=[...(sources.some(x=>x.kind==='observation'&&x.evidence==='tried')?['尝试过']:[]),
+  ...(sources.some(x=>x.kind==='reading')?['接触过']:[]),
+  ...(sources.some(x=>x.kind==='observation'&&x.evidence!=='tried')?['家长观察']:[])];
+ const hero=`<div class="m31-hero">${media('decorations/decoration-branch.svg','m31-hero-branch')}
+ <div class="m31-hero-books" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/decoration-sprout.svg')}${media('decorations/decoration-sparkle.svg')}</div>
+ <span class="m31-hero-shelf" aria-hidden="true">${icon('book-set')}${media('decorations/decoration-whale.svg')}</span><h1>成长节点详情</h1></div>`;
+ const exact=[...related.values()];
+ const actionText=icon('book-open')+' 看看相关书籍';
+ const bookAction=exact.length===1?btn(actionText,exact[0].href,'m31-books'):
+  `<details class="m31-book-list"><summary class="btn m31-books">${actionText}</summary>
+   ${exact.length?exact.map(x=>item(x.book.name,x.href,x.outside?'馆外书目':'家中藏书',x.book.photo)).join(''):
+    `<p>${node.read.length?'历史共读仍保留，没有可确认的当前版本。':'还没有关联图书。'}</p>${btn('去书架找这类书','/bookshelf?'+new URLSearchParams({tag:id}),'tiny')}`}</details>`;
+ return mast(id)+hero+
+ `<section class="m31-status"><div class="m31-status-band">${media('decorations/decoration-leaf.svg')}<h2>${tx(id)}</h2><span class="growth-badges">${(labels.length?labels:['尚待探索']).map((x,i)=>`<small>${i===0?'<i aria-hidden="true">'+(labels.length?'✓':'·')+'</i>':''}${x}</small>`).join('')}</span></div><p>${tx(meaning)}</p></section>
+ <p class="m31-caution"><b aria-hidden="true">i</b>节点不代表能力掌握，仅记录孩子在这方面的经历。</p>
+ <div class="m31-sources" aria-label="成长来源">${sources.length?sources.map(group).join(''):
+  `<section class="m31-empty">${growthIcon(id)}<h2>尚待探索</h2><p>还没有可显示的来源。一次共读或生活小记录，就能留下探索的足迹。</p></section>`}</div>
+ <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+nodeQ(id),'primary m31-add'):''}${bookAction}</div>
+ <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
 function growthObservation({id,url:u,canEdit}){
  const o=one('observations',id),back=growthBack(u),q=new URLSearchParams(back.split('?')[1]||'');
