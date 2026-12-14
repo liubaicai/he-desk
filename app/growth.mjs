@@ -5,9 +5,16 @@ export const observationTypes={tried:'尝试过',observed:'观察到'};
 export const hasGrowthTheme=tag=>growthThemes.includes(tag);
 export const observationLabel=type=>Object.hasOwn(observationTypes,type)?observationTypes[type]:'家长观察';
 export const growthNode=tag=>'/growth/nodes/'+encodeURIComponent(tag);
+export const growthNodeParams=(url,tag)=>{
+ const q=growthTimelineReturn(url)?timelineFilters(url.searchParams):new URLSearchParams();
+ if(growthTimelineReturn(url))q.set('fromGrowth','timeline');
+ if(hasGrowthTheme(tag))q.set('nodeId',tag);
+ return q;
+};
 export const growthNodeReturn=url=>{
  const values=url.searchParams.getAll('nodeId');
- return values.length===1&&hasGrowthTheme(values[0])?growthNode(values[0]):'';
+ if(values.length!==1||!hasGrowthTheme(values[0]))return '';
+ const q=growthNodeParams(url);return growthNode(values[0])+(q.size?'?'+q:'');
 };
 export function timelineFilters(params){
  const q=new URLSearchParams();

@@ -5,7 +5,7 @@ import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOn
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
-import {growthBack,growthNode,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
+import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
 import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
@@ -1153,7 +1153,7 @@ async function click(e){
     const saved=f.dataset.requestId&&one('reading',f.dataset.requestId);
     const history=readingListReturn(before.url.searchParams.get('history'))||'/reading-logs';
     const returnQ=new URLSearchParams({mode:'view',history});
-    if(growthNodeReturn(before.url))returnQ.set('nodeId',before.url.searchParams.get('nodeId'));
+    if(growthNodeReturn(before.url))for(const [k,v] of growthNodeParams(before.url,before.url.searchParams.get('nodeId')))returnQ.set(k,v);
     if(saved)go('/reading-logs/'+encodeURIComponent(saved.id)+'?'+returnQ);
     else render();
    }}

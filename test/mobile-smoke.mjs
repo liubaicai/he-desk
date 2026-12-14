@@ -1883,6 +1883,11 @@ try{
  await click('.m33-observed .m33-badge');await wait('!!document.querySelector(".m32-read")');
  await click('.m32-head a');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
  await click('.m33-reading .m33-related-node');await wait('location.pathname.startsWith("/growth/nodes/")');
+ await click('[data-m31-evidence="growth-reading-1"] a');
+ await wait('location.pathname==="/reading-logs/growth-reading-1"&&!!document.querySelector(".m30-readout")');
+ await click('.m30-head a');await wait('location.pathname.startsWith("/growth/nodes/")&&location.search.includes("fromGrowth=timeline")&&location.search.includes("month=2026-12")');
+ await click('.m31-add');await wait('!!document.querySelector("form[data-form=observation]")');
+ await click('.m32-head a');await wait('location.pathname.startsWith("/growth/nodes/")&&location.search.includes("fromGrowth=timeline")');
  await click('.m31-head a');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
  await click('a.m33-type[href*="type=observation"]');await wait('location.search.includes("type=observation") && document.querySelector("main").textContent.includes("发现叶子变黄")');
  assert.deepEqual(await js(m33Ids),['observation']);

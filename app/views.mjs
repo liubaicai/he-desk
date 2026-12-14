@@ -7,7 +7,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineGroups,growthTimelineReturn} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineGroups,growthTimelineReturn} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -1122,7 +1122,7 @@ function growthDetail({id,url:u,canEdit}){
  const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="返回成长来源">${icon('back')}</a><b>${tx(title)}</b></header>`;
  if(!hasGrowthTheme(id))return mast('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
  const node=growthData().nodes.find(n=>n.tag===id),[,,,meaning]=growthItems[growthThemes.indexOf(id)];
- const q=nodeQ(id);q.set('mode','view');
+ const q=growthNodeParams(u,id);q.set('mode','view');
  const bip=exactGrowthBook;
  const related=new Map(),snapshot=record=>`《${tx(record.name||'未命名图书')}》`;
  for(const entry of node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
@@ -1163,7 +1163,7 @@ function growthDetail({id,url:u,canEdit}){
  <p class="m31-caution"><b aria-hidden="true">i</b>节点不代表能力掌握，仅记录孩子在这方面的经历。</p>
  <div class="m31-sources" aria-label="成长来源">${sources.length?sources.map(group).join(''):
   `<section class="m31-empty">${growthIcon(id)}<h2>尚待探索</h2><p>还没有可显示的来源。一次共读或生活小记录，就能留下探索的足迹。</p></section>`}</div>
- <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+nodeQ(id),'primary m31-add'):''}${bookAction}</div>
+ <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+growthNodeParams(u,id),'primary m31-add'):''}${bookAction}</div>
  <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
 function growthObservation({id,url:u,canEdit}){
