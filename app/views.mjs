@@ -150,8 +150,9 @@ export function closetHeader(u){
  return `<header class="apphead m08-head"><a class="m08-logo" href="/today" aria-label="今日小屋">${media('decorations/decoration-whale.svg')}<small>小鲸成长屋</small></a><h1>宝贝的衣柜</h1><a href="${tx(wardrobeURL('/wardrobe/items',u.searchParams))}" class="iconbtn" aria-label="衣物列表">${wardrobeGlyph('list')}</a></header>`;
 }
 const shelfPhoto=g=>{
- const bay=garmentBay(g),src=pic(g.photo),alt=tx(g.name),label=tx(g.category||'衣物');
- return `<span class="m08-thumb${src?' has-image':''}">${src?`<img src="${src}" alt="" loading="lazy" decoding="async" data-closet-photo>`:''}<span class="m08-fallback" aria-hidden="true">${wardrobeGlyph(bay.id)}<small>${label}</small></span></span>`;
+ const bay=garmentBay(g),src=pic(g.photo),label=tx(g.category||'衣物');
+ const sample=!!src&&src.startsWith(A+'samples/garments/');
+ return `<span class="m08-thumb${src?' has-image'+(sample?' m08-sample-prop':' m08-neutral-photo'):''}">${src?`<img src="${src}" alt="" loading="lazy" decoding="async" data-closet-photo>`:''}<span class="m08-fallback" aria-hidden="true">${wardrobeGlyph(bay.id)}<small>${label}</small></span></span>`;
 };
 function closet({url:u,canEdit}){
  const p=u.searchParams,{f,bay,matches:gs,wearable,wash}=wardrobeQuery(list('garments'),p);

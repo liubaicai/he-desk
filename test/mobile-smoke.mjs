@@ -1533,9 +1533,12 @@ try{
  assert.equal(await js('document.querySelector(".m08-actions .primary").getAttribute("href")'),'/wardrobe/items/new');
  const gear=(name,file,category,season='春秋',other={})=>({name,photo:file?'/assets/samples/garments/sample-garment-'+file+'-thumb.webp':'',category,season,fit:'合身',care:'可穿',...other});
  const cabinetBroken='/assets/samples/garments/m08-missing-test.webp';
+ const neutralCabinetPhoto=await js(`(()=>{const c=document.createElement('canvas');c.width=160;c.height=120;const x=c.getContext('2d');
+   x.fillStyle='#e9edf4';x.fillRect(0,0,160,120);x.fillStyle='#146b9a';x.beginPath();x.moveTo(48,21);x.lineTo(115,21);x.lineTo(125,106);x.lineTo(89,106);x.lineTo(79,57);x.lineTo(67,106);x.lineTo(35,106);x.closePath();x.fill();
+   x.fillStyle='#e8b64e';x.fillRect(49,24,64,5);return c.toDataURL('image/png')})()`);
  for(const [id,g] of [
   ['striped',gear('条纹衫','bodysuit-striped','连体衣')],['sweater',gear('小鲸毛衣','sweater-oat','上装')],
-  ['jacket',gear('奶油外套','jacket-beige','外套','秋冬')],['fold-a',gear('叠放牛仔','overalls-denim','下装')],
+  ['jacket',gear('奶油外套','jacket-beige','外套','秋冬')],['fold-a',gear('叠放牛仔',null,'下装','春秋',{photo:neutralCabinetPhoto})],
   ['fold-b',gear('叠放裤子','trousers-sage','下装','春秋',{care:'待洗'})],['fold-c',gear('叠放粉裤','leggings-pink','下装')],
   ['fold-d',gear('叠放碎花','dress-floral','下装','夏季')],['shoes',gear('奶油鞋','shoes-mary-jane','鞋袜')],
   ['socks',gear('奶油袜','socks-cream','鞋袜')],['quiet',gear('收起的衫','','上装','春秋',{lifecycle:'备用'})]
@@ -1546,12 +1549,15 @@ try{
  assert.equal(await js('document.querySelectorAll("[data-bay=shoe] [data-garment-id]").length'),2);
  assert.equal(await js('document.querySelector("[data-wardrobe-count=wear] b").textContent'),'8');
  assert.equal(await js('document.querySelector("[data-wardrobe-count=wash] b").textContent'),'1');
- for(const width of [390,320])if(shouldSnap('m08b-cabinet-'+width)){
+ const neutralClosetStyle=()=>js('(()=>{const img=document.querySelector(".m08-neutral-photo img");if(!img||!img.complete||!img.naturalWidth)return null;const s=getComputedStyle(img);return [s.mixBlendMode,s.filter,s.objectFit,img.naturalWidth,img.naturalHeight]})()');
+ assert.deepEqual(await neutralClosetStyle(),['normal','none','contain',160,120]);
+ assert(await js('getComputedStyle(document.querySelector(".m08-sample-prop img")).mixBlendMode==="multiply"'));
+ for(const width of [390,320])if(shouldSnap('m08d-cabinet-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
   await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.querySelectorAll(".m08-cabinet img")].filter(i=>i.getBoundingClientRect().top<innerHeight).every(i=>i.complete&&i.naturalWidth>0)');
   assert(await js('document.documentElement.scrollWidth===innerWidth'));
-  await nap(85);await snap('m08b-cabinet-'+width);
+  await nap(85);await snap('m08d-cabinet-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await snap('m08-cabinet');
@@ -1560,6 +1566,10 @@ try{
  await snap('m08-cabinet-narrow');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await putWardrobe('garments','cabinet-broken',gear('失效照片',null,'帽子','冬季',{photo:cabinetBroken}));
+ await open('/wardrobe/items?q=叠放牛仔','叠放牛仔',shelfOrigin);
+ await wait('document.querySelector(".m08-neutral-photo img")?.naturalWidth===160');
+ assert.deepEqual(await neutralClosetStyle(),['normal','none','contain',160,120]);
+ await snap('m08d-management-color-390');
  await open('/wardrobe?category=帽子','帽子',shelfOrigin);
  await wait('!!document.querySelector("[data-garment-id=cabinet-broken] .m08-thumb:not(.has-image) .m08-fallback")');
  assert(bad.includes(shelfOrigin+cabinetBroken),'fixture must exercise a real missing image response');

@@ -2320,3 +2320,7 @@ dialog{bottom:var(--keyboard-dock-gap,0px);max-height:min(82dvh,calc(var(--keybo
 
 .m04-tree-spark{width:9%;height:10%;left:52%;top:11%;opacity:.85;transform:rotate(-13deg)}
 .m04-tree-leaf{width:9%;height:10%;left:43%;top:20%;transform:rotate(17deg);opacity:.9}
+
+/* Use wood blending for the white-backed sample art only. Preserve actual photo colors. */
+.m08-thumb.m08-neutral-photo.has-image{background:#fffaf3;border:1px solid #e5c9a9;border-radius:9px;box-shadow:0 2px 3px #53382636}
+.m08-thumb.m08-neutral-photo img{mix-blend-mode:normal;filter:none;object-fit:contain;padding:2px}
