@@ -1187,12 +1187,12 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m26-head a:first-child .icon{width:16px;height:16px}.m26-brand{justify-self:center}.m26-brand img{width:33px;height:27px;object-fit:contain}
 .m26-shelf-decor{width:57px;height:37px;justify-self:end;object-fit:contain;opacity:.78;rotate:14deg}
 .m26-head h1{grid-column:1/-1;text-align:center;font-size:clamp(20px,5.8vw,25px);margin:0;font-weight:850;letter-spacing:.01em}
-.m26-query{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:stretch;margin:0 4px 16px}
-.m26-query form{display:flex;align-items:center;gap:6px;min-width:0;padding:0 7px;background:#fffcf6;border:1px solid #cfc3b1;border-radius:14px;min-height:43px;box-shadow:0 1px 2px #6e524317}
+.m26-query{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:stretch;margin:0 4px 16px}
+.m26-query form{display:flex;align-items:center;gap:6px;min-width:0;padding:0 7px;background:#fffcf6;border:1px solid #cfc3b1;border-radius:14px;min-height:46px;box-shadow:0 1px 2px #6e524317}
 .m26-query form>.icon{width:18px;height:18px;flex:0 0 auto}.m26-query input{min-width:0;flex:1;border:0;background:transparent;font-size:16px;color:inherit;padding:3px 0}
-.m26-submit{background:#f4ede2;color:#315866;border:0;border-radius:8px;padding:6px;white-space:nowrap;font-weight:700}
+.m26-submit{min-width:44px;min-height:44px;background:#f4ede2;color:#315866;border:0;border-radius:8px;padding:6px;white-space:nowrap;font-weight:700}
 .m26-query .m26-capture,.m26-primary{background:#347691;color:#fff;border:1px solid #2e627c;white-space:nowrap}
-.m26-query .m26-capture{padding:4px 9px;min-width:0;min-height:43px;border-radius:13px;display:flex;gap:4px;font-size:14px}.m26-capture svg{width:19px;height:19px}
+.m26-query .m26-capture{padding:4px 9px;min-width:0;min-height:44px;border-radius:13px;display:flex;gap:4px;font-size:14px}.m26-capture svg{width:19px;height:19px}
 .m26-match{position:relative;border:1px solid #df9d91;border-radius:13px;padding:22px 10px 8px;margin:0 0 6px;background:linear-gradient(148deg,#ffebe1,#fff9f0 65%);box-shadow:0 2px 6px #d9837122}
 .m26-badge{position:absolute;top:-10px;left:9px;padding:4px 12px;border-radius:19px;background:#c76558;color:white;font-size:17px;font-weight:850}
 .m26-book{display:grid;grid-template-columns:minmax(82px,.92fr) minmax(0,1.64fr);gap:11px;align-items:center}
@@ -2333,7 +2333,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m26-query .m26-capture svg{width:15px;height:15px}
 
 .m26-submit .icon{display:none}
-@media(max-width:335px){.m26-query form>.icon,.m26-submit span{display:none}.m26-query .m26-submit{order:-1;width:30px;min-height:34px;display:grid;place-items:center;padding:2px;background:transparent}.m26-submit .icon{display:block;width:16px;height:16px}.m26-query form{gap:1px;padding-inline:3px}}
+@media(max-width:335px){.m26-query .m26-capture{padding-inline:3px}.m26-query form>.icon,.m26-submit span{display:none}.m26-query .m26-submit{order:-1;width:44px;min-height:44px;display:grid;place-items:center;padding:2px;background:transparent}.m26-submit .icon{display:block;width:16px;height:16px}.m26-query form{gap:1px;padding-inline:3px}}
 
 .m32-photo-zoom,.m32-read .m32-photo-zoom.btn{display:block;width:100%;min-height:0;padding:0;background:transparent;border:0;border-radius:9px;cursor:zoom-in}
 .m32-photo-frame>.m32-photo-zoom{height:100%}
