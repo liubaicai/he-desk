@@ -2101,7 +2101,7 @@ function missingPrices({url:u,canEdit}){
  return head+'<p class="m37-info"><b aria-hidden="true">i</b>未知价格不会按 0 元计算。</p>'+
   '<form data-form="m37" class="m37-form" novalidate>'+group('',price,0)+group('购买日期待补',date,price.length)+group('没有购买记录',missing,1)+
   (!anything?blank('没有待补的价格或购买日期',btn('返回花费账本',back,'tiny')):'')+
-  '<aside class="m37-tail"><span aria-hidden="true">⟳</span> 只更新对应购买记录。'+media('decorations/decoration-little-book.svg')+'</aside>'+
+  '<aside class="m37-tail"><span class="m37-tail-note"><b aria-hidden="true">⟳</b> 只更新对应购买记录。</span>'+media('backgrounds/m37-tail-original.webp','m37-tail-art')+'</aside>'+
   '<p data-m37-status class="m37-status" role="status" hidden></p>'+
   (canEdit&&anything?'<button class="btn primary m37-save" type="submit">保存所选价格</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
   '</form>';
