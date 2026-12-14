@@ -3034,6 +3034,9 @@ try{
  await m37put('garments','viewport-pants',{name:'合成裤子',category:'下装',fit:'合身',care:'可穿'});
  await m37put('garments','viewport-new-coat',{name:'ALT'+longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
  await m37put('weather','home',{date:beijingDay,city:'杭州',temp:18,space:'室外',rain:'no',activity:'日常',minutes:60});
+ await m37put('garments','viewport-archived',{name:longGarmentName,category:'上装',fit:'合身',care:'可穿',archived:true});
+ const archiveReviewBefore=await fetch(m37Origin+'/api/records').then(r=>r.json());
+
  for(const width of [320,390]){
   await c('Emulation.setDeviceMetricsOverride',{width,height:width===320?720:844,deviceScaleFactor:1,mobile:true});
   const fitViewport='innerWidth==='+width+'&&document.documentElement.scrollWidth==='+width;
@@ -3066,9 +3069,22 @@ try{
   await wait('!document.querySelector("dialog[open]")&&location.search.includes("pick=")');
   const weatherWear=new URL(await js('document.querySelector(".weather-suggestion a[href*=wear-logs]").href')).searchParams.get('ids').split(',');
   assert.deepEqual(weatherWear.sort(),[weatherReplacement.key.split(':')[1],'viewport-pants'].sort());
+  await open('/archive','成长收藏箱',m37Origin);
+  await click('[data-action=m48-review][data-value="garments:viewport-archived"]');
+  assert(await js(`(()=>{
+    const d=document.querySelector('dialog[open]'),button=d.querySelector('[type=submit]');
+    const r=button.getBoundingClientRect(),box=d.getBoundingClientRect();
+    return d.scrollLeft===0&&d.scrollWidth<=d.clientWidth+1&&r.left>=box.left&&r.right<=box.right&&
+     !d.querySelector('[name=reviewed]').checked;
+  })()`));
+  await click('dialog [data-action=close]');
+  await wait('!document.querySelector("dialog[open]")&&!!document.querySelector("#archive-garments-viewport-archived")');
+
 
 
  }
+ const archiveReviewAfter=await fetch(m37Origin+'/api/records').then(r=>r.json());
+ assert.deepEqual(archiveReviewAfter,archiveReviewBefore);
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
