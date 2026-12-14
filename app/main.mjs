@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -424,7 +424,7 @@ function showPhoto(){
 }
 function captureBusy(c){
  const blocked=c.busy;
- for(const el of document.querySelectorAll('.m10-main [data-photo], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
+ for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
   if('disabled' in el)el.disabled=blocked;
  }
  const line=document.querySelector('[data-m10-status]');
@@ -1848,7 +1848,8 @@ async function draft(kind,extra={},step='review'){
  const snapshot=Object.entries(c.pending),prepared={...c.source};
  const {mode,row}=c.target,origin=current.url.searchParams;
  const session=userFlow.session,scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
- const active=()=>current===context&&c===camera&&userFlow.session===session;
+ const child=state.settings.childId;
+ const active=()=>current===context&&c===camera&&userFlow.session===session&&state.settings.childId===child;
  const matches=prior=>JSON.stringify(extra)===prior.extra&&snapshot.length===prior.snapshot.length&&
   snapshot.every(([k,p],i)=>k===prior.snapshot[i][0]&&p===prior.snapshot[i][1]);
  c.busy=true;c.saveError='';captureBusy(c);
@@ -1861,7 +1862,14 @@ async function draft(kind,extra={},step='review'){
     delete c.uncertainDraft;
     if(d)step=prior.step;
    }
-   if(!d){
+   let savedRetake;
+   if(c.uncertainRetake){
+    const prior=c.uncertainRetake;
+    if(prior.scope!==scope||prior.child!==child)throw Error('小屋会话或宝宝已变更，未重试补拍。');
+    savedRetake=await captureGarmentReadback(prior,active,()=>matches(prior));
+    delete c.uncertainRetake;
+   }
+   if(!d&&!savedRetake){
     for(const [key,p] of snapshot){
      try{
       const saved=p.saved||await storeImage(p.source,p.preview);
@@ -1873,12 +1881,28 @@ async function draft(kind,extra={},step='review'){
       throw Error('未保存记录；可直接重试，已上传的照片不用重选。');
      }
     }
-    if(mode==='edit'){
-     if(snapshot.length){const saved=await save('garments',{...row,...Object.fromEntries(snapshot.map(([k])=>[k,prepared[k]]))},{optimistic:true});if(current===context)updateEditorPhotoRevision(mode,row,saved);}
-     if(current!==context)return;
-     go(wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(row.id)+'/edit',origin),{replace:true});
-     if(snapshot.length)pop('照片已更新');return;
+   }
+   if(mode==='edit'){
+    if(snapshot.length&&!savedRetake){
+     if(!active())return;
+     const attempt={...row,...Object.fromEntries(snapshot.map(([k])=>[k,prepared[k]]))};
+     const pending={before:row,attempt,scope,child,snapshot,extra:JSON.stringify(extra)};
+     try{savedRetake=await save('garments',attempt,{optimistic:true});}
+     catch(e){
+      if(!active())return;
+      if(e.status&&e.status<500)throw e;
+      c.uncertainRetake=pending;
+      savedRetake=await captureGarmentReadback(pending,active,()=>matches(pending));
+      if(!savedRetake)throw Error('原衣物尚未收到本次补拍，照片仍在本页，可手动重试。');
+      delete c.uncertainRetake;
+     }
     }
+    if(!active())return;
+    if(savedRetake)updateEditorPhotoRevision(mode,row,savedRetake);
+    go(wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(row.id)+'/edit',origin),{replace:true});
+    if(savedRetake)pop('照片已更新');return;
+   }
+   if(!d){
     c.draftId ||= row?.id||uid();
     let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),...row,...prepared,updated:day(),id:c.draftId};
     if(kind==='books'&&value.editionSelection?.cover&&Object.hasOwn(c.pending,'photo')){

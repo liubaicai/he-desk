@@ -138,6 +138,22 @@ export async function captureDraftReadback({before,attempt,scope},active,matches
  current.drafts=[draft,...(prior||[]).filter(row=>row.id!==draft.id)];
  return draft;
 }
+export async function captureGarmentReadback({before,attempt,scope},active,matches){
+ const current=live,prior=current.garments;
+ const r=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});
+ if(!r.ok)throw Error('未能核对补拍回执。已选照片仍保留，请检查连接后再核对。');
+ const {garment}=await r.json();
+ if(live!==current||!active()||current.garments!==prior)throw Error('小屋或原衣物已变化，请重新核对。');
+ // The server owns these revisions and the projected model badge, not the capture form.
+ const fields=row=>JSON.stringify(Object.keys(row).filter(k=>!['_rev','modelVersion','_alertInventoryRevision','_alertFitRevision'].includes(k)).sort().map(k=>[k,row[k]]));
+ const expected=before._rev??1;
+ if(!garment||garment.deleted||garment.archived)throw Error('找不到原衣物或它已归档。已选照片仍保留，不会重新创建。');
+ if((garment._rev??1)===expected&&fields(garment)===fields(before))return null;
+ if(garment._rev!==expected+1||fields(garment)!==fields(attempt)||!matches())
+   throw Error('原衣物或所选照片已变化，不能确认上次补拍。已选照片仍保留，没有覆盖。');
+ current.garments=[garment,...(prior||[]).filter(row=>row.id!==garment.id)];
+ return garment;
+}
 export async function remove(kind,x,{optimistic=false}={}){if(x.demo)return save(kind,{...x,deleted:true},{optimistic});const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',headers:optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}});if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'删除失败'),{status:r.status});}live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
 export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});

@@ -1274,12 +1274,36 @@ try{
  assert.equal(await js('document.querySelector(".m10-steps [aria-pressed=true]").dataset.value'),'back');
  const backPhoto=JSON.stringify(origin+'/assets/samples/garments/sample-garment-cardigan-blue-back-thumb.webp');
  await js(`(async()=>{const b=await (await fetch(${backPhoto})).blob();const dt=new DataTransfer();dt.items.add(new File([b],'back.webp',{type:b.type}));const el=document.querySelector('[data-photo]');el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
- await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');await click('[data-action=capture-review]');
+ await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');
+ const retakeMediaWrites=requests.filter(x=>x.endsWith('/api/media')).length;
+ await js(`(()=>{const real=window.fetch.bind(window);window.retakeWrites=0;window.fetch=async(url,opts)=>{
+  if(url===${JSON.stringify('/api/records/garments/'+wornId)}&&opts?.method==='PUT'){
+   window.retakeWrites++;if(window.retakeWrites===1){
+    const result=await real(url,opts);window.retakeCommitted=result.ok?await result.json():null;
+    await new Promise(r=>window.releaseRetake=r);throw new TypeError('synthetic lost inventory retake receipt');
+   }
+  }return real(url,opts);
+ };})()`);
+ await click('[data-action=capture-review]');
+ await wait('typeof window.releaseRetake==="function"');
+ assert(await js(`[...document.querySelectorAll('.m10-main [data-photo],.m10-main [data-action=capture-slot],[data-action=capture-review]')].every(x=>x.disabled)`));
+ const pendingBack=await js('document.querySelector("#photo-frame img").src');
+ await js(`(()=>{const cv=document.createElement('canvas');cv.width=20;cv.height=20;const d=new DataTransfer();
+  d.items.add(new File(['synthetic late file'],'late-pick.webp',{type:'image/webp'}));const el=document.querySelector('[data-photo]');
+  el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-value=label][data-action=capture-slot]').click();
+ })()`);
+ assert.equal(await js('document.querySelector("#photo-frame img").src'),pendingBack);
+ assert.equal(await js('document.querySelector(".m10-steps [aria-pressed=true]").dataset.value'),'back');
+ await js('window.releaseRetake();void 0');
  await wait('!!document.querySelector("[data-form=garment]")');
+ assert.equal(await js('window.retakeWrites'),1);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,retakeMediaWrites+1);
  assert.equal(await js('new URLSearchParams(location.search).get("page")'),'2');
  assert.equal(await js('new URLSearchParams(location.search).get("side")'),'back');
  const afterRetake=await (await fetch(origin+'/api/records')).json(),original=afterRetake.garments.find(g=>g.id===wornId);
  assert.equal(original.photo,firstPhoto);assert(original.back?.startsWith('/api/media/'));
+ assert.deepEqual(original,await js('window.retakeCommitted'));
+ assert.equal(original._rev,beforeRetake.garments.find(g=>g.id===wornId)._rev+1);
  assert.equal(afterRetake.garments.length,beforeRetake.garments.length);
  assert.deepEqual(afterRetake.drafts,beforeRetake.drafts);
  assert.deepEqual(afterRetake.purchases,beforeRetake.purchases);
