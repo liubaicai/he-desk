@@ -2046,6 +2046,11 @@ try{
  const ledgerRoleAmount=3841, ledgerRoleTitle='合成角色账本对照', ledgerRoleMonth='2025-05', ledgerRoleUrl='/spending?period=month&month='+ledgerRoleMonth;
  const ledgerRoleSeed=await fetch(familyOrigin+'/api/records/purchases/role-payment',{method:'PUT',headers:{'content-type':'application/json',origin:familyOrigin,cookie:adminHeader},body:JSON.stringify({name:ledgerRoleTitle,date:'2025-05-09',category:'衣物',amount:ledgerRoleAmount})});
  assert.equal(ledgerRoleSeed.status,200);
+ const roleDraft52='合成角色草稿对照';
+ const roleDraftResp52=await fetch(familyOrigin+'/api/records/drafts/role-visible-draft',{method:'PUT',headers:{'content-type':'application/json',origin:familyOrigin,cookie:adminHeader},body:JSON.stringify({name:roleDraft52,kind:'books'})});
+ assert.equal(roleDraftResp52.status,200);
+ await open('/drafts?type=book',roleDraft52,familyOrigin);
+ assert(await js('!!document.querySelector(".m52-rows .m52-row, .m52-row")&&document.querySelector(".m52-foot").textContent.includes("可在资产管理核对")'));
  await open(ledgerRoleUrl,'净投入',familyOrigin);
  assert.equal(await js('document.querySelector("[data-net]").dataset.net'),String(ledgerRoleAmount));
  await api41('nickname',{nickname:'妈妈'},adminHeader);
@@ -2059,6 +2064,8 @@ try{
  const editorHeader38=memberSessions38.get('editor');
  const showFamilySession38=async cookie=>assert((await c('Network.setCookie',{url:familyOrigin,path:'/',name:'he_session',value:cookie.slice('he_session='.length),httpOnly:true,sameSite:'Lax'})).success);
  await showFamilySession38(editorHeader38);
+ await open('/drafts?type=book',roleDraft52,familyOrigin);
+ assert(await js('!!document.querySelector(".m52-actions [data-action=delete-draft]")&&document.querySelector(".m52-foot").textContent.includes("由家庭管理员")'));
  await open('/spending/transactions?period=month&month='+ledgerRoleMonth,ledgerRoleTitle,familyOrigin);
  assert(await js('!document.querySelector("[data-ledger-restricted]")'));
  await open('/settings','编辑成员',familyOrigin);
@@ -2187,6 +2194,10 @@ try{
  const deniedLedger='当前角色不能查看家庭账本';
  const viewerLedgerState=await fetch(familyOrigin+'/api/records',{headers:{cookie:inviteGuest42.name+'='+inviteGuest42.value}}).then(r=>r.json());
  assert.equal(viewerLedgerState.purchases,undefined);
+ assert.equal(viewerLedgerState.drafts,undefined);
+ await open('/drafts?type=book','当前角色不能查看录入草稿',familyOrigin);
+ assert(await js('!document.querySelector(".m52-count,.m52-row,.m52-new,.m52-foot")&&!document.querySelector("main").textContent.includes('+JSON.stringify(roleDraft52)+')'));
+ await click('main a[href="/wardrobe"]');await wait('location.pathname==="/wardrobe"');
  await open('/today','今日穿搭',familyOrigin);
  await click('nav [data-main-tab="/spending"]');
  await wait('location.pathname==="/spending"&&!!document.querySelector("[data-ledger-restricted]")');
