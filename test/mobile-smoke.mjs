@@ -727,7 +727,25 @@ try{
  await wait('document.querySelector("main").textContent.includes("原搭配条件")');
  const m18Actual=(await m18Rows()).find(x=>x.id==='home');
  assert.equal(m18Actual.date,beijingDay);assert.equal(m18Actual.temp,16);assert.equal(m18Actual.source,'manual');
- await open('/weather?plan=1','待填计划条件');await fill('[name=temp]','24');await fill('[name=rain]','no');await submit();
+ await open('/weather','手动输入');
+ for(const width of [390,320])if(shouldSnap('m18b-weather-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight&&i.getBoundingClientRect().bottom>0).every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m18b-weather-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await fill('.m18-form [name=temp]','33');await js('window.m18OriginalConfirm=window.confirm;window.confirm=()=>false;void 0');
+ await click('[data-m18-mode=today]');
+ assert.equal(await js('document.querySelector(".m18-form [name=temp]").value'),'33');
+ await click('[data-m18-mode=plan]');
+ assert.equal(await js('new URLSearchParams(location.search).get("plan")'),null);
+ assert.equal(await js('document.querySelector(".m18-form [name=temp]").value'),'33');
+ assert.deepEqual((await m18Rows()).find(x=>x.id==='home'),m18Actual);
+ await js('window.confirm=()=>true');await click('[data-m18-mode=plan]');await wait('location.search.includes("plan=1")&&document.querySelector("[data-m18-mode=plan][aria-current=page]")');
+ await js('window.confirm=window.m18OriginalConfirm;delete window.m18OriginalConfirm;void 0');
+ await fill('[name=temp]','24');await fill('[name=rain]','no');await submit();
  await wait('location.search.includes("plan=1")&&!!document.querySelector(".weather-suggestion")');
  assert(await js('!document.querySelector(".weather-suggestion a[href*=wear-logs]")'));
  assert.deepEqual((await m18Rows()).find(x=>x.id==='home'),m18Actual);
