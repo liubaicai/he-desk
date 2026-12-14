@@ -1730,7 +1730,9 @@ function remindersPage({url:u,canEdit=true}){
   (status==='all'||(x.state==='pending'?'open':x.state)===status)&&(type==='all'||x.kind===type));
  const typeLabel=Object.fromEntries(types)[type],first=rows[0];
  const art=(x,big=false)=>x.kind==='laundry'&&big?
-  '<div class="m19-basket" aria-hidden="true"><span></span>'+media('samples/garments/sample-garment-socks-cream-thumb.webp')+'</div>':
+  (x.category==='鞋袜'&&x.items.some(({id})=>one('garments',id)?.care==='待洗')?
+   '<div class="m19-basket m19-basket-reference" aria-hidden="true">'+media('decorations/m19-laundry-basket-original.webp')+'</div>':
+   '<div class="m19-basket" aria-hidden="true"><span></span>'+media('samples/garments/sample-garment-socks-cream-thumb.webp')+'</div>'):
   '<span class="m19-thumb" aria-hidden="true">'+media('samples/garments/sample-garment-'+(x.kind==='size'?'cardigan-blue':x.kind==='laundry'?'socks-cream':x.category==='鞋袜'?'shoes-mary-jane':'sweater-oat')+'-thumb.webp')+'</span>';
  const tabs=(opts,key,val)=>opts.map(([k,label])=>chip(label,withQ(u,key,k==='all'?'':k),k===val)).join('');
  const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
