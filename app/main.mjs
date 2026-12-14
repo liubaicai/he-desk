@@ -3074,6 +3074,7 @@ async function submitted(e){
    if(id&&!old){fail('这条穿着记录已不存在');return;}
    if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
    const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
+   if(o.date>day()&&(!old||o.date!==old.date||laundry.length)){fail('穿着日期不能晚于今天（北京时间）；请核对日期后再保存或标记待洗');return;}
    const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid()),resume=pauseSubmittedInputs(f);
    row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{

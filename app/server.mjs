@@ -586,12 +586,14 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               const d=x.date,utc=typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T00:00:00Z'):null;
               if(typeof x.name!=='string'||!x.name.trim()||x.name.trim().length>80||!utc||!Number.isFinite(utc.valueOf())||utc.toISOString().slice(0,10)!==d)
                 return json(res,422,{error:'请填写有效日期及穿着标题（80 字以内）'});
+              const localDay=todayInHouse();
+              if(d>localDay&&(!old||d!==old.date||x.laundry?.length))
+                return json(res,422,{error:'穿着日期不能晚于今天（北京时间）；请核对日期后再保存或标记待洗'});
               x.name=x.name.trim();
               if(!old){
                 const ids=x.garmentIds;
                 if(!Array.isArray(ids)||ids.length<1||ids.length>24||ids.some(id=>!key(id))||new Set(ids).size!==ids.length)
                   return json(res,422,{error:'请选择本次实际穿过的衣物'});
-                const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
                 if(ids.map(getGarment).some(g=>!g||x.wearToday===true&&d===localDay&&!canWear(g)))
                   return json(res,409,{error:'衣物状态已变化，请核对当前衣柜后再记录'});
                 x.items=fitSnapshot(ids,getGarment);

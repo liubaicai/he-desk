@@ -35,7 +35,8 @@ function historicMeta(x){
  return '<details class="m17-meta" data-m17-meta><summary>日期、标题、场景及备注</summary>'+metaFields(x)+'</details>';
 }
 function metaFields(x){
- return '<div class="m17-meta-fields"><label>日期<input type="date" name="date" required value="'+tx(x.date||day())+'"></label><label>搭配标题<input type="text" name="name" maxlength="80" required value="'+tx(x.name||'今天这套衣服')+'"></label><label>场景<input type="text" maxlength="60" name="scene" value="'+tx(x.scene||'')+'" placeholder="例如：户外 · 公园"></label><label>备注<textarea name="notes" rows="2" maxlength="600">'+tx(x.notes||'')+'</textarea></label></div>';
+ const today=day(),date=x.date||today,legacyFuture=date>today;
+ return '<div class="m17-meta-fields"><label>日期<input type="date" name="date" required'+(legacyFuture?'':' max="'+today+'"')+' value="'+tx(date)+'"'+(legacyFuture?' aria-describedby="m17-date-help"':'')+'>'+(legacyFuture?'<small id="m17-date-help">原日期晚于今天。可保留原日期更正备注；要改日期或标记待洗，请选今天或更早（北京时间）。</small>':'')+'</label><label>搭配标题<input type="text" name="name" maxlength="80" required value="'+tx(x.name||'今天这套衣服')+'"></label><label>场景<input type="text" maxlength="60" name="scene" value="'+tx(x.scene||'')+'" placeholder="例如：户外 · 公园"></label><label>备注<textarea name="notes" rows="2" maxlength="600">'+tx(x.notes||'')+'</textarea></label></div>';
 }
 const noRows=(label,action='')=>'<div class="m17-empty"><b>'+label+'</b>'+action+'</div>';
 export function wearView({url:u,id,canEdit=true}){
