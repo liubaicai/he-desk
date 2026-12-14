@@ -51,6 +51,34 @@ export async function createSnapshot(source,destination){
   return result;
  }finally{await rm(folder,{recursive:true,force:true});}
 }
+const snapshotMediaURI=/^\/api\/media\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/(?:preview|source)$/;
+const assetKey=(scope,id)=>JSON.stringify([scope,id]);
+function linkedAssetProblems(db,assets){
+ let recordsWithMissingMedia=0,activeModelVersionMissing=0,activeModelsWithInvalidPins=0,activeJobsWithInvalidPins=0;
+ for(const row of db.prepare('SELECT kind,data FROM records').iterate()){
+  const scope=row.kind.slice(0,row.kind.lastIndexOf(':')+1),stack=[JSON.parse(row.data)];
+  let missing=false;
+  while(stack.length&&!missing){
+   const x=stack.pop();
+   if(typeof x==='string'){
+    const id=snapshotMediaURI.exec(x)?.[1];if(id&&!assets.has(assetKey(scope,id)))missing=true;
+   }else if(x&&typeof x==='object')for(const item of Object.values(x))stack.push(item);
+  }
+  if(missing)recordsWithMissingMedia++;
+ }
+ const badPins=(scope,text,needsTwo=false)=>{
+  let pins;try{pins=JSON.parse(text);}catch{return true;}
+  if(!Array.isArray(pins)||!pins.length||needsTwo&&!['photo','back'].every(k=>pins.some(p=>p?.slot===k)))return true;
+  return pins.some(p=>typeof p?.id!=='string'||typeof p.sha!=='string'||!assets.get(assetKey(scope,p.id))?.startsWith(p.sha+':'));
+ };
+ for(const row of db.prepare('SELECT a.scope,v.id,v.pins FROM wardrobe_active a LEFT JOIN wardrobe_versions v ON v.scope=a.scope AND v.garment=a.garment AND v.id=a.version').iterate()){
+  if(!row.id)activeModelVersionMissing++;
+  else if(badPins(row.scope,row.pins,true))activeModelsWithInvalidPins++;
+ }
+ for(const row of db.prepare("SELECT scope,pins,type FROM media_jobs WHERE status IN ('queued','running','cancel_requested','needs_review')").iterate())
+  if(badPins(row.scope,row.pins,row.type==='template-input'))activeJobsWithInvalidPins++;
+ return {recordsWithMissingMedia,activeModelVersionMissing,activeModelsWithInvalidPins,activeJobsWithInvalidPins};
+}
 function footprint(db,at){
  const totals=inspectOpen(db),keys=rows=>new Set(rows.map(row=>JSON.stringify(Object.values(row))));
  const fields=reviewTables.map(table=>db.prepare('PRAGMA table_info('+table+')').all());
@@ -60,6 +88,7 @@ function footprint(db,at){
  const rows=(sql,...arg)=>db.prepare(sql).all(...arg);
  const keyed=(sql,idx,entry)=>{const out=new Map();for(const x of db.prepare(sql).iterate())out.set(JSON.stringify(idx(x)),entry(x));return out;};
  if(db.prepare('SELECT count(*) AS n FROM records WHERE NOT json_valid(data)').get().n)throw Error('记录结构含无效 JSON');
+ const assets=keyed('SELECT scope,id,sha,preview FROM media',r=>[r.scope,r.id],r=>r.sha+':'+digest(r.preview));
  return {
   totals,
   schema:digest(JSON.stringify([expectedVersion,fields])),
@@ -67,7 +96,7 @@ function footprint(db,at){
   users:keys(rows('SELECT id FROM users')),
   memberships:keyed('SELECT user,home,role FROM memberships',r=>[r.user,r.home],r=>r.role),
   records:keyed('SELECT kind,id,data FROM records',r=>[r.kind,r.id],r=>digest(r.data)),
-  assets:keyed('SELECT scope,id,sha,preview FROM media',r=>[r.scope,r.id],r=>r.sha+':'+digest(r.preview)),
+  assets,links:linkedAssetProblems(db,assets),
   sessions:keys(rows('SELECT id,user FROM sessions WHERE expires>?',at)),
   invites:keys(rows('SELECT id,home FROM invites WHERE expires>? AND revoked=0 AND used_by IS NULL',at)),
   jobs:keys(rows("SELECT scope,id FROM media_jobs WHERE status IN ('queued','running','cancel_requested','needs_review')"))
@@ -116,7 +145,7 @@ export async function preflightSnapshot(current,candidate,{at=Date.now()}={}){
   };
   const familyIDs=!before.homes.size&&!old.homes.size?'standalone-identity-unverified':
    counts.familyOnlyCurrent||counts.familyOnlyCandidate?'different-family-id-sets':'matching-ids-not-approval';
-  return {readOnly:true,reviewRequired:true,familyIDs,counts};
+  return {readOnly:true,reviewRequired:true,familyIDs,counts,linkChecks:{current:before.links,candidate:old.links}};
  }finally{second?.close();first.close();}
 }
 

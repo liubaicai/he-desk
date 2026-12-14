@@ -36,7 +36,16 @@ try{
    add(db,'memberships',['fixture-member',baseline,isOlder?'editor':'viewer']);
    add(db,'memberships',[isOlder?'fixture-removed-user':'fixture-new-user',baseline,'viewer']);
    add(db,'records',[photoScope+'reading','retained',JSON.stringify({notes:isOlder?'older':changed}),now]);
-   add(db,'records',[photoScope+'reading',isOlder?'candidate-only':'current-only',JSON.stringify({name:'fixture'}),now]);
+   const crossScopeUUID='77c00000-0000-4000-8000-000000000001';
+   add(db,'records',[photoScope+'reading',isOlder?'candidate-only':'current-only',JSON.stringify({name:'fixture',...(isOlder?{covers:[{photo:'/api/media/'+crossScopeUUID+'/preview'}],source:'/api/media/'+crossScopeUUID+'/source'}:{})}),now]);
+   if(isOlder){
+    const foreignScope='fixture removed family:',original=Buffer.from('different family photo bytes');
+    add(db,'media',[foreignScope,crossScopeUUID,'foreign-editor','image/jpeg',original,Buffer.from('preview'),sha(original),now]);
+    add(db,'wardrobe_active',[photoScope,'garment-missing-version','missing-version']);
+    add(db,'wardrobe_active',[photoScope,'garment-bad-pins','active-version']);
+    add(db,'wardrobe_versions',[photoScope,'garment-bad-pins','active-version','test','top','#112233','base',JSON.stringify([{slot:'photo',id:crossScopeUUID,sha:sha(original)},{slot:'back',id:crossScopeUUID,sha:sha(original)}]),'test-digest','approved',now]);
+   }
+
    photo(db,'same-media','same synthetic original',isOlder?'older preview':'current preview');
    photo(db,isOlder?'previously-removed':'current-only-photo','different synthetic fixture '+isOlder);
    add(db,'sessions',[isOlder?'previously-revoked':'current-session','do-not-export-'+isOlder,'fixture-member',at-100,at+1000,'test browser']);
@@ -50,12 +59,16 @@ try{
  assert.equal(report.familyIDs,'different-family-id-sets');
  assert.equal(report.reviewRequired,true);assert.equal(report.readOnly,true);
  assert.deepEqual(report.counts,{
-  currentRecords:2,candidateRecords:2,currentMedia:2,candidateMedia:2,
+  currentRecords:2,candidateRecords:2,currentMedia:2,candidateMedia:3,
   familyOnlyCurrent:1,familyOnlyCandidate:1,accountOnlyCurrent:1,accountOnlyCandidate:1,
   memberOnlyCurrent:1,memberOnlyCandidate:1,memberRolesDifferent:1,
   currentRecordsMissingInCandidate:1,candidateRecordsAbsentFromCurrent:1,sharedRecordsChanged:1,
-  currentMediaMissingInCandidate:1,candidateMediaAbsentFromCurrent:1,sharedMediaBytesDiffer:1,
+  currentMediaMissingInCandidate:1,candidateMediaAbsentFromCurrent:2,sharedMediaBytesDiffer:1,
   activeCandidateSessionsAbsentFromCurrent:1,pendingCandidateInvitesAbsentFromCurrent:1,candidateJobsNeedingReview:1
+ });
+ assert.deepEqual(report.linkChecks,{
+  current:{recordsWithMissingMedia:0,activeModelVersionMissing:0,activeModelsWithInvalidPins:0,activeJobsWithInvalidPins:0},
+  candidate:{recordsWithMissingMedia:1,activeModelVersionMissing:1,activeModelsWithInvalidPins:1,activeJobsWithInvalidPins:1}
  });
  assert(!/example\.test|token|do-not-export|synthetic alias|fixture-shared-home|previously-removed/.test(JSON.stringify(report)));
  const cli=fileURLToPath(new URL('../scripts/database-snapshot.mjs',import.meta.url));
