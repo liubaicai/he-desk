@@ -1784,8 +1784,13 @@ try{
  await wait('location.pathname==="/wardrobe"&&new URLSearchParams(location.search).get("q")==="加量衣物 2"&&document.querySelectorAll(".m08-garment").length===1');
  assert(await js('new URLSearchParams(location.search).get("season")==="春秋"'));
  await click('.m08-find a');await wait('!new URLSearchParams(location.search).has("q")&&!!document.querySelector("[data-bay=hang] .m08-more")');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await wait('innerWidth===320');
+ assert(await js(`(()=>{const b=document.querySelector('.bay-hang .m08-more'),r=b.getBoundingClientRect();const garment=b.closest('.m08-bay').querySelector('.m08-garment').getBoundingClientRect();
+ return r.width>=63&&r.height>=32&&r.right<=garment.left&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})()`));
  await click('[data-bay=hang] .m08-more');
  await wait('location.pathname==="/wardrobe/items"&&new URLSearchParams(location.search).get("bay")==="hang"');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert.equal(await js('new URLSearchParams(location.search).get("season")'),'春秋');
  assert.equal(await js('document.querySelectorAll("main a.item").length'),16);
  await click('.m08-pager a:last-child');await wait('new URLSearchParams(location.search).get("page")==="2"');

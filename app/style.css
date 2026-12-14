@@ -2373,3 +2373,11 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m12-care-undo,.m24-custody-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;color:#355f76;font-size:13px}.m12-care-undo .btn,.m24-custody-undo .btn{min-height:44px;flex:none}
 
 .today-variants{margin-block:8px}.today-variants h3{font-size:.86em;margin:0 0 6px}.today-variants>div{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.today-variants .today-variant-option{min-height:44px;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left}
+
+/* On the narrow cabinet, use the spare space under each label for its overflow link. */
+@media (max-width:345px) {
+ .m08-bay:has(.m08-more) .m08-bay-label{align-self:start;margin-top:8px}
+ .m08-bay:has(.m08-more) .m08-bay-content{min-height:100px}
+ .bay-hang:has(.m08-more) .m08-bay-content{min-height:112px}
+ .m08-bay .m08-more{position:absolute;z-index:4;left:-65px;bottom:2px;width:63px;display:grid;place-items:center;padding-inline:1px;text-align:center}
+}
