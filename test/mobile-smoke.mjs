@@ -3033,6 +3033,7 @@ try{
  await m37put('garments','viewport-long-coat',{name:longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
  await m37put('garments','viewport-pants',{name:'合成裤子',category:'下装',fit:'合身',care:'可穿'});
  await m37put('garments','viewport-new-coat',{name:'ALT'+longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
+ await m37put('weather','home',{date:beijingDay,city:'杭州',temp:18,space:'室外',rain:'no',activity:'日常',minutes:60});
  for(const width of [320,390]){
   await c('Emulation.setDeviceMetricsOverride',{width,height:width===320?720:844,deviceScaleFactor:1,mobile:true});
   const fitViewport='innerWidth==='+width+'&&document.documentElement.scrollWidth==='+width;
@@ -3052,6 +3053,20 @@ try{
   await c('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:swapPickerButton.x,y:swapPickerButton.y}]});
   await c('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await wait('!!document.querySelector("[data-flat-id=viewport-new-coat]")&&!!document.querySelector("[data-flat-id=viewport-pants]")&&!document.querySelector("[data-flat-id=viewport-long-coat]")');
+  await open('/weather','从衣柜选这套',m37Origin);
+  assert(await js(fitViewport+'&&document.querySelector(".weather-suggestion .item b").textContent.includes('+JSON.stringify(longGarmentName)+')'));
+  await click('[data-action=weather-pick][data-value=上装]');
+  const weatherReplacement=await js(`(()=>{
+   const d=document.querySelector('dialog[open]'),b=d.querySelector('[data-action=weather-choice]');
+   const r=b.getBoundingClientRect(),box=d.getBoundingClientRect();
+   return {key:b.dataset.value,fit:d.scrollWidth<=d.clientWidth+1&&r.left>=box.left&&r.right<=box.right};
+  })()`);
+  assert(weatherReplacement.fit);
+  await click('[data-action=weather-choice]');
+  await wait('!document.querySelector("dialog[open]")&&location.search.includes("pick=")');
+  const weatherWear=new URL(await js('document.querySelector(".weather-suggestion a[href*=wear-logs]").href')).searchParams.get('ids').split(',');
+  assert.deepEqual(weatherWear.sort(),[weatherReplacement.key.split(':')[1],'viewport-pants'].sort());
+
 
  }
  assert.deepEqual(errors,[]);
