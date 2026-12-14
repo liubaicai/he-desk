@@ -742,7 +742,10 @@ try{
  await open('/books/compare?left='+a27+'&right='+b27,'请选择两条不同的图书记录');
  await open(comparison,'两本都没录入目录');
  assert(!await js('!!document.querySelector(".m27-edition-proof")'));
- assert.match(await js('document.querySelector(".m27-origin").textContent'),/本机藏书.*馆外候选/);
+ assert.deepEqual(await js('[...document.querySelectorAll(".m27-book")].map(x=>[x.querySelector("h2").textContent,x.querySelector(".m27-ownership").textContent])'),
+   [['《小熊的四季》','家中 · 在家'],['《森林里的四季》','馆外候选']]);
+ assert.deepEqual(await js('[...document.querySelectorAll(".m27-source-links a")].map(x=>x.pathname)'),['/books/'+a27,'/catalog/books/'+b27]);
+ assert.match(await js('document.querySelector(".m27-origin").textContent'),/已录入的简介、主题、目录及版次信息/);
  assert.equal(await js('document.querySelectorAll(".m27-meta h2")[1].textContent'),"《森林里的四季》");
  await wait('[...document.querySelectorAll(".m27-cover")].every(x=>x.naturalWidth>0)');
  await snap('m27-compare-390');
