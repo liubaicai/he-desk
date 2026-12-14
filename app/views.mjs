@@ -1519,7 +1519,8 @@ function purchaseEdit({id,url:u,canEdit}){
  <p class="m35-caption">${demo()?'M35 · 演示数据':'仅保存在当前小屋'}</p></form>`;
 }
 const m36Date=d=>isoDate(d)?d.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,k)=>y+'年'+Number(m)+'月'+Number(k)+'日'):'日期待补';
-const m36Short=d=>isoDate(d)?Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日':'日期待核对';
+const m36RefundDate=(date,purchaseDate)=>!isoDate(date)?'日期待核对':
+ isoDate(purchaseDate)&&date.slice(0,4)===purchaseDate.slice(0,4)?Number(date.slice(5,7))+'月'+Number(date.slice(8))+'日':m36Date(date);
 const m36Glyph=k=>'<svg class="m36-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  history:'<path d="m7 5-4 4 4 4m-4-4h11a6 6 0 0 1 0 12H8"/>',
  link:'<path d="m9 15 6-6m-7 4-3 3a3 3 0 0 0 4 4l4-4a3 3 0 0 0 0-4m3-1 3-3a3 3 0 0 0-4-4l-4 4a3 3 0 0 0 0 4"/>',
@@ -1567,7 +1568,7 @@ function purchaseDetail({id,url:u,canEdit}){
  const entries=[...history].sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key)).map(r=>{
   const line=links.find(l=>purchaseLineKey(l)===r.lineId),isFocus=r===focus;
   return `<div class="m36-refund-row ${isFocus?'m34-refund-focus':''}" data-m36-refund="${tx(r.key)}"><span class="m36-refund-mark">${m36Glyph('history')}</span>
-   <div><div><time datetime="${tx(r.date)}">${tx(m36Short(r.date))}</time> · ${r.amount===paid?'全额退款':'部分退款'} <b>${isCents(r.amount)?fval(r.amount):'待核对'}</b></div>
+   <div><div><time datetime="${tx(r.date)}">${tx(m36RefundDate(r.date,x.date))}</time> · ${r.amount===paid?'全额退款':'部分退款'} <b>${isCents(r.amount)?fval(r.amount):'待核对'}</b></div>
    ${line?.name||r.reason?'<small>'+tx([line?.name,r.reason].filter(Boolean).join(' · '))+'</small>':''}</div>
    ${canEdit?'<div class="m36-actions">'+btn(m36Glyph('pen')+' 更正',detail({panel:'refund',refundId:event(r)}),'tiny m36-correct')+control(m36Glyph('bin')+' 删除','m36-refund-delete',r.key,'tiny m36-void')+'</div>':''}</div>`;
  }).join('');
