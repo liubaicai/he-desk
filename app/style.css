@@ -379,7 +379,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-tree{position:relative;isolation:isolate;aspect-ratio:12/11;margin:-11px -9px -26px;min-width:0}
 .m04-tree-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .m04-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-38%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;width:88px;padding:8px 1px 0;border-radius:18px;color:#583722;font-weight:800;line-height:1.08;text-align:center}
-.m04-node-art{position:absolute;left:50%;top:-19px;transform:translateX(-50%) rotate(-6deg);height:37px;width:37px;object-fit:contain;filter:drop-shadow(0 2px 2px #49391761);pointer-events:none}
+.m04-node-art{position:absolute;left:50%;top:-19px;transform:translateX(-50%) rotate(-6deg);height:37px;width:37px;object-fit:contain;filter:drop-shadow(0 2px 2px #49391761)}
 .m04-node:nth-of-type(even) .m04-node-art{transform:translateX(-50%) rotate(7deg)}
 .m04-node-name{position:relative;min-width:65px;padding:4px 8px;border:1px solid #a97441;border-radius:15px;background:linear-gradient(#fff1ca,#f2c68a);box-shadow:0 2px 4px #61441857,inset 0 1px #fff8de;font-size:14px}
 .m04-node small{position:relative;font-size:9px;color:#4e392f;background:#fffbefd9;max-width:84px;border-radius:8px;padding:1px 4px;line-height:1.15;text-wrap:balance}
@@ -403,7 +403,13 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-note{text-align:center;color:#846f60;font-size:11px}.m04-observation-photo{max-height:310px;width:100%;object-fit:contain;margin-top:8px;border-radius:12px}
 .m04-observation-notes{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
 .m04-photo-frame{min-height:110px;max-height:200px}.m04-photo-frame img{height:100%;max-height:180px}
-@media(max-width:350px){.m04-count span{font-size:10px}.m04-node{width:77px;min-height:44px}.m04-node-name{min-width:56px;padding:3px 6px}.m04-node-art{width:31px;height:31px;top:-14px}.m04-node small{max-width:75px}}
+@media(max-width:350px){
+ .m04-count span{font-size:10px}
+ .m04-node{display:grid;grid-template-columns:22px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:2px 3px;width:86px;min-height:44px;padding:0}
+ .m04-node .m04-node-art,.m04-node:nth-of-type(even) .m04-node-art{position:static;grid-area:1/1;width:22px;height:22px;transform:none}
+ .m04-node-name{grid-area:1/2;min-width:0;padding:3px 4px;font-size:13px}
+ .m04-node small{grid-area:2/1/3/3;justify-self:center;max-width:100%}
+}
 
 /* M05, keeping the illustrated overview and signed cash flows independent. */
 .m05-head{min-height:39px;padding:3px 13px 2px;background:#fff7ef}

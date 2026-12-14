@@ -2407,6 +2407,11 @@ try{
   await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
   assert(await js('document.documentElement.scrollWidth===innerWidth'));
   assert(await js('(()=>{const nodes=[...document.querySelectorAll(".m04-node")],boxes=nodes.map(x=>x.getBoundingClientRect());return nodes.length===6&&boxes.every((a,i)=>a.height>=44&&a.left>=0&&a.right<=innerWidth&&boxes.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));})()'));
+  assert(await js(`(()=>{const nodes=[...document.querySelectorAll('.m04-node')];return nodes.length===6&&nodes.every(a=>{
+   const r=a.querySelector('.m04-node-art').getBoundingClientRect();
+   return [.28,.48,.72].every(y=>a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*y)));
+  });})()`));
+
   await nap(85);await snap('m04d-growth-'+width);
  }
  await click('.m04-companion');
