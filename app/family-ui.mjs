@@ -13,8 +13,9 @@ const whale=`<img src="${A}decorations/prop-whale-plush.webp" alt="" class="fami
 const hero=title=>`<section class="family-hero">${whale}<h1>${title}</h1></section>`;
 const safeRoute=(routes,value)=>{
  if(!value||!/^\/(?!\/)/.test(value)||/\\|[\u0000-\u001f]/.test(value))return '/today';
- try{const u=new URL(value,location.origin),bits=u.pathname.split('/').slice(1);
-  if(u.origin===location.origin&&!['/auth/login','/onboarding'].includes(u.pathname)&&routes.some(r=>r.bits.length===bits.length&&r.bits.every((b,i)=>b.startsWith(':')?bits[i]:b===bits[i])))return u.pathname+u.search;
+ try{const u=new URL(value,location.origin),bits=u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  if(bits.some(x=>/[\/\\\x00-\x1f\x7f]/.test(x)))return '/today';
+  if(u.origin===location.origin&&!['/auth/login','/onboarding'].includes('/'+bits.join('/'))&&routes.some(r=>r.bits.length===bits.length&&r.bits.every((b,i)=>b.startsWith(':')?bits[i]:b===bits[i])))return u.pathname+u.search+u.hash;
  }catch{}return '/today';
 };
 export async function familyRequest(path,input,signal){
@@ -24,7 +25,7 @@ export async function familyRequest(path,input,signal){
 export async function refreshUser(){userFlow.session=await familyRequest('session');return userFlow.session;}
 export function flowDestination(ctx,routes){
  const s=userFlow.session,{account:u}=s,p=ctx.url.pathname, id=ctx.page?.id;
- const back=ctx.url.pathname+ctx.url.search;
+ const back=ctx.url.pathname+ctx.url.search+ctx.url.hash;
  const login='/auth/login?returnTo='+encodeURIComponent(back);
  if(p==='/')return u?.home?'/today':s.mode==='local'||!u?'/auth/login':'/onboarding';
  if(id==='M06'&&s.mode==='mail'&&u){const target=safeRoute(routes,ctx.url.searchParams.get('returnTo'));return u.home||target.startsWith('/invite/')?target:'/onboarding';}

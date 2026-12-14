@@ -498,6 +498,12 @@ function updateCode(){
  }
  f.querySelector('[type=submit]').disabled=!available||busy||!!f.dataset.verifying;
 }
+app.addEventListener('paste',e=>{
+ const el=e.target;if(!el.matches('[data-form=family-login] input[name=code]')||!e.clipboardData)return;
+ const simple=e.clipboardData.getData('text/plain').trim().replace(/[\s-]+/g,'');
+ if(!/^[0-9]{6}$/.test(simple))return;
+ e.preventDefault();el.value=simple;el.dispatchEvent(new Event('input',{bubbles:true}));
+});
 app.addEventListener('input',e=>{
  if(e.target.matches('[data-m25-search]')){
   const value=e.target.value.trim(),key=isbnKey(value)||normText(value),selector=e.target.form.elements.bookId;

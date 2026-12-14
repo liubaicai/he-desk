@@ -1457,7 +1457,17 @@ try{
  await c('Network.clearBrowserCookies');
  const beforeInvite42=requests.length;await open(invite,'先登录家长账号',familyOrigin);assert(!requests.slice(beforeInvite42).includes(familyOrigin+'/api/records'));await click('a[href^="/auth/login?returnTo="]');await wait('location.pathname==="/auth/login"');
  const guest='viewer@example.test';await fill('[name=email]',guest);await click('[data-action=family-code]');await wait('document.querySelector(".family-code-status").textContent.includes("验证码已发送")');
- await fill('[name=code]',codes.get(guest));await click('[name=consent]');await submit();
+ for(const width of [390,320])if(shouldSnap('m06b-sent-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m06b-sent-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js(`(()=>{const t=new DataTransfer();const code=${JSON.stringify(codes.get(guest))};t.setData('text/plain',code.slice(0,3)+' '+code.slice(3));document.querySelector('[name=code]').dispatchEvent(new ClipboardEvent('paste',{clipboardData:t,bubbles:true,cancelable:true}));})()`);
+ assert.equal(await js('document.querySelector("[name=code]").value'),codes.get(guest));
+ await click('[name=consent]');await submit();
  await wait('!!document.querySelector("[data-action=family-accept]")');await snap('family-invite');
  const inviteGuest42=(await c('Network.getCookies',{urls:[familyOrigin]})).cookies.find(x=>x.name==='he_session');
  await api41('nickname',{nickname:'奶奶'},inviteGuest42.name+'='+inviteGuest42.value);
@@ -1474,6 +1484,10 @@ try{
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('[data-action=family-accept]');await wait('location.pathname==="/today"');
+ await c('Page.navigate',{url:familyOrigin+'/auth/login?returnTo='+encodeURIComponent('/help?article=accounts#privacy')});
+ await wait('location.pathname==="/help"&&location.hash==="#privacy"');
+ await c('Page.navigate',{url:familyOrigin+'/auth/login?returnTo='+encodeURIComponent('/books/%2F')});
+ await wait('location.pathname==="/today"');
  await c('Page.navigate',{url:familyOrigin+invite});await wait('location.pathname==="/today"&&!!document.querySelector("main")');
  await open(revoked42.path,'这份邀请已经撤销',familyOrigin);
  assert(await js('!document.querySelector("[data-action=family-accept]")'));
