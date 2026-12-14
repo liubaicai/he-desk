@@ -558,7 +558,7 @@ function bookEdit({id,url:u,canEdit=true}){
  select('阅读状态','readingStatus',[['','未标记'],...bookReadingStates],bookReading(b))+select('家中推荐','exclude',[['no','正常轮读'],['yes','不再推荐']],b.exclude?'yes':'no')+
  `<p>共读摘要：${format==='set'?'分别记在实际单册':history.length?`已记录 ${history.length} 次，最近 ${tx(history[0].date)}`:'暂无记录'}</p>`+readEntry,(b.position||{在家:'书架',借出:'借出',暂收起:'暂收起'}[stock]||stock)+' / '+reading)}
  ${more('购买信息','wallet',fresh?select('购买来源','purchaseSource',[['none','暂不登记'],['paid','购买（填写实付）'],['gift','礼物'],['unknown','登记未知价格']],freshPurchase.source)+
- `<div class="m23-purchase-fields" ${freshPurchase.source==='none'?'hidden':''}>${field('实付（元）','purchaseAmount',freshPurchase.amount,'text','inputmode="decimal" placeholder="0.00"')}${field('实际日期','purchaseDate',freshPurchase.date,'date')}<p>套装只记一笔，已关联的单册不会重复计费。</p></div>`:
+ `<div class="m23-purchase-fields" ${freshPurchase.source==='none'?'hidden':''}>${field('实付（元）','purchaseAmount',freshPurchase.amount,'text','inputmode="decimal" placeholder="0.00"')}${field('实际日期（可选）','purchaseDate',freshPurchase.date,'date')}<p>日期不确定可以留空，已知金额先计入累计，之后可在花费里补日期。套装只记一笔，已关联的单册不会重复计费。</p></div>`:
  savedPurchase?btn(paidBySet?'查看整套购买':'查看或编辑原账目',purchaseUrl(savedPurchase),'tiny'):
  inSet?btn('到套装主记录补充','/book-sets/'+encodeURIComponent(inSet.id),'tiny'):btn('登记一笔购买','/spending/purchases/new?bookId='+encodeURIComponent(id),'tiny'),
  paidBySet||!savedPurchase&&inSet?'套装单册':savedPurchase?linePayment(savedPurchase,'books',id,yuan):freshPurchase.source==='gift'?'礼物':'价格未知')}

@@ -2606,6 +2606,28 @@ try{
  await wait('!!document.querySelector(".m37-row[data-m37-kind=purchases]")&&!document.querySelector("[data-m37-id=m37-gift]")');
  const gift37=(await fetch(m37Origin+'/api/records').then(x=>x.json())).purchases.find(x=>x.bookId==='m37-gift');
  assert.deepEqual([gift37.gift,gift37.amount,gift37.date],[true,null,'']);
+ // M23/D06: money can be confirmed without inventing a payment date; M37 later updates the same order.
+ const undated23='m23-unknown-payment-date',undatedTitle23='小鲸的购物收据';
+ await m37put('drafts',undated23,{kind:'books',name:undatedTitle23});
+ await open('/books/drafts/'+undated23+'/review','确认图书信息',m37Origin);
+ await js(`(()=>{const el=document.querySelector('[name=purchaseSource]');el.closest('details').open=true;el.value='paid';el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await fill('[name=purchaseAmount]','12.35');
+ assert(await js('document.querySelector("[name=purchaseDate]").value===""&&document.querySelector(".m23-purchase-fields").textContent.includes("先计入累计")'));
+ await submit();await wait('location.pathname==="/books/'+undated23+'"');
+ const readM23Purchases=()=>fetch(m37Origin+'/api/records').then(r=>r.json()).then(r=>r.purchases.filter(p=>p.bookId===undated23));
+ const initial23=(await readM23Purchases()).at(0);
+ assert.deepEqual([initial23.amount,initial23.date,initial23.gift],[1235,'',false]);
+ await open('/spending?period=all','累计',m37Origin);assert.equal(await js('document.querySelector("[data-net]").dataset.net'),'1235');
+ const month23='/spending?period=month&month=2025-04';
+ await open(month23,'净投入',m37Origin);assert.equal(await js('document.querySelector("[data-net]").dataset.net'),'0');
+ await open('/spending/missing-prices','购买日期待补',m37Origin);
+ const row23='[data-m37-id='+initial23.id+']';
+ await js(`(()=>{const el=document.querySelector(${JSON.stringify(row23+' [data-m37-pick]')});if(!el.checked)el.click();})()`);
+ await fill(row23+' [data-m37-date]','2025-04-03');await submit();
+ await wait('!document.querySelector('+JSON.stringify(row23)+')');
+ const dated23=await readM23Purchases();
+ assert.deepEqual(dated23.map(p=>[p.id,p.amount,p.date]),[[initial23.id,1235,'2025-04-03']]);
+ await open(month23,'净投入',m37Origin);assert.equal(await js('document.querySelector("[data-net]").dataset.net'),'1235');
  // M34: December cash flow contains the refund, not its November payment.
  const cover34='/assets/samples/books/sample-book-forest-music-thumb.webp';
  await putGrowth('books','m34-archived-book',{name:'小熊绘本套装',archived:true,photo:cover34});

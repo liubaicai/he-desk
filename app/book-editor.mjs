@@ -1,3 +1,4 @@
+import {isoDate} from './ledger.mjs';
 import {isbnKey,bookInventory,bookInventoryStates,bookReadingStates,normText} from './books.mjs';
 
 export const bookMediaFields=['photo','copyrightPhoto','tocPhoto','boxPhoto'];
@@ -55,7 +56,7 @@ export function bookEditorPurchase(x,id,name){
  if(!x||!['paid','gift','unknown'].includes(x.source)||typeof x.amount!=='string'||typeof x.date!=='string')invalid('请核对购买信息');
  const raw=x.amount.trim();
  if(x.source==='paid'&&!/^\d{1,8}(?:\.\d{1,2})?$/.test(raw))invalid('请输入有效实付金额，最多两位小数');
- if(x.source==='paid'&&!x.date)invalid('请填写实际购买日期');
+ if(x.date&&!isoDate(x.date))invalid('请填写有效的购买日期，或留空待补');
  const [a,b='']=raw.split('.');
  return {id:'book-purchase-'+id,bookId:id,name,category:'图书',gift:x.source==='gift',source:{paid:'购买',gift:'礼物',unknown:'未知'}[x.source],amount:x.source==='paid'?Number(a)*100+Number(b.padEnd(2,'0')):null,date:x.date};
 }

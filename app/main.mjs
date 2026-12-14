@@ -1953,6 +1953,7 @@ async function saveBookEditor(f,data,mode){
  let fields;
  try{fields=readBookEditor(form,{partial:mode==='draft'});}catch(e){report(e.message+'。本页填写仍保留。');return;}
  const source=form.purchaseSource||'none',purchase={source,amount:form.purchaseAmount||'',date:source==='none'?'':form.purchaseDate||''};
+ if(source!=='none'&&f.elements.purchaseDate.validity.badInput){report('请填写有效的购买日期，或留空待补。');f.elements.purchaseDate.focus();return;}
  const members=fresh&&fields.format==='set'?[...(form.memberNames||'').split(/\n/).map(n=>n.trim()).filter(Boolean).map(name=>({name,summary:subject?.members?.find(m=>!m.bookId&&m.name===name)?.summary||''})),
     ...data.getAll('linkedCopy').map(bookId=>({bookId,summary:subject?.members?.find(m=>m.bookId===bookId)?.summary||''}))]:[];
  const resume=pauseSubmittedInputs(f);
