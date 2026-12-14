@@ -854,6 +854,11 @@ function bookSet({id,url:u,canEdit=true}){
  const members=Array.isArray(b.members)?b.members:[],rev=b._rev??(b.demo?0:1);
  const total=/^\d{1,3}$/.test(String(b.setCount))&&Number(b.setCount)>0?Number(b.setCount):null;
  const missing=total==null?null:Math.max(0,total-members.length);
+ const namedCount=members.filter(m=>typeof m?.name==='string'&&m.name.trim()).length;
+ const linkedCount=members.filter(m=>m?.bookId&&one('books',m.bookId)).length;
+ const pendingNames=Math.max(0,(total??members.length)-namedCount),pendingLinks=members.length-linkedCount;
+ const summaryIssues=[total==null?'总册数待核实':'',pendingNames?'待补'+pendingNames+'册（未登记册名）':'',pendingLinks?'待核对关联 '+pendingLinks+' 册':''].filter(Boolean);
+
  const purchase=list('purchases').find(x=>purchaseHas(x,'books',id));
  const paidForSet=purchaseItemAmount(purchase,'books',id),hasPrice=!purchase?.gift&&Number.isSafeInteger(paidForSet)&&paidForSet>=0;
  const currency=n=>'¥'+(n/100).toFixed(2);
@@ -887,7 +892,8 @@ function bookSet({id,url:u,canEdit=true}){
    ${(x&&supporting.length||source||edit&&duplicateLink)?`<div class="m25-member-extra">${x?supporting.map(t=>`<p>${tx(t)}</p>`).join(''):''}${edit?duplicateLink:''}${source}</div>`:''}${ops}
   </article>`;
  };
- const unknown=missing==null||missing>0||members.some(m=>!m?.bookId||!one('books',m.bookId));
+ const unknown=missing==null||pendingNames>0||pendingLinks>0;
+ const incomplete=total!=null&&!pendingNames&&pendingLinks?'有册目尚未关联在册藏书，查重结果可能不完整':gapNote;
  const gaps=Array.from({length:Math.min(missing||0,3)},(_,i)=>`<div class="m25-member m25-gap"><div class="m25-row">${art('', '')}<span><b>第${members.length+i+1}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>${canEdit?`<a class="arrow" href="${tx(href('edit')+'#m25-manage')}" aria-label="补充册目">›</a>`:''}</div></div>`).join('');
  const titleEdit=booksURL('/books/'+encodeURIComponent(id)+'/edit',q,{from:bookListOrigin(q),batch:''});
  const selector=`<label class="field">搜索已有单册<input type="search" data-m25-search placeholder="书名、作者或 ISBN"></label><label class="field">关联已有单册<select name="bookId"><option value="">${selected?'请选择已有单册':'先记录册名，不关联实物'}</option>${siblings.map(x=>`<option value="${tx(x.id)}" data-search="${tx([x.name,x.author,x.isbn,x.edition].filter(Boolean).join(' '))}">${tx([x.name,x.edition||x.isbn||'编号 '+x.id.slice(-6)].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`;
@@ -897,9 +903,9 @@ function bookSet({id,url:u,canEdit=true}){
  ${btn('编辑套装信息',titleEdit,'tiny')}${selected?btn('取消本次关联',href('edit'),'tiny'):''}</section>`:'';
  return mast(canEdit?btn(icon('book-set')+(edit?'完成':'管理册目'),href(edit?'':'edit'),'m25-manage-link'):'')+
  `<section class="m25-hero"><div class="m25-rail">${media('decorations/prop-pothos-thumb.webp','m25-pothos')}${art(b.photo,b.name,'m25-pack')}${members.slice(0,3).map(m=>{const x=m?.bookId?one('books',m.bookId):null;return art(x?.photo,m?.name);}).join('')}${missing?'<span class="m25-cover m25-question">?</span>':''}</div>
- <div class="m25-caption"><h2>${tx(b.name)}</h2><p>共${total==null?'未知':total}册 · 已登记${members.length}册 · <strong>${missing==null?'总册数待核实':'待补'+missing+'册'}</strong></p></div></section>
+ <div class="m25-caption"><h2>${tx(b.name)}</h2><p>${total==null?'':'共 '+total+' 册 · '}登记册名 ${namedCount} 册 · 已关联藏书 ${linkedCount} 册</p>${summaryIssues.length?'<p><strong>'+tx(summaryIssues.join(' · '))+'</strong></p>':''}</div></section>
  <section class="m25-price">${icon('wallet')}<b>整套${purchase?.gift?'来源':'费用'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
- <section class="m25-members" aria-label="套装册目" data-set-rev="${rev}">${members.map(info).join('')}${gaps}${missing>3?`<p>另有 ${missing-3} 册待补充。</p>`:''}${unknown&&!missing?`<p class="m25-incomplete">${gapNote}。</p>`:''}</section>`+
+ <section class="m25-members" aria-label="套装册目" data-set-rev="${rev}">${members.map(info).join('')}${gaps}${missing>3?`<p>另有 ${missing-3} 册待补充。</p>`:''}${unknown&&!missing?`<p class="m25-incomplete">${incomplete}。</p>`:''}</section>`+
  manage+`<div class="m25-actions">${!edit&&canEdit?btn('⊕ 补充或关联单册',href('edit')+'#m25-manage','primary'):''}
  ${purchase||canEdit?btn(icon('wallet')+(purchase?'查看整套购买':'登记整套购买'),purchaseHref,'m25-buy'):''}</div>
  <details class="m25-allocation"><summary>◷ 金额分析分摊 · 可选${icon('chevron-down')}</summary>
