@@ -197,7 +197,7 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
     run('INSERT INTO invites (id,token,home,by_user,role,expires) VALUES (?,?,?,?,?,?)',id,hash(raw),u.home,u.id,d.role,expires);
     if(target)run('INSERT INTO invite_targets VALUES (?,?)',id,hash(target));
    });
-   return reply({path:'/invite/'+raw,expires});
+   return reply({id,path:'/invite/'+raw,expires});
   }
   if(path==='rename'){
    if(local){if(!u?.name)throw pass(409,'请先设置小屋');}else requireAdmin(u);

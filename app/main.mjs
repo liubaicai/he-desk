@@ -65,6 +65,7 @@ function startupFallback(errorKind='offline'){
  app.innerHTML='<main class="m51-main">'+view({page:{id:'M51'},url:new URL(location.href),startup:true,errorKind,sourceAllowed:errorSourceAllowed})+'</main>';
 }
 function tab(path){return /^(\/wardrobe|\/try-on|\/outfits|\/wear-logs)/.test(path)?'wardrobe':/^(\/book|\/reading|\/catalog)/.test(path)?'bookshelf':path.startsWith('/growth')?'growth':path.startsWith('/spending')?'spending':'today';}
+function clearInviteShare(){userFlow.inviteId=null;userFlow.inviteLink=null;userFlow.inviteExpires=null;}
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
 function go(href,{replace=false}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
@@ -102,7 +103,7 @@ function renderPage(scroll=false){
   if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
   if(current.page.id==='M07')updateSetupBusy();
   if(['M41','M42','M49'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
-    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}userFlow.page=data;app.innerHTML=familyView(current);}
+    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();userFlow.page=data;app.innerHTML=familyView(current);}
   }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
   return;
  }
@@ -635,14 +636,22 @@ async function familyAction(a,b,v){
  case 'family-back': return saveStep(document.querySelector('[data-form=family-setup]'),v);
  case 'family-draft':return saveStep(document.querySelector('[data-form=family-setup]'));
  case 'family-paste':rememberSetup(app.querySelector('[data-form=family-setup]'));modal('打开家庭邀请','<form class="family-form" data-form="family-paste"><label class="field">粘贴邀请链接<input name="url" required placeholder="粘贴邀请链接"></label><button type="submit" class="btn primary">查看邀请</button></form>');return;
- case 'family-revoke':if(confirm('撤销后此邀请将不能使用。继续？')){await familyRequest('revoke-invite',{id:v});userFlow.inviteLink=null;render();}return;
+ case 'family-revoke':if(confirm('撤销后此邀请将不能使用。继续？')){const before=context;await familyRequest('revoke-invite',{id:v});if(userFlow.inviteId===v)clearInviteShare();if(before===context)render();}return;
  case 'family-role':{
   const member=userFlow.page?.members.find(x=>x.id===v);if(!member)return;
   modal('管理 '+tx(member.nickname),'<form class="family-form" data-form="family-role" data-id="'+tx(v)+'"><label class="field">角色<select name="role">'+[['admin','管理员'],['editor','编辑'],['viewer','只读'],['remove','移除成员']].map(([r,n])=>'<option value="'+r+'" '+(r===member.role?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button type="submit" class="btn primary">确认修改</button></form>');return;
  }
  case 'family-copy':{
-  const field=document.getElementById('family-share');
-  try{await navigator.clipboard.writeText(field.value);pop('链接已复制');}catch{field.focus();field.select();pop('请长按复制已选中的链接');}return;
+  const before=context,field=document.getElementById('family-share'),id=userFlow.inviteId;
+  if(!field||!id||before.page?.id!=='M41'||b.disabled)return;
+  b.disabled=true;
+  try{
+   const state=await loadFamily(before);if(context!==before||!field.isConnected||userFlow.inviteId!==id)return;
+   if(!state.invites?.some(x=>x.id===id)){clearInviteShare();render();pop('邀请已失效，没有复制。可生成新邀请。');return;}
+   try{await navigator.clipboard.writeText(field.value);pop('链接已复制');}catch{if(field.isConnected){field.focus();field.select();pop('请长按复制已选中的链接');}}
+  }catch{if(context===before)pop('暂时无法核对邀请状态，没有复制。请重试。');}
+  finally{if(b.isConnected)b.disabled=false;}
+  return;
  }
  case 'family-leave':
   if(confirm('退出后将不能再访问小屋记录。共享记录会保留。继续？')){await familyRequest('leave',{});await reloadFamily();go('/onboarding',{replace:true});}return;
@@ -672,7 +681,7 @@ async function familyAction(a,b,v){
  case 'family-devices':if(confirm('退出其他设备，当前设备继续使用？')){await familyRequest('revoke-devices',{});render();pop('其他设备已退出');}return;
  case 'family-logout':case 'family-switch':
   if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;
-  await familyRequest('logout',{});userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};userFlow.inviteLink=null;await reloadFamily();
+  await familyRequest('logout',{});userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};clearInviteShare();await reloadFamily();
   go('/auth/login'+(v?'?returnTo='+encodeURIComponent(v):''),{replace:true});return;
  }
 }
@@ -2200,7 +2209,7 @@ async function submitted(e){
   }
   if(m==='family-setup'){await saveStep(f,({family:'child',child:'preferences',preferences:'done'})[o.step]);return;}
   if(m==='family-invite'){
-   const x=await familyRequest('new-invite',o);userFlow.inviteLink=new URL(x.path,location.origin).href;userFlow.inviteExpires=x.expires;render();return;
+   const before=context,x=await familyRequest('new-invite',o);if(context!==before)return;userFlow.inviteId=x.id;userFlow.inviteLink=new URL(x.path,location.origin).href;userFlow.inviteExpires=x.expires;render();return;
   }
   if(m==='family-role'){
    if(o.role==='remove'&&!confirm('移除后，此家长将立即失去对小屋的访问权限。继续？'))return;

@@ -1,5 +1,5 @@
 import {A,tx} from './store.mjs';
-export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),setupEdits:{},inviteLink:null};
+export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),setupEdits:{},inviteLink:null,inviteId:null,inviteExpires:null};
 const nav=(url,label,type='')=>`<a href="${tx(url)}" class="btn ${type}">${label}</a>`;
 const button=(a,label,type='',v='')=>`<button type="button" class="btn ${type}" data-action="${a}" data-value="${tx(v)}">${label}</button>`;
 const form=(n,contents)=>`<form class="family-form" data-form="family-${n}">${contents}</form>`;
@@ -134,7 +134,7 @@ function members(){
  '<details class="m41-invite-extra"><summary>有效期与指定邮箱</summary>'+field('email','指定接收邮箱（选填）','','maxlength="254"','email')+
  '<label class="field">有效期<select name="days"><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option></select></label></details>'+
  submit('生成邀请链接','primary family-cta')+'<small class="m41-share-note">链接需手动分享，不会自动发送。</small>')+
- (userFlow.inviteLink?'<div class="m41-share-result"><label class="field">邀请链接<input id="family-share" readonly value="'+tx(userFlow.inviteLink)+'"></label>'+
+ (userFlow.inviteLink&&v.invites.some(x=>x.id===userFlow.inviteId)?'<div class="m41-share-result"><label class="field">邀请链接<input id="family-share" readonly value="'+tx(userFlow.inviteLink)+'"></label>'+
  (userFlow.inviteExpires?'<small>有效至 '+date(userFlow.inviteExpires)+'</small>':'')+button('family-copy','复制链接','tiny')+'</div>':'')+
  '<p class="m41-admin-note">至少保留一位管理员。</p></section>')+
  (v.managed?button('family-leave','退出此家庭','family-secondary m41-leave'):'');

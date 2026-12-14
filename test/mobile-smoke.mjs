@@ -1684,6 +1684,13 @@ try{
   const cookie=signed.headers.get('set-cookie').split(';')[0];
   await api41('nickname',{nickname:memberName},cookie);await api41('accept',{token:d.path.split('/').pop()},cookie);
  }
+ await open('/settings/family','邀请新成员',familyOrigin);
+ await js('document.querySelector("[data-form=family-invite]").requestSubmit()');
+ await wait('!!document.querySelector("#family-share")');
+ const pendingBeforeCopy41=await js('document.querySelector("[data-action=family-revoke]").dataset.value');
+ await api41('revoke-invite',{id:pendingBeforeCopy41},adminHeader);
+ await click('[data-action=family-copy]');
+ await wait('!document.querySelector("#family-share")&&document.querySelector("#notice").textContent.includes("没有复制")');
  await open('/settings/family','邀请新成员',familyOrigin);await click('input[name=role][value=viewer]');await fill('select[name=days]','1');await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
  const invite=await js('new URL(document.querySelector("#family-share").value).pathname');
  await wait('document.querySelector(".m41-share-result").textContent.includes("有效至")');
