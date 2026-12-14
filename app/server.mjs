@@ -356,12 +356,13 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       }
       const m=/^\/api\/records\/([a-z]+)\/([a-zA-Z0-9_-]{1,100})$/.exec(p);
       if(m && kinds.has(m[1])){
-        if(req.method==='GET'&&m[1]==='drafts'){
+        if(req.method==='GET'&&['drafts','observations'].includes(m[1])){
           const expected=JSON.stringify([mode,access?.id,family.local?null:access?.home]);
           if(req.headers['x-he-capture-scope']!==expected||!['admin','editor'].includes(access?.role))
             return json(res,403,{error:'小屋会话或编辑权限已变更'});
-          const row=get.get(scope+'drafts',m[2]);
-          return json(res,200,{draft:row?JSON.parse(row.data):null});
+          const row=get.get(scope+m[1],m[2]);
+          const key=m[1]==='drafts'?'draft':'observation';
+          return json(res,200,{[key]:row?JSON.parse(row.data):null});
         }
         if(req.method==='DELETE'){
           const expected=req.headers['if-match'];

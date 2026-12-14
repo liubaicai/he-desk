@@ -43,6 +43,17 @@ export async function refreshObservation(id,stillHere){
  live.observations=[...(fresh?[fresh]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return fresh&&!fresh.archived&&!fresh.deleted?fresh:null;
 }
+export async function observationReadback(id,scope,stillHere){
+ const current=live,prior=current.observations;
+ const r=await fetch('/api/records/observations/'+encodeURIComponent(id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});
+ if(!r.ok)throw Error('未能核对观察状态');
+ const {observation}=await r.json();
+ if(live!==current||!stillHere()||current.observations!==prior)throw Error('小屋或观察已变化');
+ if(observation&&observation.id!==id)throw Error('观察编号不匹配');
+ const found=observation&&!observation.archived&&!observation.deleted?observation:null;
+ current.observations=[...(found?[found]:[]),...(prior||[]).filter(x=>x.id!==id)];
+ return found;
+}
 export async function refreshGrowthInputs(stillHere){
  const kinds=['reading','books','editions','observations'],current=live,prior=kinds.map(k=>live[k]);
  const records=await readRecords();

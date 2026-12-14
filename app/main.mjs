@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -484,7 +484,10 @@ function observationFormDisplay(f){
 
 }
 async function saveObservation(f){
- const before=context,c=camera,editing=f.dataset.id,prev=editing?one('observations',editing):null;
+ const before=context,c=camera,editing=f.dataset.id,prev=editing?one('observations',editing):null,session=userFlow.session;
+ const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+ const active=()=>before===context&&c===camera&&session===userFlow.session;
+ let attempted;
  if(c.busy||f.dataset.conflict==='yes'||userFlow.session.account?.role==='viewer')return;
  if(editing&&!prev){observationStatus('这条观察已不存在。');return;}
  const input=observationDraft(f),notes=input.notes.trim();
@@ -500,16 +503,22 @@ async function saveObservation(f){
  try{
   let photo=input.removePhoto==='yes'?'':prev?.photo||'';
   if(picked&&input.removePhoto!=='yes'){picked.saved||=await storeImage(picked.source,picked.preview);photo=picked.saved;}
-  if(before!==context||c!==camera)return;
+  if(!active())return;
   const next={...prev,id:recordId,_rev:Number(f.dataset.revision),name,date:input.date,tag:input.tag,evidence:input.evidence,notes,photo,
    ...(!prev&&state.settings.childId?{childId:state.settings.childId}:{})};
-  f.m32Last={input,picked,next};
+  attempted={input,picked,next,prev,scope,session};
+  f.m32Last=attempted;
   await save('observations',next,{optimistic:true});
-  if(before===context){
+  if(active()){
    go(growthBack(before.url));
    pop(growthNodeReturn(before.url)&&before.url.searchParams.get('nodeId')!==input.tag?'已保存到「'+input.tag+'」':'观察已保存');
   }
- }catch(e){if(before===context){
+ }catch(e){if(active()){
+  if(attempted&&(e.status==null||e.status>=500)){
+   f.m32Uncertain=attempted;f.dataset.conflict='yes';
+   observationStatus('未能收到保存回执。请先核对原记录；当前输入和照片仍保留。',true);
+   return;
+  }
   if(e.status===409)f.dataset.conflict='yes';
   observationStatus(e.status===409?'观察有新版本。载入最新记录后可核对并保留你的修改。':
    '未能确认保存，输入和已选照片仍保留。可以重试。',e.status===409);
@@ -529,6 +538,31 @@ async function loadObservation(button){
  if(!id||c.busy||button.disabled)return;
  button.disabled=true;
  try{
+  const uncertain=f?.m32Uncertain;
+  if(uncertain){
+   const active=()=>before===context&&c===camera&&userFlow.session===uncertain.session;
+   const same=(a,b)=>['id','childId','name','date','tag','evidence','notes','photo'].every(k=>a?.[k]===b?.[k]);
+   const fresh=await observationReadback(id,uncertain.scope,active);
+   if(!active())return;
+   const {input,picked,next,prev}=uncertain,snap=observationDraft(f);
+   const sameInput=picked===c.pending.photo&&JSON.stringify(snap)===JSON.stringify(input);
+   if(fresh&&fresh._rev===next._rev+1&&same(fresh,next)&&sameInput){
+    go(growthBack(before.url));pop('观察已保存');return;
+   }
+   if(prev&&fresh&&(fresh._rev??1)===next._rev&&same(fresh,prev)){
+    delete f.m32Uncertain;delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;
+    observationStatus('原记录尚未收到本次修改，输入与照片仍保留。现在可以重新保存。');return;
+   }
+   if(!fresh){
+    observationStatus('找不到这条观察。保留当前输入，不会重新创建原记录。');return;
+   }
+   if(!before.id){
+    observationStatus('原记录或当前输入已有变化。可复制当前输入，再从来源打开已保存的观察。');return;
+   }
+   // Do not acknowledge a later version as this save or silently replace the input.
+   observationStatus('原记录或当前输入已有变化。保留当前输入，可复制后从来源打开最新记录。');
+   return;
+  }
   const prev=one('observations',id),fresh=await refreshObservation(id,()=>before===context);
   if(before!==context)return;
   if(!f){render();return;}

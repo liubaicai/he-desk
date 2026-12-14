@@ -2409,7 +2409,7 @@ try{
 
  await js(`(()=>{const real=window.fetch.bind(window);window.fetch=(url,opts)=>{
   if(url==='/api/media'&&opts.method==='POST')return new Promise(resolve=>{window.m32Media=()=>resolve(real(url,opts));});
-  if(url.startsWith('/api/records/observations/')&&opts.method==='PUT')return new Promise(resolve=>{window.m32Write=()=>{window.fetch=real;resolve(real(url,opts));};});
+  if(url.startsWith('/api/records/observations/')&&opts.method==='PUT')return new Promise((resolve,reject)=>{window.m32Write=async()=>{window.fetch=real;try{const response=await real(url,opts);window.m32Receipt=await response.json();throw new TypeError('synthetic lost observation receipt');}catch(error){reject(error);}};});
   return real(url,opts);};})()`);
  await submit();await wait('typeof window.m32Media==="function"');
  assert(await js(`[...document.querySelectorAll('[data-form=observation] input,[data-form=observation] textarea,[data-form=observation] select,[data-form=observation] button')].filter(b=>b.dataset.action!=='m32-refresh'||!b.hidden).every(b=>b.disabled)`));
@@ -2417,7 +2417,15 @@ try{
  await wait('typeof window.m32Write==="function"');
  assert(await js('document.querySelector("[data-photo]").disabled'));
  await js('window.m32Write();window.m32Write=null;void 0');
+ await wait('document.querySelector("[data-m32-status]")?.textContent.includes("未能收到保存回执")');
+ const exactObservation=await js('window.m32Receipt');
+ assert.match(exactObservation.photo,/^\/api\/media\//);
+ assert.equal(exactObservation._rev,1);
+ assert(await js('document.querySelector("[data-form=observation] [type=submit]").disabled'));
+ await click('[data-action=m32-refresh]');
  await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("发现叶子变黄")');
+ assert.deepEqual((await fetch(growthOrigin+'/api/records').then(r=>r.json())).observations,[exactObservation]);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,pendingObservationUploads+1);
  assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过")'));
  await open('/growth','发现叶子变黄',growthOrigin);
  assert.equal(await js('document.querySelector(".m04-source").textContent.trim()'),'查看观察');
@@ -2546,9 +2554,15 @@ try{
  await snap('m32-view-320');
  await click('a[href*="mode=edit"]');
  await click('[name=removePhoto]');await wait('document.querySelector("#photo-frame")?.textContent.includes("将移除照片")');
- await submit();await wait('location.pathname.startsWith("/growth/nodes/")');
+ await js(`(()=>{const real=window.fetch.bind(window);window.fetch=async(url,opts)=>{
+  if(url.startsWith('/api/records/observations/')&&opts?.method==='PUT'){window.fetch=real;const response=await real(url,opts);window.m32EditReceipt=await response.json();throw new TypeError('synthetic lost observation edit receipt');}
+  return real(url,opts);
+ };})()`);
+ await submit();await wait('document.querySelector("[data-m32-status]")?.textContent.includes("未能收到保存回执")');
+ await click('[data-action=m32-refresh]');await wait('location.pathname.startsWith("/growth/nodes/")');
  const afterRemove=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).observations[0];
  assert.equal(afterRemove.photo,'');assert.match(afterRemove.notes,/金黄色/);
+ assert.deepEqual(afterRemove,await js('window.m32EditReceipt'));
  await click(observationLink);await wait('!!document.querySelector("[data-action=m32-delete]")');
  assert(await js('!document.querySelector(".m04-observation-photo")'));
  await js('window.confirm=()=>true');await click('[data-action=m32-delete]');await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("尚待探索")');
