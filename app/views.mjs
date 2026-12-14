@@ -7,7 +7,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,observationOutsideTimeline} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -1263,7 +1263,8 @@ function growthObservation({id,url:u,canEdit}){
  const del=o?control(m30Symbol('trash')+' 删除','m32-delete',o.id,'m32-delete'):'';
  if(!editing){
   const editQ=new URLSearchParams(q);editQ.set('mode','edit');
-  return header+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
+  const outside=growthTimelineReturn(u)&&observationOutsideTimeline(o,q);
+  return header+(outside?'<p class="m32-tip" data-m32-filtered-return>这条观察不在刚才的时间线筛选中；返回会保留原筛选。</p>':'')+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
    <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(o.tag),growthNode(o.tag),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
    ${o.notes&&o.notes!==o.name?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}
    ${pic(o.photo)?control(img(o.photo,'','m04-observation-photo')+'<span class="visuallyhidden">放大查看观察照片</span>','m32-zoom','read','m32-photo-zoom'):''}</section>`+warning+err+
@@ -1298,7 +1299,8 @@ function growthTimeline({url:u,canEdit}){
  const refine=(key,value)=>{const p=new URLSearchParams(q);value?p.set(key,value):p.delete(key);return timelinePath(p);};
  const groups=timelineGroups(growthData().events,q,canEdit);
  const detailQ=new URLSearchParams(q);detailQ.set('mode','view');detailQ.set('fromGrowth','timeline');
- const add='/growth/observations/new'+(q.size?'?'+q:'');
+ const addQ=new URLSearchParams(q);addQ.set('fromGrowth','timeline');
+ const add='/growth/observations/new?'+addQ;
  const bookArt=`<span class="m33-shelf" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/prop-pothos-thumb.webp')}${media('decorations/decoration-branch.svg')}</span>`;
  const monthLabel=m=>m?m.slice(0,4)+'年'+Number(m.slice(5))+'月':'所有月份';
  const glyph=(kind)=>kind==='reading'?icon('book-open'):media('decorations/decoration-leaf.svg');

@@ -11,7 +11,7 @@ import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOn
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
-import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
+import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
 import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
@@ -505,6 +505,15 @@ function observationFormDisplay(f){
  if(!link.hidden){link.href=growthNode(tag);link.textContent=tag;}
 
 }
+function showSavedObservation(before,row){
+ const source=before.url;
+ if(source.pathname==='/growth/observations/new'&&growthTimelineReturn(source)&&observationOutsideTimeline(row,source.searchParams)){
+  const q=timelineFilters(source.searchParams);
+  q.set('fromGrowth','timeline');q.set('mode','view');
+  go('/growth/observations/'+encodeURIComponent(row.id)+'?'+q);
+ }else go(growthBack(source));
+ pop(growthNodeReturn(source)&&source.searchParams.get('nodeId')!==row.tag?'已保存到「'+row.tag+'」':'观察已保存');
+}
 async function saveObservation(f){
  const before=context,c=camera,editing=f.dataset.id,prev=editing?one('observations',editing):null,session=userFlow.session;
  const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
@@ -530,11 +539,8 @@ async function saveObservation(f){
    ...(!prev&&state.settings.childId?{childId:state.settings.childId}:{})};
   attempted={input,picked,next,prev,scope,session};
   f.m32Last=attempted;
-  await save('observations',next,{optimistic:true});
-  if(active()){
-   go(growthBack(before.url));
-   pop(growthNodeReturn(before.url)&&before.url.searchParams.get('nodeId')!==input.tag?'已保存到「'+input.tag+'」':'观察已保存');
-  }
+  const saved=await save('observations',next,{optimistic:true});
+  if(active())showSavedObservation(before,saved);
  }catch(e){if(active()){
   if(attempted&&(e.status==null||e.status>=500)){
    f.m32Uncertain=attempted;f.dataset.conflict='yes';
@@ -569,7 +575,7 @@ async function loadObservation(button){
    const {input,picked,next,prev}=uncertain,snap=observationDraft(f);
    const sameInput=picked===c.pending.photo&&JSON.stringify(snap)===JSON.stringify(input);
    if(fresh&&fresh._rev===next._rev+1&&same(fresh,next)&&sameInput){
-    go(growthBack(before.url));pop('观察已保存');return;
+    showSavedObservation(before,fresh);return;
    }
    if(prev&&fresh&&(fresh._rev??1)===next._rev&&same(fresh,prev)){
     delete f.m32Uncertain;delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;
@@ -595,7 +601,7 @@ async function loadObservation(button){
   }
   if(!before.id&&last&&last.picked===c.pending.photo&&JSON.stringify(snap)===JSON.stringify(last.input)&&
    ['name','date','tag','evidence','notes','photo'].every(k=>(fresh[k]||'')===(last.next[k]||''))){
-   go(growthBack(before.url));pop('观察已保存');return;
+   showSavedObservation(before,fresh);return;
   }
   if(!before.id){
    observationStatus('上次提交已存在但内容不同。可复制当前输入，再从来源打开该条记录。');

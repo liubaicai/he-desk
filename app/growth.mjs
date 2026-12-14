@@ -54,6 +54,9 @@ export function timelineGroups(events,query,canObserve){
  }
  return [...groups];
 }
+export function observationOutsideTimeline(row,params){
+ return !!row&&!timelineGroups([{...row,kind:'observation'}],params,true).length;
+}
 export const evidenceDate=(a,b)=>(isoDate(b.date)?b.date:'').localeCompare(isoDate(a.date)?a.date:'')||String(a.id).localeCompare(String(b.id));
 export function growthEvidence(reading,observations,books=[],childId){
  const byBook=new Map(books.map(b=>[b.id,b]));
