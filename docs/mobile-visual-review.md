@@ -536,3 +536,10 @@
 ### M07：已建立和首页暂未载入是两件事
 
 模拟最终建立已经成功、紧接着首页资料读取失败。旧版仍留在建立表单并提示重试，实际小屋已存在。现在显示“小屋已建立”，只提供重新加载首页；真实浏览器点重新加载只发生资料读取，家庭名称、城市和分离的本机显示偏好仍可见。建立请求明确失败的情况仍留在原表单，让人核对后重试。
+
+
+### 手机桌面入口：同站点清单和原项目图标
+
+按技术方案补上首版的 Web App Manifest，为支持的浏览器提供独立窗口入口。图标从已有 `app-icon-maskable.svg` 原样导出；帮助里说明 iPhone 和 Android 的浏览器菜单，不弹出安装提示，也不代替系统安装确认。桌面入口仍从同站点今日小屋经过现有的会话路由。没有服务工作线程、家庭资料离线缓存或推送；在实际手机上使用站点的 HTTPS 地址，部分浏览器添加后可能仍需重新登录。真实 iPhone/Android 桌面安装未验，浏览器无安装菜单时继续浏览器访问。
+
+[Chrome 安装机制](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app) · [WebKit 主屏幕 Web App](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)

@@ -2009,6 +2009,7 @@ function helpPage({url,settingsIdentity,appVersion}){
   ['try-on','stage','3D 试穿说明','试穿只用模板展示外观和搭配，不判断实际合身。模型或设备无法加载时，仍可看二维搭配。内置模型不需要宝宝照片。'],
   ['spending','wallet','套装图书怎么记账？','套装按一笔实际购买记录，子册不重复记账。退款按实际到账日期记录。礼物、待补价格与实付 0 元是不同状态。'],
   ['growth','nav-growth-outline','读完一本书会点亮什么？','共读记录表示接触过的主题，家长观察与动手尝试分别记录，不用一次共读推断孩子掌握了技能。'],
+  ['install','settings','怎么把小屋放到手机桌面？','iPhone 可在 Safari 的分享菜单选择“添加到主屏幕”；Android 可在 Chrome 菜单寻找“安装应用”或“添加到主屏幕”。名称随系统和浏览器版本而异；没看到入口时，可继续从浏览器打开。桌面图标仍打开同一小屋地址；部分浏览器可能要求重新登录。不支持离线编辑，也不会自动开启推送。'],
   ['restore','backup','怎样导出家庭资料？','JSON、CSV 或照片包用于查阅与留存，并不等于整库备份。未配置自动备份。恢复应由部署管理员在隔离环境核对版本、范围和已删除资料后完成。']
  ];
  const legal=[
@@ -2019,7 +2020,7 @@ function helpPage({url,settingsIdentity,appVersion}){
  (key==='photo'?'<div class="m50-photo">'+[['cardigan-blue','正面'],['cardigan-blue-back','背面']].map(([n,side])=>'<figure>'+media('samples/garments/sample-garment-'+n+'-thumb.webp')+'<figcaption>'+side+'</figcaption></figure>').join('')+'</div>':'')+'<p>'+body+'</p></details>';
  const normalizeHelp=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  const typed=q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
- const aliases={photo:'相册 拍正面 拍背面 扫条码 录入识别', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
+ const aliases={photo:'相册 拍正面 拍背面 扫条码 录入识别', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
  const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(x[0]!=='try-on'||article==='try-on')||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
  const quick=(key,label,symbol,sub)=>'<a href="/help?article='+key+'#'+key+'">'+icon(symbol)+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
  const jump=(key,label,symbol)=>'<a href="/help?article='+key+'#'+key+'">'+icon(symbol)+label+'</a>';

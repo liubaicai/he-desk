@@ -98,6 +98,17 @@ try{
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);if(n==='spending')assert.equal(await js('[...document.querySelectorAll("[data-m05-share]")].reduce((s,e)=>s+Number(e.dataset.m05Share),0)'),100);await snap(n);}
+ const installMeta=await c('Page.getAppManifest');
+ assert.equal(installMeta.url,origin+'/app/mobile.webmanifest');assert.deepEqual(installMeta.errors,[]);
+ const homeManifest=JSON.parse(installMeta.data);
+ assert.deepEqual([homeManifest.id,homeManifest.name,homeManifest.lang,homeManifest.start_url,homeManifest.scope,homeManifest.display],['/','小鲸成长屋','zh-CN','/today','/','standalone']);
+ assert.equal((await fetch(installMeta.url)).headers.get('content-type'),'application/manifest+json; charset=utf-8');
+ const installSizes=await js(`Promise.all(${JSON.stringify(homeManifest.icons.map(i=>i.src))}.map(async url=>{
+  const r=await fetch(url),bmp=await createImageBitmap(await r.blob());
+  const size=[bmp.width,bmp.height,r.headers.get('content-type')];bmp.close();return size;
+ }))`);
+ assert.deepEqual(installSizes,[[192,192,'image/png'],[512,512,'image/png']]);
+ assert(await js('document.querySelector("link[rel=apple-touch-icon]").href.endsWith("/assets/brand/mobile-install-192.png")&&navigator.serviceWorker.controller===null'));
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));
  await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
@@ -1788,6 +1799,12 @@ try{
  await js('document.querySelector(".m41-rename form").requestSubmit()');await wait('document.querySelector(".m41-home h1").textContent==="本机小鲸之家"');
  await open('/settings','本机小鲸之家',origin);
 
+ const installRequests=requests.length;
+ await c('Page.navigate',{url:familyOrigin+homeManifest.start_url});
+ await wait('location.pathname==="/auth/login"&&new URLSearchParams(location.search).get("returnTo")==="/today"');
+ assert(!requests.slice(installRequests).includes(familyOrigin+'/api/records'));
+ await open('/help?article=install#install','怎么把小屋放到手机桌面？',familyOrigin);
+ assert(await js('document.querySelector("#install").open&&document.querySelector("#install").textContent.includes("不支持离线编辑")'));
  const helpRequests50=requests.length;
  await open('/help','使用帮助',familyOrigin);
  assert(!requests.slice(helpRequests50).includes(familyOrigin+'/api/records'));
