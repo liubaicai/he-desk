@@ -2191,6 +2191,9 @@ try{
  assert.equal(await js('document.querySelector("main").textContent.includes("换裤后实际穿着")'),false);
  await m14Put('outfits',a16.id,{...fresh16,name:'后来改名',garmentIds:[q16.id]});
  await open('/wear-logs/'+logged.id+'?outfitId='+a16.id,'搭配来源：公园散步',growthOrigin);
+ assert(await js('document.querySelector(".m17-source").textContent.includes("当前名称：后来改名")'));
+ await click('.m17-source-link');await wait('location.pathname==="/outfits/m16-park"&&document.querySelector(".m16-options").textContent.includes("后来改名")');
+ await open('/wear-logs/'+logged.id+'?outfitId='+a16.id,'搭配来源：公园散步',growthOrigin);
  await m14Put('garments',alt16.id,{...alt16,care:'可穿'});
  await click('a[href*="mode=edit"]');await wait('!!document.querySelector("[name=notes]")');
  await fill('[name=notes]','只改旧备注');await submit();
@@ -2200,6 +2203,7 @@ try{
  assert.equal((await m14Read()).garments.find(x=>x.id===alt16.id).care,'可穿');
  assert.equal((await fetch(growthOrigin+'/api/records/outfits/'+a16.id,{method:'DELETE'})).status,200);
  await open('/wear-logs?outfitId='+a16.id,'搭配来源：公园散步',growthOrigin);
+ assert(await js('!document.querySelector(".m17-source-link")&&document.querySelector(".m17-source").textContent.includes("原搭配已不在收藏")'));
  assert(await js('document.querySelector("main").textContent.includes("换裤后实际穿着") && ![...document.querySelectorAll("main a")].some(a=>a.href.includes("/wear-logs/new"))'));
  const noSource16=await fetch(growthOrigin+'/api/records/wear/m16-missing-source',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({name:'无效来源',sourceOutfitId:a16.id,garmentIds:[s16.id],date:beijingDay})});
  assert.equal(noSource16.status,409);

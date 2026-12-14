@@ -48,8 +48,15 @@ export function wearView({url:u,id,canEdit=true}){
  const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','m17-back',x||fresh?root:'/wardrobe','btn m17-back');
  const createBtn=canEdit&&!fresh&&(!ofilter||o)?link(m15Icon('plus')+'新记录',create,'btn primary m17-new'):'<span class="m17-head-spacer"></span>';
  const header='<header class="m17-head">'+back+'<h1>穿着记录</h1>'+createBtn+'</header>';
- const sourceName=x?.sourceOutfitName||(!id&&(o?.name||(fresh?'':rows.find(v=>v.sourceOutfitName)?.sourceOutfitName)));
- const source=ofilter||x?.sourceOutfitId?'<p class="m17-source">搭配来源：'+tx(sourceName||'原搭配已不在收藏')+'</p>':'';
+ const sourceId=x?x.sourceOutfitId:ofilter;
+ const currentSource=sourceId?one('outfits',sourceId):null;
+ const sourceSnapshot=x?.sourceOutfitName||(!fresh&&!id&&ofilter?rows.find(v=>v.sourceOutfitName)?.sourceOutfitName:null);
+ const sourceName=sourceSnapshot||currentSource?.name;
+ const currentName=currentSource?.name;
+ const sourceBadge=!fresh&&!edit&&currentSource?link('查看原搭配','/outfits/'+encodeURIComponent(currentSource.id),'m17-source-link'):
+  !fresh&&!currentSource&&sourceSnapshot?'<small>原搭配已不在收藏</small>':'';
+ const source=sourceId?'<p class="m17-source"><span>搭配来源：'+tx(sourceName||'原搭配已不在收藏')+
+  (sourceSnapshot&&currentName&&sourceSnapshot!==currentName?'<small>当前名称：'+tx(currentName)+'</small>':'')+'</span>'+sourceBadge+'</p>':'';
  const timeline=fresh?'':rows.length?'<div class="m17-timeline" aria-label="历史穿着">'+rows.map(r=>{
   const chosen=r.id===id,scene=r.scene||r.name||'穿着记录';
   return '<div class="m17-tick'+(chosen?' active':'')+'"><a data-m17-row="'+tx(r.id)+'" '+(chosen?'aria-current="true"':'')+' href="'+tx(detail(r.id))+'">'+sceneMark(scene)+
