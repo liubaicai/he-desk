@@ -738,6 +738,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m14-heart[aria-pressed="true"],.m14-heart-read{color:#d44c4f}.m14-heart[aria-pressed="true"] path,.m14-heart-read path{fill:#f06e71}.m14-heart:disabled{opacity:.65}
 .m14-badge{max-width:100%;width:max-content;display:flex;gap:4px;align-items:center;padding:3px 6px;border-radius:12px;background:#e5ebef;border:1px solid #dce4e9;color:#3d5569;font-size:clamp(11px,3.35vw,15px);font-weight:760;line-height:1.15}
 .m14-badge img{width:15px;height:15px;flex:none;object-fit:contain}
+.m14-park-art{grid-row:3;align-self:end;justify-self:end;width:100%;height:clamp(33px,13vw,53px);object-fit:contain;object-position:right bottom;pointer-events:none}
 .m14-warning{align-self:center;display:flex;gap:4px;align-items:center;background:#ffe2d8;border:1px solid #f6d2c8;padding:4px 5px;border-radius:11px;color:#9a3833;font-size:clamp(10px,3vw,12px);font-weight:820;line-height:1.24}
 .m14-warning i{font-style:normal;display:grid;place-items:center;width:15px;height:15px;flex:none;background:#d75454;color:white;border-radius:50%;font-weight:850}
 .m14-cta{grid-row:4;align-self:end;justify-self:stretch;min-height:39px;padding:4px 3px;border-radius:21px;font-size:clamp(13px,4.25vw,19px);gap:4px;white-space:nowrap}

@@ -1826,6 +1826,7 @@ function outfitCollection({url:u,canEdit=true}){
   const other=Math.max(0,slots.length-pick.selection.length-missing-archivedCount-wash-blocked);
   const alerts=[missing?missing+'件缺件':'',archivedCount?archivedCount+'件已归档':'',wash?wash+'件待洗':'',blocked+other?(blocked+other)+'件不可用':''].filter(Boolean);
   const needs=pick.incompatible||alerts.length||!pick.selection.length;
+  const parkArt=!needs&&/^(?:(?:户外|室外)[\s·・/—-]*)?公园(?:散步)?$/.test((x.scene||'').trim());
   const tag=fromWeather?'天气推荐后保存':[x.season,'自建'].filter(Boolean).join(' · ');
   const previews=slots.slice(0,4).map(z=>`<span class="m14-garment ${z.missing?'m14-history':''} ${typeof z.photo==='string'&&z.photo.startsWith(A+'samples/')?'m14-sample':''}" title="${tx(z.name+(z.reason?' · '+z.reason:''))}" data-garment="${tx(z.id)}">
      <span class="m14-garment-fallback" aria-hidden="true">${captureIcon('shirt')}</span>
@@ -1844,7 +1845,7 @@ function outfitCollection({url:u,canEdit=true}){
    <div class="m14-card-body">
     <div class="m14-card-top"><h2><a href="/outfits/${id}${returnParam}">${tx(x.name||'未命名搭配')}</a></h2>${heartControl}</div>
     <span class="m14-badge">${media('decorations/'+(fromWeather?'decoration-sun.svg':'decoration-leaf.svg'))}${tx(tag)}</span>
-    ${needs?`<p class="m14-warning"><i aria-hidden="true">!</i><span>${tx(alerts.length?alerts.join(' · ')+' · 暂不可整套穿':pick.incompatible?'衣物槽位冲突':'没有可试穿的单品')}</span></p>`:''}
+    ${needs?`<p class="m14-warning"><i aria-hidden="true">!</i><span>${tx(alerts.length?alerts.join(' · ')+' · 暂不可整套穿':pick.incompatible?'衣物槽位冲突':'没有可试穿的单品')}</span></p>`:(parkArt?media('decorations/m14-park-original.webp','m14-park-art'):'')}
     <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}">${outfitMark(needs?'swap':'hanger')}${needs?'查看替代':'去试穿'}</a>
    </div></article>`;
  };
