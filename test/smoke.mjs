@@ -7,8 +7,69 @@ import {editionReading,lastBookReaction,filterReading} from '../app/book-history
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../app/server.mjs';
+import {assetDir,baseRevision,baseHash,templateSpec,resolveModel} from '../app/model-spec.mjs';
 import {transactionQuery,transactionReturn,purchaseTransactions} from '../app/ledger.mjs';
 import {spend} from '../app/store.mjs';
+
+test('turnaround base and selectable templates match the shipped GLBs',async()=>{
+ const {readFile,access}=await import('node:fs/promises'),{createHash}=await import('node:crypto');
+ const {planOutfit}=await import('../public/assets/models/try-on/wardrobe-v1/wardrobe.mjs');
+ const dir=new URL('../public'+assetDir,import.meta.url);
+ const m=JSON.parse(await readFile(new URL('manifest.json',dir),'utf8'));
+ assert.equal(createHash('sha256').update(await readFile(new URL(m.base,dir))).digest('hex'),baseHash);
+ assert.equal(baseRevision,'turnaround-v2@'+baseHash.slice(0,8));
+ assert.deepEqual(Object.keys(m.templates).sort(),Object.keys(templateSpec).sort());
+ for(const [id,item] of Object.entries(m.templates)){
+  assert.equal(item.slot,templateSpec[id].slot);
+  await access(new URL(item.file,dir));
+ }
+ assert.deepEqual(planOutfit(m,m.defaultOutfit).visible,['cardigan','floral-skirt','mary-jane']);
+ for(const headwear of [null,'knit-beanie','daisy-hat']){
+  const {hideBase,visible}=planOutfit(m,{...m.defaultOutfit,headwear,outer:'puffer'});
+  assert.equal(hideBase.has('Head_Bow'),!!headwear);
+  assert(!visible.includes('cardigan')&&visible.includes('puffer'));
+ }
+});
+
+test('existing wardrobe reviews mount on the new rig without rewriting their source revision',async t=>{
+ const {mkdtemp,readFile,rm}=await import('node:fs/promises'),{DatabaseSync}=await import('node:sqlite');
+ const {tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const tmp=await mkdtemp(join(tmpdir(),'he-desk-rig-')),file=join(tmp,'fixture.sqlite');
+ let run;
+ const app=await createApp({file,jobTimer:fn=>{run=fn;}});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ const db=new DatabaseSync(file);
+ t.after(async()=>{db.close();await new Promise(r=>app.close(r));await rm(tmp,{recursive:true,force:true});});
+ const origin='http://127.0.0.1:'+app.address().port;
+ const api=async(path,data,method='POST')=>{
+  const res=await fetch(origin+path,data&&{method,headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+  const body=await res.json();assert.equal(res.status,200,JSON.stringify(body));return body;
+ };
+ const jpg=await readFile(new URL('../docs/mobile-family-preview.jpg',import.meta.url)),size=Buffer.alloc(4);
+ size.writeUInt32BE(jpg.length);
+ const {preview}=await fetch(origin+'/api/media',{method:'POST',headers:{'content-type':'application/octet-stream'},body:Buffer.concat([size,jpg,jpg])}).then(r=>r.json());
+ const legacy='wardrobe-v1@8490fd77',target='knit',path='/api/models/'+target;
+ await api('/api/records/garments/'+target,{name:'针织上衣',category:'上装',photo:preview,back:preview},'PUT');
+ const job=await api('/api/jobs',{type:'template-input',kind:'garments',target});
+ db.prepare('UPDATE media_jobs SET base=? WHERE id=?').run(legacy,job.id);
+ run();run();
+ assert.equal((await api('/api/jobs/'+job.id)).inputsCurrent,true);
+ const v=await api(path+'/prepare',{template:'long-sleeve',color:'#7299ca'});
+ assert.equal(v.base,baseRevision);
+ await api(path+'/activate',{version:v.id,reviewed:true,expected:null});
+ const setBase=db.prepare('UPDATE wardrobe_versions SET base=? WHERE id=?');
+ setBase.run(legacy,v.id);
+ const garment=(await api('/api/records')).garments[0];
+ assert.equal(garment.modelVersion.base,legacy);
+ assert.deepEqual(resolveModel(garment).model,{version:v.id,template:v.template,color:v.color,base:baseRevision,garment:target});
+ const unknown='wardrobe-v1@00000000';
+ setBase.run(unknown,v.id);
+ db.prepare('UPDATE media_jobs SET base=? WHERE id=?').run(unknown,job.id);
+ assert.equal((await api(path)).checked,false);
+ assert.equal((await api('/api/jobs/'+job.id)).inputsCurrent,false);
+ assert(resolveModel((await api('/api/records')).garments[0]).issue);
+ assert(resolveModel(garment,{...v,base:unknown}).issue);
+});
 
 test('66 URL contracts, record write/read/delete and manual-cost semantics', async t=>{
  const app=await createApp({file:':memory:'});
@@ -322,7 +383,7 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  assert.equal(all.garments[0].photo,p.preview);assert(!JSON.stringify(all).includes(source.toString('base64')));
  const input={type:'template-input',kind:'garments',target:'fixture'};
  const started=await (await send('/api/jobs',input)).json(), duplicate=await (await send('/api/jobs',input)).json();
- assert.equal(started.id,duplicate.id);assert.equal(started.base,'wardrobe-v1@8490fd77');
+ assert.equal(started.id,duplicate.id);assert.equal(started.base,baseRevision);
  assert.equal(started.targetAvailable,true);assert.equal(started.inputsCurrent,true);
  assert.deepEqual(started.pins.map(x=>x.sha),[p.sha,p.sha]);
  const j='/api/jobs/'+started.id, inspect=async path=>(await (await request(path)).json()).status;

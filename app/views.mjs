@@ -1898,7 +1898,7 @@ function avatarSettings({url,canEdit}){
  const mismatchVersion=wanted&&wanted!==baseRevision;
  const header='<header class="m40-head">'+media('brand/wordmark-zh-light.svg')+'<a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝形象</h1></header>';
  if(mismatchChild)return header+note('找不到当前小屋的这个孩子。');
- const samples=['long-sleeve','trousers','canvas-sneaker'].map(template=>({base:baseRevision,template}));
+ const samples=['cardigan','floral-skirt','mary-jane'].map(template=>({base:baseRevision,template}));
  const status=mismatchVersion?'找不到此版本，当前默认模型没有变化。':'适配检查使用项目内置版型，仅作示意。';
  return header+
  '<section class="m40-hero"><div class="m40-hero-title"><h2>通用卡通角色</h2><span>当前使用</span></div>'+

@@ -1,5 +1,7 @@
 # 小鲸成长屋 · 3D 换装模板与配饰
 
+手机版使用[三视图换装工程](../character/turnaround-studio.md)的 `turnaround-v2` 底模，并继续加载本目录对应的 8 件模板。以下为 `wardrobe-v1` 的制作记录和共用的换装规则。
+
 [服装组合预览](preview.jpg) · [新版脸部与换装实渲](facefit-wardrobe-preview.jpg) · [旧鞋帽效果](accessories-preview.jpg) · [戴帽设计三视图](hat-turnaround.webp) · [可编辑 Blender 工程](wardrobe-v1.blend) · [运行时文件目录](../../../public/assets/models/try-on/wardrobe-v1/)
 
 模块化底模已同步 [独立试穿女孩](../character/README.md) 的新版脸、双马尾和颈部。保留同一套 20 骨骼、四个面部表情控制以及 Idle/Wave；原手、各服装底层和八个独立衣服/鞋帽资产未改。穿鞋前后袜脚仍按槽位显示。不要把独立试穿 GLB 用作模块化底模。

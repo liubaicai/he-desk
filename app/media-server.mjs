@@ -9,7 +9,7 @@ const mediaRx=new RegExp('^/api/media/('+uuid+')/(preview|source)$');
 const assetRx=new RegExp('^/api/media/('+uuid+')/preview$');
 const idRx=new RegExp('^'+uuid+'$');
 const entity=/^[\w-]{1,100}$/;
-import {baseRevision} from './model-spec.mjs';
+import {baseRevision,supportsGarmentBase} from './model-spec.mjs';
 import {updateReminderConditions} from './wardrobe.mjs';
 const mimeOf=b=>{
  if(b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217)return 'image/jpeg';
@@ -80,7 +80,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   pins:!detail||j.status==='cancelled'?[]:values.filter(x=>meta(j.scope,x.id)).map(({slot,id,sha})=>({slot,label:slots[slot],sha,preview:assetURL(id)}))
  };};
  function validate(scope,job){
-  if(job.base&&job.base!==baseRevision)return '固定宝宝版本已停用，需要重新核对';
+  if(job.base&&!supportsGarmentBase(job.base))return '固定宝宝版本已停用，需要重新核对';
   if(!family.local&&!q("SELECT 1 FROM memberships WHERE user=? AND home=? AND role IN ('admin','editor')").get(job.creator,scope.slice(0,-1)))return '创建者已无处理权限';
   const value=record(scope,job.kind,job.target);
   if(!value||value.archived||value.deleted)return '关联记录不存在或已归档';
@@ -258,7 +258,8 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  function readyTemplate(s,id){
   const g=record(s,'garments',id);
   if(!g)return null;
-  for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND target=? AND kind='garments' AND type='template-input' AND base=? AND status IN ('needs_review','succeeded') ORDER BY updated DESC").all(s,id,baseRevision)){
+  for(const row of q("SELECT base,pins FROM media_jobs WHERE scope=? AND target=? AND kind='garments' AND type='template-input' AND status IN ('needs_review','succeeded') ORDER BY updated DESC").all(s,id)){
+   if(!supportsGarmentBase(row.base))continue;
    const pins=JSON.parse(row.pins).filter(x=>x.slot==='photo'||x.slot==='back');
    if(matchesSources(s,g,pins))return pins;
   }

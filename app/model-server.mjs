@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {baseRevision,baseHash,getTemplate,isColor,templateSpec} from './model-spec.mjs';
+import {baseRevision,baseHash,getTemplate,isColor,templateSpec,supportsGarmentBase} from './model-spec.mjs';
 const fault=(code,message)=>Object.assign(Error(message),{code});
 
 export function modelAPI(db,{family,get,media}){
@@ -16,7 +16,7 @@ export function modelAPI(db,{family,get,media}){
  const versions=(s,id)=>q('SELECT * FROM wardrobe_versions WHERE scope=? AND garment=? ORDER BY rowid DESC').all(s,id);
  function compat(s,g,v){
   if(!g||g.archived||g.deleted)return '衣物未在用';
-  if(v.base!==baseRevision)return '固定的宝宝底模已不可用';
+  if(!supportsGarmentBase(v.base))return '固定的宝宝底模已不可用';
   if(getTemplate(v.template)?.category!==g.category)return '模板与衣物类别不兼容';
   if(!media.matchesSources(s,g,JSON.parse(v.pins)))return '原图已清理或替换，需重新核对';
   return '';

@@ -63,10 +63,11 @@ HE_DESK_MODE=mail HE_DESK_SENDMAIL=/usr/sbin/sendmail HE_DESK_MAIL_FROM=no-reply
 - [统一资源清单](assets/resources/asset-manifest.json) / [55页资源映射](assets/resources/page-assets.json)。
 - 运行时资源位于 [public/assets](public/assets/)，素材源图和重建记录位于 [资源开发目录](assets/resources/README.md)。
 
-## 3D 试穿原型
+## 3D 试穿
 
-已提供独立的[按三视图重建的 3D 试穿女孩](assets/resources/character/README.md)：含生成的三视图、四角度渲染对照、GLB、蒙皮骨架、带眨眼和笑容变化的待机和挥手动画、UV 贴图及 Blender 源文件。可先在 Blender 中预览；产品试穿页使用共享骨架、保留可替换衣物的模块化底模。
-另提供[可拆换的服装与鞋帽模板](assets/resources/wardrobe/README.md)：短袖、长袖、A 字裙、长裤、厚外套，另有玛丽珍鞋、帆布鞋和针织帽，包含叠穿规则和组合预览。
+手机版试穿、宝宝形象和衣物验收使用[三视图女孩换装底模](assets/resources/character/turnaround-studio.md)。在试穿页点「打开 3D」即可旋转查看。演示穿搭采用设计图中的蓝色开衫、碎花裙和玛丽珍鞋。
+
+[11 件衣物与配饰](public/assets/models/try-on/turnaround-v2/manifest.json)共用 20 关节骨架。新版保留[原有的 8 件模板](assets/resources/wardrobe/README.md)，增加开衫与内搭、碎花裙和雏菊遮阳帽。可下载 [Blender 工程](assets/resources/character/turnaround-studio.blend)编辑，或查看[三视图](assets/resources/character/turnaround-views.png)和[换装预览](assets/resources/character/turnaround-fittings.png)。
 
 ## 设计图
 

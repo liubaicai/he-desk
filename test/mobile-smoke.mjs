@@ -6,6 +6,7 @@ import {mkdtemp,readFile,rm,writeFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createApp} from '../app/server.mjs';
+import {assetDir,baseRevision,baseHash} from '../app/model-spec.mjs';
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 const root=await mkdtemp(join(tmpdir(),'he-desk-smoke-'));
 // Freeze only immutable code files for this browser run; records and URLs stay live.
@@ -115,7 +116,10 @@ try{
  assert(await js('document.querySelector(".try-set[aria-current=true] .try-current-check")&&document.querySelector(".try-actions svg")'));
  const azimuth=()=>js('Number(document.querySelector("#tryon-stage").dataset.azimuth)');
  const initialAngle=await azimuth();
- assert.equal(await js('document.querySelector("#tryon-stage").dataset.faceSource'),'concept-m02');
+ assert.equal(await js('document.querySelector("#tryon-stage").dataset.faceSource'),'embedded');
+ assert(requests.includes(origin+assetDir+'base.glb?v='+baseHash));
+ assert(!requests.some(url=>url.includes('face-concept-m02.jpg')));
+ assert.deepEqual(await js('JSON.parse(document.querySelector("#tryon-stage").dataset.mounted).map(x=>x.template)'),['cardigan','floral-skirt','mary-jane']);
  const canvas=await js('(()=>{const r=document.querySelector("#tryon-stage canvas").getBoundingClientRect();return {x:Math.round(r.left+r.width*.44),y:Math.round(r.top+r.height*.42)}})()');
  await c('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[canvas]});
  await c('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:canvas.x+42,y:canvas.y}]});
@@ -125,12 +129,19 @@ try{
  await click('[data-action=stage-angle][data-value="0"]');await nap(120);
  assert(Math.abs(await azimuth())<=2,'front preset must settle without residual drift');
  await snap('try-on-front');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await wait('innerWidth===320&&document.querySelector("#tryon-stage canvas").clientWidth===320');
+ const [stageBox,canvasBox,dockBox,labelBox]=await js('[...["#tryon-stage","#tryon-stage canvas",".try-angle-dock","#stage-label"]].map(s=>document.querySelector(s).getBoundingClientRect().toJSON())');
+ assert(canvasBox.height<stageBox.height&&labelBox.right<=stageBox.right&&labelBox.bottom<dockBox.top);
+ await snap('try-on-front-320');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await wait('innerWidth===390&&document.querySelector("#tryon-stage canvas").clientWidth===390');
  await click('[data-action=stage-angle][data-value="180"]');await nap(100);
  assert(Math.abs(Math.abs(await azimuth())-180)<=2);
  await snap('try-on-3d');
 
  // Dispose the warm WebGL stage through the SPA before exercising the guard.
- await js('history.pushState({internal:true},"","/try-on?avatarVersionId=wardrobe-v1%408490fd77");window.dispatchEvent(new PopStateEvent("popstate"))');
+ await js(`history.pushState({internal:true},"","/try-on?avatarVersionId=${encodeURIComponent(baseRevision)}");window.dispatchEvent(new PopStateEvent("popstate"))`);
  const baseRequests=()=>js('performance.getEntriesByType("resource").filter(x=>x.name.includes("base.glb")).length');
  const baseBefore=await baseRequests();
  await js('void Object.defineProperty(window,"isSecureContext",{configurable:true,value:false})');
@@ -1396,7 +1407,7 @@ try{
  const draw=async(id,color)=>{
   await click('[data-action=open-stage]');
   await wait('!!document.querySelector("#tryon-stage")?.dataset.mounted',18500);
-  const x=(await mounted())[0];assert.equal(x.version,id);assert.equal(x.template,'long-sleeve');assert.equal(x.color,color);assert.equal(x.base,'wardrobe-v1@8490fd77');assert(x.meshes>0);
+  const x=(await mounted())[0];assert.equal(x.version,id);assert.equal(x.template,'long-sleeve');assert.equal(x.color,color);assert.equal(x.base,baseRevision);assert(x.meshes>0);
  };
  const approve=async()=>{
   await click('[name=reviewed]');await submit();
@@ -1430,7 +1441,7 @@ try{
  // On repeated entries verify the approved version handed to the same renderer.
  const planned=()=>js('JSON.parse(document.querySelector("#tryon-stage").dataset.models)');
  await open(tryPath,'我的衣柜');
- assert.deepEqual((await planned()).map(x=>[x.version,x.color,x.base]),[[b,'#b35d84','wardrobe-v1@8490fd77']]);
+ assert.deepEqual((await planned()).map(x=>[x.version,x.color,x.base]),[[b,'#b35d84',baseRevision]]);
  const stored=(await (await fetch(origin+'/api/records')).json()).garments.find(g=>g.id===wornId);
  const writePhoto=(photo)=>fetch(origin+'/api/records/garments/'+wornId,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({...stored,photo})});
  assert.equal((await writePhoto(null)).status,200);
@@ -1439,7 +1450,7 @@ try{
  await open(modelPath+'?mode=view&versionId='+a,'历史版本');await draw(a,'#386e95');await approve();
  assert.equal((await getModel()).active,a);
  await open(tryPath,'我的衣柜');
- assert.deepEqual((await planned()).map(x=>[x.version,x.color,x.base]),[[a,'#386e95','wardrobe-v1@8490fd77']]);
+ assert.deepEqual((await planned()).map(x=>[x.version,x.color,x.base]),[[a,'#386e95',baseRevision]]);
  if(shouldSnap('model-active-restored')){await draw(a,'#386e95');await snap('model-active-restored');}
  const downloads=join(root,'downloads');await mkdir(downloads);
  await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
@@ -1589,7 +1600,7 @@ try{
  assert.deepEqual(await outfitIds(),['home-warm','home-bottom','home-shoes']);
  assert(await js('new URL(location.href).searchParams.get("avatarVersionId")==="unavailable"&&!document.querySelector("[data-action=open-stage]")'));
  await swap('home-coat');
- await click('a[href*="avatarVersionId=wardrobe-v1"]');await wait('!!document.querySelector("[data-action=open-stage]")');
+ await click(`a[href*="avatarVersionId=${encodeURIComponent(baseRevision)}"]`);await wait('!!document.querySelector("[data-action=open-stage]")');
  await click('[data-action=open-stage]');await wait('!!document.querySelector("#tryon-stage").dataset.mounted',19000);
  const layered=['home-warm','home-bottom','home-shoes','home-coat'];
  assert.deepEqual(await outfitIds(),layered);

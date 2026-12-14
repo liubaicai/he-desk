@@ -1,10 +1,16 @@
 # 小鲸成长屋 · 试穿女孩三视图重建
 
+**新版可换装工程**　[打开 Blender 工程](turnaround-studio.blend) · [三视图实渲](turnaround-views.png) · [头部细节](turnaround-head.png) · [换装效果](turnaround-fittings.png) · [换装说明与分件导出](turnaround-studio.md)
+
+手机版使用的换装底模按 [turnaround.webp](turnaround.webp) 重建头部与原图套装，沿用衣柜的绑定尺寸。
+
+## 早期单体版本
+
 [头型修复前后对照](head-shape-before-after.jpg) · [重建后模型多角度预览](face-motion-preview.jpg) · [生成的正 / 侧 / 背三视图](turnaround.webp) · [早期三视图探索](preview.jpg) · [GLB](../../../public/assets/models/try-on/girl-v1/girl.glb) · [当前 Blender 源文件](girl-facefit.blend) · [面部精修实渲](facefit-comparison.jpg)
 
 以[手机版试穿效果图](../../design/mobile/02-wardrobe-try-on.png)为参考，先用内置生图生成同一姿态的 0°、90°、180° 三视图。再用正视测宽、侧视测厚，并按正面、侧面和背面分别投射 UV 底色，重做脸部纵深、后脑与低双马尾、开衫背部、裙褶和鞋跟。预览上方是生图参考，下方是同角度真实 3D 渲染，另补一张反侧 270°。三视图中的侧面和背面是依据原设计生成的新参考，不是原稿或实物扫描；反侧没有独立参考。脸部新增局部表情网格，独立眼球视线、唇形口型、量体合身和布料仿真不在本版范围。
 
-## 当前版本：面部精修
+### 面部精修
 
 - 同一骨架下调整侧面鼻唇至下颌的深度，让微笑的侧面轮廓更接近参考；补耳轮的形体，保留脸颊圆度和眼睛位置。
 - 修正眼下、鼻梁和脸颊的亮度，压淡斜侧耳前的灰影。耳部细节以侧面参考为主，避免把正面参考里的耳轮再混到斜侧脸颊。

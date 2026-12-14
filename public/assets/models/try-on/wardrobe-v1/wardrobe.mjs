@@ -84,11 +84,11 @@ export function createWardrobe(avatar, manifest) {
   function setFabric(id,{color,map}={}) {
     const parts=garments.get(id);
     if (!parts) throw new Error(`Template not loaded: ${id}`);
-    const name=manifest.templates[id].fabric;
+    const {fabric:name,fabricParts=[]}=manifest.templates[id];
     let count=0;
     for (const mesh of parts) {
       for (const mat of [mesh.material].flat()) {
-        if (mat.name!==name) continue;
+        if (mat.name!==name&&!fabricParts.includes(mat.name)) continue;
         if (color!==undefined) mat.color.set(color);
         if (map!==undefined) mat.map=map;
         mat.needsUpdate=true;count++;

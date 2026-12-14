@@ -16,25 +16,14 @@ function readBase(file){
  })().catch(e=>{baseBytes=null;throw e;});
  return baseBytes;
 }
-// The head is already painted with lighting in the source art. Keep its
-// fabric/scene lighting separate and sample the strongly stretched face UVs
-// with anisotropic filtering, rather than blurring the eyes in one direction.
-async function applyConceptFace(scene,renderer){
+// The portrait and its UVs ship together in the verified GLB.
+function prepareFace(scene,renderer){
  const face=scene.getObjectByName('Body_Face');
- if(!face?.isSkinnedMesh||!face.material?.map)return 'embedded';
- const original=face.material;
- let picture;
- try{
-  picture=await new T.TextureLoader().loadAsync(dir+'face-concept-m02.jpg?v=1');
-  picture.flipY=false;picture.colorSpace=T.SRGBColorSpace;
-  // Match the crop in scripts/bake_mobile_face_texture.py (atlas 2292×2244).
-  picture.repeat.set(2292/378,2244/744);picture.offset.set(-2/378,-2/744);
- }catch{picture=null;}
- const map=picture||original.map;
+ if(!face?.isSkinnedMesh||!face.material?.map)throw Error('底模缺少内嵌面部贴图');
+ const map=face.material.map;
  map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  map.needsUpdate=true;
- face.material=new T.MeshBasicMaterial({map,side:T.FrontSide});
- return picture?'concept-m02':'embedded-sharp';
+ return 'embedded';
 }
 export async function createStage(el,options,{reducedMotion=false,fixed=false}={}){
  if(!globalThis.isSecureContext||!globalThis.crypto?.subtle?.digest)throw Error('3D 校验需要安全连接');
@@ -53,7 +42,7 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false}={
  let disposed=false,frame,resize,controls;
  try{
   const [base,...garments]=await Promise.all([readBase(m.base).then(b=>loader.parseAsync(b,dir)),...visible.map(i=>loader.loadAsync(dir+m.templates[i].file))]);
-  const faceSource=await applyConceptFace(base.scene,renderer);
+  const faceSource=prepareFace(base.scene,renderer);
   const scene=new T.Scene(),manager=createWardrobe(base.scene,m),baseMeshes=[],meshSets=new Map();
   base.scene.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)baseMeshes.push(o);});
   visible.forEach((id,i)=>{
@@ -63,14 +52,16 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false}={
    const v=byTemplate.get(id);if(v.color)manager.setFabric(id,{color:v.color});
   });
   manager.setOutfit(outfit);
-  scene.add(base.scene,new T.HemisphereLight(0xfff7eb,0xc5a990,2.15));
-  const key=new T.DirectionalLight(0xfff1e6,2.2);key.position.set(2,3,4);scene.add(key);
-  const fill=new T.DirectionalLight(0xddefff,.8);fill.position.set(-2,1,2);scene.add(fill);
+  // The portrait and knit textures carry some baked lighting.
+  scene.add(base.scene,new T.HemisphereLight(0xfffaf4,0xe6d5cc,1.48));
+  const key=new T.DirectionalLight(0xfff6ef,1.08);key.position.set(-2,3,4);scene.add(key);
+  const fill=new T.DirectionalLight(0xe6f1ff,.46);fill.position.set(3,1,2);scene.add(fill);
+  const back=new T.DirectionalLight(0xfff6ec,.84);back.position.set(1,2,-3);scene.add(back);
   const camera=new T.PerspectiveCamera(34,1,.03,30);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
   controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableZoom=false;controls.enableDamping=false;
   renderer.domElement.style.touchAction='pan-y';
-  controls.target.set(0,fixed?.52:.48,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
+  controls.target.set(0,.46,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
   const readAngle=()=>{
    const actual=T.MathUtils.radToDeg(controls.getAzimuthalAngle());
    el.dataset.azimuth=String(actual);
@@ -79,12 +70,13 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false}={
   };
   controls.addEventListener('change',readAngle);
   function angle(a){
-   const r=T.MathUtils.degToRad(a);const radius=fixed?1.98:2.08;camera.position.set(radius*Math.sin(r),fixed?.56:.52,radius*Math.cos(r));controls.update();
+   const r=T.MathUtils.degToRad(a),radius=2.14;camera.position.set(radius*Math.sin(r),.50,radius*Math.cos(r));controls.update();
    el.dataset.angle=String(a);readAngle();
   }
   angle(fixed?0:15);
-  const size=()=>{const {clientWidth:w,clientHeight:h}=el;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
-  resize=new ResizeObserver(size);resize.observe(el);size();
+  // On narrow screens the canvas reserves space for the angle controls.
+  const size=()=>{const {clientWidth:w,clientHeight:h}=renderer.domElement.isConnected?renderer.domElement:el;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  resize=new ResizeObserver(size);resize.observe(renderer.domElement);size();
   const mixer=new T.AnimationMixer(base.scene);
   const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!fixed&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();
   const mounted=visible.map(id=>{

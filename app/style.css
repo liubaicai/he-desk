@@ -11,8 +11,10 @@ dialog{background:#fff9f0;border:1px solid #e6ceb0;border-radius:20px 20px 0 0;w
 :focus-visible{outline:2px solid #407e98;outline-offset:2px}
 .stage>.fallback-stage[hidden]{display:none}
 .stage.live{background:#ebc9a4 url('/assets/backgrounds/bg-nursery-room-mobile.webp') center center / cover}
-.stage.live::before{content:"";position:absolute;inset:auto 13% 3% 13%;height:21%;background:url('/assets/decorations/prop-wood-pedestal.webp') center bottom/100% 100% no-repeat;z-index:-1}
-.stage canvas{z-index:1}
+.stage.live:has(.try-angle-dock){--stage-lift:max(0px,60px - 15%)}
+.stage.live::before{content:"";position:absolute;inset:auto 13% calc(3% + var(--stage-lift,0px)) 13%;height:21%;background:url('/assets/decorations/prop-wood-pedestal.webp') center bottom/100% 100% no-repeat;z-index:-1}
+.stage.live:not([data-presentation=garment])::after{content:"";position:absolute;inset:auto 31% calc(11% + var(--stage-lift,0px)) 31%;height:4%;background:radial-gradient(ellipse closest-side,#7b452764,transparent);pointer-events:none}
+.stage canvas{z-index:1;height:calc(100% - var(--stage-lift,0px))}
 .closet-grid img{mix-blend-mode:multiply}
 .scene-list img,.stylelist img{mix-blend-mode:multiply}
 .wood-clothes{padding-top:22%}
@@ -267,6 +269,10 @@ nav a.on{background:#dfedf2;color:#346f88}
 .try-angle-dock .chips{gap:0;padding:2px}
 .try-angle-dock .btn{box-shadow:none;background:transparent;border:0;color:#6c513b;padding:2px 7px;font-size:11px;min-height:32px}
 .try-angle-dock .btn:focus-visible{background:#e4f1f5}
+@media(max-width:385px){
+ .try-stage-block .stage.live .stage-label{right:6px;bottom:auto;top:8px;font-size:10px}
+ .try-stage-block .try-angle-dock{left:50%;transform:translateX(-50%);width:max-content}
+}
 .try-stage-status{min-height:38px;padding:3px 11px;background:#f5e2cd}
 .try-stage-status small{color:#654f3c}
 .try-stage-status .btn{min-height:31px;padding-inline:8px;color:#2f697f;white-space:nowrap}
@@ -2121,7 +2127,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m55-presentation span{background:#2f6c89;color:white;border-radius:999px;padding:4px 10px;font-size:.77rem}
 .m55-stage .try-angle-dock{pointer-events:none;bottom:8px}
 .m55-stage .try-angle-dock button{pointer-events:auto;background:#fff9e9}
-.m55-stage #stage-label{bottom:37px}
+.m55-stage #stage-label{top:8px;bottom:auto;font-size:10px}
 .m55-reference,.m55-check{background:#f2f8fb;border:1px solid #e0edf3;border-radius:13px;margin:7px 0;padding:8px}
 .m55-reference{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,63px) minmax(0,63px);gap:5px;align-items:center}
 .m55-reference h2{font-size:.86rem;color:#2c5c74;margin:0}
