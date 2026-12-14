@@ -2092,7 +2092,8 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m52-row h2{font-size:15px;line-height:1.2;margin:0 0 1px;color:#2c3b40;overflow-wrap:anywhere}
 .m52-row small,.m52-row [data-m52-draft]{display:block;font-size:11px;color:#687780;overflow-wrap:anywhere}
 .m52-row [data-m52-draft]{background:#e5eff2;color:#35677d;border-radius:8px;padding:1px 5px;width:max-content;margin:3px 0}
-.m52-actions{display:flex;flex-wrap:wrap;gap:3px}.m52-actions .btn{min-height:26px;padding-inline:5px;font-size:11px}
+.m52-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.m52-actions .btn{min-height:32px;padding-inline:7px;font-size:11px}
+.m52-actions .btn.primary{flex:0 0 100%;min-height:44px;font-size:clamp(13px,3.6vw,15px);border-radius:24px}
 .m52-foot{font-size:12px;margin:2px 0;padding:5px 8px;border-radius:12px;background:#e6eef1;color:#465d6c}
 .m52-new{display:grid;grid-template-columns:1fr 1fr;gap:5px}.m52-new .btn{min-height:40px;border-radius:16px}
 @media(max-width:345px){.m52-row{gap:5px;grid-template-columns:minmax(86px,.78fr) minmax(0,1.22fr)}.m52-photo .m52-shot{height:60px}.m52-row small{font-size:10px}}
