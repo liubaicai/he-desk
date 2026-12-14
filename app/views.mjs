@@ -745,6 +745,9 @@ function matches({id,url:u,canEdit=true}){
  const d=one('drafts',id),header=`<header class="m22-head"><a href="${d?'/books/new?draftId='+encodeURIComponent(id):'/drafts'}" class="m22-back" aria-label="返回">${icon('back')}</a><h1>确认书目版本</h1><span class="m22-decor" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/prop-whale-plush.webp')}</span></header>`;
  if(!d||d.kind!=='books')return header+blank('没有找到这次录入草稿',btn('重新录入','/books/new','primary'));
  const p=u.searchParams,q=bookMatchQuery(p,d),hits=matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q);
+ const queryText=(p.get('q')||'').trim().slice(0,140),searchISBN=isbnKey(queryText);
+ const conflictingSearch=q.verified&&searchISBN&&searchISBN!==q.verified;
+ const clearSearch=new URL(u);clearSearch.searchParams.delete('q');clearSearch.searchParams.set('search','1');
  const options=hits.filter(h=>h.selectable),requested=p.get('pick'),h=options.find(x=>x.key===requested||x.source==='owned'&&x.book.id===requested)||(!requested?options.find(x=>x.book.id===d.chosenFrom&&x.source===(d.editionSelection?.source||'owned'))||options[0]:null);
  const evidence=bookEvidenceURL('/books/check',p,id,{from:'matches'}),coverKind=d.photo&&d.photo===d.editionSelection?.cover?'候选版本封面':d.editionNeedsReview||d.chosenFrom&&!d.editionSelection?'待核对的封面':d.photo?.startsWith('/api/media/')?'你拍摄的封面':'草稿封面';
  const owned=list('books');
@@ -767,10 +770,13 @@ function matches({id,url:u,canEdit=true}){
  return header+`<p class="m22-note">ⓘ ${d.editionNeedsReview?'旧版资料待复核，请对照手中这本书。':'请对照手中的书，不会自动入库。'}</p>`+
  (d.photo?`<section class="m22-draft-cover"><span>${icon('camera')} ${tx(coverKind)}</span>${img(d.photo,'草稿封面')}</section>`:'')+
  (q.verified?`<p class="m22-isbn-note">已核验 ISBN：${tx(q.verified)}。只可选用同版。</p>`:q.isbn?`<p class="m22-isbn-note">查询 ISBN：${tx(q.isbn)}。请与实物核对。</p>`:'')+
+ (conflictingSearch?'<p class="m22-isbn-note" data-m22-search-conflict>未采用搜索的 ISBN '+tx(searchISBN)+'；仍以已核验 ISBN 为准。要更正实物 ISBN，请选「都不是，手动录入」。</p>':'')+
  (q.invalid?note('ISBN 校验未通过，请更正或手动录入。'):cards||blank('没有可核实的候选书目','<p class="muted">可按书名查找已有记录，也可以手动录入。</p>'))+
  `<div class="m22-actions">${h&&canEdit?control('选择此版本 ›','select-edition',h.key,'primary'):''}${canEdit?control('都不是，手动录入','reject-edition',d.id,''):''}</div>`+
  (clues?`<details class="m22-clues"><summary>查看 ${other.length} 条核对线索</summary><div>${clues}</div></details>`:'')+
- `<details class="m22-more"${q.invalid?' open':''}><summary>搜索其它书目</summary>${search(u,'补充书名或有效 ISBN')}</details>
+ `<details class="m22-more"${q.invalid||queryText||p.get('search')==='1'?' open':''}><summary>搜索其它书目</summary>
+  <form data-form="search" role="search" class="search">${icon('search')}<input type="search" aria-label="补充书名或有效 ISBN" name="q" maxlength="140" placeholder="补充书名或有效 ISBN" value="${tx(queryText)}"><button class="btn tiny" type="submit">搜索</button></form>
+  ${queryText?'<a class="btn tiny m22-clear-search" data-m22-clear href="'+tx(clearSearch.pathname+clearSearch.search)+'">清除搜索词</a>':''}</details>
  <div class="m22-tail">${btn('查看重复证据',evidence,'tiny')}${q.isbn?btn('查馆外书目','/books/recommendations?mode=discover&isbn='+encodeURIComponent(q.isbn),'tiny'):''}</div>
  ${demo()?'<p class="m22-demo">M22 · 演示数据</p>':''}`;
 }

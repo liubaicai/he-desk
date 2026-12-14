@@ -1103,7 +1103,7 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m22-actions{display:grid;gap:6px;margin:5px 12px 0}
 .m22-actions .btn{min-height:36px;color:#266781;border:1px solid #4a8596;border-radius:32px;background:#fff9f2;font-weight:800;font-size:16px}
 .m22-actions .btn.primary{min-height:43px;background:linear-gradient(120deg,#4a859a,#30687b);color:#fff;font-size:clamp(18px,5.45vw,24px)}
-.m22-more{margin:0 15px;font-size:12px;color:#625a50}.m22-more .search{margin-top:6px}
+.m22-more{margin:0 15px;font-size:12px;color:#625a50}.m22-more .search{margin-top:6px}.m22-more .search input{min-width:0}.m22-more .search button{flex:0 0 auto;min-height:44px;min-width:48px;white-space:nowrap}.m22-more .m22-clear-search{min-height:44px;margin-top:4px}
 .m22-tail{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
 .m22-tail .btn{border:0;background:transparent;color:#365c70;text-decoration:underline}
 .m22-demo{text-align:center;font-size:11px;color:#716459;margin:0}
