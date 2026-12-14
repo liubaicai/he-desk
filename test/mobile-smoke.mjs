@@ -1255,6 +1255,19 @@ try{
  await fill('[name=name]','小鲸的家');await submit();await wait('location.search.includes("step=child")');
  await fill('[name=nickname]','小鲸');await fill('[name=birth]','2024-06');
  await click('[data-action=family-draft]');await wait('document.querySelector(".m07-status").textContent.includes("草稿已保存")');
+ await open('/onboarding','让小屋更顺手');
+ assert.match(await js('document.querySelector(".m07-hint").textContent'),/已恢复上次保存/);
+ assert(await js('document.querySelector(".m07-steps [aria-current]").textContent.includes("偏好")'));
+ for(const width of [390,320])if(shouldSnap('m07b-resume-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m07b-resume-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
+
  await open('/onboarding?step=child','先认识一下小宝贝');
  assert.equal(await js('document.querySelector("[name=nickname]").value'),'小鲸');
  assert.equal(await js('document.querySelector("[name=birth]").value'),'2024-06');

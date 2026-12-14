@@ -76,9 +76,12 @@ export const setupDraft=()=>({...userFlow.session.draft,...userFlow.setupEdits})
 export const displaySetupMonth=(value)=>/^\d{4}-\d{2}$/.test(value||'')?value.slice(0,4)+'年'+value.slice(5)+'月':'选择出生月份';
 const setupMonth=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit'}).format(new Date());
 export function setupStep(c){
- const d=setupDraft(),i=Math.max(0,setupSteps.indexOf(c.url.searchParams.get('step')));
+ const d=setupDraft(),requested=c.url.searchParams.get('step'),i=setupSteps.indexOf(requested);
  const hasBirth=/^\d{4}-(0[1-9]|1[0-2])$/.test(d.birth||'')&&d.birth>='1900-01'&&d.birth<=setupMonth();
- return !d.name?.trim()?'family':i===2&&(!d.nickname?.trim()||!hasBirth)?'child':setupSteps[i];
+ if(!d.name?.trim())return 'family';
+ const childReady=!!d.nickname?.trim()&&hasBirth;
+ if(i<0)return childReady?'preferences':'child';
+ return i===2&&!childReady?'child':setupSteps[i];
 }
 function setup(c){
  const d=setupDraft(),step=setupStep(c),i=setupSteps.indexOf(step);
@@ -101,7 +104,7 @@ function setup(c){
    ${select('displayScale','字体',[['normal','标准'],['large','大字']],d.displayScale||'normal')}
    ${select('motion','动态效果',[['normal','标准'],['reduce','减少动态']],d.motion||'normal')}</div></section>`
  ];
- return `<div class="m07-hint">返回不丢草稿，保存后可继续完善</div>
+ return `<div class="m07-hint">${!c.url.searchParams.get('step')&&userFlow.session.draft?.name?'已恢复上次保存的小屋草稿，可返回修改':'返回不丢草稿，保存后可继续完善'}</div>
  <ol class="m07-steps" aria-label="建立小屋进度">${['家庭','宝贝','偏好'].map((label,n)=>`<li ${i===n?'aria-current="step"':''}><i>${n<i?'✓':n+1}</i>${label}</li>`).join('')}</ol>
  <h1 class="m07-title">${['给小屋起个名字','先认识一下小宝贝','让小屋更顺手'][i]}</h1>`+
  form('setup',`<input type="hidden" name="step" value="${step}">${parts[i]}${house()}
