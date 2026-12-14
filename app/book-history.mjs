@@ -1,5 +1,5 @@
 // A physical copy, a catalog entry, and a verified historical ISBN are distinct.
-import {isbnKey} from './books.mjs';
+import {bookInventory,isbnKey,verifiedBookISBN} from './books.mjs';
 import {isoDate} from './ledger.mjs';
 
 export const readingMoods=['喜欢','很喜欢','不喜欢','暂不确定'];
@@ -12,6 +12,20 @@ export function childReading(logs,childId){
   if(r.childId?r.childId!==childId:identified.size>0&&(!childId||[...identified].some(k=>k!==childId)))return false;
   seen.add(r.id);return true;
  }).sort(readingOrder);
+}
+
+// Continue with an available physical copy, not a set shell or an unrelated edition.
+export function homeReadingChoices(books,logs,{childId='home',asOf}={}){
+ const ready=new Map(books.filter(b=>!b.deleted&&!b.archived&&!b.exclude&&b.format!=='set'&&bookInventory(b)==='在家').map(b=>[b.id,b]));
+ const own=childReading(logs,childId).filter(r=>{
+  const copy=ready.get(r.bookId),source=readingSourceKey(r.source);
+  if(!copy||r.editionId||source&&source!=='owned'||asOf&&r.date>asOf)return false;
+  const reported=String(r.isbn||'').trim(),isbn=isbnKey(reported);
+  return !reported||!!isbn&&isbn===verifiedBookISBN(copy);
+ });
+ const counts=new Map();
+ for(const row of own)counts.set(row.bookId,(counts.get(row.bookId)||0)+1);
+ return {ready,latest:ready.get(own[0]?.bookId),counts};
 }
 
 export function editionReading(subject,logs,{outside=false,includeUnverified=!outside,childId}={}){

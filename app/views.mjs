@@ -1,7 +1,7 @@
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -87,7 +87,7 @@ const todayIcon=name=>'<svg aria-hidden="true" class="today-icon today-icon-'+na
  bell:'<path d="M18 10a6 6 0 0 0-12 0c0 4-1.3 5.6-2 6.5h16c-.7-.9-2-2.5-2-6.5ZM10 20a2 2 0 0 0 4 0M11 3h2"/>'
 }[name]||'')+'</svg>';
 function today({url:u,canEdit=true}){
- const garments=list('garments'),ready=garments.filter(canWear),books=list('books').filter(b=>bookInventory(b)==='在家');
+ const garments=list('garments'),ready=garments.filter(canWear),books=list('books');
  const date=day(),w=state.weather,dated=w?.date||w?.updated,when=dated===date?'手填':dated>date?'计划':'历史';
  const choices=new Map(u.searchParams.getAll('pick').map(x=>x.split(':')));
  const todayWeather=w&&dated===date?outfitAdvice(garments,{...w,space:w.space||'室外',minutes:w.minutes||60,activity:w.activity||'日常'},state.settings,Object.fromEntries(choices)):null;
@@ -101,8 +101,8 @@ function today({url:u,canEdit=true}){
  });
  const ids=rows.map(({item:g})=>g.id).join(','),idsQuery='?ids='+encodeURIComponent(ids);
  const has3d=rows.length>0&&rows.every(({item:g})=>resolveModel(g).model);
- const recent=list('reading').filter(r=>r.bookId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
- const book=recent.map(r=>books.find(b=>b.id===r.bookId)).find(Boolean)||books[0],logs=book?recent.filter(r=>r.bookId===book.id):[];
+ const {ready:readable,latest,counts}=homeReadingChoices(books,list('reading'),{childId:state.settings.childId,asOf:date});
+ const book=latest||readable.values().next().value,reads=counts.get(book?.id)||0;
  const pending=wardrobeAlerts(garments,state.settings,list('reminders'),date).filter(x=>x.state==='pending');
  const summary=spend(list('purchases'),'month');
  const countItems=k=>new Set(pending.filter(x=>x.kind===k).flatMap(x=>x.items.map(g=>g.id))).size;
@@ -127,9 +127,10 @@ function today({url:u,canEdit=true}){
  <div class="today-outfit-actions">${canEdit?btn('记录穿着','/wear-logs/new'+idsQuery,'primary tiny')+btn('收藏为搭配','/outfits/new'+idsQuery,'tiny'):''}${has3d?btn('可选 3D 试穿','/try-on'+idsQuery,'tiny'):''}</div></details>`:''}`,'today-card today-clothes');
  const reading=card(`<div class="today-reading">
  ${book&&pic(book.photo)?`<a href="${bookURL(book)}" class="today-book-img">${img(book.photo,book.name,'cover')}</a>`:media('decorations/decoration-little-book.svg','today-book-img')}
- <div class="today-book-copy"><h2>${icon('book-open')} 今晚一起读</h2>${book?`<a href="${bookURL(book)}">《${tx(book.name)}》</a>`:'<p>书架还没有图书</p>'}
- <small>${logs.length?`已共读 <b>${logs.length}</b> 次`:'还没有这本书的共读记录'}</small></div>
- ${canEdit?btn(book?'记录共读':'录入一本书',book?'/reading-logs/new?bookId='+encodeURIComponent(book.id):'/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
+ <div class="today-book-copy"><h2>${icon('book-open')} 今晚一起读</h2>${book?`<a href="${bookURL(book)}">《${tx(book.name)}》</a>`:books.length?'<p>暂时没有可推荐的单册</p>':'<p>书架还没有图书</p>'}
+ <small>${reads?`已共读 <b>${reads}</b> 次`:book?'还没有这本书的共读记录':books.length?'可去书架查看现有藏书':'放进第一本想共读的书'}</small></div>
+ ${canEdit&&book?btn('记录共读','/reading-logs/new?bookId='+encodeURIComponent(book.id),'tiny today-read-btn'):
+   canEdit&&!books.length?btn('录入一本书','/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
  return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="/reminders" aria-label="查看衣柜提醒">${todayIcon('bell')} ${tx(reminderText||'暂无待处理提醒')} <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details data-home-pending ${drafts?'':'hidden'}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks">查看素材任务</a></details></section>`:''}</div>`;
 }
 const wardrobeGlyph=(name)=>{
@@ -423,9 +424,7 @@ function bookshelf({url:u,canEdit}){
  const clean=new URL(u);clean.searchParams.delete('page');clean.hash='';
  const detail=(b,from='shelf')=>booksURL(bookURL(b),q,{from,batch:'',page:page>1?page:''});
  const management=booksURL('/books',q,{page:''});
- const ready=new Map(all.filter(b=>bookInventory(b)==='在家'&&b.format!=='set'&&!b.exclude).map(b=>[b.id,b]));
- const previous=reading.filter(r=>ready.has(r.bookId)&&!r.editionId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
- const top=ready.get(previous?.bookId);
+ const {ready,latest:top,counts}=homeReadingChoices(all,reading,{childId:state.settings.childId,asOf:day()});
  const picks=ownedPicks(all,reading,{childId:state.settings.childId,archive:list('books',{archive:true}),editions:[...list('editions'),...list('editions',{archive:true})],asOf:day()}).filter(x=>x.book.id!==top?.id&&!x.copies.some(c=>c.id===top?.id));
  const next=(top&&picks.find(x=>x.book.tag&&x.book.tag!==top.tag))||picks[0];
  const urlPage=p=>withQ(clean,'page',p>1?String(p):'');
@@ -443,7 +442,7 @@ function bookshelf({url:u,canEdit}){
  <small aria-live="polite">第 ${page} / ${pages} 架 · ${filtered.length} 项藏书</small>
  ${page<pages?btn('下一架 ›',urlPage(page+1),'tiny'):'<span></span>'}</div>`:'')+
  (top?card(`${shelfCover(top)}<div class="m03-read-info"><h2>继续一起读</h2>
- <small>${tx(top.name)} · 已共读 <b>${reading.filter(r=>r.bookId===top.id&&!r.editionId).length}</b> 次</small></div>${cta}`,'m03-reading'):
+ <small>${tx(top.name)} · 已共读 <b>${counts.get(top.id)||0}</b> 次</small></div>${cta}`,'m03-reading'):
   all.length?card(`<div class="m03-read-info"><h2>一起读一本</h2><small>从现有书目选择，或查看共读记录</small></div>${cta}`,'m03-reading m03-first'):'')+
  `<a href="/books/check" class="m03-check"><span aria-hidden="true">⌕</span><b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small>${shelfScan}</a>
  <h2 class="m03-next-title" id="shelf-next">下一本读什么</h2>`+

@@ -999,7 +999,7 @@ try{
  await open('/weather','天气与出行',reminderOrigin);
  await click('[data-action=weather-city]');await m18Change('city','合成小屋城市');
  await fill('[name=temp]','19');await fill('[name=rain]','no');await submit();
- await wait('document.querySelector(".m18-hero").textContent.includes("手动输入")');
+ await wait('(()=>{const h=document.querySelector(".m18-hero");return h?.textContent.includes("合成小屋城市")&&h.textContent.includes("非实时预报")&&h.querySelector(".m18-temp strong")?.textContent.trim()==="19°C"})()');
  assert.equal((await m19Read()).settings.find(x=>x.id==='home').city,'合成小屋城市');
  await open('/reminders?status=snoozed','暂时不够穿',reminderOrigin);
  assert.equal(await js('document.querySelector("[data-alert-id=temporary-4]").dataset.alertState'),'snoozed');
@@ -2799,6 +2799,38 @@ try{
  await open('/wardrobe?q=合成已售外套','去试穿');
  await wait('!!document.querySelector("[data-garment-id=m48-sale]")');
  assert(await js('document.querySelector("[data-garment-id=m48-sale]")'));
+ const tonightApp=await fixtureApp({file:':memory:'});
+ await new Promise(r=>tonightApp.listen(0,'127.0.0.1',r));auxiliaryApps.push(tonightApp);
+ const tonightOrigin='http://127.0.0.1:'+tonightApp.address().port;
+ const tonightPut=async(kind,id,data)=> {
+  const response=await fetch(tonightOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+  assert.equal(response.status,200,await response.text());
+ };
+ await tonightPut('settings','home',{demo:false,nickname:'合成共读小屋',childId:'tonight-child'});
+ for(const [key,data] of [['excluded',{name:'不推荐的合成单册',exclude:true}],['set',{name:'馆藏合成套装',format:'set'}],['loan',{name:'借出的合成单册',inventoryStatus:'借出'}]]){
+  await tonightPut('books','tonight-'+key,data);
+  await tonightPut('reading','tonight-log-'+key,{bookId:'tonight-'+key,source:'自有',date:beijingDay,childId:'tonight-child'});
+ }
+ await open('/today','暂时没有可推荐的单册',tonightOrigin);
+ assert(await js('document.querySelector(".today-read-btn").pathname==="/bookshelf"'));
+ const goodTonight={name:'家中可读的合成单册',isbn:'9787533276812',photo:'/assets/samples/books/sample-book-animal-friends-thumb.webp'};
+ await tonightPut('books','tonight-valid',{...goodTonight,isbn:'9787533256739'});
+ const tonightOwned={bookId:'tonight-valid',source:'自有',date:beijingDay,childId:'tonight-child'};
+ await tonightPut('reading','tonight-log-changed',tonightOwned);
+ await tonightPut('books','tonight-valid',goodTonight);
+ await tonightPut('reading','tonight-log-same',tonightOwned);
+ await tonightPut('reading','tonight-log-other-child',{...tonightOwned,childId:'different-child'});
+ await tonightPut('editions','edition-'+goodTonight.isbn,{name:'合成馆外同版',isbn:goodTonight.isbn});
+ await tonightPut('reading','tonight-log-library',{editionId:'edition-'+goodTonight.isbn,source:'图书馆',date:beijingDay,childId:'tonight-child'});
+ await open('/today',goodTonight.name,tonightOrigin);
+ assert.equal(await js('document.querySelector(".today-book-copy small b").textContent'),'1');
+ assert.equal(await js('new URL(document.querySelector(".today-read-btn").href).searchParams.get("bookId")'),'tonight-valid');
+ await snap('m01e-home-read-390');
+ await click('.today-read-btn');
+ await wait('location.pathname==="/reading-logs/new"&&document.querySelector("main").textContent.includes("家中可读的合成单册")');
+ await open('/bookshelf','继续一起读',tonightOrigin);
+ assert(await js('document.querySelector(".m03-read-info").textContent.includes("家中可读的合成单册")'));
+ assert.equal(await js('document.querySelector(".m03-read-info small b").textContent'),'1');
  const syntheticRender=await c('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
   if(location.origin!==${JSON.stringify(origin)}||location.pathname!=='/today')return;
   const desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');let first=true;
