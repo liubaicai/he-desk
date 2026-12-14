@@ -1831,6 +1831,13 @@ try{
  assert(await js('document.querySelector("[data-m32-date]").textContent==="2026年12月7日" && document.querySelector("[data-m32-count]").textContent===document.querySelector("[name=notes]").value.length+" / 200"'));
  await js(`(async()=>{const cv=document.createElement('canvas');cv.width=210;cv.height=180;const c=cv.getContext('2d');const g=c.createLinearGradient(0,0,185,175);g.addColorStop(0,'#ded097');g.addColorStop(.53,'#7f804c');g.addColorStop(1,'#5e693d');c.fillStyle=g;c.fillRect(0,0,210,180);c.strokeStyle='#785539';c.lineWidth=4;c.beginPath();c.moveTo(2,29);c.bezierCurveTo(83,34,135,55,210,27);c.stroke();for(const [x,y,theta,col] of [[44,75,-.49,'#dcb343'],[109,96,.2,'#efc964'],[165,70,.45,'#dba949']]){c.save();c.translate(x,y);c.rotate(theta);c.fillStyle=col;c.beginPath();c.moveTo(0,-43);c.bezierCurveTo(26,-20,39,17,0,52);c.bezierCurveTo(-37,20,-22,-12,0,-43);c.fill();c.strokeStyle='#8e6e34';c.lineWidth=1.1;c.beginPath();c.moveTo(0,-50);c.lineTo(0,50);for(let k=-20;k<=32;k+=13){c.moveTo(0,k);c.lineTo(15,k-10);c.moveTo(0,k+5);c.lineTo(-15,k-4);}c.stroke();c.restore();}const b=await new Promise(r=>cv.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([b],'synthetic-leaf.png',{type:'image/png'}));const el=document.querySelector('[data-photo]');el.files=d.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');
+ const pendingObservationPhoto=await js('document.querySelector("#photo-frame img").src');
+ const pendingObservationUploads=requests.filter(x=>x.endsWith('/api/media')).length;
+ await click('[data-action=m32-zoom][data-value=edit]');
+ await wait('!!document.querySelector("dialog[open] figure img")');
+ assert.equal(await js('document.querySelector("dialog figure img").src'),pendingObservationPhoto);
+ await js('document.querySelector("dialog").close()');
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,pendingObservationUploads);
 
  await js(`(()=>{const real=window.fetch.bind(window);window.fetch=(url,opts)=>{
   if(url==='/api/media'&&opts.method==='POST')return new Promise(resolve=>{window.m32Media=()=>resolve(real(url,opts));});

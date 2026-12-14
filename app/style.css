@@ -2267,3 +2267,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 
 .m26-submit .icon{display:none}
 @media(max-width:335px){.m26-query form>.icon,.m26-submit span{display:none}.m26-query .m26-submit{order:-1;width:30px;min-height:34px;display:grid;place-items:center;padding:2px;background:transparent}.m26-submit .icon{display:block;width:16px;height:16px}.m26-query form{gap:1px;padding-inline:3px}}
+
+.m32-photo-zoom,.m32-read .m32-photo-zoom.btn{display:block;width:100%;min-height:0;padding:0;background:transparent;border:0;border-radius:9px;cursor:zoom-in}
+.m32-photo-frame>.m32-photo-zoom{height:100%}
+.m32-photo-zoom:focus-visible{outline:2px solid #32768b;outline-offset:-3px}

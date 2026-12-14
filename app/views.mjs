@@ -1183,7 +1183,7 @@ function growthObservation({id,url:u,canEdit}){
   return header+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
    <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(o.tag),growthNode(o.tag),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
    ${o.notes&&o.notes!==o.name?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}
-   ${img(o.photo,'观察照片','m04-observation-photo')}</section>`+warning+err+
+   ${pic(o.photo)?control(img(o.photo,'','m04-observation-photo')+'<span class="visuallyhidden">放大查看观察照片</span>','m32-zoom','read','m32-photo-zoom'):''}</section>`+warning+err+
    btn(m30Symbol('pencil')+' 编辑观察',observedLink(o,editQ),'primary m32-save')+del;
  }
  const selected=o?.tag||(growthNodeReturn(u)?u.searchParams.get('nodeId'):q.get('tag')||'');
@@ -1197,7 +1197,7 @@ function growthObservation({id,url:u,canEdit}){
    <textarea placeholder="写下刚刚发生的一件小事…" id="m32-event" name="notes" maxlength="${Math.max(200,text.length)}" rows="2">${tx(text)}</textarea><small data-m32-count>${text.length} / 200</small></div></section>
    <section class="m32-section m32-photo">
     <h2 class="m32-caption">${icon('camera')}照片 <small>（可选）</small></h2>
-    <div class="m32-tiles"><div id="photo-frame" class="m32-photo-frame">${img(o?.photo,'已有的观察照片')||'<span>没有照片</span>'}</div>
+    <div class="m32-tiles"><div id="photo-frame" class="m32-photo-frame">${pic(o?.photo)?control(img(o.photo,'')+'<span class="visuallyhidden">放大查看当前观察照片</span>','m32-zoom','edit','m32-photo-zoom'):'<span>没有照片</span>'}</div>
     <details class="m32-pick"><summary><i aria-hidden="true">＋</i><b>${o?.photo?'更换照片':'添加照片'}</b></summary><div>
      <label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" data-photo></label>
      <label class="btn">${icon('add')} 从相册选<input class="visuallyhidden" type="file" accept="image/jpeg,image/png,image/webp" data-photo></label></div></details></div>

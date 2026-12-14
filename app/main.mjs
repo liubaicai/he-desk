@@ -326,7 +326,12 @@ function showPhoto(){
   const photo=f.querySelector('[data-m32-photo-status]');
   remove.closest('label').hidden=!(src||hidden);
   frame.textContent='';
-  if(src&&!hidden){const i=document.createElement('img');i.src=src;i.alt='当前观察照片';frame.append(i);}
+  if(src&&!hidden){
+   const i=document.createElement('img'),button=document.createElement('button');
+   i.src=src;i.alt='当前观察照片';button.type='button';button.className='m32-photo-zoom';
+   button.dataset.action='m32-zoom';button.dataset.value='edit';button.setAttribute('aria-label','放大查看当前观察照片');
+   button.append(i);frame.append(button);
+  }
   else frame.textContent=hidden?'将移除照片':'没有照片';
   frame.setAttribute('aria-busy',String(!!c.uploads[key]));
   photo.textContent=hidden?'保存后只从本条移除，不会删除其他记录的照片。':c.uploads[key]||c.issues[key]?status:c.pending[key]?(c.pending[key].saved?'照片已上传，等待写入记录':'照片已选 · 待保存'):src?'照片已保存':'';
@@ -1135,6 +1140,14 @@ async function click(e){
    }else if(a==='delete'){if(!confirm(kind==='purchases'?'删除这笔购买及其退款？统计将重算，库存与阅读不受影响。':'确定删除这条记录？'))return;await remove(kind,x);}
    else {if(kind==='books'&&a==='archive'&&bookInventory(x)==='借出')throw Error('请先归还借出的图书');await save(kind,{...x,archived:a==='archive'},kind==='books'?{optimistic:true}:{});}
    if(a==='restore'){render();pop('已恢复');}else {go(kind==='observations'?growthBack(context.url):kind==='garments'?'/wardrobe':kind==='books'?(context.url.searchParams.get('from')==='books'?booksURL('/books',context.url.searchParams,{batch:''}):'/bookshelf'):kind==='reading'?(readingListReturn(context.url.searchParams.get('history'))||'/reading-logs'):kind==='wear'?wearPath({source:context.url.searchParams.get('outfitId'),garment:context.url.searchParams.get('garmentId')}):kind==='purchases'?(transactionReturn(context.url)||'/spending'):'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
+  }
+  case 'm32-zoom':{
+   if(context.page?.id!=='M32'||userFlow.session.account?.role==='viewer')return;
+   const f=app.querySelector('form[data-form=observation]');
+   const flat=camera.pending.photo?.url;
+   const src=v==='edit'&&f&&!f.elements.removePhoto.checked?(flat?.startsWith('blob:')?tx(flat):pic(camera.source.photo)):v==='read'&&!f?pic(one('observations',context.id)?.photo):'';
+   if(src)modal('观察照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="当前观察照片放大预览"><figcaption>只查看照片，不会上传或保存</figcaption></figure>`);
+   break;
   }
   case 'm30-source':{
    const details=app.querySelector('#m30-source-panel');if(!details)return;
