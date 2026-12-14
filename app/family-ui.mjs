@@ -171,11 +171,13 @@ function account(c){
  const v=userFlow.page,u=userFlow.session.account,local=userFlow.session.mode==='local',admin=u?.role==='admin';
  const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  const art=k=>'<img class="m49-prop" src="/assets/decorations/'+k+'.webp" alt="">';
+ const illustration=!local&&!!u?.email&&u.email.length<=32;
+
  const group=(title,key,body)=>'<section class="m49-card"><h2>'+mark(key)+title+'</h2>'+body+'</section>';
  const row=(title,value,tail='')=>'<div class="m49-row"><strong>'+title+'</strong><span>'+tx(value)+'</span>'+tail+'</div>';
  const link=(title,url,key)=>'<a class="m49-link" href="'+url+'">'+mark(key)+title+mark('chevron-right')+'</a>';
  const device=c.devicesError?'<p class="m49-hint" role="status">暂时读不到登录设备，并不表示没有其他会话。'+nav('/settings/account','重试读取','tiny')+'</p>':v?'':'<p class="m49-hint" role="status">正在读取登录设备…</p>';
- return '<section class="m49-identity">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+tx(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+art('prop-whale-plush')+'</section>'+
+ return '<section class="m49-identity'+(illustration?' m49-identity-reference':!local&&u?.email?' m49-identity-wide':'')+'">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+tx(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+(illustration?'<img class="m49-original-art" src="/assets/decorations/m49-account-original.webp" alt="" width="287" height="226">':local?art('prop-whale-plush'):'')+'</section>'+
  group('账号信息','observation',row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny','change-email'):'')+
  (!local?'<details class="m49-details"><summary>修改家长昵称</summary>'+form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'))+'</details>':'')+
  link('所属家庭 · '+tx(u?.name||'未加入'),'/settings/family','nav-growth-outline'))+
