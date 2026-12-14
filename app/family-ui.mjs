@@ -87,7 +87,7 @@ function setup(c){
  const d=setupDraft(),step=setupStep(c),i=setupSteps.indexOf(step);
  const preset=d.avatarPreset==='whale'?'whale':'toddler';
  const thumb=`<img id="m07-avatar-img" src="${A+setupAvatars[preset]}" alt="">`;
- const house=()=>`<div class="m07-house" aria-label="当前小屋名"><img src="${A}decorations/prop-house-lamp-thumb.webp" alt=""><img src="${A}decorations/prop-whale-plush.webp" alt=""><div><small>家庭名</small><b data-m07-house>${tx(d.name||'我的小屋')}</b></div></div>`;
+ const house=()=>`<div class="m07-house${step==='child'?' m07-house-original':''}" aria-label="当前小屋名">${step==='child'?`<img class="m07-cabinet-art" src="${A}backgrounds/bg-onboarding-child-cabinet.webp" width="325" height="242" alt="">`:`<img src="${A}decorations/prop-house-lamp-thumb.webp" alt=""><img src="${A}decorations/prop-whale-plush.webp" alt="">`}<div><small>家庭名</small><b data-m07-house>${tx(d.name||'我的小屋')}</b></div></div>`;
  const row=(label,hint,art,element)=>`<span class="m07-summary"><img src="${A}decorations/${art}.svg" alt=""><span><b>${label}</b><small>${hint}</small></span>${element}</span>`;
  const select=(name,label,options,selected)=>`<label class="field">${label}<select name="${name}">${options.map(([value,text])=>`<option value="${value}" ${value===selected?'selected':''}>${text}</option>`).join('')}</select></label>`;
  const parts=[
