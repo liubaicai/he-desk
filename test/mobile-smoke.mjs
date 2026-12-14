@@ -721,6 +721,19 @@ try{
   await nap(85);await snap('m43-preferences-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/settings/privacy','当前服务商：未配置');
+ assert(await js('document.querySelectorAll(".m44-grants input[role=switch]").length===4&&[...document.querySelectorAll(".m44-grants input")].every(x=>x.disabled&&!x.checked)'));
+ await click('.m44-grant details summary');
+ assert(await js('document.querySelector(".m44-grant details").open&&document.querySelector(".m44-grant dl").textContent.includes("未配置")'));
+ await click('.m44-grant details summary');
+ for(const width of [390,320])if(shouldSnap('m44-privacy-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m44-privacy-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  // A legacy inventory row can still carry the old draft kind. The edit detour must update that row.
  await putHome('garments',wornId,{...washable,care:'可穿',kind:'garments'});
  await putHome('purchases','m10-linked',{garmentId:wornId,name:'原购买备注',category:'衣物',amount:null,gift:true,date:'2024-04-01'});
@@ -1289,6 +1302,9 @@ try{
  await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
  assert.equal(await js('document.documentElement.dataset.scale'),'large');
 
+ await open('/settings/privacy','暂无云端处理授权',familyOrigin);
+ assert(await js('![...document.querySelectorAll(".m44-actions a")].some(a=>a.pathname==="/settings/assets")'));
+ await open('/settings/assets','此页面仅向家庭管理员开放。',familyOrigin);
  for(const p of ['/settings/account','/settings/family',invite]){
   const r=await fetch(familyOrigin+p);assert.equal(r.status,200);
  }
