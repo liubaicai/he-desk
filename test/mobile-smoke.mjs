@@ -329,9 +329,13 @@ try{
  await fill('[name=editionName]','从朋友那读的书');
  await fill('[name=notes]','只记这次共读');
  await js(`(()=>{const real=window.fetch;let count=0;window.fetch=async(input,init)=>{const r=await real(input,init);
-  if(typeof input==='string'&&input.startsWith('/api/records/reading/')&&r.ok&&++count===1){await r.text();throw new TypeError('synthetic dropped save receipt');}return r;};})()`);
- await submit();await wait('document.querySelector("[data-m30-status]")?.textContent.includes("未收到保存确认")');
- assert.equal(await js('document.querySelector("[name=notes]").value'),'只记这次共读');
+  if(typeof input==='string'&&input.startsWith('/api/records/reading/')&&r.ok&&++count===1){
+   await r.text();await new Promise(resolve=>{window.m30ReleaseLostReceipt=resolve;});throw new TypeError('synthetic dropped save receipt');}return r;};})()`);
+ await submit();await wait('typeof window.m30ReleaseLostReceipt==="function"');
+ assert(await js('document.querySelector("[data-form=reading]").getAttribute("aria-busy")==="true"&&document.querySelector("[name=notes]").disabled'));
+ await js('window.m30ReleaseLostReceipt();window.m30ReleaseLostReceipt=null;void 0');
+ await wait('document.querySelector("[data-m30-status]")?.textContent.includes("未收到保存确认")');
+ assert(await js('document.querySelector("[name=notes]").value==="只记这次共读"&&!document.querySelector("[name=notes]").disabled&&!document.querySelector("[data-form=reading]").hasAttribute("aria-busy")'));
  const state30=()=>fetch(readingOrigin+'/api/records').then(r=>r.json());
  const committed30=(await state30()).reading.filter(r=>r.name==='从朋友那读的书');assert.equal(committed30.length,1);
  await submit();await wait('location.pathname==="/reading-logs"&&document.querySelector("main").textContent.includes("从朋友那读的书")');
@@ -860,7 +864,15 @@ try{
  await fill('[name=fit]','合身');await fill('[name=care]','可穿');await js('document.querySelector("[data-form=garment]").requestSubmit()');
  await wait('document.querySelector("h1").textContent.includes("衣物详情")&&document.querySelector("main").textContent.includes("续拍卫衣")');
  const wornId=await js('location.pathname.split("/").pop()');
- await open('/wear-logs/new?ids='+wornId,'记录今天的穿着');await js('document.querySelector("input[name=laundry]").click()');await snap('wardrobe-wear');await submit();
+ await open('/wear-logs/new?ids='+wornId,'记录今天的穿着');await js('document.querySelector("input[name=laundry]").click()');await snap('wardrobe-wear');
+ await js(`(()=>{
+  const real=window.fetch.bind(window);
+  window.fetch=(url,opts)=>typeof url==='string'&&url.startsWith('/api/records/wear/')&&opts?.method==='PUT'?
+   new Promise(resolve=>{window.m17Release=()=>{window.fetch=real;resolve(real(url,opts));};}):real(url,opts);
+ })()`);
+ await submit();await wait('typeof window.m17Release==="function"');
+ assert(await js('document.querySelector("[data-form=wear]").getAttribute("aria-busy")==="true"&&document.querySelector("[name=notes]").disabled&&document.querySelector("[name=laundry]").disabled'));
+ await js('window.m17Release();window.m17Release=null;void 0');
  await wait('location.pathname==="/wear-logs"');
  await open('/wardrobe/items/'+wornId,'衣物详情');await wait('document.querySelector("main").textContent.includes("待洗")');
  const washable=(await (await fetch(origin+'/api/records')).json()).garments.find(g=>g.id===wornId);

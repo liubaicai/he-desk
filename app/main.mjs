@@ -1885,6 +1885,15 @@ async function saveBookEditor(f,data,mode){
 
 const compareChoices=()=>compareBookChoices(list('books'),list('books',{archive:true}),list('editions'));
 const comparisonChoice=key=>compareBookSelection(compareChoices(),key);
+function pauseLogInputs(form){
+ const fields=[...form.elements].filter(el=>'disabled'in el&&!el.disabled);
+ form.setAttribute('aria-busy','true');
+ for(const field of fields)field.disabled=true;
+ return ()=>{
+  form.removeAttribute('aria-busy');
+  for(const field of fields)field.disabled=false;
+ };
+}
 function reportReading(form,message,conflict=false){
  const status=form.querySelector('[data-m30-status]'),refresh=form.querySelector('[data-action=m30-refresh]');
  if(status){status.hidden=false;status.textContent=message;}
@@ -2624,6 +2633,7 @@ async function submitted(e){
   }else if(m==='reading'){
    const readingPage=context,previous=id?one('reading',id):null,key=o.sourceKey;
    const status=f.querySelector('[data-m30-status]');
+   let resume;
    reportReading(f,'正在保存共读记录…');
    try{
     if(userFlow.session.account?.role==='viewer'||id&&!previous)throw Error('这条记录已无法编辑');
@@ -2636,6 +2646,7 @@ async function submitted(e){
     if(outside&&!o.editionId&&o.editionIsbn?.trim()&&!isbnKey(o.editionIsbn))throw Error('馆外 ISBN 不正确，可以留空');
     const values=readingInput({...o,minutes:o.minutes===''?null:Number(o.minutes)});
     const recordId=id||(f.dataset.requestId||=uid());
+    resume=pauseLogInputs(f);
     const r=await save('reading',{...previous,...values,id:recordId,readingEntry:1,source:readingSources[key],growthTheme:o.growthTheme,
      ...(!previous&&state.settings.childId?{childId:state.settings.childId}:{}),
      ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})},{optimistic:true});
@@ -2651,7 +2662,7 @@ async function submitted(e){
     pop('已保存共读');
    }catch(e){
     if(context===readingPage&&status?.isConnected)reportReading(f,e.status?e.message:e instanceof TypeError?'未收到保存确认。保留当前内容，再点保存不会重复新增。':e.message,e.status===409);
-   }
+   }finally{resume?.();}
    return;
   }
   else if(m==='wear'){
@@ -2662,15 +2673,18 @@ async function submitted(e){
    if(id&&!old){fail('这条穿着记录已不存在');return;}
    if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
    const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
-   const source=q.get('outfitId')||'';
+   const source=q.get('outfitId')||'',resume=pauseLogInputs(f);
+   row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{
-    await save('wear',{...old,...o,id,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})},{optimistic:true});
-   }catch(e){if(context===scope)fail(e.message+'。本页输入仍保留。');return;}
-   let ready=true;
-   if(laundry.length)try{await refreshGarments();}catch{ready=false;}
-   if(context!==scope)return;
-   go(wearPath({source,garment:q.get('garmentId')}));
-   if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
+    try{
+     await save('wear',{...old,...o,id,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})},{optimistic:true});
+    }catch(e){if(context===scope)fail(e.message+'。本页输入仍保留。');return;}
+    let ready=true;
+    if(laundry.length)try{await refreshGarments();}catch{ready=false;}
+    if(context!==scope)return;
+    go(wearPath({source,garment:q.get('garmentId')}));
+    if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
+   }finally{resume();}
   }
   else if(m==='weather'){
    const scope=context,status=f.querySelector('[data-m18-status]'),today=day();
