@@ -680,8 +680,9 @@ function bookReadingHistory({url:u,canEdit=true}){
  const q=u.searchParams,books=[...list('books'),...list('books',{archive:true})].filter(x=>x.format!=='set');
  const editions=[...list('editions'),...list('editions',{archive:true})];
  const {id,eid,book,edition,catalog,invalid,base,rows}=filterReading(list('reading'),q,{books,editions,childId:state.settings.childId});
- const back=book?localBookReturn(q.get('returnTo'),id)||'/books/'+encodeURIComponent(id):localEditionReturn(q.get('returnTo'),edition,books)||(catalog?'/catalog/books/'+encodeURIComponent(eid):'/bookshelf');
- const reset=invalid?'/reading-logs':'/reading-logs'+(id||eid?'?'+new URLSearchParams({...(id?{bookId:id}:{}),...(eid?{editionId:eid}:{}),...(q.get('returnTo')?{returnTo:back}:{})}):'');
+ const scopeToken=q.get('archiveScope'),archiveOrigin=archiveReadingReturn(scopeToken,book);
+ const back=archiveOrigin||(book?localBookReturn(q.get('returnTo'),id)||'/books/'+encodeURIComponent(id):localEditionReturn(q.get('returnTo'),edition,books)||(catalog?'/catalog/books/'+encodeURIComponent(eid):'/bookshelf'));
+ const reset=invalid?'/reading-logs':'/reading-logs'+(id||eid?'?'+new URLSearchParams({...(id?{bookId:id}:{}),...(eid?{editionId:eid}:{}),...(archiveOrigin?{archiveScope:scopeToken}:q.get('returnTo')?{returnTo:back}:{})}):'');
  const history=u.pathname+u.search;
  const create='/reading-logs/new?'+new URLSearchParams({history,...(book?{bookId:id}:catalog&&!catalog.archived?{editionId:eid}:{})});
  const canCreate=canEdit&&!invalid&&(!book||!book.archived)&&(!eid||book||catalog&&!catalog.archived);
@@ -1971,6 +1972,15 @@ function archiveBack(p,row,kind){
  const anchor=archiveMatches(row,kind,q.get('type'),q.get('reason'),term)?'#'+archiveRowId(kind,row.id):'';
  return '/archive'+(q.size?'?'+q:'')+anchor;
 }
+function archiveReadingReturn(value,book){
+ if(!value||!book?.archived||book.format==='set')return '';
+ const q=new URLSearchParams(value),keys=[...q.keys()];
+ if(keys.some(k=>!['bookId','type','reason','q'].includes(k))||keys.length!==new Set(keys).size||q.get('bookId')!==book.id)return '';
+ const type=q.get('type'),reason=q.get('reason'),term=q.get('q')||'';
+ if(type&&type!=='books'||reason&&!archiveReasons.some(([key])=>key===reason)||term!==term.trim().slice(0,60)||
+    !archiveMatches(book,'books',type,reason,term))return '';
+ return archiveBack(q,book,'books');
+}
 function archive({canEdit,url}){
  const p=url.searchParams,type=archiveTypes.some(([k])=>k===p.get('type'))?p.get('type'):'',reason=archiveReasons.some(([k])=>k===p.get('reason'))?p.get('reason'):'';
  const term=(p.get('q')||'').trim().slice(0,60);
@@ -1983,7 +1993,8 @@ function archive({canEdit,url}){
  const head='<header class="m48-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+'</header>';
  const items=available.map(({kind,row:r})=>{
   const cloth=kind==='garments',count=cloth?list('wear').filter(w=>(w.garmentIds||[]).includes(r.id)).length:list('reading').filter(w=>w.bookId===r.id).length;
-  const history=cloth?'/wear-logs?garmentId='+encodeURIComponent(r.id):'/reading-logs?bookId='+encodeURIComponent(r.id);
+  const bookId=r.id,archiveScope=new URLSearchParams({bookId,...(type?{type}:{}),...(reason?{reason}:{}),...(term?{q:term}:{})});
+  const history=cloth?'/wear-logs?garmentId='+encodeURIComponent(r.id):'/reading-logs?'+new URLSearchParams({bookId,...(r.format!=='set'?{archiveScope}: {})});
   const anchor=archiveRowId(kind,r.id);
   return '<article class="m48-row'+(url.hash==='#'+anchor?' m48-returned':'')+'" id="'+tx(anchor)+'">'+(img(r.photo,'','m48-thumb')||'<span class="m48-thumb">'+icon(cloth?'nav-wardrobe-outline':'book-open')+'</span>')+
    '<div><a class="m48-item-title" href="'+tx(rowURL(kind,r))+'">'+tx(r.name)+'</a><span class="m48-tag">'+archiveReason(r,kind)+'</span>'+
