@@ -2107,7 +2107,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m49-row strong{flex:none;font-size:14px}.m49-row>span{margin-left:auto;text-align:right;overflow-wrap:anywhere;font-size:12px;color:#61717d}
 .m49-device strong{font-size:14px}.m49-device small{display:block;color:#657987;font-size:11px}
 .m49-device>span{margin-left:auto}.m49-details{padding:5px 3px}
-.m49-details summary{font-size:14px;font-weight:750;cursor:pointer;min-height:33px;align-content:center}
+.m49-details summary{font-size:14px;font-weight:750;cursor:pointer;min-height:44px;align-content:center}
 .m49-link{display:flex;gap:7px;min-height:36px;align-items:center;color:#354c59;text-decoration:none;font-size:14px;font-weight:750}
 .m49-link .icon:last-child{margin-left:auto;width:14px;height:14px}
 .m49-hint,.m49-foot{margin:4px 0;color:#5d6d77;font-size:12px}
