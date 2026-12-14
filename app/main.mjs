@@ -1,3 +1,4 @@
+import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
@@ -265,6 +266,34 @@ function openISBN(purpose='capture'){
  f.elements.isbn.addEventListener('input',()=>{
   f.scanAbort?.abort();f.scanPick=null;f.scanSuggestion=null;f.querySelector('[data-isbn-results]').replaceChildren();status.textContent='正在手动输入。';
  });
+}
+function openCoverCompare(intake){
+ if(context.page?.id!=='M26')return;
+ const origin=context;
+ modal('对比本机已存封面',`<section class="m26-local-cover">
+ <p>把封面拍正、拍完整。只在此设备比较已有封面，不上传照片，也不能确认同一 ISBN 或版本。</p>
+ <div class="m21-sources"><label class="btn">拍封面<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-cover-file aria-label="拍封面"></label>
+ <label class="btn">选相册<input class="visuallyhidden" type="file" accept="image/*" data-cover-file aria-label="从相册选封面"></label></div>
+ <p data-cover-status role="status">可随时返回，改用书名或扫 ISBN。</p><div data-cover-result></div>
+ ${/^\/books\/new(?:\?|$)/.test(intake)?btn('转到图书录入',intake,'tiny'):''}</section>`);
+ const panel=sheet.querySelector('.m26-local-cover'),line=panel.querySelector('[data-cover-status]'),result=panel.querySelector('[data-cover-result]');
+ let pending;
+ panel.addEventListener('change',async e=>{
+  const input=e.target;if(!input.matches('[data-cover-file]'))return;
+  const file=input.files[0];input.value='';if(!file)return;
+  pending?.abort();const ctrl=new AbortController();pending=ctrl;
+  const current=()=>context===origin&&sheet.open&&panel.isConnected&&!ctrl.signal.aborted;
+  line.textContent='正在此设备比较封面…';result.replaceChildren();
+  const timeout=setTimeout(()=>{if(current()){ctrl.abort();line.textContent='封面对比暂未完成，可改用书名或扫 ISBN。';}},8000);
+  try{
+   const r=await compareSavedCovers(file,list('books'),ctrl.signal);if(!current())return;
+   const coverage=r.checked?'已比较 '+r.checked+' / '+r.total+' 张可比封面。':'';
+   if(!r.candidate){line.textContent=({none:'当前书库没有可比较的封面。',unreadable:'暂时读不到已存的封面。',ambiguous:'仅凭封面无法区分，请核对书名或扫 ISBN。',unclear:'没找到足够相似的清晰封面，不代表没有这本书。'})[r.reason]+' '+coverage;return;}
+   line.textContent='发现一张相似封面，只作核对线索，不代表同版。 '+coverage;
+   const a=document.createElement('a');a.className='btn tiny';a.href='/books/'+encodeURIComponent(r.candidate.id);a.textContent='查看藏书《'+r.candidate.name+'》';result.append(a);
+  }catch{if(current())line.textContent='未能读到这张封面，可重拍或改用书名和 ISBN。';}finally{clearTimeout(timeout);}
+ });
+ sheet.addEventListener('close',()=>pending?.abort(),{once:true});
 }
 document.addEventListener('change',async e=>{
  const target=e.target;if(!target.matches('[data-isbn-photo]'))return;
@@ -1302,6 +1331,7 @@ async function click(e){
   }
   case 'capture-save':await draft(v,{},'saved');break;
   case 'book-check-scan':openISBN('check');break;
+  case 'book-check-cover':openCoverCompare(v);break;
   case 'capture-slot':
    if(v==='isbn'){openISBN();break;}
    if(!camera.busy&&captureSlots(camera.kind).some(([k])=>k===v)){camera.slot=v;showPhoto();}break;

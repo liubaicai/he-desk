@@ -1,3 +1,4 @@
+import {injectCover} from './cover-image.mjs';
 import {injectBarcode} from './isbn-image.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -632,6 +633,34 @@ try{
  assert.equal(after26.wishlist.find(w=>w.name==='查重后手动填写').isbn,isbn);
  assert.deepEqual(after26.books,before26.books);assert.deepEqual(after26.purchases,before26.purchases);
  assert.deepEqual(after26.drafts,before26.drafts);
+ const coverCase='/assets/samples/books/sample-book-puppy-sharing-thumb.webp';
+ await putHome('books','m26-cover-unique',{name:'离线封面对照',photo:coverCase});
+ await putHome('books','m26-cover-negative',{name:'另一张封面',photo:'/assets/samples/books/sample-book-snow-bear-thumb.webp'});
+ await open('/books/check','买前查重与重复结果');await click('[data-action=book-check-cover]');
+ const coverRequests=requests.length,coverRowsBefore=await fetch(origin+'/api/records').then(r=>r.json());
+ // Capture the network boundary after the explicit fixture snapshot, before choosing the file.
+ const fromCoverSelect=requests.length;
+ await js(injectCover(coverCase,{angle:4}));
+ await wait('document.querySelector("[data-cover-result] a")?.textContent.includes("离线封面对照")',10000);
+ assert(!requests.slice(fromCoverSelect).some(x=>!x.startsWith(origin)||new URL(x).pathname.startsWith('/api/')));
+ assert(await js('document.querySelector("[data-cover-status]").textContent.includes("不代表同版")&&location.pathname==="/books/check"&&!document.querySelector(".m26-match")'));
+ assert.deepEqual(await fetch(origin+'/api/records').then(r=>r.json()),coverRowsBefore);
+ assert(requests.length>coverRequests);
+ for(const width of [390,320])if(shouldSnap('m26c-cover-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await snap('m26c-cover-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js(injectCover(coverCase,{blank:true}));await wait('document.querySelector("[data-cover-status]").textContent.includes("不代表没有")&&!document.querySelector("[data-cover-result] a")');
+ await js('document.querySelector("dialog").close()');
+ await putHome('books','m26-cover-ambig',{name:'不同版但封面一样',photo:coverCase,isbn:'9780140328721'});
+ await open('/books/check','买前查重与重复结果');
+ await click('[data-action=book-check-cover]');await js(injectCover(coverCase,{angle:4}));
+ await wait('document.querySelector("[data-cover-status]").textContent.includes("无法区分")&&!document.querySelector("[data-cover-result] a")');
+ for(const temp of ['m26-cover-unique','m26-cover-negative','m26-cover-ambig'])assert.equal((await fetch(origin+'/api/records/books/'+temp,{method:'DELETE'})).status,200);
  await open('/catalog/books/edition-'+isbn,'候选书目详情');await click('a[href*="/books/compare?left="]');
  await wait('!!document.querySelector("[data-form=compare]")');await fill('[name=right]','fixture-standard');await submit();
  await wait('document.querySelector("main").textContent.includes("馆外候选")&&document.querySelector("main").textContent.includes("相同之处")');
