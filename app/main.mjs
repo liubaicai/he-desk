@@ -1,3 +1,4 @@
+import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {localPhotoAccept,validateLocalPhoto} from './local-photo-input.mjs';
@@ -23,6 +24,7 @@ import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from
 import {modelPage} from './model-ui.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
+installMobileKeyboard();
 const manifest=await fetch('/api/pages').then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
 
 let startupBlocked=false;

@@ -1,3 +1,4 @@
+import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resume.mjs';
 import {growthEvidence,growthNodeReturn,growthTimelineReturn,timelineFilters,timelineGroups} from '../app/growth.mjs';
 import {editionReading,lastBookReaction,filterReading} from '../app/book-history.mjs';
@@ -773,4 +774,13 @@ test('main tab resume keeps only safe top-level filters within the exact authent
  state.use(key);state.remember(shelf,70);
  state.use(mainTabScope({mode:'mail',account:null}));state.use(key);
  assert.equal(state.recalled('/bookshelf'),undefined);
+});
+
+test('mobile fixed action dock follows visual occlusion without moving for zoom, toolbars or a resized layout',()=>{
+ const rect={layout:720,visible:480,offset:37,scale:1,editing:true};
+ assert.equal(keyboardDockGap(rect),203);
+ assert.equal(keyboardDockGap({...rect,scale:1.4}),0);
+ assert.equal(keyboardDockGap({...rect,editing:false}),0);
+ assert.equal(keyboardDockGap({...rect,layout:480,offset:0}),0);
+ assert.equal(keyboardDockGap({...rect,visible:674,offset:0}),0);
 });

@@ -2487,6 +2487,13 @@ try{
  await snap('outfit-editor-390');
  await m14Width(320,720);await wait('innerWidth===320 && document.documentElement.scrollWidth===320');
  await snap('outfit-editor-320');
+ await js(`(()=>{const vv=window.visualViewport;document.querySelector('#m15-editor [name=name]').focus();
+ for(const [k,v] of Object.entries({height:innerHeight-240,offsetTop:37,scale:1}))Object.defineProperty(vv,k,{configurable:true,value:v});vv.dispatchEvent(new Event('resize'));})()`);
+ await wait('getComputedStyle(document.documentElement).getPropertyValue("--keyboard-dock-gap").trim()==="203px"');
+ assert(await js('Math.abs(document.querySelector(".m15-bottom").getBoundingClientRect().bottom-(innerHeight-203))<3'));
+ await js(`(()=>{const vv=window.visualViewport;Object.defineProperty(vv,'scale',{configurable:true,value:1.4});vv.dispatchEvent(new Event('resize'));})()`);
+ await wait('!getComputedStyle(document.documentElement).getPropertyValue("--keyboard-dock-gap").trim()');
+ await js(`(()=>{const vv=window.visualViewport;for(const k of ['height','offsetTop','scale'])delete vv[k];document.activeElement.blur();vv.dispatchEvent(new Event('resize'));})()`);
  await pick15('bottom');await find15('薄棉');
  assert.equal(await js('document.querySelectorAll(".m15-pick-row:not([hidden])").length'),1);
  await find15('不会出现的搜索');await wait('!document.querySelector("[data-m15-no-match]").hidden');
