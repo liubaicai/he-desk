@@ -1643,6 +1643,12 @@ try{
   await nap(85);await snap('m39-profile-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('#m39-add summary');
+ await fill('#m39-add input[name=date]','2026-12-06');await fill('#m39-add input[name=foot]','14.5');
+ await js('document.querySelector("#m39-add form").requestSubmit()');
+ await wait('document.querySelectorAll(".m39-history-row").length===2&&document.querySelector(".m39-measure h2").textContent.includes("12月6日")');
+ assert(await js('document.querySelector(".m39-measure .measure-height strong").textContent==="96"&&document.querySelector(".m39-measure .measure-height time").dateTime==="2026-12-01"&&document.querySelector(".m39-fold .measure-foot strong").textContent==="14.5"'));
+ assert(await js('!document.querySelector(".m39-history-row:first-of-type .measure-height")'));
  await open('/avatar?versionId=unknown-version','找不到此版本',familyOrigin);
  assert(await js('!document.querySelector("#tryon-stage")'));
  await open('/avatar','通用卡通角色',familyOrigin);

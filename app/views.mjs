@@ -1802,9 +1802,15 @@ function childSettings({id,url,canEdit}){
  if(id!=='home'&&id!==profile.id)return back+note('没有找到这个孩子。');
  const editable=canEdit?'':' disabled';
  const photo=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':profile.avatarPreset==='whale'?'decorations/prop-whale-plush.webp':'decorations/decoration-whale.svg','m39-avatar');
- const dimensions=(row,mode)=>measurementKeys.map((k,i)=>row?.[k]&&(!mode||(mode==='top'&&i<2)||(mode==='more'&&i>=2))?'<span class="measure-'+k+'"><small>'+childDimensions[i][0]+'</small><strong>'+tx(row[k])+'</strong> '+childDimensions[i][1]+'</span>':'').filter(Boolean).join('');
  const sorted=[...profile.history].sort((a,b)=>b.date.localeCompare(a.date));
  const last=sorted[0]||profile,head=last.date?'最近测量 · '+last.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
+ const dimensions=(row,mode)=>measurementKeys.map((k,i)=>{
+  if(mode==='top'&&i>=2||mode==='more'&&i<2)return '';
+  const entry=mode?(sorted.find(m=>m[k]!=null&&m[k]!=='')||profile):row;
+  if(entry?.[k]==null||entry[k]==='')return '';
+  const stamp=mode&&last.date&&entry.date!==last.date?(entry.date?'<time datetime="'+tx(entry.date)+'">'+tx(entry.date)+'</time>':'<small>日期未知</small>'):'';
+  return '<span class="measure-'+k+'"><small>'+childDimensions[i][0]+'</small><strong>'+tx(entry[k])+'</strong> '+childDimensions[i][1]+stamp+'</span>';
+ }).join('');
  const host=' data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'"';
  return back+'<form id="m39-profile" data-form="m39-profile"'+host+'>'+
  '<div class="m39-art">'+media('decorations/prop-oak-plank-thumb.webp','m39-board')+media('decorations/prop-pothos-thumb.webp','m39-plant')+media('decorations/decoration-little-book.svg','m39-book')+media('decorations/prop-whale-plush.webp','m39-left-whale')+photo+
