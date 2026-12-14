@@ -837,6 +837,9 @@ function compare({url:u,canEdit=true}){
  const picker=`<form data-form="compare" class="m27-picker">${select('第一本','left',opts,a?.value)}${select('第二本','right',opts,b?.value)}<button class="btn primary" type="submit">对比内容</button></form>`;
  if(!a||!b||a.key===b.key)return header+picker+blank('请选择两条不同的图书记录','<p>未选中、已删除或来源无法确认的书目不会代替成其它记录。</p>')+btn('返回查重',back,'m27-return');
  const left=a.book,right=b.book,info=compareBooks(left,right);
+ const leftISBN=isbnKey(left.isbn),rightISBN=isbnKey(right.isbn);
+ const editionProof=leftISBN&&rightISBN?(leftISBN===rightISBN?'ISBN 一致 · 这两条记录指向同一版本，下面只比较各自已录入的资料。':'ISBN 不同 · 版本不同，不代表内容一定不同。'):'';
+
  const cover=x=>`<article class="m27-book">
   ${img(x.book.photo,x.book.name,'m27-cover')||'<span class="m27-cover m27-fallback" aria-label="暂无封面">▤</span>'}
   <div class="m27-meta"><h2>《${tx(String(x.book.name||'未命名书目').replace(/^《|》$/g,''))}》</h2><div class="m27-pills">${[x.book.format==='set'?'套装':'绘本',x.book.language||'语言待补',x.book.medium||'形式待补'].map(t=>`<span>${tx(t)}</span>`).join('')}</div>
@@ -861,7 +864,7 @@ function compare({url:u,canEdit=true}){
   <li><b>第一本：</b>${tx(info.leftOnly.join('、')||'无独有条目')}</li><li><b>第二本：</b>${tx(info.rightOnly.join('、')||'无独有条目')}</li></ul>`:
   `<p>${info.left.length||info.right.length?'只有一本录入目录，不判断互补。':'两本都没录入目录，暂不判断互补。'}</p>${focus?`<ul>${focus}</ul>`:''}`;
  const wish=canEdit?control('♡ 加入想读清单',b.source==='catalog'?'catalog-wish':b.source==='archive'?'m27-archive-wish':'wishlist-book',b.book.id,'primary m27-wish'):'';
- return header+cover(a)+cover(b)+`<section class="m27-evidence m27-same">${titleLine('decoration-sprout','相同之处')}<div><p>${same}</p>${common?`<p>${common}</p>`:''}</div></section>
+ return header+cover(a)+cover(b)+(editionProof?`<p class="m27-edition-proof">${icon('book-open')} ${tx(editionProof)}</p>`:'')+`<section class="m27-evidence m27-same">${titleLine('decoration-sprout','相同之处')}<div><p>${same}</p>${common?`<p>${common}</p>`:''}</div></section>
  <section class="m27-evidence m27-diff">${titleLine('decoration-growth-cognition',info.both?'目录差异':'内容侧重')}<div>${difference}</div></section>`+
  folds+`<p class="m27-status">ⓘ ${info.both?'按录入目录与主题比较':'仅依据现有主题与简介'} <span>ⓘ ${info.coverage}</span></p>
  <p class="m27-origin">${icon('book-open')} 来源：${tx(label(a))} / ${tx(label(b))}</p>

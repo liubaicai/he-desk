@@ -563,7 +563,9 @@ try{
  assert(await js('innerWidth===390&&document.documentElement.scrollWidth===390'));await snap('m26-duplicate-390');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  await wait('innerWidth===320&&innerHeight===720');
- assert(await js('document.documentElement.scrollWidth===320'));await snap('m26-duplicate-320');
+ assert(await js('document.documentElement.scrollWidth===320'));
+ assert(await js('(() => {const cells=[...document.querySelector(".m26-query").children].map(x=>x.getBoundingClientRect());return cells.length===3&&cells.every(x=>Math.abs(x.top-cells[0].top)<2&&x.right<=innerWidth&&x.height>=42);})()'));
+ await snap('m26-duplicate-320');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('.m26-fold summary');assert(await js('!!document.querySelector(".m26-fold[open]")'));
  await click('.m26-stock a');await wait('location.pathname==="/books/demo-four-seasons"');
@@ -592,6 +594,7 @@ try{
  const comparison='/books/compare?left=owned~'+a27+'&right=catalog~'+b27+'&q=%E5%B0%8F%E7%86%8A';
  await open('/books/compare?left='+a27+'&right='+b27,'请选择两条不同的图书记录');
  await open(comparison,'两本都没录入目录');
+ assert(!await js('!!document.querySelector(".m27-edition-proof")'));
  assert.match(await js('document.querySelector(".m27-origin").textContent'),/本机藏书.*馆外候选/);
  assert.equal(await js('document.querySelectorAll(".m27-meta h2")[1].textContent'),"《森林里的四季》");
  await wait('[...document.querySelectorAll(".m27-cover")].every(x=>x.naturalWidth>0)');
@@ -626,6 +629,14 @@ try{
  assert.deepEqual(after27.purchases,after26.purchases);
  assert.deepEqual(after27.reading,after26.reading);
  assert.equal(after27.books.find(x=>x.id===b27).name,'同编号藏书（不能误选）');
+ const comparisonProof27=left=>'/books/compare?left=owned~'+left+'&right=catalog~'+b27;
+ await putHome('books','m27-normalized-isbn',{name:'同版的实物副本',isbn:'0-14-032872-6'});
+ await open(comparisonProof27('m27-normalized-isbn'),'ISBN 一致');
+ assert(await js('document.querySelector(".m27-edition-proof").textContent.includes("同一版本")'));
+ await putHome('books','m27-normalized-isbn',{name:'另一个版本的实物',isbn:'9780141182803'});
+ await open(comparisonProof27('m27-normalized-isbn'),'版本不同，不代表内容一定不同');
+ assert.equal((await fetch(origin+'/api/records/books/m27-normalized-isbn',{method:'DELETE'})).status,200);
+
  // M28: budget/age/language filters are independent of explicit exact ISBN lookup.
  const m28id='m28-seeds',m28cover='/assets/samples/books/sample-book-flower-garden-thumb.webp';
  await putHome('editions','m28-forest',{name:'森林里的邻居',photo:'/assets/samples/books/sample-book-forest-music-thumb.webp',tag:'认知',language:'中文',minMonths:24,maxMonths:48});

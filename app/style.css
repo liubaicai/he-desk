@@ -2252,3 +2252,12 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m26-decor-plank{width:61px;height:16px;right:0;bottom:0}
 .m26-decor-pot{width:26px;height:35px;right:1px;bottom:3px}
 .m26-decor-book{width:22px;height:22px;left:5px;bottom:10px;rotate:-10deg}
+
+.m27-edition-proof{display:flex;gap:8px;align-items:flex-start;margin:2px 0;padding:8px 10px;border-radius:11px;background:#f4ead8;color:#53604d;font-size:.78rem;line-height:1.35}
+.m27-edition-proof .icon{width:17px;height:17px;flex:0 0 auto}
+
+/* Use one compact search/action row at both mobile widths. */
+.m26-query:has(.m26-photo-link){grid-template-columns:minmax(0,1fr) auto auto}
+.m26-query .m26-photo-link{grid-column:auto;justify-self:stretch}
+.m26-query .m26-capture{padding-inline:6px;gap:3px;font-size:12px}
+.m26-query .m26-capture svg{width:15px;height:15px}
