@@ -2015,6 +2015,7 @@ try{
  await email(address);await click('[data-action=family-code]');await sent();
  await click('[name=consent]');
  assert(await js('document.querySelector("[data-action=family-code]").textContent.includes("秒后重发")'));
+ assert(await js(`(async()=>{const s=getComputedStyle(document.querySelector('.family-M06'));const image=new Image();image.src=s.backgroundImage.slice(5,-2);await image.decode();return image.src.endsWith('/bg-login-original-footer.webp')&&image.naturalWidth===941&&image.naturalHeight===272;})()`));
  await snap('family-login-sent');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  assert(await js('document.documentElement.scrollWidth===innerWidth'));
