@@ -433,6 +433,15 @@ function captureBusy(c){
  const line=document.querySelector('[data-m10-status]');
  if(line)line.textContent=blocked?'正在保存原图和记录…':c.saveError||'';
 }
+const garmentPreviewReady=e=>{
+ const img=e.target;
+ if(!img.matches?.('.m12-photo-zoom img'))return;
+ const button=img.closest('button'),failed=!img.naturalWidth;
+ button.disabled=failed;button.hidden=failed;
+ button.nextElementSibling.hidden=!failed;
+};
+app.addEventListener('load',garmentPreviewReady,true);
+app.addEventListener('error',garmentPreviewReady,true);
 document.addEventListener('change',async e=>{
  if(e.target.matches('input[name=selected]'))updateSelection();
  if(e.target.matches('input[name=selectedBook]'))updateBookSelection(e.target.form);
@@ -1560,6 +1569,14 @@ async function click(e){
    try{await remove('drafts',d,{optimistic:true});if(context===before){render();pop('已丢弃草稿');}}
    catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){render();pop('草稿已变化，没有丢弃。请查看最新内容。');}}else throw e;}
    finally{if(b.isConnected)b.disabled=false;}break;
+  }
+  case 'm12-zoom':{
+   const scope=context,side=scope?.url.searchParams.get('side')==='back'?'back':'photo';
+   if(scope?.page?.id!=='M12'||v!==side||!b.querySelector('img')?.naturalWidth)return;
+   const src=pic(one('garments',scope.id)?.[side]);
+   const label=side==='back'?'背面':'正面';
+   if(src)modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>仅查看当前照片的预览，不会上传或保存。</figcaption></figure>`);
+   break;
   }
   case 'm11-zoom':{
    if(context.page?.id!=='M11'||!['photo','back'].includes(v))return;
