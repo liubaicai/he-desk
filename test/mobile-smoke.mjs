@@ -2043,6 +2043,11 @@ try{
  };
  const adminHeader=adminCookie.name+'='+adminCookie.value;
  const memberSessions38=new Map();
+ const ledgerRoleAmount=3841, ledgerRoleTitle='合成角色账本对照', ledgerRoleMonth='2025-05', ledgerRoleUrl='/spending?period=month&month='+ledgerRoleMonth;
+ const ledgerRoleSeed=await fetch(familyOrigin+'/api/records/purchases/role-payment',{method:'PUT',headers:{'content-type':'application/json',origin:familyOrigin,cookie:adminHeader},body:JSON.stringify({name:ledgerRoleTitle,date:'2025-05-09',category:'衣物',amount:ledgerRoleAmount})});
+ assert.equal(ledgerRoleSeed.status,200);
+ await open(ledgerRoleUrl,'净投入',familyOrigin);
+ assert.equal(await js('document.querySelector("[data-net]").dataset.net'),String(ledgerRoleAmount));
  await api41('nickname',{nickname:'妈妈'},adminHeader);
  for(const [memberRole,memberName,email] of [['editor','爸爸','m41-editor@example.test'],['viewer','奶奶','m41-viewer@example.test']]){
   const d=await (await api41('new-invite',{role:memberRole,days:'1'},adminHeader)).json();
@@ -2054,6 +2059,8 @@ try{
  const editorHeader38=memberSessions38.get('editor');
  const showFamilySession38=async cookie=>assert((await c('Network.setCookie',{url:familyOrigin,path:'/',name:'he_session',value:cookie.slice('he_session='.length),httpOnly:true,sameSite:'Lax'})).success);
  await showFamilySession38(editorHeader38);
+ await open('/spending/transactions?period=month&month='+ledgerRoleMonth,ledgerRoleTitle,familyOrigin);
+ assert(await js('!document.querySelector("[data-ledger-restricted]")'));
  await open('/settings','编辑成员',familyOrigin);
  assert(await js('["/drafts","/tasks","/help","/settings/account"].every(path=>[...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))&&["/settings/data","/settings/assets"].every(path=>![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))'));
  assert.equal((await fetch(familyOrigin+'/api/media',{headers:{cookie:editorHeader38}})).status,403);
@@ -2177,6 +2184,18 @@ try{
  await showFamilySession38(adminHeader);await open('/tasks','任务中心',familyOrigin);
  await wait('document.querySelector('+JSON.stringify(taskLink47)+')?.textContent.includes("去确认")');
  await showFamilySession38(inviteGuest42.name+'='+inviteGuest42.value);
+ const deniedLedger='当前角色不能查看家庭账本';
+ const viewerLedgerState=await fetch(familyOrigin+'/api/records',{headers:{cookie:inviteGuest42.name+'='+inviteGuest42.value}}).then(r=>r.json());
+ assert.equal(viewerLedgerState.purchases,undefined);
+ await open('/today','今日穿搭',familyOrigin);
+ await click('nav [data-main-tab="/spending"]');
+ await wait('location.pathname==="/spending"&&!!document.querySelector("[data-ledger-restricted]")');
+ assert(await js('!document.querySelector("[data-net]")&&document.querySelector("main").textContent.includes("不能查看家庭账本")'));
+ for(const path of ['/spending/transactions','/spending/purchases/new','/spending/purchases/role-payment','/spending/missing-prices']){
+  await open(path,deniedLedger,familyOrigin);
+  assert(await js('!!document.querySelector("[data-ledger-restricted]")&&!document.querySelector("main").textContent.includes('+JSON.stringify(ledgerRoleTitle)+')'));
+ }
+
  await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
  assert(await js('document.querySelectorAll(".m41-person").length===1&&!document.querySelector(".m41-invite")'));
  const copyViewerSeed=await fetch(familyOrigin+'/api/records/garments/copy-viewer-garment',{method:'PUT',headers:{'content-type':'application/json',origin:familyOrigin,cookie:adminHeader},body:JSON.stringify({name:'合成只读外套',category:'上装'})});

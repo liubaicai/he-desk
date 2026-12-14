@@ -2118,4 +2118,7 @@ export const views={
  M52:draftBox,
 
 };
-export const view = c => (views[c.page?.id]||fallback)(c);
+const privateSpendingPages=new Set(['M05','M34','M35','M36','M37']);
+export const view = c => c.canEdit===false&&privateSpendingPages.has(c.page?.id)?
+ heading('花费账本')+card('<div class="empty" data-ledger-restricted><h2>当前角色不能查看家庭账本</h2><p>只有管理员和编辑成员可以查看购买与退款金额。</p>'+btn('回到今日小屋','/today','tiny')+'</div>'):
+ (views[c.page?.id]||fallback)(c);
