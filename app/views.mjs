@@ -564,7 +564,11 @@ function bookDetail({id,url:u,canEdit=true}){
  const growth=[...new Set([b.tag,...reading.map(x=>x.tag)].filter(hasGrowthTheme))];
  const catalog=b.editionId?one('editions',b.editionId):null;
  const linked=catalog&&isbnKey(b.isbn)&&isbnKey(b.isbn)===isbnKey(catalog.isbn)?catalog:null;
- const source=b.provenance||b.sourceLabel||b.source||(linked?catalogSourceLabel(linked):catalog?'本机登记的馆外书目':b.chosenFrom?'来自本机的书目选择':''),sourceURL=linked?.catalogEvidence?.isbn===isbnKey(b.isbn)?linked?.sourceUrl||'':'';
+ const unverifiedLink=!!b.editionId&&!linked;
+ const declaredSource=b.provenance||b.sourceLabel||b.source||(linked?catalogSourceLabel(linked):b.chosenFrom?'来自本机的书目选择':'');
+ const source=unverifiedLink?(catalog?'关联目录与这册 ISBN 无法核对，来源待核实':'找不到关联目录，来源待核实'):declaredSource;
+ const sourceURL=linked?.catalogEvidence?.isbn===isbn?linked?.sourceUrl||'':'';
+
  const sourceLink=/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(sourceURL)?` <a href="${tx(sourceURL)}" rel="noreferrer" target="_blank">打开书目页</a>`:'';
  const fold=(title,kind,content)=>`<details class="m24-fold"><summary>${icon(kind)}<span>${title}</span>${icon('chevron-down')}</summary><div>${content}</div></details>`;
  const Art='decorations/prop-';
@@ -581,9 +585,9 @@ function bookDetail({id,url:u,canEdit=true}){
  <div class="m24-reactions"><p><i aria-hidden="true">♡</i><span>孩子最近喜好</span><b>${reaction.date?tx(reaction.moods.join('、')+' · '+reaction.date.slice(5).replace('-','月')+'日'):reading.length?'暂未记录喜好':'未读'}</b></p>
  <p><i aria-hidden="true">⋯</i><span>家长评价</span><strong>${parent?tx(parent.parentReview):'暂未记录'}</strong></p></div></section>
  <div class="m24-quick"><a href="${tx(history)}">${icon('book-open')}<b> ${isbn?'同版阅读历史':'阅读历史'}</b>${arrow}</a><a href="${growth.length===1?'/growth/nodes/'+encodeURIComponent(growth[0]):'/growth'}">${media('decorations/decoration-sprout.svg')}<b>相关成长主题</b>${arrow}</a></div>`+
- fold('目录与来源 · '+(b.demo?'演示资料':source?'已登记':'待核实'),'book-set',
+ fold('目录与来源 · '+(b.demo?'演示资料':source&&!unverifiedLink?'已登记':'待核实'),'book-set',
  `<p>${tx([b.publisher,b.translator,b.language,b.isbn&&'ISBN '+b.isbn].filter(Boolean).join(' · ')||'书目信息待补')}</p>
- <p>来源：${tx(source||'未登记，书目信息尚未核实')}${sourceLink}</p>${b.summary?`<p>${tx(b.summary)}</p>`:''}
+ <p>来源：${tx(source||'未登记，书目信息尚未核实')}${sourceLink}</p>${unverifiedLink&&declaredSource?`<p class="muted">原来源备注：${tx(declaredSource)}</p>`:''}${b.summary?`<p>${tx(b.summary)}</p>`:''}
  <h3>目录</h3><p class="m24-lines">${tx(b.toc||'暂无已录入的目录')}</p>${b.notes?`<p>书目备注：${tx(b.notes)}</p>`:''}`)+
  fold('套装归属与更多管理','settings',
  (set.length?set.map(x=>btn(tx(x.name),'/book-sets/'+encodeURIComponent(x.id),'tiny')).join(' '):'<p>未关联现有套装</p>')+

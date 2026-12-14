@@ -216,7 +216,7 @@ try{
  const m24Entry=(k,day,mood,extra={})=>({name:name24,bookId:k,date:'2026-12-'+day,mood,source:'自有',...extra});
  await putHome('books',a24,{name:name24,isbn:v24,author:'示例作者',edition:'简体精装',tag:'认知',photo:m23Cover,position:'书架第一层',provenance:'演示资料',toc:'出发\n海边故事'});
  await putHome('books',b24,{name:name24,isbn:'0-14-032872-6',inventoryStatus:'借出',position:'第二册'});
- await putHome('books',c24,{name:name24,isbn:'9787533204709'});
+ await putHome('books',c24,{name:name24,isbn:'9787533204709',editionId:'edition-'+v24,sourceLabel:'原馆藏登记'});
  await putHome('purchases','m24-receipt',{bookId:a24,name:name24,category:'图书',amount:3600,date:'2026-12-03'});
  await putHome('editions','edition-'+v24,{isbn:v24,name:name24});
  for(const [id,k,day,mood,extra] of [
@@ -245,6 +245,10 @@ try{
  assert.doesNotMatch(await js('document.querySelector(".m24-stock").textContent'),/36\.00/);
  await open('/books/'+c24,'已经一起读了');
  assert.match(await summary24(),/1 次.*不喜欢/);
+ assert(await js('document.querySelector(".m24-fold summary").textContent.includes("待核实")'));
+ await click('.m24-fold summary');
+ assert(await js('document.querySelector(".m24-fold").textContent.includes("关联目录与这册 ISBN 无法核对")&&document.querySelector(".m24-fold").textContent.includes("原来源备注：原馆藏登记")&&!document.querySelector(".m24-fold a[target=_blank]")'));
+
  const archived24={name:name24,isbn:v24,archived:true,photo:m23Cover,position:'归档记录'};
  await putHome('books',a24,archived24);
  await open('/books/'+a24,'已归档');assert.match(await summary24(),/6 次/);
