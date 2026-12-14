@@ -743,7 +743,7 @@ function duplicates({url:u,canEdit=true}){
  const feedback=q.conflict?'输入的 ISBN 与当前号码不同，请核对后重新查。':q.invalid?'ISBN 校验不通过，请更正后重新查。':p.has('draftId')&&!draft?'原草稿已不可用，可独立查询，不会更改原记录。':'';
  const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}">${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a><span class="m26-shelf-decor" aria-hidden="true">${media('decorations/prop-oak-plank-thumb.webp','m26-decor-plank')}${media('decorations/prop-pothos-thumb.webp','m26-decor-pot')}${media('decorations/decoration-little-book.svg','m26-decor-book')}</span><h1>买前查重与重复结果</h1></header>
  <div class="m26-query">
- <form data-form="book-check" role="search">${icon('search')}<input name="q" type="search" maxlength="140" aria-label="搜索书名或 ISBN" placeholder="搜书名或 ISBN" value="${tx(q.input)}"><button type="submit" class="m26-submit" aria-label="查重">查重</button></form>
+ <form data-form="book-check" role="search">${icon('search')}<input name="q" type="search" maxlength="140" aria-label="搜索书名或 ISBN" placeholder="搜书名或 ISBN" value="${tx(q.input)}"><button type="submit" class="m26-submit" aria-label="查重">${icon('search')}<span>查重</span></button></form>
  ${control(captureIcon('barcode')+' 扫 ISBN','book-check-scan','','m26-capture')}${canEdit?btn(captureIcon('camera')+' 拍封面',hint,'m26-capture m26-photo-link') :''}</div>`;
  const again=draft?toDraft('matches'):q.name&&q.isbn?'/books/check?'+new URLSearchParams({q:q.name}):'/books/check';
  const actions=`<div class="m26-actions">
@@ -910,7 +910,7 @@ function recommendations({url:u,canEdit=true}){
   const local=checked?[...held.map(x=>[x,'藏书',bookPath(x)]),...archived.map(x=>[x,'曾持有',bookURL(x)]),...published.map(x=>[x,'馆外书目','/catalog/books/'+encodeURIComponent(x.id)])].filter(([x])=>isbnKey(x.isbn)===exactISBN):[];
   const exact=checked?card(`<h2>本机 ISBN 结果</h2><p>${tx(exactISBN)} · 不受推荐筛选影响</p>`+
     (local.length?local.map(([x,label,link])=>item(label+' · '+x.name,link)).join(''):'<p>本机未核实到同版；不代表没有这本书。</p>'),'m28-exact'):'';
-  const formLookup=`<form class="stack m28-lookup" data-form="catalog-lookup">${field('按 ISBN 查书目','isbn',searchISBN,'text','inputmode="numeric" required maxlength="25"')}<div class="line wrap"><button class="btn tiny" type="submit" value="local">查本机</button>${canEdit?'<button class="btn tiny" type="submit" value="outside">查外部目录</button>':''}</div><small>${canEdit?'如已配置目录，点击外部查询才提交公开 ISBN，不发送照片或家庭资料。':'仅查看本机书目。'}</small></form>`;
+  const formLookup=`<form class="stack m28-lookup" data-form="catalog-lookup">${field('按 ISBN 查书目','isbn',searchISBN,'text','inputmode="numeric" required maxlength="25"')}<div class="line wrap"><button class="btn tiny" type="submit" value="local">查本机</button>${canEdit?'<button class="btn tiny" type="submit" value="outside">查外部目录</button>':''}</div><small>${canEdit?'如已配置目录，点击外部查询才提交公开 ISBN，不发送照片或家庭资料。':'仅查看本机书目。'}</small><p role="status" class="m28-lookup-status" data-m28-local-status hidden></p></form>`;
   return intro+
     (results.length?results.slice(0,12).map(catalogueCard).join(''):
        blank('还没有符合条件的馆外书目','<p>可改筛选或按 ISBN 查找。外部目录不影响家中轮读。</p>'))+

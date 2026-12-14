@@ -2256,8 +2256,14 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m27-edition-proof{display:flex;gap:8px;align-items:flex-start;margin:2px 0;padding:8px 10px;border-radius:11px;background:#f4ead8;color:#53604d;font-size:.78rem;line-height:1.35}
 .m27-edition-proof .icon{width:17px;height:17px;flex:0 0 auto}
 
+.m28-lookup-status{margin:3px 0;padding:8px 10px;background:#f6eedb;color:#624822;border-radius:10px;font-size:.78rem}
+.m28-lookup-status[hidden],.m28-exact[hidden]{display:none}
+
 /* Use one compact search/action row at both mobile widths. */
 .m26-query:has(.m26-photo-link){grid-template-columns:minmax(0,1fr) auto auto}
 .m26-query .m26-photo-link{grid-column:auto;justify-self:stretch}
 .m26-query .m26-capture{padding-inline:6px;gap:3px;font-size:12px}
 .m26-query .m26-capture svg{width:15px;height:15px}
+
+.m26-submit .icon{display:none}
+@media(max-width:335px){.m26-query form>.icon,.m26-submit span{display:none}.m26-query .m26-submit{order:-1;width:30px;min-height:34px;display:grid;place-items:center;padding:2px;background:transparent}.m26-submit .icon{display:block;width:16px;height:16px}.m26-query form{gap:1px;padding-inline:3px}}

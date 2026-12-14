@@ -2194,8 +2194,17 @@ async function submitted(e){
    if(!isbn)throw Error('ISBN 校验未通过，请检查数字及末位');
    const source=context;
    if(e.submitter?.value==='local'){
-    const u=new URL(source.url);u.searchParams.set('isbn',isbn);u.searchParams.set('checked','1');
-    go(u.pathname+u.search+'#m28-lookup');return;
+    const active=()=>source===context&&f.isConnected&&isbnKey(f.elements.isbn.value)===isbn;
+    const status=f.querySelector('[data-m28-local-status]'),exact=app.querySelector('.m28-exact');
+    if(exact)exact.hidden=true;
+    status.hidden=false;status.textContent='正在读取本机书目…';
+    try{
+     await refreshBookCheck(active);
+     if(!active()){if(source===context&&f.isConnected)status.textContent='已保留新号码，请再点查本机。';return;}
+     const u=new URL(source.url);u.searchParams.set('isbn',isbn);u.searchParams.set('checked','1');
+     go(u.pathname+u.search+'#m28-lookup');
+    }catch{if(source===context&&f.isConnected)status.textContent='暂时无法读取本机书目，号码已保留。请重试；不能判断是否有同版。';}
+    return;
    }
    if(f.dataset.pending===isbn)return;
    f.dataset.pending=isbn;

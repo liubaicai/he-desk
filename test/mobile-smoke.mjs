@@ -653,6 +653,17 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('.m28-lookup button[value=local]');
  await wait('document.querySelector(".m28-exact")?.textContent.includes("立体版")');
+ const m28Calls=requests.filter(x=>x.endsWith('/api/catalog/lookup')).length;
+ await c('Network.setBlockedURLs',{urls:[origin+'/api/records']});
+ await click('.m28-lookup button[value=local]');
+ await wait('document.querySelector("[data-m28-local-status]").textContent.includes("不能判断是否有同版")&&document.querySelector(".m28-exact").hidden');
+ assert.equal(await js('document.querySelector(".m28-lookup [name=isbn]").value'),isbn);
+ assert(await js('document.querySelector(".m28-hero h2").textContent.includes("花园里的种子")'));
+ await c('Network.setBlockedURLs',{urls:[]});
+ await click('.m28-lookup button[value=local]');
+ await wait('document.querySelector(".m28-exact")?.textContent.includes("立体版")&&!document.querySelector(".m28-exact").hidden');
+ assert.equal(requests.filter(x=>x.endsWith('/api/catalog/lookup')).length,m28Calls);
+
  await js('document.querySelector("form[data-form=recommend]").requestSubmit()');
  await wait('document.querySelector(".m28-exact")?.textContent.includes("立体版")&&new URLSearchParams(location.search).get("isbn")==="'+isbn+'"');
  await click('[data-action=catalog-wish][data-value='+m28id+']');
