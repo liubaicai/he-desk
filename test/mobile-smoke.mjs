@@ -2430,7 +2430,18 @@ try{
  await fill('[data-m37-id=m37-coat-price] [data-m37-amount]','0');
  await click('[data-m37-id=m37-coat-price] [data-action=m37-skip]');
  await click('[data-m37-id=m37-coat-price] [data-m37-pick]');
- await submit();await wait('!document.querySelector("[data-m37-id=m37-coat-price]")');
+ await fill('[data-m37-id=m37-set-price] [data-m37-amount]','40.00');
+ assert(await js('!document.querySelector("[data-m37-id=m37-set-price] [data-m37-pick]").checked'));
+ await js(`(()=>{
+  const real=window.fetch.bind(window);
+  window.fetch=(url,opts)=>url==='/api/records/purchases/backfill'&&opts?.method==='POST'?
+   new Promise(resolve=>{window.m37Release=()=>{window.fetch=real;resolve(real(url,opts));};}):real(url,opts);
+ })()`);
+ await submit();await wait('typeof window.m37Release==="function"');
+ assert(await js('document.querySelector("[data-form=m37]").getAttribute("aria-busy")==="true"&&document.querySelector("[data-m37-id=m37-set-price] [data-m37-amount]").disabled'));
+ await js('window.m37Release();window.m37Release=null;void 0');
+ await wait('!document.querySelector("[data-m37-id=m37-coat-price]")');
+ assert(await js('!document.querySelector("[data-m37-id=m37-set-price] [data-m37-pick]").checked&&document.querySelector("[data-m37-id=m37-set-price] [data-m37-amount]").value==="40.00"&&document.querySelector("[data-m37-status]").textContent.includes("保留 1 条")'));
  const m37book=await fetch(m37Origin+'/api/records').then(x=>x.json());
  assert.deepEqual(m37book.purchases.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(x=>[x.id,x.amount]),[['m37-coat-price',0],['m37-set-price',null]]);
  await open('/book-sets/m37-set','小熊绘本套装',m37Origin);

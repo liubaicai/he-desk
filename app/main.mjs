@@ -2088,21 +2088,16 @@ async function saveRefundPanel(f,o,id){
   }
  }finally{b.disabled=false;delete f.dataset.saving;}
 }
-async function refreshPricePanel(link){
- const before=context,f=link.closest('form[data-form=m37]');
- if(!f||before.page?.id!=='M37'||f.dataset.saving||link.getAttribute('aria-busy')==='true')return;
- const status=f.querySelector('[data-m37-status]'),active=()=>before===context&&f.isConnected;
- link.setAttribute('aria-busy','true');
- try{
-  await refreshPriceBackfill(active);if(!active())return;
-  const snapshot=new Map([...f.querySelectorAll('.m37-row')].map(el=>[el.dataset.m37Key,{
+function snapshotPriceForm(f){
+ return new Map([...f.querySelectorAll('.m37-row')].map(el=>[el.dataset.m37Key,{
    rev:el.dataset.m37Rev,picked:el.querySelector('[data-m37-pick]')?.checked,amount:el.querySelector('[data-m37-amount]')?.value,
    date:el.querySelector('[data-m37-date]')?.value,gift:el.querySelector('[data-action=m37-gift]')?.getAttribute('aria-pressed')==='true'
   }]));
-  const changed=[...snapshot.values()].filter(x=>x.picked||x.amount||x.date||x.gift).length;
-  let retained=0;render(false);
-  const now=app.querySelector('form[data-form=m37]');
-  for(const el of now.querySelectorAll('.m37-row')){
+}
+function restorePriceForm(now,snapshot){
+ if(!now)return 0;
+ let retained=0;
+ for(const el of now.querySelectorAll('.m37-row')){
    const pick=el.querySelector('[data-m37-pick]'),previous=snapshot.get(el.dataset.m37Key);
    if(!pick)continue;
    if(!previous||el.dataset.m37Rev!==previous.rev){pick.checked=false;continue;}
@@ -2113,6 +2108,19 @@ async function refreshPricePanel(link){
    if(gift)gift.setAttribute('aria-pressed',String(previous.gift));
    if(previous.picked||previous.amount||previous.date||previous.gift)retained++;
   }
+ return retained;
+}
+async function refreshPricePanel(link){
+ const before=context,f=link.closest('form[data-form=m37]');
+ if(!f||before.page?.id!=='M37'||f.dataset.saving||link.getAttribute('aria-busy')==='true')return;
+ const status=f.querySelector('[data-m37-status]'),active=()=>before===context&&f.isConnected;
+ link.setAttribute('aria-busy','true');
+ try{
+  await refreshPriceBackfill(active);if(!active())return;
+  const snapshot=snapshotPriceForm(f);
+  const changed=[...snapshot.values()].filter(x=>x.picked||x.amount||x.date||x.gift).length;
+  render(false);
+  const now=app.querySelector('form[data-form=m37]'),retained=restorePriceForm(now,snapshot);
   const fresh=now.querySelector('[data-m37-status]');fresh.hidden=false;
   fresh.textContent='已读取最新待补记录，未写入账本。保留 '+retained+' 条未变化的填写。'+(changed>retained?' 另有 '+(changed-retained)+' 条已变化，请重新核对。':'');
  }catch{
@@ -2121,7 +2129,7 @@ async function refreshPricePanel(link){
 }
 async function saveM37(f){
  if(f.dataset.saving||userFlow.session.account?.role==='viewer')return;
- const before=context,status=f.querySelector('[data-m37-status]'),button=f.querySelector('.m37-save');
+ const before=context,status=f.querySelector('[data-m37-status]'),locked=[];
  const report=(message,conflict=false)=>{
   status.hidden=false;status.textContent=message;
   if(conflict){const a=document.createElement('a');a.href=before.url.pathname+before.url.search;a.dataset.m36Reload='price';a.textContent='重新读取待补记录';status.append(' ',a);}
@@ -2151,13 +2159,24 @@ async function saveM37(f){
    if(missing&&!confirm('为 '+missing+' 件尚无购买记录的物品新建账目？已有购买只更新原记录。'))return;
    f.dataset.signature=signature;f.dataset.intent=uid();
   }
-  f.dataset.saving='yes';button.disabled=true;
+  const snapshot=snapshotPriceForm(f);
+  for(const row of rows)snapshot.delete(row.kind+':'+row.id);
+  f.dataset.saving='yes';f.setAttribute('aria-busy','true');
+  status.hidden=false;status.textContent='正在保存所选待补记录，请稍等。';
+  for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
   const out=await savePriceBackfill(f.dataset.intent,rows);
   if(before!==context)return;
-  render(false);pop(out.ids.length!==out.rows.length?'此前已处理，部分记录后来已移除，请核对账本。':'已保存 '+out.ids.length+' 条'+(out.created?'，新建 '+out.created+' 笔购买':''));
+  render(false);
+  const now=app.querySelector('form[data-form=m37]'),retained=restorePriceForm(now,snapshot);
+  const message=out.ids.length!==out.rows.length?'此前已处理，部分记录后来已移除，请核对账本。':'已保存 '+out.ids.length+' 条'+(out.created?'，新建 '+out.created+' 笔购买':'');
+  if(retained&&now){const feedback=now.querySelector('[data-m37-status]');feedback.hidden=false;feedback.textContent=message+'。保留 '+retained+' 条未提交的选择或填写。';}
+  pop(message);
  }catch(e){
   if(before===context)report(e instanceof TypeError?'没收到保存确认，所填内容已保留。原样重试不会重复建账。':e.message,e.status===409);
- }finally{delete f.dataset.saving;button.disabled=false;}
+ }finally{
+  delete f.dataset.saving;f.removeAttribute('aria-busy');
+  for(const field of locked)field.disabled=false;
+ }
 }
 function reportScope(o){
  const dates=o.from&&o.to?o.from+' 至 '+o.to:o.from?'从 '+o.from+' 开始':o.to?'截至 '+o.to:'全部时间';
