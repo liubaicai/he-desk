@@ -1513,7 +1513,7 @@ function tryon({url:u,canEdit=true}){
  <div class="try-tools"><div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿',u.pathname+u.search,true)}</div>
  ${btn(media('decorations/decoration-sun.svg')+(now?tx(weather.temp)+'℃ · 手填':'天气与出行'),'/weather','tiny try-weather')}</div></div>`+
  stageControls(stage,{mode:'try-on',flat,illustration:demo()&&!u.searchParams.has('ids')&&!u.searchParams.has('garmentId')&&!u.searchParams.has('outfitId')&&!versionOff})+
- `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>今日推荐</h2><div class="line">${btn('搭配收藏','/outfits','tiny')}${btn('宝宝形象','/avatar','tiny')}</div></div>
+ `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>今日推荐</h2><div class="line">${btn('搭配收藏','/outfits','tiny')}${btn(avatar===baseRevision?'返回当前宝宝形象':'宝宝形象',avatar===baseRevision?'/avatar?mode=view&versionId='+encodeURIComponent(avatar):'/avatar','tiny')}</div></div>
  ${versionOff?note('指定的宝宝形象版本不可用，保留当前衣物二维预览。'):''}
  ${canRestoreVersion?btn('改用当前宝宝形象',tryOnURL(use,baseRevision,false,origin),'tiny'):''}
  ${current.issue?note(current.issue):''}
@@ -1843,7 +1843,7 @@ function avatarSettings({url,canEdit}){
  '<details class="m40-fold"><summary>'+icon('stage')+'<span>导入预制模型<small>已有衣物继续使用原骨架</small></span>'+icon('chevron-down')+'</summary><p>暂无可导入的兼容宝宝模型，独立候选不进入版本列表。</p></details>'+
  '<details class="m40-fold"><summary>'+icon('camera')+'<span>参考照片个性化<small>需单独授权</small></span>'+icon('chevron-down')+'</summary><p>这项功能尚未开放，不会读取或上传孩子的照片。</p></details>'+
  '<div class="m40-status">'+tx(status)+'</div><div class="m40-warning">更新体型后，衣物需重新适配。</div>'+
- btn('去试穿查看当前版本','/try-on','primary m40-use');
+ btn('去试穿查看当前版本','/try-on?avatarVersionId='+encodeURIComponent(baseRevision),'primary m40-use');
 }
 const archiveTypes=[['','全部'],['garments','衣物'],['books','图书']];
 const archiveReasons=[['','全部原因'],['small','偏小归档'],['gifted','已送人'],['sold','已出售'],['ordinary','已归档']];

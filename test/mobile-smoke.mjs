@@ -1666,6 +1666,11 @@ try{
   await nap(85);await snap('m40-avatar-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const linked40=await js('new URL(document.querySelector(".m40-use").href).searchParams.get("avatarVersionId")');
+ assert(linked40);
+ await click('.m40-use');await wait('location.pathname==="/try-on"&&new URL(location.href).searchParams.get("avatarVersionId")==='+JSON.stringify(linked40));
+ await click('.try-tray-title a[href^="/avatar"]');
+ await wait('location.pathname==="/avatar"&&new URL(location.href).searchParams.get("versionId")==='+JSON.stringify(linked40)+'&&!document.querySelector("main").textContent.includes("找不到此版本")');
  const adminCookie=(await c('Network.getCookies',{urls:[familyOrigin]})).cookies.find(x=>x.name==='he_session');
  const api41=async(path,payload,cookie)=>{
   const r=await fetch(familyOrigin+'/api/family/'+path,{method:'POST',headers:{'content-type':'application/json',origin:familyOrigin,...(cookie?{cookie}:{})},body:JSON.stringify(payload)});
