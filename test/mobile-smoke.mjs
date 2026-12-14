@@ -548,6 +548,22 @@ try{
  const task=await js('location.pathname');await snap('media-task');
  await open('/tasks?status=needs_review','照片核对');await snap('media-tasks');
  await open('/settings/assets','原图与预览分开保存');await click('[data-action=media-asset]');await wait('document.querySelector("dialog").textContent.includes("删除会影响")');await snap('media-assets');
+ await open('/settings/assets?type=all&manage=1','查看清理范围');
+ assert(await js('document.querySelector(".m46-tabs [aria-current=page]").textContent==="全部"'));
+ await click('.m46-photos input[name=asset]');
+ for(const width of [390,320])if(shouldSnap('m46-assets-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m46-assets-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js('document.querySelector("[data-form=media-cleanup-review]").requestSubmit()');
+ await wait('document.querySelector("dialog").open&&document.querySelector("dialog").textContent.includes("将删除 1 份原图和预览")');
+ assert(await js('!!document.querySelector("dialog form input[name=confirmed][required]")'));
+ await click('#sheet [data-action=close]');
+
  await open(task,'请手动确认');await click('a[href*="/wardrobe/drafts/"]');await wait('!!document.querySelector("[data-form=garment]")');
  await fill('[name=name]','续拍卫衣');await fill('[name=category]','上装');await fill('[name=season]','春秋');
  await fill('[name=fit]','合身');await fill('[name=care]','可穿');await js('document.querySelector("[data-form=garment]").requestSubmit()');

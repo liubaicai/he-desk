@@ -1,4 +1,5 @@
-import {tx,pic,one} from './store.mjs';
+import {baseRevision} from './model-spec.mjs';
+import {tx,pic,one,list as records} from './store.mjs';
 import {garmentEditorURL} from './capture.mjs';
 import {wardrobeOriginURL} from './wardrobe.mjs';
 
@@ -26,15 +27,25 @@ const title=(s,action='')=>`<div class="line between"><h1 class="heading">${s}</
 const groups=[['','全部'],['active','运行中'],['needs_review','待确认'],['failed','失败'],['done','已结束']];
 function filterURL(u,name,v){const x=new URLSearchParams(u.search);v?x.set(name,v):x.delete(name);return u.pathname+(x.size?'?'+x:'');}
 function tabs(u,k,choices){return `<div class="chips">${choices.map(([x,n])=>`<a class="chip ${(u.searchParams.get(k)||'')===x?'on':''}" href="${tx(filterURL(u,k,x))}">${n}</a>`).join('')}</div>`;}
+const assetKindsURL={garments:'/wardrobe/items/',books:'/books/',outfits:'/outfits/',wear:'/wear-logs/'};
+const assetLink=o=>assetKindsURL[o.kind]?assetKindsURL[o.kind]+encodeURIComponent(o.id):o.kind==='observations'?'/growth/observations/'+encodeURIComponent(o.id):null;
 function assets(list,u){
- const type=u.searchParams.get('type')||'',owner=u.searchParams.get('ownerId'),view=list.filter(x=>!owner||x.owners.some(o=>o.id===owner));
- return title('照片与模型资产')+
-  `<div class="media-banner"><img src="/assets/decorations/prop-whale-plush.webp" alt=""><div><b>本小屋的珍贵资料</b><small>${list.length} 份原图 · 预览单独保存</small></div></div>`+
-  tabs(u,'type',[['','全部'],['photo','照片'],['avatar','宝宝模型'],['garment3d','衣物模型']])+((!type||['all','photo'].includes(type))?
-   `<div class="notice">原图与预览分开保存。旧录入只有缩略图，不会被当作原图。</div>`+
-   (view.length?'<div class="media-grid">'+view.map(x=>`<section class="item media-asset">${cover(x.preview)}<div class="grow"><h3>${tx(x.owners.find(o=>o.name)?.name||'未关联照片')}</h3><small>原图 ${kb(x.bytes)} · 预览 ${kb(x.previewBytes)}</small><small>${x.owners.length} 条关联 · ${stamp(x.created)}</small></div>${button('详情','media-asset',x.id,'tiny')}</section>`).join('')+'</div>':'<section class="card empty">还没有保存独立原图</section>'):'')+
-  (['avatar','garment3d'].includes(type)?`<section class="card stack"><h2>${type==='avatar'?'通用宝宝底模':'仓库衣物模板'}</h2><p>内置资源不计入家庭照片，也不会被照片清理删除。</p>${link('查看仓库模板','/try-on','tiny')}</section>`:'')+
-  '<p class="caption">清理后当前小屋不能再访问原图与预览。部署方手工备份需独立按保留规则清理。</p>';
+ const manage=u.searchParams.get('manage')==='1',requested=u.searchParams.get('type'),type=['photo','avatar','garment3d'].includes(requested)?requested:'',owner=u.searchParams.get('ownerId')||'';
+ const view=list.filter(x=>!owner||x.owners.some(o=>o.id===owner));
+ const models=records('garments').filter(g=>g.modelVersion?.available&&(!owner||owner===g.id));
+ const tab=(k,n)=>'<a class="chip '+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filterURL(u,'type',k))+'">'+n+'</a>';
+ const art=k=>'<img src="/assets/decorations/'+k+'.webp" alt="">';
+ const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
+ return '<header class="m46-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>照片与模型资产</h1>'+link(manage?'结束':'管理',filterURL(u,'manage',manage?'':'1'),'tiny m46-manage')+'<img class="m46-brand" src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header>'+
+ '<section class="m46-hero">'+art('prop-oak-plank-thumb')+art('prop-whale-plush')+'<h2>本小屋的珍贵资料</h2><p>'+list.length+' 张照片 / '+(records('garments').filter(g=>g.modelVersion?.available).length+1)+' 个模型</p></section>'+
+ '<div class="m46-tabs" aria-label="资产类型">'+[['','全部'],['photo','照片'],['avatar','宝宝模型'],['garment3d','衣物模型']].map(([k,l])=>tab(k,l)).join('')+'</div>'+
+ (owner?'<div class="m46-owners">正在查看指定物品的资产 '+link('显示全部物品',filterURL(u,'ownerId',''),'tiny')+'</div>':'')+
+ (!type||type==='photo'?'<section class="m46-card"><h2>'+mark('camera')+'照片 · '+view.length+' 张</h2><p>原图与预览分开保存。旧录入只有缩略图，不会被当作原图。</p>'+
+ (view.length?(manage?'<form data-form="media-cleanup-review">':'')+'<div class="m46-photos">'+view.map(x=>'<article class="media-asset">'+(manage?'<input type="checkbox" name="asset" aria-label="选择 '+tx(x.owners.find(o=>o.name)?.name||'未关联照片')+'" value="'+tx(x.id)+'">':'')+cover(x.preview)+'<div><h3>'+tx(x.owners.find(o=>o.name)?.name||'未关联照片')+'</h3><small>原图 '+kb(x.bytes)+' · 预览 '+kb(x.previewBytes)+'</small><small>'+x.owners.length+' 条关联 · '+stamp(x.created)+'</small></div>'+button('详情','media-asset',x.id,'tiny')+'</article>').join('')+'</div>'+(manage?'<aside class="m46-cleanup"><p>删除前先查看清理范围。所选照片的原图和预览会一起清理，关联记录会保留。</p><div>'+link('取消',filterURL(u,'manage',''),'tiny')+'<button class="btn primary" type="submit">查看清理范围</button></div></aside></form>':''):'<p>还没有保存独立原图。</p>')+'</section>':'')+
+ ((!type&&!owner)||type==='avatar'?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><div class="m46-model"><div><strong>通用宝宝底模</strong><small>'+baseRevision+' · 内置资源</small></div>'+link('查看版本','/avatar','tiny')+'</div><p>没有可管理的个性化宝宝模型。</p></section>':'')+
+ (!type||type==='garment3d'?'<section class="m46-card"><h2>'+mark('nav-wardrobe-outline')+'衣物模型</h2>'+
+ (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?mode=view','tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+
+ '<section class="m46-retain"><h2>清理与备份</h2><p>清理会解除素材引用，停止依赖旧原图的未完成任务，不会删除仓库内置模板。自动备份尚未配置；已有手工备份由部署方单独清理。</p>'+link('查看素材任务','/tasks','tiny')+'</section>';
 }
 function tasks(rows,u){
  const x=u.searchParams.get('status')||'',t=u.searchParams.get('type')||'';
@@ -115,7 +126,7 @@ export async function loadMedia(c,signal){
 export function assetPanel(x){
  return `<div class="media-current">${cover(x.preview,'当前预览')}</div><p>原图 ${kb(x.bytes)} · 预览 ${kb(x.previewBytes)} · ${tx(x.mime)}</p>
  <a class="btn" download href="${tx(x.preview.replace('/preview','/source'))}">下载原图（可能含原始拍摄信息）</a>
- <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>`<li>${tx(assetKinds[o.kind]||o.kind)} · ${tx(o.name||'未命名记录')}</li>`).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
+ <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>`<li>${tx(assetKinds[o.kind]||o.kind)} · ${assetLink(o)?link(tx(o.name||'未命名记录'),assetLink(o),'tiny'):tx(o.name||'未命名记录')}</li>`).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
  <small>依赖这张原图的未完成任务会失效；不会自动影响仓库内置模板。</small>
  ${button('解除引用并清理原图和预览','media-remove',x.id,'danger')}`;
 }

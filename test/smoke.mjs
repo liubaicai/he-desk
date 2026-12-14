@@ -322,6 +322,20 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  assert.equal((await request(sourcePath)).status,404);
  assert.equal((await (await request('/api/records')).json()).garments[0].photo,null);
  assert.equal((await send(record,{name:'过时链接',photo:p.preview},'PUT')).status,409);
+ const first46=await (await upload()).json(), second46=await (await upload(Buffer.concat([source,Buffer.from([0])]))).json();
+ assert.notEqual(first46.id,second46.id);
+ assert.equal((await send(record,{name:'批量清理',photo:first46.preview,back:second46.preview,notes:'保留备注'},'PUT')).status,200);
+ const media46=(await (await request('/api/media')).json()).map(({id,version})=>({id,version}));
+ assert.equal(media46.length,2);
+ const stale46=[media46[0],{...media46[1],version:'older'}];
+ assert.equal((await send('/api/media/batch-remove',{photos:stale46})).status,409);
+ assert.equal((await request(first46.preview)).status,200);assert.equal((await request(second46.preview)).status,200);
+ const cleared46=await send('/api/media/batch-remove',{photos:media46});
+ assert.equal(cleared46.status,200);assert.equal((await cleared46.json()).removed,2);
+ const record46=(await (await request('/api/records')).json()).garments[0];
+ assert.deepEqual([record46.photo,record46.back,record46.notes],[null,null,'保留备注']);
+ assert.equal((await request(first46.preview)).status,404);assert.equal((await request(second46.preview)).status,404);
+
 });
 
 test('ISBN requires exact edition evidence; a catalog or library log is not ownership',async t=>{

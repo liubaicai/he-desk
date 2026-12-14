@@ -164,6 +164,29 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    if(!saved)q('INSERT INTO media VALUES (?,?,?,?,?,?,?,?)').run(s,id,a.actor,b.mime,b.source,b.preview,sha,stamp());
    return reply({id,preview:assetURL(id),sha});
   }
+  if(p==='/api/media/batch-remove'&&req.method==='POST'){
+   if(a.role!=='admin')throw error(403,'只有管理员可以清理素材');
+   const {photos}=await body(req)||{},fresh=account(req);
+   if(fresh.scope!==s||fresh.actor!==a.actor||fresh.role!=='admin')throw error(403,'家庭访问权限已改变');
+   if(!Array.isArray(photos)||!photos.length||photos.length>12||photos.some(x=>!x||!idRx.test(x.id)||typeof x.version!=='string')||new Set(photos.map(x=>x.id)).size!==photos.length)
+    throw error(400,'请选择不重复的照片，每次最多 12 张');
+   const ids=new Set(photos.map(x=>x.id));
+   db.exec('BEGIN IMMEDIATE');
+   try{
+    for(const {id,version} of photos){
+     if(!meta(s,id))throw error(404,'列表中有照片已清理，请刷新后重选');
+     if(version!==refVersion(references(s,assetURL(id))))throw error(409,'照片引用已变化，本批未清理。请重新查看影响范围');
+    }
+    for(const {id} of photos){
+     for(const r of references(s,assetURL(id),true))put.run(s+r.kind,r.id,JSON.stringify({...r.next,_rev:r.revision+1}),stamp());
+     q('DELETE FROM media WHERE scope=? AND id=?').run(s,id);
+    }
+    for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested')").all(s))
+     if(JSON.parse(row.pins).some(x=>ids.has(x.id)))writeStatus(s,row.id,'cancelled','源照片已清理，没有发布结果');
+    db.exec('COMMIT');
+   }catch(e){db.exec('ROLLBACK');throw e;}
+   return reply({removed:photos.length});
+  }
   const remove=/^\/api\/media\/([^/]+)\/remove$/.exec(p);
   if(remove&&idRx.test(remove[1])&&req.method==='POST'){
    if(a.role!=='admin')throw error(403,'只有管理员可以清理素材');
