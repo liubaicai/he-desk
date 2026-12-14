@@ -1,0 +1,31 @@
+{
+  "shellVertices": 39216,
+  "shellFaces": 38620,
+  "threeDriveableOpenings": true,
+  "boundaryCycles": [
+    {
+      "vertices": 50,
+      "meanZ": 0.8578787696361542,
+      "degrees": {
+        "2": 50
+      }
+    },
+    {
+      "vertices": 64,
+      "meanZ": 0.5267928289249539,
+      "degrees": {
+        "2": 64
+      }
+    },
+    {
+      "vertices": 50,
+      "meanZ": 0.8578787696361542,
+      "degrees": {
+        "2": 50
+      }
+    }
+  ],
+  "overlappingEdges": 0,
+  "separateGlobes": 2,
+  "shapeKeys": false
+}

@@ -1,0 +1,706 @@
+{
+  "fit": {
+    "attachment": "head",
+    "legacyFace": false,
+    "blended": 1102,
+    "fullyNeck": 123,
+    "wave": false,
+    "layers": {
+      "long-sleeve": {
+        "sameRig": true,
+        "materials": [
+          "LONG_Fabric:718ca7",
+          "LONG_Rib:5c7895"
+        ]
+      },
+      "skirt": {
+        "sameRig": true,
+        "materials": [
+          "SKIRT_Fabric:ce9c64",
+          "SKIRT_Belt:b98651"
+        ]
+      },
+      "mary-jane": {
+        "sameRig": true,
+        "materials": [
+          "MARY_Fabric:ffffff"
+        ]
+      }
+    }
+  },
+  "lids": {
+    "L": [
+      [
+        "StandaloneHeadSkin",
+        0,
+        0
+      ]
+    ],
+    "R": [
+      [
+        "StandaloneHeadSkin",
+        0,
+        0
+      ]
+    ]
+  },
+  "stats": {
+    "meshes": 8,
+    "triangles": 88580,
+    "vertexColors": 3
+  },
+  "shapes": [
+    "SoftSmile",
+    "JawOpen",
+    "Blink_L",
+    "Half_L",
+    "Blink_R",
+    "Half_R"
+  ],
+  "mouthParts": [
+    [
+      "StandaloneHeadSkin",
+      0
+    ],
+    [
+      "Stitched_skin_underneath_ear",
+      0
+    ],
+    [
+      "Inner_lip_roll_and_cavity",
+      0
+    ],
+    [
+      "Individual_upper_primary_incisors",
+      0
+    ]
+  ],
+  "pose": "front",
+  "influences": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "viewport": [
+    390,
+    780
+  ],
+  "webgl": true,
+  "drawCalls": 17,
+  "readout": 69166,
+  "motion": {
+    "peak": {
+      "L": 0.9999999999999999,
+      "R": 0.9999999999999999
+    },
+    "frameCount": 15,
+    "end": true
+  },
+  "views": {
+    "front": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "left": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "right": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "side": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rear": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blink": [
+      0,
+      0,
+      0.9999999999999999,
+      0,
+      0.9999999999999999,
+      0
+    ],
+    "blinkSide": [
+      0,
+      0,
+      0.9999999999999999,
+      0,
+      0.9999999999999999,
+      0
+    ],
+    "wink": [
+      0,
+      0,
+      0.9999999999999999,
+      0,
+      0,
+      0
+    ],
+    "half": [
+      0,
+      0,
+      0,
+      0.9999999999999999,
+      0,
+      0.9999999999999999
+    ],
+    "smile": [
+      0.72,
+      0.8,
+      0,
+      0,
+      0,
+      0
+    ],
+    "smileLeft": [
+      0.72,
+      0.8,
+      0,
+      0,
+      0,
+      0
+    ],
+    "smileRight": [
+      0.72,
+      0.8,
+      0,
+      0,
+      0,
+      0
+    ],
+    "smileSide": [
+      0.72,
+      0.8,
+      0,
+      0,
+      0,
+      0
+    ],
+    "hat": [
+      0.55,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "outer": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "wave": [
+      0.67,
+      0.56,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "fitViews": {
+    "front": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "left": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "right": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "side": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "rear": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "blink": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "blinkSide": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "wink": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "half": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "smile": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "smileLeft": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "smileRight": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "smileSide": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    },
+    "hat": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        },
+        "knit-beanie": {
+          "sameRig": true,
+          "materials": [
+            "BEANIE_Fabric:ffffff",
+            "BEANIE_Pom:efddc2"
+          ]
+        }
+      }
+    },
+    "outer": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": false,
+      "layers": {
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        },
+        "puffer": {
+          "sameRig": true,
+          "materials": [
+            "PUFFER_Fabric:578482",
+            "PUFFER_Binding:4d766d",
+            "PUFFER_Zipper:d9be8b"
+          ]
+        }
+      }
+    },
+    "wave": {
+      "attachment": "head",
+      "legacyFace": false,
+      "blended": 1102,
+      "fullyNeck": 123,
+      "wave": true,
+      "layers": {
+        "long-sleeve": {
+          "sameRig": true,
+          "materials": [
+            "LONG_Fabric:718ca7",
+            "LONG_Rib:5c7895"
+          ]
+        },
+        "skirt": {
+          "sameRig": true,
+          "materials": [
+            "SKIRT_Fabric:ce9c64",
+            "SKIRT_Belt:b98651"
+          ]
+        },
+        "mary-jane": {
+          "sameRig": true,
+          "materials": [
+            "MARY_Fabric:ffffff"
+          ]
+        }
+      }
+    }
+  }
+}
