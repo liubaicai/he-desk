@@ -3450,6 +3450,36 @@ try{
  assert(!await js('!!document.querySelector(".today-variant-option")'));
  const untouchedVariants=await fetch(variantHost+'/api/records').then(r=>r.json());
  assert(!untouchedVariants.outfits?.length&&!untouchedVariants.wear?.length);
+ // M24 ordinary borrowing state can be reversed explicitly only at its exact successor revision.
+ const custodyId='book-custody-undo',custodyName='合成借还测试',custodyPath='/books/'+custodyId;
+ await putHome('books',custodyId,{name:custodyName,inventoryStatus:'在家',readingStatus:'常读',loanNote:'之前的借阅备注',returnNote:'之前的归还备注',loanedAt:'2025-09-20',returnedAt:'2025-10-04'});
+ await putHome('reading','custody-retained-reading',{name:custodyName,bookId:custodyId,date:beijingDay,source:'自有'});
+ await putHome('purchases','custody-retained-purchase',{bookId:custodyId,name:custodyName,category:'图书',amount:5600,date:beijingDay});
+ const custodyRecords=()=>fetch(origin+'/api/records').then(r=>r.json());
+ const custodyBook=async()=> (await custodyRecords()).books.find(b=>b.id===custodyId);
+ const custodyBefore=await custodyRecords(),custodyInitial=await custodyBook();
+ await open(custodyPath,custodyName);
+ const submitCustody=async value=>{
+  await js('document.querySelector("[data-form=book-custody]").closest("details").querySelector("summary").click()');
+  await fill('[data-form=book-custody] [name=loanNote]',value);
+  await click('[data-form=book-custody] button[type=submit]');
+  await wait('!!document.querySelector("[data-action=m24-undo-custody]")');
+ };
+ await submitCustody('这次借阅手填备注');
+ const markedLent=await custodyBook();assert.deepEqual([markedLent.inventoryStatus,markedLent.loanNote,markedLent._rev],['借出','这次借阅手填备注',custodyInitial._rev+1]);
+ await click('[data-action=m24-undo-custody]');await wait('document.querySelector("#notice").textContent.includes("已撤销这次借阅变更")');
+ assert.deepEqual(await custodyBook(),{...custodyInitial,_rev:markedLent._rev+1});
+ await submitCustody('撤销前有另一页编辑的借阅');
+ const conflictCustody=await custodyBook();
+ await putHome('books',custodyId,{...conflictCustody,notes:'另一页补了图书书目备注'});
+ await click('[data-action=m24-undo-custody]');await wait('document.querySelector("#notice").textContent.includes("已在另一页更新，没有撤销")');
+ const stillLent=await custodyBook();assert.deepEqual(stillLent,{...conflictCustody,_rev:conflictCustody._rev+1,notes:'另一页补了图书书目备注'});
+ await submitCustody('显式登记归还');
+ const markedHome=await custodyBook();assert.deepEqual([markedHome.inventoryStatus,markedHome.returnNote],['在家','显式登记归还']);
+ await click('[data-action=m24-undo-custody]');await wait('document.querySelector("#notice").textContent.includes("已撤销这次借阅变更")');
+ assert.deepEqual(await custodyBook(),{...stillLent,_rev:markedHome._rev+1});
+ const custodyAfter=await custodyRecords();
+ assert.deepEqual([custodyAfter.reading,custodyAfter.purchases],[custodyBefore.reading,custodyBefore.purchases]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);

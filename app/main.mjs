@@ -834,6 +834,42 @@ async function mutateGarment(button,row,change,message,{exit=false,deleted=false
   }else pop(e.message);
  }finally{if(garmentMutation===pending)garmentMutation=null;button.disabled=false;}
 }
+const custodyUndoByButton=new WeakMap();
+let custodyPending;
+function showCustodyUndo(previous,saved,keys,action){
+ const hero=app.querySelector('.m24-hero');
+ if(!hero||context.page?.id!=='M24'||context.id!==saved.id)return;
+ const banner=document.createElement('div');banner.className='m24-custody-undo';
+ const status=document.createElement('span');status.setAttribute('role','status');status.textContent=(action==='loan'?'已登记借出':'已登记归还')+'，可撤销';
+ const control=document.createElement('button');control.type='button';control.className='btn tiny';control.dataset.action='m24-undo-custody';control.textContent='撤销';
+ custodyUndoByButton.set(control,{scope:context,id:saved.id,rev:saved._rev,keys,previous,until:Date.now()+careUndoWindow});
+ banner.append(status,control);hero.after(banner);
+ setTimeout(()=>{
+  if(!banner.isConnected)return;
+  const focused=document.activeElement===control;
+  banner.remove();
+  if(focused)app.querySelector('.m24-head a')?.focus({preventScroll:true});
+ },careUndoWindow);
+}
+async function undoBookCustody(button){
+ const undo=custodyUndoByButton.get(button),scope=context;
+ if(!undo||undo.scope!==scope||button.disabled||custodyPending===scope||userFlow.session.account?.role==='viewer')return;
+ const book=one('books',undo.id);
+ if(Date.now()>=undo.until||!book||book._rev!==undo.rev){
+  button.closest('.m24-custody-undo')?.remove();pop('不能撤销，请先核对当前借阅状态');return;
+ }
+ const next={...book};
+ for(const key of undo.keys){if(Object.hasOwn(undo.previous,key))next[key]=undo.previous[key];else delete next[key];}
+ custodyPending=scope;button.disabled=true;
+ try{
+  await save('books',next,{optimistic:true});
+  if(context===scope){render();pop('已撤销这次借阅变更');}
+ }catch(e){
+  if(context!==scope)return;
+  if(e.status===409){try{await refreshBooks();if(context===scope){render();pop('这册书已在另一页更新，没有撤销。');}}catch{if(context===scope)pop('没能读取最新记录，没有撤销。');}}
+  else pop('没有收到撤销确认，请核对当前借阅状态。');
+ }finally{if(custodyPending===scope)custodyPending=null;if(button.isConnected)button.disabled=false;}
+}
 async function mediaAction(a,v,b){
  if(a==='media-refresh')return fetchMedia();
  if(a==='media-asset'){
@@ -1242,6 +1278,7 @@ async function click(e){
    finally{if(b.isConnected)b.disabled=false;}
    break;
   }
+  case 'm24-undo-custody':await undoBookCustody(b);break;
   case 'm12-status':{
    if(!one('garments',v)||userFlow.session.account?.role==='viewer')return;
    modal('衣物去向','<p>送人、出售或退货后不再推荐试穿。购买和历史仍保留；退货不会自动退款，退款请在购买记录中另记。改回在用时会先设为待复查和收纳。</p>'+['在用','已送人','已出售','已退货'].map(s=>control(s,'m12-set-status',v+':'+s,'tiny')).join(''));break;
@@ -2571,14 +2608,18 @@ async function submitted(e){
  }
  if(m==='book-custody'){
   const scope=context,book=one('books',id),action=o.action;
-  if(!book||book.format==='set'||userFlow.session.account?.role==='viewer')return;
+  if(scope.page?.id!=='M24'||scope.id!==id||!book||book.format==='set'||custodyPending===scope||userFlow.session.account?.role==='viewer')return;
   const stock=bookInventory(book);
   if(!['loan','return'].includes(action)||(action==='return')!==(stock==='借出'))throw Error('库存状态已变化，请刷新图书');
   const loanNote=String(o.loanNote||'').trim().slice(0,240);
-  const patch=action==='loan'?{loanNote,loanedAt:day(),returnNote:''}:{returnNote:loanNote,returnedAt:day()};
-  try{await save('books',{...book,...bookStates(book,{inventoryStatus:action==='loan'?'借出':'在家'}),...patch,_rev:Number(o.expected)},{optimistic:true});}
-  catch(e){if(context===scope)pop(e.message+'。备注仍保留。');return;}
-  if(context===scope){render();pop(action==='loan'?'已登记借出':'已登记归还');}
+  const custody=action==='loan'?{loanNote,loanedAt:day(),returnNote:''}:{returnNote:loanNote,returnedAt:day()};
+  const patch={...bookStates(book,{inventoryStatus:action==='loan'?'借出':'在家'}),...custody};
+  custodyPending=scope;const resume=pauseSubmittedInputs(f);
+  try{
+   const saved=await save('books',{...book,...patch,_rev:Number(o.expected)},{optimistic:true});
+   if(context===scope){render();showCustodyUndo(book,saved,Object.keys(patch),action);}
+  }catch(e){if(context===scope)pop(e.message+'。备注仍保留。');}
+  finally{resume();if(custodyPending===scope)custodyPending=null;}
   return;
  }
  if(m==='garment-filter'){
