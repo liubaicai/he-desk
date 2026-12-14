@@ -1146,7 +1146,20 @@ try{
  await fill('[name=name]','小鲸之家');await submit();await wait('location.search.includes("step=child")');
  await fill('[name=nickname]','小鲸');await fill('[name=birth]','2024-06');await submit();
  await wait('location.search.includes("preferences")');await submit();await wait('location.pathname==="/today"');
- await open('/settings/family','邀请新成员',familyOrigin);await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
+ await open('/settings','数据管理',familyOrigin);
+ assert(await js('document.querySelector(".m38-house").textContent.includes("小鲸之家")&&document.querySelector(".m38-house").textContent.includes("管理员")&&document.querySelector(".m38-child strong").textContent==="小鲸"'));
+ assert(await js('!![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")&&!document.querySelector(".m38-more").open'));
+ for(const width of [390,320])if(shouldSnap('m38-settings-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m38-settings-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m38-more summary');
+ assert(await js('document.querySelector(".m38-more").open&&!![...document.querySelectorAll(".m38-more a")].some(a=>a.pathname==="/settings/account")'));
+ await open('/settings/family','邀请新成员',familyOrigin);await click('input[name=role][value=viewer]');await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
  const invite=await js('new URL(document.querySelector("#family-share").value).pathname');
  await open('/settings/family','待接受邀请（1）',familyOrigin);await snap('family-members');
  await open('/settings/account','登录设备',familyOrigin);await snap('family-account');
@@ -1156,6 +1169,8 @@ try{
  await fill('[name=code]',codes.get(guest));await click('[name=consent]');await submit();
  await wait('!!document.querySelector("[data-action=family-accept]")');await snap('family-invite');
  await click('[data-action=family-accept]');await wait('location.pathname==="/today"');
+ await open('/settings','数据管理',familyOrigin);
+ assert(await js('document.querySelector(".m38-house").textContent.includes("查看成员")&&![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")'));
  for(const p of ['/settings/account','/settings/family',invite]){
   const r=await fetch(familyOrigin+p);assert.equal(r.status,200);
  }

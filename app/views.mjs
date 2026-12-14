@@ -1674,12 +1674,27 @@ function outfit({id,canEdit=true}){
   '<div class="m16-actions"><a class="btn primary" data-m16-action="try" href="'+tx(tryPath)+'">'+outfitMark('hanger')+'去试穿</a>'+(canEdit?wear:'')+'</div>'+
   (demo()?'<p class="m16-caption">M16 · 演示数据</p>':'');
 }
-function settings(){
- return heading('设置')+card(`<div class="line">${img(A+'samples/avatars/sample-avatar-toddler-thumb.webp','','avatar')}<div><h2>${tx(state.settings.household)}</h2><small>${tx(state.settings.nickname)} · 本机资料</small></div></div>`)+linkRows([
- ['宝宝资料','/settings/children/home','昵称、出生月份'],['宝宝形象','/avatar','通用角色与换装预览'],['家庭成员','/settings/family','家庭与邀请'],['家长账号','/settings/account','邮箱与登录设备'],['偏好与提醒','/settings/preferences','演示数据与天气入口'],['隐私与 AI 授权','/settings/privacy','了解原图保存和 AI 服务状态'],['数据导出与备份','/settings/data','下载 JSON、CSV 或图片清单'],['照片与模型资产','/settings/assets','私有原图与预览'],['后台任务','/tasks'],['录入草稿','/drafts'],['收藏箱与归档','/archive'],['帮助','/help']]);
+function settings({settingsIdentity:identity,canExport}){
+ const local=identity?.mode==='local',account=identity?.account,profile=state.settings;
+ const household=local?account?.name||(profile.demo!==false?profile.household:'')||'本机小屋':account?.name||'当前家庭';
+ const child=profile.nickname||'未设置昵称';
+ const role=({admin:'管理员',editor:'编辑成员',viewer:'查看成员'})[account?.role];
+ const parent=local?'本机资料':[account?.nickname||account?.email||'当前家长',role].filter(Boolean).join(' · ');
+ const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':'brand/mark-light.svg','m38-avatar');
+ const row=([name,href,symbol])=>'<a href="'+href+'">'+icon(symbol)+'<span>'+name+'</span>'+icon('chevron-right')+'</a>';
+ const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+icon(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
+ return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+media('brand/wordmark-zh-light.svg')+'</header>'+
+ '<section class="m38-family" aria-label="当前家庭与孩子">'+media('decorations/prop-oak-plank-thumb.webp','m38-plank')+media('decorations/prop-whale-plush.webp','m38-whale')+media('decorations/decoration-little-book.svg','m38-book')+media('decorations/prop-pothos-thumb.webp','m38-plant')+
+ '<a class="m38-house" href="/settings/account">'+media('brand/mark-light.svg','m38-avatar')+'<span><strong>'+tx(household)+'</strong><small>'+tx(local?parent:'家长：'+parent)+'</small></span></a>'+
+ '<a class="m38-child" href="/settings/children/home"><span><small>当前孩子</small><strong>'+avatar+tx(child)+'</strong></span></a></section>'+
+ group('宝宝与家庭','nav-wardrobe-outline','baby',[['宝宝资料','/settings/children/home','bookmark'],['宝宝形象','/avatar','stage'],['家庭成员','/settings/family','nav-growth-outline']])+
+ group('使用偏好','observation','prefs',[['偏好与提醒','/settings/preferences','sun'],['隐私与 AI 授权','/settings/privacy','backup']])+
+ group('数据管理','wallet','data',[...(canExport?[['导出与备份','/settings/data','backup']]:[]),['照片与模型','/settings/assets','camera'],['后台任务','/tasks','settings']])+
+ '<details class="m38-more"><summary>'+icon('book-open')+'<span>归档与帮助</span>'+icon('chevron-down')+'</summary><div class="m38-rows">'+[['成长收藏箱与归档','/archive','book-closed'],['录入草稿','/drafts','bookmark'],['家长账号与安全','/settings/account','settings'],['帮助与产品说明','/help','book-open']].map(row).join('')+'</div></details>'+
+ (profile.demo!==false?'<small class="m38-caption">演示数据</small>':'');
 }
-function archive(){
- const x=['garments','books'].flatMap(k=>list(k,{archive:true}).map(r=>card(`<div class="line between"><b>${tx(r.name)}</b>${control('恢复','restore',k+':'+r.id,'tiny')}</div>`)));
+function archive({canEdit}){
+ const x=['garments','books'].flatMap(k=>list(k,{archive:true}).map(r=>card(`<div class="line between"><b>${tx(r.name)}</b>${canEdit?control('恢复','restore',k+':'+r.id,'tiny'):''}</div>`)));
  return heading('成长收藏箱')+(x.length?x.join(''):blank('还没有归档物品'));
 }
 function fallback({page}){

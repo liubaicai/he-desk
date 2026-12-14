@@ -1638,3 +1638,38 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m37-save.btn{min-height:47px;border-radius:27px;background:#3c7b96;color:white;border:0;font-size:19px}
 .m37-status{margin:0;font-size:13px;color:#8a3526}
 .m37-status a{color:#255e77;text-decoration:underline}
+
+/* M38 · Settings directory */
+.m38-main{min-height:100dvh;min-width:0;gap:12px;padding:0 10px calc(18px + env(safe-area-inset-bottom));color:#24313a;background:radial-gradient(ellipse at 82% 12%,#fff9f1,transparent 69%),#fcf2eb}
+.m38-head{display:flex;align-items:center;gap:9px;min-height:47px;padding:0 6px}
+.m38-head .back{width:40px;height:42px;padding:0;background:none;border:none;display:grid;place-items:center}
+.m38-head .back .icon{width:22px;height:22px}
+.m38-head h1{font-size:24px;margin:0;color:#182a34}
+.m38-head>img{width:min(34%,130px);margin-left:auto;height:32px;object-fit:contain}
+.m38-family{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1.13fr 1fr;align-items:center;gap:9px;min-height:104px;padding:14px 12px;border:1px solid #ebcfb9;border-radius:16px;background:radial-gradient(ellipse at 15% 100%,#d9e8eb,transparent 58%),linear-gradient(114deg,#f6e4d2,#fff9f2 62%,#f5d6ae);box-shadow:0 3px 10px #a6653917}
+.m38-family>img{position:absolute;pointer-events:none;z-index:-1}
+.m38-plank{right:-13px;bottom:-4px;width:48%;height:22px;object-fit:fill}
+.m38-whale{right:-3px;bottom:6px;width:46px}
+.m38-book{right:2px;top:1px;width:35px;transform:rotate(11deg)}
+.m38-plant{right:27px;top:-17px;width:44px}
+.m38-family a{display:flex;align-items:center;gap:8px;min-width:0;color:#163a49;text-decoration:none}
+.m38-family a>span{display:block;min-width:0}
+.m38-family strong,.m38-family small{display:block;overflow-wrap:anywhere;line-height:1.2}
+.m38-family strong{font-size:17px}
+.m38-family small{font-size:12px;color:#57463c;margin:4px 0}
+.m38-avatar{flex-shrink:0;width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid white;background:#d9ebf1;box-shadow:0 1px 4px #68422530}
+.m38-child{padding-left:10px;border-left:1px solid #ddc7b7}
+.m38-child strong{display:flex;align-items:center;gap:6px}
+.m38-child .m38-avatar{width:28px;height:28px}
+.m38-group h2,.m38-more summary{margin:0 0 4px;display:flex;align-items:center;gap:9px;padding:3px 12px;min-height:24px;width:max-content;border-radius:20px;background:#e4edf0;color:#105671;font-size:17px;font-weight:800}
+.m38-group h2.baby{background:#edf0ec}.m38-group h2.prefs{background:#fae4dd}
+.m38-group h2 .icon,.m38-more .icon{width:20px;height:20px}
+.m38-rows{padding:0 12px;border:1px solid #ead8cd;border-radius:14px;background:#fffaf7;box-shadow:0 3px 8px #8d4e3210}
+.m38-rows a{min-height:44px;display:flex;align-items:center;gap:14px;color:#252a2e;text-decoration:none;font-weight:700;font-size:17px}
+.m38-rows a+a{border-top:1px solid #ece0d7}.m38-rows a span,.m38-more summary span{flex:1}
+.m38-rows a .icon{width:23px;height:23px}
+.m38-rows a .icon:last-child,.m38-more summary .icon:last-child{width:15px;height:15px}
+.m38-more summary{min-height:40px;width:100%;cursor:pointer;list-style:none}
+.m38-more summary::-webkit-details-marker{display:none}.m38-more[open] summary .icon:last-child{transform:rotate(180deg)}
+.m38-caption{margin:3px auto;color:#786b64}
+@media(max-width:345px){.m38-family{padding-inline:8px;gap:6px}.m38-family strong{font-size:15px}.m38-house>.m38-avatar{width:36px;height:36px}.m38-whale{opacity:.65}}
