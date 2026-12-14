@@ -2363,6 +2363,13 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m44-alternate.btn{margin:0 10px 8px;min-height:34px;padding-inline:8px}
 
 .m45-scope{margin:2px 0;color:#5b6c64;font-size:.75rem;line-height:1.35}
+.m45-export-range{padding:0}
+.m45-export-range summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px;align-items:center;list-style:none}
+.m45-export-range summary::-webkit-details-marker{display:none}
+.m45-export-range summary small{display:flex;float:none;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:5px 8px;border:1px solid #e5d4c4;border-radius:10px;background:#fffaf4;color:#3c4d54;overflow-wrap:anywhere}
+.m45-export-range summary .icon{width:14px;height:14px;flex:none}
+.m45-export-range[open] summary .icon{transform:rotate(180deg)}
+.m45-export-range[open] .spread{margin-top:6px}
 
 .m46-cleanup [data-m46-count]{font-size:.75rem;color:#556c61;line-height:1.3}
 

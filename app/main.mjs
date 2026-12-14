@@ -2555,14 +2555,17 @@ async function saveM37(f){
   for(const field of locked)field.disabled=false;
  }
 }
+const reportDates=o=>o.from&&o.to?(o.from>o.to?'日期待核对：开始晚于结束':o.from+' 至 '+o.to):o.from?'从 '+o.from+' 开始':o.to?'截至 '+o.to:'全部时间';
 function reportScope(o){
- const dates=o.from&&o.to?o.from+' 至 '+o.to:o.from?'从 '+o.from+' 开始':o.to?'截至 '+o.to:'全部时间';
+ const dates=reportDates(o);
  const kind=o.format==='csv'?'CSV 报表，不含照片':o.assets==='media'?'ZIP 记录和照片':o.assets==='list'?'JSON 记录和图片清单，不含照片':'JSON 记录，不含照片';
  return dates+' · '+kind+((o.from||o.to)&&o.format!=='csv'&&['list','media'].includes(o.assets)?' · 只含所选记录关联的照片':'');
 }
 function updateReportScope(f){
  const scope=f.querySelector('[data-m45-scope]');if(!scope)return;
- scope.textContent='当前选项：'+reportScope(Object.fromEntries(new FormData(f)))+'。';
+ const options=Object.fromEntries(new FormData(f)),dates=f.querySelector('[data-m45-dates]');
+ if(dates)dates.textContent=reportDates(options);
+ scope.textContent='当前选项：'+reportScope(options)+'。';
 }
 async function downloadReport(f,o){
  const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]');
@@ -3259,7 +3262,6 @@ document.addEventListener('change',e=>{
  if(e.target.name==='format'){
   const assets=f.elements.assets;
   assets.disabled=f.elements.format.value==='csv';
-  if(assets.disabled)assets.value='none';
  }
  updateReportScope(f);
 });
