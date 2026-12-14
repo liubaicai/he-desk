@@ -1157,10 +1157,14 @@ async function click(e){
   }
   case 'm12-status':{
    if(!one('garments',v)||userFlow.session.account?.role==='viewer')return;
-   modal('衣物去向','<p>送人、出售或退货后不再推荐试穿。购买和历史仍保留；退货不会自动退款，退款请在购买记录中另记。</p>'+['在用','已送人','已出售','已退货'].map(s=>control(s,'m12-set-status',v+':'+s,'tiny')).join(''));break;
+   modal('衣物去向','<p>送人、出售或退货后不再推荐试穿。购买和历史仍保留；退货不会自动退款，退款请在购买记录中另记。改回在用时会先设为待复查和收纳。</p>'+['在用','已送人','已出售','已退货'].map(s=>control(s,'m12-set-status',v+':'+s,'tiny')).join(''));break;
   }
   case 'm12-set-status':{
-   const [id,s]=v.split(':');if(['在用','已送人','已出售','已退货'].includes(s))await mutateGarment(b,one('garments',id),{lifecycle:s},'已更新衣物去向，购买记录未改');break;
+   const [id,s]=v.split(':'),row=one('garments',id);
+   if(!row||!['在用','已送人','已出售','已退货'].includes(s))break;
+   const verify=s==='在用'&&row.lifecycle&&row.lifecycle!=='在用';
+   const change=verify?{lifecycle:s,fit:'待复查',fitCheckedAt:null,care:'收纳'}:{lifecycle:s};
+   await mutateGarment(b,row,change,verify?'已放回衣柜，请重新核对合身与洗护':'已更新衣物去向，购买记录未改');break;
   }
   case 'm34-refresh':{
    const before=context,status=app.querySelector('[data-m34-refresh-status]');
@@ -1243,7 +1247,7 @@ async function click(e){
    const [kind,id]=v.split(':'),row=['garments','books'].includes(kind)&&list(kind,{archive:true}).find(x=>x.id===id);
    if(!row)return;
    const chooser=(name,label,choices,preferred)=>'<label class="field">'+label+'<select name="'+name+'" required>'+choices.map(x=>'<option'+(x===preferred?' selected':'')+'>'+tx(x)+'</option>').join('')+'</select></label>';
-   modal('恢复 '+tx(row.name),'<p>归档会解除，购买账目和使用回忆不会重算。</p><form data-form="m48-restore" data-id="'+tx(v)+'" data-revision="'+baseRev(row)+'">'+
+   modal('恢复 '+tx(row.name),'<p>归档会解除，购买账目和使用回忆不会重算。已送出、出售或退货的原去向仍保留。</p><form data-form="m48-restore" data-id="'+tx(v)+'" data-revision="'+baseRev(row)+'">'+
     (kind==='garments'?chooser('fit','重新确认合身状态',fitStates,'待复查')+chooser('care','重新确认洗护状态',careStates,'收纳'):
      chooser('inventoryStatus','恢复到',bookInventoryStates.filter(x=>x!=='借出'),'在家'))+
     '<label class="line"><input name="reviewed" type="checkbox" required>我已核对物品当前状态</label><button type="submit" class="btn primary">确认恢复</button></form>');
