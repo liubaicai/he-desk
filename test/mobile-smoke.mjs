@@ -2117,6 +2117,20 @@ try{
  await submit();await wait('location.pathname.startsWith("/spending/purchases/")&&!location.pathname.endsWith("/new")&&document.querySelector("main").textContent.includes("待分摊")');
  const m35entry=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.bookId==='m35-set');
  assert.deepEqual([m35entry.amount,m35entry.date,m35entry.lines.map(x=>x.amount),m35entry.beneficiary],[18000,'2026-12-03',[13000,2900],'shared']);
+ await open('/spending?month=2026-12&category='+encodeURIComponent('图书'),'待分摊',growthOrigin);
+ assert(await js('document.querySelector(".m05-unallocated")?.dataset.cents==="2100"&&document.querySelector("[data-net]")?.dataset.net==="18000"'));
+ await click('.m05-unallocated summary');
+ for(const width of [390,320])if(shouldSnap('m05c-allocation-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await js('document.querySelector(".m05-unallocated").scrollIntoView({block:"center"})');await nap(85);await snap('m05c-allocation-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m05-unallocated a');await wait('location.pathname==="/spending/purchases/'+m35entry.id+'"');
+ await open('/spending?month=2026-12&category='+encodeURIComponent('衣物'),'花费账本',growthOrigin);
+ assert(await js('!document.querySelector(".m05-unallocated")'));
  // Keep the M34 reporting fixture independent of the M35 synthetic order.
  assert.equal((await fetch(growthOrigin+'/api/records/purchases/'+m35entry.id,{method:'DELETE'})).status,200);
  // M36 visible summary and legacy row, add and correct one actual new refund.

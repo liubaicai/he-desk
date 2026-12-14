@@ -1276,6 +1276,8 @@ function spending({url:u,canEdit,canExport=canEdit}){
  const q=new URLSearchParams({period,month,year,...(category?{category}:{})});
  const all=list('purchases'),ps=all.filter(x=>ledgerCategories.includes(x.category)&&(!category||x.category===category));
  const v=spend(ps,period,asof),positive=v.net>0&&v.clothes>=0&&v.books>=0,ring=positive&&!category;
+ const pendingAllocation=ps.filter(x=>!x.gift&&Array.isArray(x.lines)&&x.lines.length&&withinPeriod(x.date,period,asof)).map(x=>({x,unallocated:purchaseUnallocated(x)})).filter(r=>r.unallocated>0).sort((a,b)=>comparePurchaseDate(a.x,b.x));
+ const stillToAllocate=pendingAllocation.reduce((n,r)=>n+r.unallocated,0);
  const clothesPercent=ring?Math.round(v.clothes/v.net*100):null,booksPercent=ring?100-clothesPercent:null;
  const pctLabel=p=>p===0?'0%':p===100?'100%':p+'%';
  const recent=ps.filter(x=>withinPeriod(x.date,period,asof)).sort(comparePurchaseDate).slice(0,3);
@@ -1308,6 +1310,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  }).join('')}</div>`:blank('本期没有购买',canEdit?btn('记一笔购买','/spending/purchases/new','tiny'):''))+
  `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(queryPath('/spending/transactions',new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
  <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
+ (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${pendingAllocation.slice(0,8).map(({x,unallocated})=>`<li><a href="${tx(purchaseUrl(x))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',queryPath('/spending/transactions',q),'tiny'):''}</details>`:'')+
  (v.undated?note(`日期待补 ${yuan(v.undated)}，只计累计。`):'')+
  (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。','/spending/transactions'):'')+
  (canEdit&&recent.length?btn('记一笔购买','/spending/purchases/new','primary m05-add'):'');
