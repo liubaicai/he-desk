@@ -2160,6 +2160,11 @@ try{
  await m14Width(320,720);await wait('innerWidth===320 && document.documentElement.scrollWidth===320');
  assert(await js('document.querySelector(".m16-actions").getBoundingClientRect().bottom < innerHeight'));
  await snap('outfit-detail-320');
+ await click('a.m16-item');await wait('location.pathname.startsWith("/wardrobe/items/")&&document.querySelector(".m12-title a[aria-label=返回搭配详情]")');
+ await click('.m12-toggle a:last-child');await wait('new URLSearchParams(location.search).get("side")==="back"&&new URLSearchParams(location.search).get("outfitId")==="m16-park"');
+
+ await click('.m12-title a:first-child');await wait('location.pathname==="/outfits/m16-park"&&document.querySelector(".m16-composition")');
+
  await click('.m16-fav');await wait('document.querySelector(".m16-fav").getAttribute("aria-pressed")==="true"');
  const fresh16=(await m14Read()).outfits.find(r=>r.id===a16.id);
  assert.deepEqual(fresh16,{...a16,favorite:true,_rev:a16._rev+1});

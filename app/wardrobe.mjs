@@ -31,6 +31,11 @@ export function wardrobeOriginURL(path,input,overrides={}){
  const side=Object.hasOwn(overrides,'side')?overrides.side:input.get('side');
  const extra=new URLSearchParams();
  if(from==='cabinet'||from==='list')extra.set('from',from);
+ if(from==='outfit'&&/^[a-zA-Z0-9_-]{1,100}$/.test(input.get('outfitId')||'')){
+  extra.set('from','outfit');extra.set('outfitId',input.get('outfitId'));
+  const old=input.get('outfitList')||'';
+  if(old.length<=400&&/^\/outfits(?:\?[^#\\]*)?$/.test(old))extra.set('outfitList',old);
+ }
  if(side==='back')extra.set('side','back');
  return href+(extra.size?(href.includes('?')?'&':'?')+extra:'');
 }

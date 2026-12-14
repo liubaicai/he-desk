@@ -349,10 +349,12 @@ function garmentEdit({id,url:u,canEdit,editor}){
 function garmentDetail({id,url:u,canEdit}){
  const p=u.searchParams,source=p.get('from'),back=p.get('side')==='back',g=one('garments',id);
  const rowAnchor=g&&['list','cabinet'].includes(source)?'#'+garmentRowId(g.id):'';
- const home=source==='archive'?archiveBack(p):wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor;
+ const outfitId=source==='outfit'?p.get('outfitId'):'';
+ const fromOutfit=outfitId&&outfitIds(one('outfits',outfitId)).includes(id)?'/outfits/'+encodeURIComponent(outfitId)+outfitSource(u):'';
+ const home=source==='archive'?archiveBack(p):fromOutfit||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor;
  const glyph=editorGlyph;
  const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
- const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}" aria-label="返回衣柜列表">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
+ const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}" aria-label="${fromOutfit?'返回搭配详情':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
  if(!g&&source==='archive'){
   const a=list('garments',{archive:true}).find(row=>row.id===id);
   if(a)return title+card(img(a.photo,a.name,'m48-detail-photo')+'<h2>'+tx(a.name)+'</h2><p>已归档 · '+tx(a.category||'未分类')+' · '+tx(archiveReason(a))+'</p>'+btn('查看穿着记录','/wear-logs?garmentId='+encodeURIComponent(a.id),'tiny')+btn('返回收藏箱',home,'tiny'),'m48-read-only');
@@ -1702,6 +1704,7 @@ function detailMark(name){
 function outfit({id,url:u,canEdit=true}){
  const o=one('outfits',id),heart=o?.favorite===true,encoded=encodeURIComponent(id);
  const origin=outfitListOrigin(u);
+ const pieceHref=k=>'/wardrobe/items/'+encodeURIComponent(k)+'?'+new URLSearchParams({from:'outfit',outfitId:id,...(origin?{outfitList:origin}:{})});
  const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','back',origin,'m16-back');
  const title='<header class="m16-head">'+back+'<h1>搭配详情</h1><div class="m16-head-actions">'+(o&&canEdit?
   btn(detailMark('edit')+'编辑','/outfits/'+encoded+'/edit'+outfitSource(u),'m16-head-link')+
@@ -1745,7 +1748,7 @@ function outfit({id,url:u,canEdit=true}){
   '<section class="m16-composition"><h2>组成单品 <small>（'+display.length+'件）</small></h2><div class="m16-items">'+(display.map(z=>{
    const live=get(z.id),note=live&&[live.weight,live.material].filter(Boolean).join(' · ')||live?.season;
    const body=editorThumb(z)+'<div class="m16-item-name"><b>'+tx(z.name)+'</b><small>'+tx(note||(!live?'保留保存时的记录':'衣柜单品'))+'</small></div><span class="m16-status'+(z.why?' unavailable':'')+'">'+tx(z.why||'✓ 可穿')+'</span>';
-   return live?'<a class="m16-item" href="/wardrobe/items/'+tx(encodeURIComponent(z.id))+'" data-m16-piece="'+tx(z.id)+'">'+body+'</a>':'<div class="m16-item" data-m16-piece="'+tx(z.id)+'">'+body+'</div>';
+   return live?'<a class="m16-item" href="'+tx(pieceHref(z.id))+'" data-m16-piece="'+tx(z.id)+'">'+body+'</a>':'<div class="m16-item" data-m16-piece="'+tx(z.id)+'">'+body+'</div>';
   }).join('')||'<p class="m16-empty-items">这套搭配没有保存单品。</p>')+'</div></section>'+
   (unavailable.length||!readyIds.length||ready.incompatible?'<aside class="m16-alternatives"><b>'+(!readyIds.length?'目前没有可直接记录的单品':ready.incompatible?'衣物槽位有冲突，请先换件':'试穿或记录前，请核对衣物状态')+'</b>'+unavailable.map((z,i)=>'<small>'+tx(z.name+'：'+z.why+' · '+alternates[i])+'</small>').join('')+'</aside>':'')+
   '<a class="m16-history" href="'+tx(wearPath({source:id}))+'">'+detailMark('calendar')+'<b>'+(used?'穿过 '+used+'次':'还没有关联的穿着记录')+'</b>'+arrow+'</a>'+
