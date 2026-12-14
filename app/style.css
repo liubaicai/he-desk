@@ -2242,3 +2242,13 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 
 .m25-member[id]{scroll-margin-top:12px}
 .m25-member.m25-returned{outline:2px solid #85aaa0;outline-offset:2px;border-radius:13px}
+
+/* Keep a real result separate from a failed lookup. */
+.m26-results{display:contents}
+.m26-results[hidden],.m26-sync[hidden]{display:none}
+.m26-sync{padding:9px 12px;background:#fff0cc;border-radius:11px;font-size:13px;color:#624624}
+.m26-shelf-decor{position:relative;width:62px;height:37px;rotate:none;opacity:1;pointer-events:none}
+.m26-shelf-decor img{position:absolute;object-fit:contain}
+.m26-decor-plank{width:61px;height:16px;right:0;bottom:0}
+.m26-decor-pot{width:26px;height:35px;right:1px;bottom:3px}
+.m26-decor-book{width:22px;height:22px;left:5px;bottom:10px;rotate:-10deg}

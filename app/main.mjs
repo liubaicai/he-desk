@@ -7,7 +7,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
@@ -2030,10 +2030,21 @@ async function submitted(e){
   return;
  }
  if(m==='book-check'){
-  const u=new URL(context.url);u.searchParams.delete('isbn');u.searchParams.delete('candidateId');
+  const scope=context,status=app.querySelector('[data-m26-sync]'),results=app.querySelector('[data-m26-results]'),button=f.querySelector('button[type=submit]');
+  if(button.disabled)return;
+  const u=new URL(scope.url);u.searchParams.delete('isbn');u.searchParams.delete('candidateId');
   const text=String(o.q||'').trim().slice(0,140);
   if(text)u.searchParams.set('q',text);else u.searchParams.delete('q');
-  go(u.pathname+u.search,{replace:true});return;
+  button.disabled=true;status.hidden=false;status.textContent='正在核对当前藏书…';results.hidden=true;
+  const active=()=>context===scope&&f.isConnected;
+  try{
+   await refreshBookCheck(active);if(!active())return;
+   if(f.elements.q.value.trim()!==text){status.textContent='已保留新输入，请再点查重。';return;}
+   go(u.pathname+u.search,{replace:true});
+  }
+  catch{if(context===scope)status.textContent='暂时无法核对藏书。搜索已保留，请重试；不能判断是否重复。';}
+  finally{if(button.isConnected)button.disabled=false;}
+  return;
  }
  if(m==='search'){let u=new URL(location.href);if(context.page?.id==='M22')u.searchParams.delete('pick');if(['/books','/bookshelf','/wardrobe/items'].includes(u.pathname))u.searchParams.delete('page');o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  const button=m==='catalog-lookup'?e.submitter||f.querySelector('[type=submit]'):m==='book'?e.submitter||f.querySelector('.m23-submit'):m==='garment'?e.submitter||f.querySelector('.m11-confirm'):['garment-batch','set-member'].includes(m)?null:(f.querySelector('button[type=submit]')||f.querySelector('button'));if(button)button.disabled=true;
@@ -2168,9 +2179,13 @@ async function submitted(e){
    if(!x){status.textContent='ISBN 校验不通过，请检查位数和末位。';f.elements.isbn.focus();return;}
    if(f.dataset.purpose==='check'){
     if(!['M03','M26'].includes(context.page?.id)||!sheet.open)return;
-    const q=context.page.id==='M26'?new URLSearchParams(context.url.searchParams):new URLSearchParams();
-    q.delete('candidateId');q.set('q',x);
-    go('/books/check?'+q);return;
+    const scope=context,q=scope.page.id==='M26'?new URLSearchParams(scope.url.searchParams):new URLSearchParams();
+    q.delete('candidateId');q.delete('isbn');q.set('q',x);
+    status.textContent='正在核对当前藏书…';
+    const active=()=>context===scope&&f.isConnected&&sheet.open&&isbnKey(f.elements.isbn.value)===x;
+    try{await refreshBookCheck(active);if(active())go('/books/check?'+q);}
+    catch{if(context===scope&&f.isConnected&&sheet.open)status.textContent='暂时无法核对藏书，号码已保留。请重试。';}
+    return;
    }
    status.textContent='正在保存草稿并查找本机书目…';await draft('books',{isbn:x},'matches');return;
   }

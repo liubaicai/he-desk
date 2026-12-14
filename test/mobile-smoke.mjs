@@ -534,14 +534,36 @@ try{
  await fill('.m21-isbn [name=isbn]','9780140328721');await click('.m21-isbn button[type=submit]');
  await wait('document.querySelector(".m26-warning")?.textContent.includes("与当前号码不同")');
 
+ await open('/books/check?q=9780140328721','同版已有');
+ const queryNew26='9780141182803';
+ await save26('latest',{name:'另一设备刚登记',isbn:queryNew26,format:'single'});
+ await c('Network.setBlockedURLs',{urls:[origin+'/api/records']});
+ await fill('.m26-query [name=q]',queryNew26);await submit();
+ await wait('document.querySelector("[data-m26-sync]").textContent.includes("不能判断是否重复")&&document.querySelector("[data-m26-results]").hidden');
+ assert.equal(await js('document.querySelector(".m26-query [name=q]").value'),queryNew26);
+ assert(!await js('document.querySelector(".m26-match")?.checkVisibility()'));
+ await c('Network.setBlockedURLs',{urls:[]});
+ await js(`(()=>{const original=window.fetch;window.fetch=function(input,...args){
+  if(input!=='/api/records')return original.call(this,input,...args);
+  window.fetch=original;return new Promise(resolve=>window.finishReview26=()=>resolve(original.call(this,input,...args)));
+ };})()`);
+ await fill('.m26-query [name=q]','9780140328721');await submit();
+ await wait('typeof window.finishReview26==="function"');
+ await fill('.m26-query [name=q]',queryNew26);await js('window.finishReview26();void 0');
+ await wait('document.querySelector("[data-m26-sync]").textContent.includes("已保留新输入")');
+ assert.equal(await js('document.querySelector(".m26-query [name=q]").value'),queryNew26);
+ await submit();await wait('document.querySelector(".m26-match")?.textContent.includes("另一设备刚登记")');
+ assert.equal((await fetch(origin+'/api/records/books/m26-latest',{method:'DELETE'})).status,200);
  const query26='/books/check?draftId=m26-draft&q='+encodeURIComponent(match26.name);
  await open(query26,'同版已有');
  assert.match(await js('document.querySelector(".m26-stock").textContent'),/已有 1 册.*含借出/);
  assert.match(await js('document.querySelector(".m26-warning").textContent'),/查重可能不完整/);
  assert.match(await js('Array.from(document.querySelectorAll(".m26-fold summary")).map(x=>x.textContent).join("|")'),/同作品不同版.*2.*套装包含.*1.*主题相近.*3.*曾经拥有.*1/);
- await wait('document.querySelector(".m26-cover").naturalWidth>0');await snap('m26-duplicate-390');
+ await wait('document.querySelector(".m26-cover").naturalWidth>0&&[...document.querySelectorAll(".m26-shelf-decor img")].every(i=>i.complete&&i.naturalWidth>0)');
+ assert(await js('innerWidth===390&&document.documentElement.scrollWidth===390'));await snap('m26-duplicate-390');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
- assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m26-duplicate-320');
+ await wait('innerWidth===320&&innerHeight===720');
+ assert(await js('document.documentElement.scrollWidth===320'));await snap('m26-duplicate-320');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('.m26-fold summary');assert(await js('!!document.querySelector(".m26-fold[open]")'));
  await click('.m26-stock a');await wait('location.pathname==="/books/demo-four-seasons"');
