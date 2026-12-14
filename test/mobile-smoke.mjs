@@ -99,6 +99,7 @@ try{
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));
  await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ assert(await js('document.querySelector(".try-set[aria-current=true] .try-current-check")&&document.querySelector(".try-actions svg")'));
  const azimuth=()=>js('Number(document.querySelector("#tryon-stage").dataset.azimuth)');
  const initialAngle=await azimuth();
  assert.equal(await js('document.querySelector("#tryon-stage").dataset.faceSource'),'concept-m02');
