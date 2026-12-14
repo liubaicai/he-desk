@@ -1,4 +1,4 @@
-import {tryOnDetailLink,tryOnDetailReturn} from '../app/wardrobe.mjs';
+import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resume.mjs';
@@ -816,4 +816,12 @@ test('return from one garment restores only the original safe try-on set and doe
  assert.equal(tryOnDetailReturn(new URLSearchParams('from=try-on&tryIds=a,https%3A%2F%2Fexample.invalid'),'a'),'');
  const invalid=new URL(tryOnDetailLink('/wardrobe/items/a',[{id:'a'}],'',false,''),'https://synthetic.invalid');
  assert.equal(new URL(tryOnDetailReturn(invalid.searchParams,'a'),'https://synthetic.invalid').searchParams.get('avatarVersionId'),'');
+});
+
+test('garment edit carries a canonical archive filter, never an external return URL',()=>{
+ const q=new URLSearchParams({from:'archive',type:'garments',reason:'sold',q:'合成衣物',returnTo:'https://outside.invalid/'});
+ const href=new URL(wardrobeOriginURL('/wardrobe/items/a/edit',q),'https://synthetic.invalid');
+ assert.deepEqual(Object.fromEntries(href.searchParams),{q:'合成衣物',from:'archive',type:'garments',reason:'sold'});
+ const malformed=new URLSearchParams('from=archive&type=books&reason=sold&reason=returned');
+ assert.equal(wardrobeOriginURL('/wardrobe/items/a',malformed),'/wardrobe/items/a?from=archive');
 });

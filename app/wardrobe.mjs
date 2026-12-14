@@ -53,6 +53,12 @@ export function wardrobeOriginURL(path,input,overrides={}){
  const side=Object.hasOwn(overrides,'side')?overrides.side:input.get('side');
  const extra=new URLSearchParams();
  if(from==='cabinet'||from==='list')extra.set('from',from);
+ if(from==='archive'){
+  extra.set('from','archive');
+  const type=input.get('type'),reason=input.get('reason');
+  if(input.getAll('type').length===1&&type==='garments')extra.set('type',type);
+  if(input.getAll('reason').length===1&&['small','gifted','sold','returned','ordinary'].includes(reason))extra.set('reason',reason);
+ }
  if(from==='try-on'){
   const source=tryDetailFields(input);
   if(source){
