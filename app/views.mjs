@@ -278,8 +278,9 @@ const captureIcon=n=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none
 export function captureFrame(slot,src,status='',error=false){
  const title=slot==='label'?'拍清尺码和洗护标签':'平铺拍摄，整件入镜';
  const visual=src&&/^blob:/.test(src)?`<img src="${tx(src)}" alt="当前录入照片">`:img(src,'已保存照片');
- return (visual||`<div class="m10-frame-empty">${captureIcon(slot==='label'?'tag':'shirt')}<h2>${title}</h2><small>${slot==='photo'?'先拍正面，背面可稍后补拍':'请使用同一件衣服'}</small></div>`)+
- `<span class="m10-photo-state${error?' is-error':''}" role="status"${status?'':' hidden'}>${tx(status)}</span>`+(visual?control('放大查看','m10-zoom',slot,'tiny m10-zoom'):'');
+ const notice=`<span class="m10-photo-state${error?' is-error':''}" role="status"${status?'':' hidden'}>${tx(status)}</span>`;
+ if(visual)return `<div class="m10-selected-media">${visual}</div><div class="m10-selected-tools">${notice}${control('放大查看','m10-zoom',slot,'tiny m10-zoom')}</div>`;
+ return `<div class="m10-frame-empty">${captureIcon(slot==='label'?'tag':'shirt')}<h2>${title}</h2><small>${slot==='photo'?'先拍正面，背面可稍后补拍':'请使用同一件衣服'}</small></div>`+notice;
 }
 function garmentCapture({url:u,canEdit}){
  const p=u.searchParams,scope=captureTarget(p,'garments',one),row=scope.row,slot=captureSlot(p,'garments');
