@@ -88,7 +88,7 @@ function setup(c){
  const preset=d.avatarPreset==='whale'?'whale':'toddler';
  const thumb=`<img id="m07-avatar-img" src="${A+setupAvatars[preset]}" alt="">`;
  const house=()=>`<div class="m07-house${step==='child'?' m07-house-original':''}" aria-label="当前小屋名">${step==='child'?`<img class="m07-cabinet-art" src="${A}backgrounds/bg-onboarding-child-cabinet.webp" width="325" height="242" alt="">`:`<img src="${A}decorations/prop-house-lamp-thumb.webp" alt=""><img src="${A}decorations/prop-whale-plush.webp" alt="">`}<div><small>家庭名</small><b data-m07-house>${tx(d.name||'我的小屋')}</b></div></div>`;
- const row=(label,hint,art,element)=>`<span class="m07-summary"><img src="${A}decorations/${art}.svg" alt=""><span><b>${label}</b><small>${hint}</small></span>${element}</span>`;
+ const row=(label,hint,art,element)=>`<span class="m07-summary"><img src="${A}backgrounds/bg-onboarding-child-${art}.webp" alt=""><span><b>${label}</b><small>${hint}</small></span>${element}</span>`;
  const select=(name,label,options,selected)=>`<label class="field">${label}<select name="${name}">${options.map(([value,text])=>`<option value="${value}" ${value===selected?'selected':''}>${text}</option>`).join('')}</select></label>`;
  const parts=[
   `<section class="m07-panel"><h2>给小屋起个名字</h2>${field('name','家庭名称',d.name,'required maxlength="40" placeholder="比如：小鲸的家"')}<small>这是家人加入后看到的名字。</small></section>`,
@@ -96,9 +96,9 @@ function setup(c){
     <div class="m07-avatar"><button class="m07-avatar-pick" type="button" data-action="family-avatar" aria-label="选择内置头像">${thumb}<span aria-hidden="true">✦</span></button><small>头像可跳过</small><input type="hidden" name="avatarPreset" value="${preset}"></div>
     <div class="m07-entry">${field('nickname','昵称',d.nickname,'required maxlength="32" placeholder="比如：小鲸"')}<label class="field">出生月份<span class="m07-birth"><input type="month" name="birth" value="${tx(d.birth)}" required min="1900-01" max="${setupMonth()}"><span aria-hidden="true" data-m07-month>${displaySetupMonth(d.birth)}</span><b aria-hidden="true">⌄</b></span></label><small>ⓘ 不需要填写具体生日</small></div>
    </section>
-   <details class="m07-panel m07-measure" ${d.height||d.weight?'open':''}><summary>${row('身高体重 · 选填','记录宝贝的成长情况，后续可随时补充','decoration-growth-habits','<b aria-hidden="true" class="m07-chevron">⌄</b>')}</summary>
+   <details class="m07-panel m07-measure" ${d.height||d.weight?'open':''}><summary>${row('身高体重 · 选填','记录宝贝的成长情况，后续可随时补充','measure','<b aria-hidden="true" class="m07-chevron">⌄</b>')}</summary>
    <div class="spread">${field('height','身高（厘米）',d.height,'inputmode="decimal" min="20" max="250" step="0.1"','number')}${field('weight','体重（公斤）',d.weight,'inputmode="decimal" min="0.5" max="250" step="0.1"','number')}</div></details>
-   <button type="submit" class="m07-panel m07-next-note">${row('天气城市与偏好 · 下一步','设置所在城市和显示偏好','decoration-cloud','<b aria-hidden="true">›</b>')}</button>`,
+   <button type="submit" class="m07-panel m07-next-note">${row('天气城市与偏好 · 下一步','设置所在城市和显示偏好','weather','<b aria-hidden="true">›</b>')}</button>`,
   `<section class="m07-panel"><h2>天气城市与偏好</h2>${field('city','所在城市（选填）',d.city,'maxlength="32" placeholder="手动输入城市"')}<small>不会请求定位，天气仍由你手动填写。</small></section>
    <section class="m07-panel"><h2>显示偏好（选填）</h2><div class="spread">
    ${select('displayScale','字体',[['normal','标准'],['large','大字']],d.displayScale||'normal')}
