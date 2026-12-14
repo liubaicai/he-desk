@@ -1,6 +1,6 @@
 import {A,tx,pic,list,one,state} from './store.mjs';
 import {canWear,wearReason,seasons} from './wardrobe.mjs';
-import {editorSlots,garmentSlot,outfitPieces} from './outfits.mjs';
+import {editorSlots,garmentSlot,outfitPieces,outfitSource} from './outfits.mjs';
 
 const marks={
  top:'<path d="M8 3 4 5l-2 7 4 2 1-3v10h10V11l1 3 4-2-2-7-4-2a4 4 0 0 1-8 0Z"/>',
@@ -38,8 +38,8 @@ function slotRows(label,slot,selected,editable){
    ${editable?`<div class="m15-slot-buttons">${slot!=='other'?ctrl(m15Icon(z?'swap':'plus')+(z?'更换':'选择'),'m15-pick',slot,'primary m15-change'):''}
    ${z?ctrl('移除','m15-remove',z.id,'m15-remove') :''}</div>`:''}</div>`).join('');
 }
-export function outfitEditorView({id,outfitEditor:e,canEdit}){
- const title=id?'编辑搭配':'新建搭配',back=id?'/outfits/'+encodeURIComponent(id):'/outfits';
+export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
+ const title=id?'编辑搭配':'新建搭配',back=id?'/outfits/'+encodeURIComponent(id)+outfitSource(url):'/outfits';
  const top=`<header class="m15-brand">${asset('decorations/decoration-whale.svg')}<b>小鲸成长屋</b>${state.settings.demo!==false?'<i>M15</i>':''}${asset('decorations/decoration-cloud.svg','m15-cloud')}</header>
  <div class="m15-title">${ctrl(m15Icon('back')+'<span class="visuallyhidden">返回</span>','m15-back',back,'m15-back')}<h1>${title}</h1>${state.settings.demo!==false?'<small>演示数据</small>':''}</div>`;
  if(!e||id&&!e.prior)return top+`<div class="card empty"><h2>没找到这套搭配</h2><a class="btn tiny" href="/outfits">返回搭配收藏</a></div>`;

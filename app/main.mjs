@@ -1,7 +1,7 @@
 import {readDeviceDisplay,saveDeviceDisplay} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
 import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText} from './book-history.mjs';
-import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath} from './outfits.mjs';
+import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
@@ -858,16 +858,16 @@ async function saveOutfitEdit(f,intent){
   const saved=await save('outfits',{composer:1,id:current.id,_rev:outfitRevision(e.prior),...e.fields,garmentIds:e.ids,weatherRev:e.weatherRev,weatherId:e.weatherId},{optimistic:true});
   if(context!==current)return;
   outfitMemory=null;
-  const id=encodeURIComponent(saved.id);
+  const id=encodeURIComponent(saved.id),detail='/outfits/'+id+outfitSource(current.url);
   if(intent==='try'){
    try{await refreshOutfits();}
-   catch{if(context===current){go('/outfits/'+id);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
+   catch{if(context===current){go(detail);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
    if(context!==current)return;
    const latest=one('outfits',saved.id);
    if(!latest){go('/outfits');pop('保存后，这套搭配已不在列表。');return;}
    const select=tryOnSelection(new URLSearchParams({outfitId:saved.id}),key=>one('garments',key),()=>latest,false);
    go('/try-on?outfitId='+id+(select.issue||!select.selection.length?'&replace=1':''));
-  }else go('/outfits/'+id);
+  }else go(detail);
   pop('搭配已保存');
  }catch(x){
   if(context!==current)return;

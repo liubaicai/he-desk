@@ -2032,6 +2032,9 @@ try{
  assert(await js('new URLSearchParams(location.search).get("outfitList")?.includes("season=")'));
  await js('window.m14BeforeReload=true;history.replaceState(null,"",location.href);void 0');
  await c('Page.navigate',{url:url14});await wait('!window.m14BeforeReload&&document.querySelector(".m16-back")?.dataset.value.includes("season=")');
+ await click('.m16-head a[href*="/edit"]');await wait('location.pathname==="/outfits/m14-park/edit"&&!!document.querySelector("#m15-editor")');
+ await submit();await wait('location.pathname==="/outfits/m14-park"&&new URLSearchParams(location.search).get("outfitList")?.includes("season=")');
+
 
  await click('[data-action=back]');await wait('new URLSearchParams(location.search).get("season")==="春秋" && !!document.querySelector(".m14-card")');
  await click('.m14-tabs a[href*="source=manual"]');await wait(cards14+'.length===1 && !!document.querySelector("[data-outfit=m14-park]")');

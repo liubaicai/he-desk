@@ -3,7 +3,7 @@ import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs'
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
 import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
-import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits.mjs';
+import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents} from './ledger.mjs';
@@ -1701,21 +1701,10 @@ function detailMark(name){
 }
 function outfit({id,url:u,canEdit=true}){
  const o=one('outfits',id),heart=o?.favorite===true,encoded=encodeURIComponent(id);
- const raw=u?.searchParams.get('outfitList')||'';
- const safe=new URLSearchParams();
- let origin='';
- if(/^\/outfits(?:\?[^#\\]*)?$/.test(raw)){
-  const p=new URL(raw,u.origin).searchParams,q=p.get('q')?.trim().slice(0,80),season=p.get('season'),source=p.get('source'),garment=p.get('garmentId');
-  if(q)safe.set('q',q);
-  if(seasons.includes(season))safe.set('season',season);
-  if(['manual','weather'].includes(source))safe.set('source',source);
-  if(p.get('favorite')==='1')safe.set('favorite','1');
-  if(garment&&/^[a-zA-Z0-9_-]{1,100}$/.test(garment))safe.set('garmentId',garment);
-  origin='/outfits'+(safe.size?'?'+safe:'');
- }
+ const origin=outfitListOrigin(u);
  const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','back',origin,'m16-back');
  const title='<header class="m16-head">'+back+'<h1>搭配详情</h1><div class="m16-head-actions">'+(o&&canEdit?
-  btn(detailMark('edit')+'编辑','/outfits/'+encoded+'/edit','m16-head-link')+
+  btn(detailMark('edit')+'编辑','/outfits/'+encoded+'/edit'+outfitSource(u),'m16-head-link')+
   '<button type="button" class="btn m16-head-link m16-fav" data-action="outfit-favorite" data-value="'+tx(id)+'" aria-pressed="'+heart+'">'+outfitMark('heart')+(heart?'已收藏':'收藏')+'</button>':'')+'</div></header>';
  if(!o)return title+blank('没找到这套搭配',btn('返回收藏','/outfits'));
  const ids=outfitIds(o),stored=new Map((Array.isArray(o.items)?o.items:[]).filter(Boolean).map(x=>[x.id,x]));
