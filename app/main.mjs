@@ -671,12 +671,22 @@ async function familyAction(a,b,v){
   finally{b.disabled=false;}return;
  }
  case 'family-accept':{
-  const expected=context;b.disabled=true;
+  const expected=context;if(expected.page?.id!=='M42'||b.disabled)return;
+  let accepted=false;b.disabled=true;
   try{
-   await familyRequest('accept',{token:v});await reloadFamily();
+   await familyRequest('accept',{token:v});accepted=true;
+   await reloadFamily();
    if(context===expected){go('/today',{replace:true});pop('已加入家庭');}
-  }catch(error){if(context===expected)render(false);throw error;}
-  finally{if(b.isConnected)b.disabled=false;}return;
+  }catch(error){
+   if(context!==expected)return;
+   if(!accepted){render(false);throw error;}
+   startupFallback('offline');
+   const status=document.createElement('p');
+   status.className='family-soft';status.setAttribute('role','status');
+   status.textContent='已经加入家庭，暂时没能载入小屋资料。重试只会重新读取。';
+   app.querySelector('main').prepend(status);
+  }finally{if(b.isConnected)b.disabled=false;}
+  return;
  }
  case 'family-devices':if(confirm('退出其他设备，当前设备继续使用？')){await familyRequest('revoke-devices',{});render();pop('其他设备已退出');}return;
  case 'family-logout':case 'family-switch':

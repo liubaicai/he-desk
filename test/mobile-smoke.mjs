@@ -1760,7 +1760,13 @@ try{
   await nap(85);await snap('m42-invite-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- await click('[data-action=family-accept]');await wait('location.pathname==="/today"');
+ await c('Network.setBlockedURLs',{urls:[familyOrigin+'/api/records']});
+ await click('[data-action=family-accept]');
+ await wait('document.querySelector("main").textContent.includes("已经加入家庭，暂时没能载入")&&!!document.querySelector("[data-action=m51-retry]")');
+ assert(!await js('!!document.querySelector("[data-action=family-accept]")'));
+ await c('Network.setBlockedURLs',{urls:[]});
+ await click('[data-action=m51-retry]');await wait('location.pathname==="/today"');
+
  await c('Page.navigate',{url:familyOrigin+'/auth/login?returnTo='+encodeURIComponent('/help?article=accounts#privacy')});
  await wait('location.pathname==="/help"&&location.hash==="#privacy"');
  await c('Page.navigate',{url:familyOrigin+'/auth/login?returnTo='+encodeURIComponent('/books/%2F')});
