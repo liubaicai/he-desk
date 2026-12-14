@@ -2337,3 +2337,5 @@ dialog>.line.between>h2{min-width:0;overflow-wrap:anywhere}
 dialog>.line.between>[data-action=close]{flex:none;white-space:nowrap}
 
 #m35-editor input[aria-invalid=true]{outline:2px solid #a75542;outline-offset:2px}
+
+#m35-editor[aria-busy=true] .m35-status{color:#315565;background:#e6f0f4}

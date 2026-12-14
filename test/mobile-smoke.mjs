@@ -2325,6 +2325,23 @@ try{
  await fill(badAllocationSelector,'181');await submit();
  await wait('document.querySelector("[data-m35-status]").textContent.includes("超过实付")');
  await fill('[name=lineCents][data-key="books:m35-set"]','130');await fill('[name=lineCents][data-key="books:m35-extra"]','29');
+ await js(`(()=>{
+  const real=window.fetch.bind(window);
+  window.fetch=(url,opts)=>{
+   if(typeof url==='string'&&url.startsWith('/api/records/purchases/')&&opts?.method==='PUT'){
+    return new Promise(resolve=>{window.m35FailResponse=()=>{
+     window.fetch=real;resolve(new Response(JSON.stringify({error:'合成回执暂时不可用'}),{status:503,headers:{'content-type':'application/json'}}));};});
+   }
+   return real(url,opts);
+  };
+ })()`);
+ await submit();await wait('typeof window.m35FailResponse==="function"');
+ assert(await js(`(()=>{const f=document.querySelector('#m35-editor');return f.getAttribute('aria-busy')==='true'&&[...f.elements].every(c=>!('disabled'in c)||c.disabled)&&f.querySelector('[data-m35-status]').textContent.includes('正在保存');})()`));
+ await js('window.m35FailResponse();window.m35FailResponse=null;void 0');
+ await wait('!document.querySelector("#m35-editor").hasAttribute("aria-busy")&&document.querySelector("[data-m35-status]").textContent.includes("回执暂时不可用")');
+ assert(await js('!document.querySelector("[name=amount]").disabled&&document.querySelector("[name=amount]").value==="180.00"'));
+ assert(await js(`document.querySelector(${JSON.stringify(badAllocationSelector)}).value==='130'&&!document.querySelector(${JSON.stringify(badAllocationSelector)}).disabled`));
+ assert.deepEqual((await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases,beforeInvalidM35);
  await submit();await wait('location.pathname.startsWith("/spending/purchases/")&&!location.pathname.endsWith("/new")&&document.querySelector("main").textContent.includes("待分摊")');
  const m35entry=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.bookId==='m35-set');
  assert.deepEqual([m35entry.amount,m35entry.date,m35entry.lines.map(x=>x.amount),m35entry.beneficiary],[18000,'2026-12-03',[13000,2900],'shared']);

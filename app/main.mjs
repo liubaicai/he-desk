@@ -1985,9 +1985,9 @@ app.addEventListener('click',ev=>{
 });
 async function savePurchaseEditor(f,o,id){
  if(f.dataset.saving)return;
- const before=context,status=f.querySelector('[data-m35-status]'),saveButton=f.querySelector('button[type=submit]');
- const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(invalidField?'请核对标出的金额。':msg);};
+ const before=context,status=f.querySelector('[data-m35-status]'),locked=[];
  let invalidField=null;
+ const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(invalidField?'请核对标出的金额。':msg);};
  const wrong=(field,msg)=>{invalidField=field;throw Error(msg);};
  for(const el of f.querySelectorAll('[aria-describedby="m35-editor-status"]')){el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');}
  status.hidden=true;
@@ -2015,7 +2015,9 @@ async function savePurchaseEditor(f,o,id){
    discountNote:o.discountNote.trim(),beneficiary:o.beneficiary,
    beneficiaryChildId:o.beneficiary==='child'?(prev?.beneficiary==='child'?prev.beneficiaryChildId:purchaseChildId(state.settings)):null,lines};
   if(refundHistory(prev).length){const problem=refundIssue(row);if(problem)throw Error('已有退款：'+problem);}
-  f.dataset.saving='yes';saveButton.disabled=true;
+  f.dataset.saving='yes';f.setAttribute('aria-busy','true');
+  status.hidden=false;status.textContent='正在保存这笔购买，请稍等。';
+  for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
   const saved=await save('purchases',row,{optimistic:true});
   if(context!==before)return;
   const target='/spending/purchases/'+encodeURIComponent(saved.id);
@@ -2035,7 +2037,10 @@ async function savePurchaseEditor(f,o,id){
    invalidField.setAttribute('aria-invalid','true');invalidField.setAttribute('aria-describedby',status.id);
    invalidField.focus();
   }
- }finally{delete f.dataset.saving;saveButton.disabled=false;}
+ }finally{
+  delete f.dataset.saving;f.removeAttribute('aria-busy');
+  for(const field of locked)field.disabled=false;
+ }
 }
 async function refreshRefundPanel(link){
  const f=link.closest('form[data-form=refund]'),before=context;
