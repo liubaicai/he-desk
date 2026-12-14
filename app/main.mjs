@@ -238,7 +238,7 @@ function openISBN(purpose='capture'){
   status.textContent='可拍照或选择相册；号码也可手动输入。';
  }).catch(()=>{if(active())status.textContent='这个浏览器不支持扫码，可以手动输入 ISBN。';});
  f.elements.isbn.addEventListener('input',()=>{
-  f.scanPick=null;f.querySelector('[data-isbn-results]').replaceChildren();status.textContent='正在手动输入。';
+  f.scanPick=null;f.scanSuggestion=null;f.querySelector('[data-isbn-results]').replaceChildren();status.textContent='正在手动输入。';
  });
 }
 document.addEventListener('change',async e=>{
@@ -247,7 +247,13 @@ document.addEventListener('change',async e=>{
  const f=target.form,origin=context,pick=Symbol();
  if(!file||!f?.detector||!sheet.open||camera.busy)return;
  f.scanPick=pick;
+ const input=f.elements.isbn,prior=f.scanSuggestion;
+ if(prior&&input.value===prior.value)input.value=prior.manual;
+ f.scanSuggestion=null;
+ const manual=input.value;
+ const keepManual=manual.trim()?' 已保留手填或草稿中的号码。':'';
  const active=()=>context===origin&&f.isConnected&&sheet.open&&f.scanPick===pick;
+ const suggest=value=>{f.scanSuggestion={value,manual};input.value=value;};
  const status=f.querySelector('[data-isbn-status]'),out=f.querySelector('[data-isbn-results]');
  out.replaceChildren();status.textContent='正在本机扫条码…';
  let bitmap;
@@ -257,16 +263,15 @@ document.addEventListener('change',async e=>{
   if(!active())return;
   const values=detectedISBNs(await f.detector.detect(bitmap));
   if(!active())return;
-  if(values.length===0){status.textContent='没扫到有效 ISBN，可换一张照片或手动输入。';return;}
-  if(values.length===1){f.elements.isbn.value=values[0];status.textContent='已读到 ISBN，请核对后使用。';return;}
-  f.elements.isbn.value='';
+  if(values.length===0){status.textContent='没扫到有效 ISBN，可换一张照片或手动输入。'+keepManual;return;}
+  if(values.length===1){suggest(values[0]);status.textContent='已读到 ISBN，请核对后使用。';return;}
   status.textContent='读到多个 ISBN，请选择手中这本的号码。';
   for(const value of values){
    const b=document.createElement('button');b.type='button';b.className='btn tiny';b.textContent=value;
-   b.addEventListener('click',()=>{if(!active())return;f.elements.isbn.value=value;out.replaceChildren();status.textContent='已选 ISBN，请核对后使用。';});
+   b.addEventListener('click',()=>{if(!active())return;suggest(value);out.replaceChildren();status.textContent='已选 ISBN，请核对后使用。';});
    out.append(b);
   }
- }catch(x){if(active())status.textContent='未能读取这张照片，可重拍或手动输入。';}
+ }catch(x){if(active())status.textContent='未能读取这张照片，可重拍或手动输入。'+keepManual;}
  finally{bitmap?.close();}
 });
 async function imageFile(file){

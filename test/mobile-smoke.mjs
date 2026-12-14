@@ -146,7 +146,7 @@ try{
  const scanOnly=requests.filter(x=>x.endsWith('/api/media')).length;
  await click('[data-value=isbn]');await wait('!document.querySelector("[data-isbn-sources]").hidden');
  await pickM21('[data-isbn-photo]','#ffdba0');await wait('document.querySelectorAll("[data-isbn-results] button").length===2');await snap('m21-scan-390');
- assert.equal(await js('document.querySelector(".m21-isbn [name=isbn]").value'),'');
+ assert.equal(await js('document.querySelector(".m21-isbn [name=isbn]").value'),'9787302164340');
  assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,scanOnly);
  await click('[data-isbn-results] button');await click('.m21-isbn button[type=submit]');await wait('location.pathname==="/books/drafts/m21-resume/matches"');
  const readM21=async()=> (await (await fetch(origin+'/api/records')).json()).drafts.find(x=>x.id==='m21-resume');
@@ -447,7 +447,11 @@ try{
  const before26=await fetch(origin+'/api/records').then(r=>r.json());
  const scan26Before=requests.filter(x=>x.endsWith('/api/media')).length;
  await open('/bookshelf','宝贝书架');
- await js(`window.BarcodeDetector=class {static async getSupportedFormats(){return ['ean_13']}async detect(){return [{format:'ean_13',rawValue:${JSON.stringify(isbn26)}}]}}; 0`);
+ await js(`window.BarcodeDetector=class {static async getSupportedFormats(){return ['ean_13']}async detect(){
+  if(window.isbnRetake==='empty')return [];
+  if(window.isbnRetake==='slow')return new Promise(r=>window.finishISBNSlow=()=>r([{format:'ean_13',rawValue:'9780140328721'}]));
+  return [{format:'ean_13',rawValue:${JSON.stringify(isbn26)}}];
+ }}; 0`);
  await click('[data-action=book-check-scan]');await wait('!document.querySelector("[data-isbn-sources]").hidden');
  await pickM21('[data-isbn-photo]','#f5d9c0');
  await wait('document.querySelector(".m21-isbn [name=isbn]").value==='+JSON.stringify(isbn26));
@@ -459,6 +463,25 @@ try{
   await nap(85);await snap('m03b-isbn-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js('window.isbnRetake="empty"');await pickM21('[data-isbn-photo]','#e3b4b0');
+ await wait('document.querySelector("[data-isbn-status]").textContent.includes("没扫到有效 ISBN")');
+ assert.equal(await js('document.querySelector(".m21-isbn [name=isbn]").value'),'');
+ await click('.m21-isbn button[type=submit]');
+ assert.equal(await js('location.pathname'),'/bookshelf');
+ for(const width of [390,320])if(shouldSnap('m21hot-retake-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m21hot-retake-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js('window.isbnRetake="slow"');await pickM21('[data-isbn-photo]','#c5dbea');
+ await wait('typeof window.finishISBNSlow==="function"');
+ await fill('.m21-isbn [name=isbn]',isbn26);
+ await js('document.querySelector(".m21-isbn [name=isbn]").dispatchEvent(new Event("input",{bubbles:true}));window.finishISBNSlow();void 0');
+ await nap(85);
+ assert.equal(await js('document.querySelector(".m21-isbn [name=isbn]").value'),isbn26);
  await click('.m21-isbn button[type=submit]');
  await wait('location.pathname==="/books/check"&&document.querySelector(".m26-stock")?.textContent.includes("已有 1 册")');
  assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,scan26Before);
