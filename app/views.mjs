@@ -345,6 +345,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  <div class="m11-editor-status" role="status" aria-live="polite" ${editor?.stale||editor?.saved?'':'hidden'}>
  ${editor?.stale?`<span>${tx(editor.review?'已载入最新记录，保留了你的修改。请核对后再保存。':'这件衣物或草稿有更新。本次输入仍保留，请先核对最新记录。')}</span>${editor.review?'':control('载入最新并保留输入','m11-review','','tiny')}`:'<span>已载入暂存的草稿，尚未改动衣柜记录。</span>'}
  </div>
+ ${!inventory&&e.copiedFromGarment?'<p class="m11-caption">这是下一件衣物的草稿。只沿用了基本资料，照片、洗护、购买和历史都没有复制；确认后才入库。</p>':''}
  ${section('基本信息','','info',
  line('category',neutral('类别','category',cats,row.category,'待分类'))+
  line('color',field('颜色','color',row.color,'text','placeholder="可留空"'))+
@@ -406,7 +407,7 @@ function garmentDetail({id,url:u,canEdit}){
  ${row(captureIcon('shirt'),'所属搭配','/outfits?garmentId='+encoded,outfits.length+'套')}
  <details class="m12-more"><summary class="m12-row">${icon('settings')}<b>更多管理</b><span class="grow"></span>${arrow}</summary><div class="m12-management">
  <p>${tx([g.category||'类别待确认',g.fitCheckedAt&&'上次核实 '+g.fitCheckedAt,g.notes].filter(Boolean).join(' · '))}</p>
- ${canEdit?`<div class="actions">${control('修改洗护','care',id,'tiny')}${control('变更去向','m12-status',id,'tiny')}${control('归档衣物','archive','garments:'+id,'tiny')}${control('删除衣物','delete','garments:'+id,'danger tiny')}${g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',id,'tiny'):btn('补拍'+(g.photo?'背面':'正面'),captureURL(p,{update:id,slot:g.photo?'back':'photo'}),'tiny')}</div>`:''}
+ ${canEdit?`<div class="actions">${control('修改洗护','care',id,'tiny')}${control('变更去向','m12-status',id,'tiny')}${control('归档衣物','archive','garments:'+id,'tiny')}${(!g.lifecycle||g.lifecycle==='在用')?control('复制资料录入下一件','m12-copy-garment',id,'tiny'):''}${control('删除衣物','delete','garments:'+id,'danger tiny')}${g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',id,'tiny'):btn('补拍'+(g.photo?'背面':'正面'),captureURL(p,{update:id,slot:g.photo?'back':'photo'}),'tiny')}</div>`:''}
  </div></details></section>
  <div class="m12-actions">${g.lifecycle&&g.lifecycle!=='在用'?(garmentDisposition(g)?btn('在收藏箱查看','/archive?type=garments&reason='+garmentDisposition(g)+'#'+archiveRowId('garments',id),'primary'):'<p>这件衣物已退出在用库存，不参与试穿和搭配。</p>'):btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded,'primary')+(canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?garmentId='+encoded):'')}</div>${demo()?'<p class="m12-caption">M12 · 演示数据</p>':''}`;
 }

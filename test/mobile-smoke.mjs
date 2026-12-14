@@ -2087,6 +2087,12 @@ try{
  assert(await js('document.querySelector(".m38-house").textContent.includes("查看成员")&&![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")'));
  await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
  assert(await js('document.querySelectorAll(".m41-person").length===1&&!document.querySelector(".m41-invite")'));
+ const copyViewerSeed=await fetch(familyOrigin+'/api/records/garments/copy-viewer-garment',{method:'PUT',headers:{'content-type':'application/json',origin:familyOrigin,cookie:adminHeader},body:JSON.stringify({name:'合成只读外套',category:'上装'})});
+ assert.equal(copyViewerSeed.status,200,await copyViewerSeed.text());
+ await open('/wardrobe/items/copy-viewer-garment','合成只读外套',familyOrigin);
+ assert(!await js('!!document.querySelector("[data-action=m12-copy-garment]")'));
+ const declinedCopy=await fetch(familyOrigin+'/api/records/drafts/viewer-copy-check',{method:'PUT',headers:{'content-type':'application/json',origin:familyOrigin,cookie:inviteGuest42.name+'='+inviteGuest42.value},body:JSON.stringify({name:'合成只读外套',kind:'garments'})});
+ assert.equal(declinedCopy.status,403);assert.equal((await declinedCopy.json()).error,'当前角色没有编辑权限');
  const viewerRequests43=requests.length;
  await open('/settings/preferences?tab=display','显示与无障碍',familyOrigin);
  assert(await js('document.querySelector("#display").open&&!document.querySelector("#weather-profile")'));
@@ -3341,6 +3347,44 @@ try{
  await submit();
  await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="normal"&&document.documentElement.dataset.motion==="reduce"');
  assert.equal((await fetch(m37Origin+'/api/records').then(r=>r.json())).settings.find(x=>x.id==='home').city,'重庆');
+ // Same-style garments are physical duplicates only after explicit confirmation; lost acknowledgement reuses the draft.
+ const copySourceId='m12-copy-origin',copySourceName='雾蓝两件同款';
+ await putHome('garments',copySourceId,{name:copySourceName,category:'上装',size:'90',season:'春秋',material:'纯棉',photo:'/assets/samples/garments/sample-garment-cardigan-blue.webp',pattern:'条纹',notes:'原物备注',fit:'合身',care:'可穿',price:5900});
+ await putHome('purchases','m12-copy-purchase',{garmentId:copySourceId,name:'原物交易',category:'衣物',amount:5900,date:'2024-11-06'});
+ await putHome('wear','m12-copy-wear',{garmentIds:[copySourceId],date:'2024-11-06'});
+ await open('/wardrobe/items/'+copySourceId+'?from=list&season=春秋&page=2',copySourceName);
+ const copyBefore=await fetch(origin+'/api/records').then(r=>r.json());
+ await js(`(()=>{const prior=window.fetch.bind(window);window.fetch=async(input,opts)=>{
+  if(String(input).startsWith('/api/records/drafts/')&&opts?.method==='PUT'&&JSON.parse(opts.body).copiedFromGarment==='m12-copy-origin'){
+   const r=await prior(input,opts);window.fetch=prior;if(r.ok)throw Error('synthetic lost copy acknowledgement');return r;
+  }
+  return prior(input,opts);
+ };})()`);
+ await click('.m12-more summary');await click('[data-action=m12-copy-garment]');
+ await wait('document.querySelector("#notice").textContent.includes("未收到副本草稿确认")');
+ const copyUnconfirmed=await fetch(origin+'/api/records').then(r=>r.json());
+ const draftCopies=copyUnconfirmed.drafts.filter(x=>x.copiedFromGarment===copySourceId);
+ assert.equal(draftCopies.length,1);const copyDraftId=draftCopies[0].id;assert.notEqual(copyDraftId,copySourceId);
+ assert.deepEqual([draftCopies[0].name,draftCopies[0].size,draftCopies[0].material,draftCopies[0].pattern],[copySourceName,'90','纯棉','条纹']);
+ assert.ok(['photo','fit','care','price','notes','model'].every(k=>!Object.hasOwn(draftCopies[0],k)));
+ assert.deepEqual([copyUnconfirmed.garments,copyUnconfirmed.purchases,copyUnconfirmed.wear],[copyBefore.garments,copyBefore.purchases,copyBefore.wear]);
+ await click('[data-action=m12-copy-garment]');
+ await wait('location.pathname==="/wardrobe/drafts/'+copyDraftId+'/review"&&document.querySelector("main").textContent.includes("确认后才入库")');
+ assert((await fetch(origin+'/api/records').then(r=>r.json())).drafts.filter(x=>x.copiedFromGarment===copySourceId).length===1);
+ await open('/wardrobe/items/'+copySourceId+'?from=list&season=春秋&page=2',copySourceName);
+ await click('.m12-more summary');await click('[data-action=m12-copy-garment]');
+ await wait('location.pathname==="/wardrobe/drafts/'+copyDraftId+'/review"&&document.querySelector("main").textContent.includes("确认后才入库")');
+ assert((await fetch(origin+'/api/records').then(r=>r.json())).drafts.filter(x=>x.copiedFromGarment===copySourceId).length===1);
+ await click('#m11-editor .m11-confirm');
+ await wait('location.pathname==="/wardrobe/items/'+copyDraftId+'"&&document.querySelector("main h1")?.textContent==="衣物详情"');
+ assert.equal(await js('new URLSearchParams(location.search).get("page")'),'2');
+ assert.equal(await js('new URLSearchParams(location.search).get("season")'),'春秋');
+ const copyAfter=await fetch(origin+'/api/records').then(r=>r.json());
+ assert.equal(copyAfter.garments.length,copyBefore.garments.length+1);
+ const addedCopy=copyAfter.garments.find(x=>x.id===copyDraftId);
+ assert.equal(addedCopy.name,copySourceName);assert.ok(!addedCopy.photo&&!addedCopy.care&&!addedCopy.fit&&addedCopy.price==null);
+ assert.deepEqual(copyAfter.garments.find(x=>x.id===copySourceId),copyBefore.garments.find(x=>x.id===copySourceId));
+ assert.deepEqual([copyAfter.purchases,copyAfter.wear,copyAfter.drafts],[copyBefore.purchases,copyBefore.wear,copyBefore.drafts]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);

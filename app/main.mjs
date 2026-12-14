@@ -1205,6 +1205,32 @@ async function click(e){
    await mutateGarment(b,row,{care:undo.prior},'已撤销这次洗护变更');
    break;
   }
+  case 'm12-copy-garment':{
+   const scope=context,source=one('garments',v);
+   if(scope.page?.id!=='M12'||scope.id!==v||!source||source.lifecycle&&source.lifecycle!=='在用'||b.disabled||userFlow.session.account?.role==='viewer')return;
+   const copyActor=userFlow.session.account?.id||'local';
+   const filters=new URLSearchParams(scope.url.searchParams);filters.delete('side');
+   const resume=list('drafts').find(d=>d.kind==='garments'&&d.copiedFromGarment===v&&d.copyActor===copyActor&&!one('garments',d.id));
+   if(resume){go(garmentEditorURL(false,resume.id,filters));pop('已打开尚未入库的副本草稿');return;}
+   const id=scope.copyDraftId??=uid();
+   const fields=Object.fromEntries(['name','category','color','size','season','material','weight','pattern'].filter(k=>typeof source[k]==='string'&&source[k].trim()).map(k=>[k,source[k]]));
+   const draft={...fields,id,kind:'garments',copiedFromGarment:source.id,copyActor,created:day(),updated:day(),_rev:0};
+   b.disabled=true;
+   try{
+    try{await save('drafts',draft,{optimistic:true});}
+    catch(e){
+     if(e.status!==409)throw e;
+     if(context!==scope)return;
+     await refreshEditorRows();
+     const existing=one('drafts',id);
+     if(existing?.kind!=='garments'||existing.copiedFromGarment!==v||existing.copyActor!==copyActor)throw Error('不能确认这份副本草稿，未改动衣柜');
+    }
+    if(context!==scope)return;
+    go(garmentEditorURL(false,id,filters));pop('已打开副本草稿，尚未入库');
+   }catch(e){if(context===scope)pop('未收到副本草稿确认，可原样重试。');}
+   finally{if(b.isConnected)b.disabled=false;}
+   break;
+  }
   case 'm12-status':{
    if(!one('garments',v)||userFlow.session.account?.role==='viewer')return;
    modal('衣物去向','<p>送人、出售或退货后不再推荐试穿。购买和历史仍保留；退货不会自动退款，退款请在购买记录中另记。改回在用时会先设为待复查和收纳。</p>'+['在用','已送人','已出售','已退货'].map(s=>control(s,'m12-set-status',v+':'+s,'tiny')).join(''));break;
