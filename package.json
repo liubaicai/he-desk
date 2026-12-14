@@ -12,7 +12,8 @@
     "test": "npm run test:api && npm run test:mobile",
     "test:mobile": "node test/mobile-smoke.mjs",
     "test:api": "node --test test/smoke.mjs",
-    "db:snapshot": "node scripts/database-snapshot.mjs"
+    "db:snapshot": "node scripts/database-snapshot.mjs",
+    "review:phone": "node scripts/phone-review.mjs"
   },
   "dependencies": {
     "@zxing/library": "0.22.0",
