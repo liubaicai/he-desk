@@ -3431,9 +3431,18 @@ try{
  await open(chosenFavorite,'新建搭配',variantHost);
  assert.deepEqual(await js('[...document.querySelectorAll("[data-action=m15-remove]")].map(x=>x.dataset.value)'),appliedVariant);
  const pickedBottom=new URL(variantLinks[1].href).searchParams.getAll('pick').find(x=>x.startsWith('下装:')).split(':')[1];
+ await open('/today','按今天手填天气选搭',variantHost);
+ await click('.today-look');await wait('!!document.querySelector("#today-outfit[open]")');
+ await js(`(()=>{const prior=window.fetch.bind(window);window.fetch=(url,options)=>{
+  if(url==='/api/records'){window.fetch=prior;return Promise.resolve(new Response('{}',{status:503}));}
+  return prior(url,options);
+ };})()`);
+ await click('.today-variant-option:last-child');
+ await wait('document.querySelector("#notice").textContent.includes("没有换搭配")');
+ assert(await js('!new URL(location.href).searchParams.has("pick")'));
  await variantPut('garments',pickedBottom,{...vBottom,care:'待洗'});
- await c('Page.navigate',{url:variantLinks[1].href});
- await wait('location.pathname==="/today"&&!!document.querySelector(".today-garment")');
+ await click('.today-variant-option:last-child');
+ await wait('new URL(location.href).searchParams.has("pick")&&document.querySelector("#today-outfit").textContent.includes("之前选的单品已不可用")');
  assert(!((await js('[...document.querySelectorAll(".today-garment")].map(a=>a.dataset.garmentId)')).includes(pickedBottom)));
  assert(await js('document.querySelector("#today-outfit").textContent.includes("之前选的单品已不可用")'));
  await variantPut('garments','variant-bottom',{...vBottom,care:'待洗'});

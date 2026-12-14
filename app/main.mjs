@@ -1071,6 +1071,17 @@ async function click(e){
    const f=app.querySelector('#m23-editor');
    if(f?.dataset.initial&&f.dataset.initial!==JSON.stringify(editorSnapshot(f))&&!confirm('图书有未保存的资料，要离开这页吗？'))return;
   }
+  if(context.page?.id==='M01'&&link.classList.contains('today-variant-option')){
+   const scope=context,attempt=Symbol(),href=link.pathname+link.search+link.hash;
+   const active=()=>context===scope&&scope.variantAttempt===attempt&&link.isConnected;
+   scope.variantAttempt=attempt;link.setAttribute('aria-busy','true');
+   try{
+    await refreshGarments(active);
+    if(active())go(href);
+   }catch{if(active())pop('暂时没能读取衣柜，没有换搭配。可重试。');}
+   finally{if(link.isConnected)link.removeAttribute('aria-busy');}
+   return;
+  }
   if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
   if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
    const f=app.querySelector('form[data-form=reading]');
