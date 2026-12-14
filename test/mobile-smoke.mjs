@@ -3534,6 +3534,11 @@ try{
    legend:[...document.querySelectorAll('[data-m05-share]')].map(x=>x.textContent),
    scroll:document.documentElement.scrollWidth})`);
   assert.deepEqual(shares,{net:'48600',inside:['59%','41%'],legend:['59%','41%'],scroll:width});
+  await wait('document.querySelector(".m05-whale")?.naturalWidth===494');
+  assert(await js(`(()=>{
+   const art=document.querySelector('.m05-whale'),r=art.getBoundingClientRect(),hero=art.closest('.m05-hero').getBoundingClientRect(),css=getComputedStyle(art);
+   return r.top>=hero.top&&r.bottom<=hero.bottom+.5&&r.right<=hero.right+.5&&css.objectFit==='contain'&&css.pointerEvents==='none';
+  })()`));
  }
 
  await m37put('garments','pending-edit-coat',{name:'合成编辑的衣物',category:'上装',fit:'合身',care:'可穿'});

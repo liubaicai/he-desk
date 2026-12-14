@@ -430,8 +430,8 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m05-hero-copy{position:relative;z-index:2;width:fit-content;max-width:100%;padding:0 8px;background:radial-gradient(ellipse at 38% 60%,#fff0e4 70%,#fff0e400)}
 .m05-hero h2{font-size:17px}.m05-hero strong{display:block;font-size:clamp(26px,9.8vw,42px);line-height:1.05;font-variant-numeric:tabular-nums;color:#275971;overflow-wrap:anywhere}
 .m05-hero small{line-height:1.15;margin-top:2px;display:block;color:#5d594f}.m05-hero small span{padding-inline:3px}
-.m05-whale{position:absolute;z-index:0;right:5%;bottom:8px;width:32%;aspect-ratio:1;object-fit:contain;transform:rotate(-8deg)}
-.m05-waves{position:absolute;z-index:1;inset:auto 0 0;width:100%;height:27px}
+.m05-whale{position:absolute;z-index:1;right:0;bottom:0;width:min(56%,245px);height:auto;max-height:100%;object-fit:contain;object-position:right bottom;mask-image:linear-gradient(90deg,transparent 0%,#000 23%);pointer-events:none}
+.m05-waves{position:absolute;z-index:0;inset:auto 0 0;width:100%;height:27px;pointer-events:none}
 .m05-chart-card{padding:7px 9px;background:#fffaf4}
 .m05-chart{display:grid;align-items:center;gap:10px}
 .m05-chart.with-ring{grid-template-columns:44% 1fr;min-height:105px}
@@ -456,7 +456,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m05-meta a{background:#e3f1f5;color:#204e66;padding:5px;border-radius:11px;text-align:center;font-size:12px;font-weight:700}
 .m05-meta a+a{background:#fee9da;color:#864d35}.m05-meta b{font-size:15px}
 .m05-source{text-align:center;font-size:10px;color:#796657}.m05-add{min-height:39px;justify-self:stretch}.m05-negative{color:#8d3b34}
-@media(max-width:350px){.m05-cats{gap:2px}.m05-cats .chip{font-size:11px;min-width:38px;padding-inline:5px}.m05-period summary{font-size:11px;padding-inline:5px}.m05-whale{right:2%}}
+@media(max-width:350px){.m05-cats{gap:2px}.m05-cats .chip{font-size:11px;min-width:38px;padding-inline:5px}.m05-period summary{font-size:11px;padding-inline:5px}.m05-whale{width:49%}}
 
 /* M06: original illustration with independently rendered, editable login UI. */
 .m06-header{min-height:49px;display:grid;grid-template-columns:minmax(58px,1fr) auto minmax(58px,1fr);padding:5px 14px;background:linear-gradient(100deg,#fff8ee,#f7e9d9);box-shadow:0 2px 7px #745c4020}
