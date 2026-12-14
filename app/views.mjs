@@ -911,7 +911,7 @@ function compare({url:u,canEdit=true}){
 
  const cover=x=>`<article class="m27-book">
   ${img(x.book.photo,x.book.name,'m27-cover')||'<span class="m27-cover m27-fallback" aria-label="暂无封面">▤</span>'}
-  <div class="m27-meta"><h2>《${tx(String(x.book.name||'未命名书目').replace(/^《|》$/g,''))}》</h2><div class="m27-pills">${[x.book.format==='set'?'套装':'绘本',x.book.language||'语言待补',x.book.medium||'形式待补'].map(t=>`<span>${tx(t)}</span>`).join('')}</div>
+  <div class="m27-meta"><h2>《${tx(String(x.book.name||'未命名书目').replace(/^《|》$/g,''))}》</h2><div class="m27-pills"><span class="m27-ownership">${tx(label(x).replace(/^本机藏书/,'家中'))}</span>${[x.book.format==='set'?'套装':'绘本',x.book.language||'语言待补',x.book.medium||'形式待补'].map(t=>`<span>${tx(t)}</span>`).join('')}</div>
   <p>${tx(x.book.summary||'暂无简介')}</p></div></article>`;
  const titleLine=(asset,text)=>`<span class="m27-label">${media('decorations/'+asset+'.svg')}<b>${text}</b></span>`;
  const short=s=>String(s??'').length>108?String(s).slice(0,108)+'…':String(s??'');
@@ -924,7 +924,7 @@ function compare({url:u,canEdit=true}){
  const folds=`<details class="m27-fold"><summary>${icon('book-set')}<b>版本与语言</b>${icon('chevron-down')}</summary><div class="compare-rows">${[['语言','language'],['版本','edition'],['ISBN','isbn'],['形式','medium'],['作者','author'],['出版社','publisher']].map(f=>row(...f)).join('')}</div></details>
  <details class="m27-fold"><summary>${icon('book-open')}<b>目录覆盖</b>${icon('chevron-down')}</summary>
  <p class="m27-inset">${info.coverage}。只反映已录入资料。</p><div class="m27-toc-columns">${toc('第一本',info.left)}${toc('第二本',info.right)}</div>
- <details class="m27-details-source"><summary>完整简介与来源备注</summary><div class="m27-toc-columns">${[a,b].map((x,i)=>`<div><b>第 ${i+1} 本 · ${tx(label(x))}</b><p>${tx(x.book.summary||'暂无简介')}</p>${x.book.provenance?`<small>来源备注：${tx(x.book.provenance)}</small>`:''}</div>`).join('')}</div></details>
+ <details class="m27-details-source"><summary>完整简介与来源备注</summary><div class="m27-toc-columns">${[a,b].map((x,i)=>`<div><b>第 ${i+1} 本</b><p>${tx(x.book.summary||'暂无简介')}</p>${x.book.provenance?`<small>来源备注：${tx(x.book.provenance)}</small>`:''}</div>`).join('')}</div></details>
  <div class="m27-source-links">${btn('查看第一本',detail(a),'tiny')}${extra(a)}${btn('查看第二本',detail(b),'tiny')}${extra(b)}</div></details>`;
  const choose=`<details class="m27-fold m27-change"><summary>${icon('compare')}<b>更换对比书目</b>${icon('chevron-down')}</summary>${picker}</details>`;
  const same=info.sameTag?'两本书的记录主题均为「'+tx(left.tag)+'」。':'未录入相同主题。';
@@ -936,7 +936,7 @@ function compare({url:u,canEdit=true}){
  return header+cover(a)+cover(b)+(editionProof?`<p class="m27-edition-proof">${icon('book-open')} ${tx(editionProof)}</p>`:'')+`<section class="m27-evidence m27-same">${titleLine('decoration-sprout','相同之处')}<div><p>${same}</p>${common?`<p>${common}</p>`:''}</div></section>
  <section class="m27-evidence m27-diff">${titleLine('decoration-growth-cognition',info.both?'目录差异':'内容侧重')}<div>${difference}</div></section>`+
  folds+`<p class="m27-status">ⓘ ${info.both?'按录入目录与主题比较':'仅依据现有主题与简介'} <span>ⓘ ${info.coverage}</span></p>
- <p class="m27-origin">${icon('book-open')} 来源：${tx(label(a))} / ${tx(label(b))}</p>
+ <p class="m27-origin">${icon('book-open')} 资料来源：各书目已录入的简介、主题、目录及版次信息。</p>
  <div class="m27-actions">${wish}${btn('↶ 返回查重',back,'m27-return')}</div>`+
  choose+(demo()?'<small class="m27-demo">M27 · 演示数据</small>':'');
 }
