@@ -1340,6 +1340,16 @@ try{
  const downloads=join(root,'downloads');await mkdir(downloads);
  await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  await open('/settings/data','导出家庭数据');
+ const restoreDetails=await js('[...document.querySelectorAll(".data-range summary")].find(x=>x.textContent.includes("查看恢复流程"))?.textContent');
+ assert.equal(restoreDetails,'查看恢复流程');
+ await js('[...document.querySelectorAll(".data-range summary")].find(x=>x.textContent.includes("查看恢复流程")).click()');
+ assert(await js('[...document.querySelectorAll(".data-range[open]")].some(x=>x.textContent.includes("只读预检")&&x.textContent.includes("没有一键恢复"))'));
+ await snap('m45c-preflight-390');
+ if(shouldSnap('m45c-preflight-320')){
+  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth===320&&innerHeight===720');assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await snap('m45c-preflight-320');await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ }
  await fill('[name=assets]','list');await submit();
  await wait('document.querySelector("[data-export-status]").textContent.includes("已发起 JSON 下载")');
  const filename='小鲸成长屋-记录-'+new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())+'.json';

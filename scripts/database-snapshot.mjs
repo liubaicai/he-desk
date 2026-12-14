@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { chmod, link, mkdtemp, rm, stat } from 'node:fs/promises';
+import { chmod, link, mkdtemp, realpath, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const expected = ['records','homes','memberships','users','media','media_jobs','wardrobe_versions','wardrobe_active'];
+const reviewTables=[...expected,'sessions','invites'];
 const required = path => {
  if(!path||path===':memory:')throw Error('必须提供磁盘数据库路径');
  return resolve(path);
@@ -14,9 +15,7 @@ function schema(db){
  const names=new Set(db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").all().map(x=>x.name));
  if(expected.some(n=>!names.has(n)))throw Error('数据库不符合此版小鲸成长屋结构');
 }
-export function inspectSnapshot(file){
- const db=readOnly(required(file));
- try{
+function inspectOpen(db){
   schema(db);
   const results=db.prepare('PRAGMA integrity_check').all();
   if(results.length!==1||Object.values(results[0])[0]!=='ok')throw Error('SQLite 完整性检查未通过');
@@ -26,7 +25,10 @@ export function inspectSnapshot(file){
    originals++;
   }
   return {records:db.prepare('SELECT count(*) AS n FROM records').get().n,originals};
- }finally{db.close();}
+}
+export function inspectSnapshot(file){
+ const db=readOnly(required(file));
+ try{return inspectOpen(db);}finally{db.close();}
 }
 export async function createSnapshot(source,destination){
  const src=required(source),dest=required(destination);
@@ -49,11 +51,80 @@ export async function createSnapshot(source,destination){
   return result;
  }finally{await rm(folder,{recursive:true,force:true});}
 }
+function footprint(db,at){
+ const totals=inspectOpen(db),keys=rows=>new Set(rows.map(row=>JSON.stringify(Object.values(row))));
+ const fields=reviewTables.map(table=>db.prepare('PRAGMA table_info('+table+')').all());
+ if(fields.some(rows=>rows.length===0))throw Error('候选或基准缺少恢复预检需要的结构');
+ const expectedVersion=db.prepare('PRAGMA user_version').get().user_version;
+ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const rows=(sql,...arg)=>db.prepare(sql).all(...arg);
+ const keyed=(sql,idx,entry)=>{const out=new Map();for(const x of db.prepare(sql).iterate())out.set(JSON.stringify(idx(x)),entry(x));return out;};
+ if(db.prepare('SELECT count(*) AS n FROM records WHERE NOT json_valid(data)').get().n)throw Error('记录结构含无效 JSON');
+ return {
+  totals,
+  schema:digest(JSON.stringify([expectedVersion,fields])),
+  homes:keys(rows("SELECT id FROM homes WHERE id<>'local-device'")),
+  users:keys(rows('SELECT id FROM users')),
+  memberships:keyed('SELECT user,home,role FROM memberships',r=>[r.user,r.home],r=>r.role),
+  records:keyed('SELECT kind,id,data FROM records',r=>[r.kind,r.id],r=>digest(r.data)),
+  assets:keyed('SELECT scope,id,sha,preview FROM media',r=>[r.scope,r.id],r=>r.sha+':'+digest(r.preview)),
+  sessions:keys(rows('SELECT id,user FROM sessions WHERE expires>?',at)),
+  invites:keys(rows('SELECT id,home FROM invites WHERE expires>? AND revoked=0 AND used_by IS NULL',at)),
+  jobs:keys(rows("SELECT scope,id FROM media_jobs WHERE status IN ('queued','running','cancel_requested','needs_review')"))
+ };
+}
+const only=(left,right)=>[...left.keys()].filter(k=>!right.has(k)).length;
+const changed=(left,right)=>[...left.keys()].filter(k=>right.has(k)&&left.get(k)!==right.get(k)).length;
+const immutableCopy=path=>{
+ const uri=pathToFileURL(path);
+ uri.searchParams.set('immutable','1');
+ return readOnly(uri.href);
+};
+async function rejectJournals(path){
+ for(const suffix of ['-wal','-shm','-journal']){
+  try{await stat(path+suffix);}catch(error){if(error.code==='ENOENT')continue;throw error;}
+  throw Error('快照旁存在 SQLite 日志或共享文件；请使用已独立封存的快照副本，不要直接检查活动数据库');
+ }
+}
+export async function preflightSnapshot(current,candidate,{at=Date.now()}={}){
+ const [currentFile,candidateFile]=await Promise.all([realpath(required(current)),realpath(required(candidate))]);
+ if(!Number.isSafeInteger(at)||at<0)throw Error('恢复预检时间无效');
+ const [a,b]=await Promise.all([stat(currentFile),stat(candidateFile)]);
+ if(!a.isFile()||!b.isFile()||currentFile===candidateFile||(a.ino&&a.ino===b.ino&&a.dev===b.dev))throw Error('请输入两个不同的快照普通文件');
+ await Promise.all([rejectJournals(currentFile),rejectJournals(candidateFile)]);
+ const first=immutableCopy(currentFile);let second;
+ try{
+  second=immutableCopy(candidateFile);
+  first.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; BEGIN');
+  second.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; BEGIN');
+  const before=footprint(first,at),old=footprint(second,at);
+  if(before.schema!==old.schema)throw Error('快照数据库结构或版本不同；请先隔离核对版本');
+  const counts={
+   currentRecords:before.totals.records,candidateRecords:old.totals.records,
+   currentMedia:before.totals.originals,candidateMedia:old.totals.originals,
+   familyOnlyCurrent:only(before.homes,old.homes),familyOnlyCandidate:only(old.homes,before.homes),
+   accountOnlyCurrent:only(before.users,old.users),accountOnlyCandidate:only(old.users,before.users),
+   memberOnlyCurrent:only(before.memberships,old.memberships),memberOnlyCandidate:only(old.memberships,before.memberships),
+   memberRolesDifferent:changed(before.memberships,old.memberships),
+   currentRecordsMissingInCandidate:only(before.records,old.records),candidateRecordsAbsentFromCurrent:only(old.records,before.records),
+   sharedRecordsChanged:changed(before.records,old.records),
+   currentMediaMissingInCandidate:only(before.assets,old.assets),candidateMediaAbsentFromCurrent:only(old.assets,before.assets),
+   sharedMediaBytesDiffer:changed(before.assets,old.assets),
+   activeCandidateSessionsAbsentFromCurrent:only(old.sessions,before.sessions),
+   pendingCandidateInvitesAbsentFromCurrent:only(old.invites,before.invites),
+   candidateJobsNeedingReview:old.jobs.size
+  };
+  const familyIDs=!before.homes.size&&!old.homes.size?'standalone-identity-unverified':
+   counts.familyOnlyCurrent||counts.familyOnlyCandidate?'different-family-id-sets':'matching-ids-not-approval';
+  return {readOnly:true,reviewRequired:true,familyIDs,counts};
+ }finally{second?.close();first.close();}
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
   const [mode,src,dest,...extra]=process.argv.slice(2);
-  if(!src||extra.length||!(mode==='create'&&dest||mode==='inspect'&&!dest))throw Error('用法：npm run db:snapshot -- create <源数据库> <新快照文件> 或 inspect <快照文件>');
-  const result=mode==='create'?await createSnapshot(src,dest):inspectSnapshot(src);
+  if(!src||extra.length||!(['create','preflight'].includes(mode)&&dest||mode==='inspect'&&!dest))throw Error('用法：npm run db:snapshot -- create <源数据库> <新快照文件>；inspect <快照文件>；preflight <当前保护快照> <候选旧快照>');
+  const result=mode==='create'?await createSnapshot(src,dest):mode==='preflight'?await preflightSnapshot(src,dest):inspectSnapshot(src);
   console.log(JSON.stringify({checked:true,...result}));
  }catch(e){console.error(e.code==='EEXIST'?'目标文件已存在，未覆盖':e.message);process.exitCode=1;}
 }
