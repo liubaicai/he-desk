@@ -1840,7 +1840,23 @@ function outfit({id,url:u,canEdit=true}){
   '<div class="m16-actions"><a class="btn primary" data-m16-action="try" href="'+tx(tryPath)+'">'+outfitMark('hanger')+'去试穿</a>'+(canEdit?wear:'')+'</div>'+
   (demo()?'<p class="m16-caption">M16 · 演示数据</p>':'');
 }
-function settings({settingsIdentity:identity,canExport}){
+const settingsMarks={
+ identity:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="10" r="1.7"/><path d="M5 16c.1-2.6 5.9-2.6 6 0m3-6h4m-4 4h4"/>',
+ family:'<circle cx="12" cy="7" r="2.7"/><path d="M7 20v-2.5a5 5 0 0 1 10 0V20M4 11a2 2 0 1 0 0-4m16 4a2 2 0 1 1 0-4M2 19v-2a3 3 0 0 1 3-3m17 5v-2a3 3 0 0 0-3-3"/>',
+ whale:'<path d="M3 13c0-3 2.9-5.3 6.4-5.3 4 0 5.4 3.8 7.6 3.8 1.5 0 2.7-1.5 3.1-2.8 1.3.7 1.8 2.4.5 3.8 1.2.3 1.4 1.3 1.1 2.2-1.7.4-3.1.3-4.4-.3-1.4 3.4-4.7 5.1-8 5.1C5.8 19.5 3 17 3 13zm5-6c0-2-.8-3-2.4-3m2.4 3c.8-1.8 2-2.3 3.5-2M6.5 14h.1m3.9 1q1.1 1.3 2.2 0"/>',
+ heart:'<path d="M12 20.2 4.1 12A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 7.9 5Z"/>',
+ bell:'<path d="M4 17h16l-2-2v-4a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v4zm5.8 2.5a2.2 2.2 0 0 0 4.4 0"/>',
+ shield:'<path d="M12 2.8c3.1 2 6 3 8 3.5v5.2c0 4.8-3.4 8-8 10-4.6-2-8-5.2-8-10V6.3c2-.5 4.9-1.5 8-3.5zM8.7 12l2.2 2.2 4.4-4.4"/>',
+ database:'<ellipse cx="12" cy="5.2" rx="8" ry="3"/><path d="M4 5.2v13.6c0 1.7 3.6 3 8 3s8-1.3 8-3V5.2M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+ download:'<path d="M12 3v13m-5-5 5 5 5-5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/>',
+ photo:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="15.8" cy="9.2" r="1.4"/><path d="m4 17 5.4-5.1L15 18m-2.5-2 2-1.8L20 19"/>',
+ settings:'<path d="M10 3h4l.5 2.3 1.5.9 2.3-.7 2 3.4-1.7 1.7v1.9l1.7 1.7-2 3.4-2.3-.7-1.5.9-.5 2.3h-4l-.5-2.3-1.5-.9-2.3.7-2-3.4 1.7-1.7v-1.9L3.7 8.9l2-3.4 2.3.7 1.5-.9z"/><circle cx="12" cy="11.5" r="3"/>',
+ book:'<path d="M12 5.5C9.2 4 6.1 3.8 3 4.5v14c3.1-.7 6.2-.5 9 1 2.8-1.5 5.9-1.7 9-1v-14c-3.1-.7-6.2-.5-9 1zm0 0v14"/>',
+ draft:'<path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm8 .5V8h4m-9 4h5m-5 4h5"/>',
+ next:'<path d="m9 4 8 8-8 8"/>',down:'<path d="m4 9 8 8 8-8"/>'
+};
+const settingsMark=name=>'<svg class="icon m38-mark m38-mark-'+name+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+settingsMarks[name]+'</svg>';
+function settings({settingsIdentity:identity,canEdit,canExport}){
  const local=identity?.mode==='local',account=identity?.account,profile=state.settings;
  const localName=String(profile.household||'').trim();
  const household=local?localName||account?.name||'本机小屋':account?.name||'当前家庭';
@@ -1848,16 +1864,16 @@ function settings({settingsIdentity:identity,canExport}){
  const role=({admin:'管理员',editor:'编辑成员',viewer:'查看成员'})[account?.role];
  const parent=local?'独立模式 · 本机资料':[account?.nickname||account?.email||'当前家长',role].filter(Boolean).join(' · ');
  const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':'brand/mark-light.svg','m38-avatar');
- const row=([name,href,symbol])=>'<a href="'+href+'">'+icon(symbol)+'<span>'+name+'</span>'+icon('chevron-right')+'</a>';
- const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+icon(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
+ const row=([name,href,symbol])=>'<a href="'+href+'">'+settingsMark(symbol)+'<span>'+name+'</span>'+settingsMark('next')+'</a>';
+ const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+settingsMark(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
  return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+media('brand/wordmark-zh-light.svg')+'</header>'+
  '<section class="m38-family" aria-label="当前家庭与孩子">'+media('decorations/prop-oak-plank-thumb.webp','m38-plank')+media('decorations/prop-whale-plush.webp','m38-whale')+media('decorations/decoration-little-book.svg','m38-book')+media('decorations/prop-pothos-thumb.webp','m38-plant')+
  '<a class="m38-house" href="/settings/account">'+media('brand/mark-light.svg','m38-avatar')+'<span><strong>'+tx(household)+'</strong><small>'+tx(local?parent:'家长：'+parent)+'</small></span></a>'+
  '<a class="m38-child" href="/settings/children/home"><span><small>当前孩子</small><strong>'+avatar+tx(child)+'</strong></span></a></section>'+
- group('宝宝与家庭','nav-wardrobe-outline','baby',[['宝宝资料','/settings/children/home','bookmark'],['宝宝形象','/avatar','stage'],['家庭成员','/settings/family','nav-growth-outline']])+
- group('使用偏好','observation','prefs',[['偏好与提醒','/settings/preferences','sun'],['隐私与 AI 授权','/settings/privacy','backup']])+
- group('数据管理','wallet','data',[...(canExport?[['导出与备份','/settings/data','backup']]:[]),['照片与模型','/settings/assets','camera'],['后台任务','/tasks','settings']])+
- '<details class="m38-more"><summary>'+icon('book-open')+'<span>归档与帮助</span>'+icon('chevron-down')+'</summary><div class="m38-rows">'+[['成长收藏箱与归档','/archive','book-closed'],['录入草稿','/drafts','bookmark'],['家长账号与安全','/settings/account','settings'],['帮助与产品说明','/help','book-open']].map(row).join('')+'</div></details>'+
+ group('宝宝与家庭','family','baby',[['宝宝资料','/settings/children/home','identity'],['宝宝形象','/avatar','whale'],['家庭成员','/settings/family','family']])+
+ group('使用偏好','heart','prefs',[['偏好与提醒','/settings/preferences','bell'],['隐私与 AI 授权','/settings/privacy','shield']])+
+ group('数据管理','database','data',[...(canExport?[['导出与备份','/settings/data','download'],['照片与模型','/settings/assets','photo']]:[]),['后台任务','/tasks','settings']])+
+ '<details class="m38-more"><summary>'+settingsMark('book')+'<span>归档与帮助</span>'+settingsMark('down')+'</summary><div class="m38-rows">'+[['成长收藏箱与归档','/archive','book'],...(canEdit?[['录入草稿','/drafts','draft']]:[]),['家长账号与安全','/settings/account','identity'],['帮助与产品说明','/help','book']].map(row).join('')+'</div></details>'+
  (profile.demo!==false?'<small class="m38-caption">演示数据</small>':'');
 }
 function childSettings({id,url,canEdit}){

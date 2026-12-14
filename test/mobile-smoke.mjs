@@ -1949,8 +1949,9 @@ try{
  await fill('[name=nickname]','小鲸');await fill('[name=birth]','2024-06');await submit();
  await wait('location.search.includes("preferences")');await submit();await wait('location.pathname==="/today"');
  await open('/settings','数据管理',familyOrigin);
+ assert(await js('document.querySelector(".m38-mark-photo").getBoundingClientRect().width>=20'));
  assert(await js('document.querySelector(".m38-house").textContent.includes("小鲸之家")&&document.querySelector(".m38-house").textContent.includes("管理员")&&document.querySelector(".m38-child strong").textContent==="小鲸"'));
- assert(await js('!![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")&&!document.querySelector(".m38-more").open'));
+ assert(await js('["/settings/data","/settings/assets","/tasks","/drafts","/help"].every(path=>[...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))&&!document.querySelector(".m38-more").open'));
  for(const width of [390,320])if(shouldSnap('m38-settings-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
@@ -2041,13 +2042,22 @@ try{
   assert.equal(r.status,200,await r.clone().text());return r;
  };
  const adminHeader=adminCookie.name+'='+adminCookie.value;
+ const memberSessions38=new Map();
  await api41('nickname',{nickname:'妈妈'},adminHeader);
  for(const [memberRole,memberName,email] of [['editor','爸爸','m41-editor@example.test'],['viewer','奶奶','m41-viewer@example.test']]){
   const d=await (await api41('new-invite',{role:memberRole,days:'1'},adminHeader)).json();
   await api41('code',{email});const signed=await api41('verify',{email,code:codes.get(email)});
   const cookie=signed.headers.get('set-cookie').split(';')[0];
+  memberSessions38.set(memberRole,cookie);
   await api41('nickname',{nickname:memberName},cookie);await api41('accept',{token:d.path.split('/').pop()},cookie);
  }
+ const editorHeader38=memberSessions38.get('editor');
+ const showFamilySession38=async cookie=>assert((await c('Network.setCookie',{url:familyOrigin,path:'/',name:'he_session',value:cookie.slice('he_session='.length),httpOnly:true,sameSite:'Lax'})).success);
+ await showFamilySession38(editorHeader38);
+ await open('/settings','编辑成员',familyOrigin);
+ assert(await js('["/drafts","/tasks","/help","/settings/account"].every(path=>[...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))&&["/settings/data","/settings/assets"].every(path=>![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))'));
+ assert.equal((await fetch(familyOrigin+'/api/media',{headers:{cookie:editorHeader38}})).status,403);
+ await showFamilySession38(adminHeader);
  await open('/settings/family','邀请新成员',familyOrigin);
  await js('document.querySelector("[data-form=family-invite]").requestSubmit()');
  await wait('!!document.querySelector("#family-share")');
@@ -2146,7 +2156,8 @@ try{
  assert(await js('!document.querySelector("[data-action=family-accept]")'));
 
  await open('/settings','数据管理',familyOrigin);
- assert(await js('document.querySelector(".m38-house").textContent.includes("查看成员")&&![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")'));
+ assert(await js('document.querySelector(".m38-house").textContent.includes("查看成员")&&["/settings/data","/settings/assets","/drafts"].every(path=>![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))&&["/tasks","/help","/settings/account","/settings/preferences"].every(path=>[...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))'));
+ await click('.m38-rows a[href="/tasks"]');await wait('location.pathname==="/tasks"&&document.querySelector("main").textContent.includes("任务中心")&&!!document.querySelector("[data-m47-synced]")');
  await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
  assert(await js('document.querySelectorAll(".m41-person").length===1&&!document.querySelector(".m41-invite")'));
  const copyViewerSeed=await fetch(familyOrigin+'/api/records/garments/copy-viewer-garment',{method:'PUT',headers:{'content-type':'application/json',origin:familyOrigin,cookie:adminHeader},body:JSON.stringify({name:'合成只读外套',category:'上装'})});
@@ -3313,6 +3324,7 @@ try{
  await m37put('settings','home',{demo:false,household:'家里的小阁楼',nickname:'小鲸本机'});
  await open('/settings','家里的小阁楼',m37Origin);
  assert(await js('document.querySelector(".m38-house strong").textContent==="家里的小阁楼"&&document.querySelector(".m38-house small").textContent.includes("独立模式")&&document.querySelector(".m38-child strong").textContent==="小鲸本机"'));
+ assert(await js('["/settings/data","/settings/assets","/drafts","/tasks","/help"].every(path=>[...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname===path))'));
  for(const width of [390,320])if(shouldSnap('m38-local-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});

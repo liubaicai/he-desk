@@ -1684,6 +1684,9 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m38-rows a .icon{width:23px;height:23px}
 .m38-rows a .icon:last-child,.m38-more summary .icon:last-child{width:15px;height:15px}
 .m38-more summary{min-height:40px;width:100%;cursor:pointer;list-style:none}
+.m38-main .m38-mark{flex:none;color:#176581}
+.m38-main .m38-mark-heart{color:#b6524e}
+.m38-main :is(.m38-mark-next,.m38-mark-down){color:#89766f}
 .m38-more summary::-webkit-details-marker{display:none}.m38-more[open] summary .icon:last-child{transform:rotate(180deg)}
 .m38-caption{margin:3px auto;color:#786b64}
 @media(max-width:345px){.m38-family{padding-inline:8px;gap:6px}.m38-family strong{font-size:15px}.m38-house>.m38-avatar{width:36px;height:36px}.m38-whale{opacity:.65}}
