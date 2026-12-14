@@ -3027,6 +3027,19 @@ try{
   assert(await js('document.documentElement.scrollWidth===innerWidth'));
   await snap('m38-local-'+width);
  }
+ // Unbroken but valid imported names must not trigger the mobile "zoom to fit" fallback.
+ const longBookTitle='BOOKORITEM'.repeat(15),longGarmentName='BOOKORITEM'.repeat(11);
+ await m37put('books','viewport-long-book',{name:longBookTitle,format:'single',inventoryStatus:'在家',isbn:'9787533276812'});
+ await m37put('garments','viewport-long-coat',{name:longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
+ await m37put('garments','viewport-pants',{name:'合成裤子',category:'下装',fit:'合身',care:'可穿'});
+ for(const width of [320,390]){
+  await c('Emulation.setDeviceMetricsOverride',{width,height:width===320?720:844,deviceScaleFactor:1,mobile:true});
+  const fitViewport='innerWidth==='+width+'&&document.documentElement.scrollWidth==='+width;
+  await open('/bookshelf',longBookTitle,m37Origin);
+  assert(await js(fitViewport+'&&document.querySelector(".m03-book[href*=viewport-long-book]").getBoundingClientRect().right<=innerWidth'));
+  await open('/try-on?ids=viewport-long-coat,viewport-pants&avatarVersionId=unavailable','指定的宝宝形象版本不可用',m37Origin);
+  assert(await js(fitViewport+'&&document.querySelector("[data-flat-id=viewport-long-coat] b").textContent==='+JSON.stringify(longGarmentName)));
+ }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
