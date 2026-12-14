@@ -59,6 +59,15 @@ export function cleanThresholds(value){
   const v=value?.[k];return v==null||v===''||!Number.isInteger(Number(v))||+v<1||+v>99?[]:[[k,+v]];
  }));
 }
+function sameReminderCondition(value,fingerprint){
+ if(value===fingerprint)return true;
+ if(typeof value!=='string'||!value.startsWith('['))return false;
+ // Prior clients prepended the entire settings record revision. Keep only its original condition.
+ try{
+  const prior=JSON.parse(value);
+  return Array.isArray(prior)&&Number.isInteger(prior[0])&&'v2:'+JSON.stringify(prior.slice(1))===fingerprint;
+ }catch{return false;}
+}
 export function wardrobeAlerts(garments,prefs={},saved=[],today){
  const thresholds=cleanThresholds(prefs.thresholds??defaultThresholds),reviewDays=Number(prefs.fitReviewDays||0),alerts=[];
  const live=garments.filter(g=>!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用'));
@@ -66,9 +75,9 @@ export function wardrobeAlerts(garments,prefs={},saved=[],today){
  const rev=g=>Number.isInteger(g?._rev)?g._rev:0;
  const affected=(g,care)=>[g.id,g.fit||'',care?g.care||'':'',rev(g)].join(':');
  function add(a,signature){
-  const fingerprint=JSON.stringify([rev(prefs),...signature]);
+  const fingerprint='v2:'+JSON.stringify(signature);
   const ack=previous.get(a.id);
-  const current=ack?.fingerprint===fingerprint&&(ack.state==='done'||ack.state==='snoozed'&&ack.until>today);
+  const current=sameReminderCondition(ack?.fingerprint,fingerprint)&&(ack.state==='done'||ack.state==='snoozed'&&ack.until>today);
   alerts.push({...a,fingerprint,state:current?ack.state:'pending',until:current&&ack.state==='snoozed'?ack.until:null});
  }
  for(const category of categories){

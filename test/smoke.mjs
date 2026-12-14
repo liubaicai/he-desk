@@ -107,6 +107,12 @@ test('manual weather keeps unwearable clothes out; reminder follows the inventor
  assert.equal(warning.type,'temporary');
  const held={id:warning.id,fingerprint:warning.fingerprint,state:'snoozed',until:'2026-12-11'};
  assert.equal(wardrobeAlerts([shirt,laundry],p,[held],day)[0].state,'snoozed');
+ const legacy={...held,fingerprint:JSON.stringify([4,...JSON.parse(warning.fingerprint.slice(3))])};
+ const afterCity={...p,city:'杭州',_rev:5};
+ assert.equal(wardrobeAlerts([shirt,laundry],afterCity,[held],day)[0].state,'snoozed');
+ assert.equal(wardrobeAlerts([shirt,laundry],afterCity,[legacy],day)[0].state,'snoozed');
+ assert.equal(wardrobeAlerts([shirt,laundry],{...afterCity,thresholds:{'上装':3}},[legacy],day)[0].state,'pending');
+ assert.equal(wardrobeAlerts([shirt,{...laundry,_rev:2}],afterCity,[legacy],day)[0].state,'pending');
  assert.equal(wardrobeAlerts([shirt,laundry],p,[held],'2026-12-11')[0].state,'pending');
  assert.deepEqual(wardrobeAlerts([shirt,{...laundry,care:'可穿'}],p,[held],day),[]);
  assert.equal(wardrobeAlerts([shirt],p,[held],day)[0].type,'shortage');

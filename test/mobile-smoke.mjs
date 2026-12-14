@@ -994,8 +994,17 @@ try{
 
  assert.equal(((await m19Read()).reminders||[]).length,0);
  await click('[data-action=alert-snooze-confirm][data-value$=":3"]');await wait('document.querySelector("[data-alert-card]")?.dataset.alertState==="snoozed"');
- assert.equal((await m19Read()).reminders.find(x=>x.id==='temporary-4').until,m18Date(3));
+ const m19Snoozed=(await m19Read()).reminders.find(x=>x.id==='temporary-4');
+ assert.equal(m19Snoozed.until,m18Date(3));
+ await open('/weather','天气与出行',reminderOrigin);
+ await click('[data-action=weather-city]');await m18Change('city','合成小屋城市');
+ await fill('[name=temp]','19');await fill('[name=rain]','no');await submit();
+ await wait('document.querySelector(".m18-hero").textContent.includes("手动输入")');
+ assert.equal((await m19Read()).settings.find(x=>x.id==='home').city,'合成小屋城市');
  await open('/reminders?status=snoozed','暂时不够穿',reminderOrigin);
+ assert.equal(await js('document.querySelector("[data-alert-id=temporary-4]").dataset.alertState'),'snoozed');
+ assert.deepEqual((await m19Read()).reminders.find(x=>x.id==='temporary-4'),m19Snoozed);
+ await snap('m19c-snooze-preserved-390');
  await click('[data-action=alert-clear]');await wait('document.querySelector("[data-alert-card]")==null');
  await open('/reminders?type=laundry','暂时不够穿',reminderOrigin);
  await m19Put('garments','m19-sock-3',{...m19Sock,name:'洗好一件',care:'可穿'});
