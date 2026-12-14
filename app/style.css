@@ -2302,3 +2302,5 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m05-unallocated{background:#fff4e8;border:1px solid #e9d3ba;border-radius:10px;padding:6px 10px;color:#634639;font-size:.83rem}.m05-unallocated summary{cursor:pointer;padding:5px 0}.m05-unallocated p,.m05-unallocated ul{margin:.3rem 0}.m05-unallocated ul{padding-inline-start:1rem}.m05-unallocated a{display:inline-flex;gap:.4em;padding:4px 0;color:#2b617c}
 
 .m26-local-cover{display:grid;gap:8px}.m26-local-cover p{margin:0;line-height:1.45}.m26-local-cover [data-cover-status]{color:#43617a}.m26-local-cover [data-cover-result]:empty{display:none}
+
+.m39-revision-panel{display:grid;gap:6px}.m39-revise{margin-inline-start:.5rem}.m39-revision-panel [data-m39-revise-status]:empty{display:none}.m39-revision-panel [data-m39-revise-status]{color:#a04733}

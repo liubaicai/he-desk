@@ -138,18 +138,24 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         }
         const latest=stored(scope,'settings','home'),before=childProfile(latest);
         if(input?.childId!==currentChildId(latest))return json(res,404,{error:'未找到当前孩子'});
-        const measurement=input.action==='measurement'?measurementInput(input):null;
-        if(input.action==='measurement'&&!measurement)return json(res,422,{error:'请核对日期和测量数值，至少填写一项'});
+        const correction=input.action==='measurement-revise',isMeasurement=input.action==='measurement'||correction;
+        const measurement=isMeasurement?measurementInput(input):null;
+        if(isMeasurement&&!measurement)return json(res,422,{error:'请核对日期和测量数值，至少填写一项'});
         if(measurement){
           const saved=before.history.find(x=>x.id===measurement.id);
-          if(saved)return JSON.stringify(saved)===JSON.stringify(measurement)?json(res,200,before):json(res,409,{error:'这条测量已变化，请刷新后再试'});
+          if(correction&&!saved)return json(res,404,{error:'没有找到这条测量，未修改任何记录'});
+          if(saved&&JSON.stringify(saved)===JSON.stringify(measurement))return json(res,200,before);
+          if(saved&&!correction)return json(res,409,{error:'这条测量已变化，请刷新后再试'});
         }
         if(!Number.isInteger(input.revision)||input.revision!==before.revision)return json(res,409,{error:'这份宝宝资料已更新，请刷新核对后再保存'});
         const fields=input.action==='profile'?profilePatch(input):null;
         if(input.action==='profile'&&!fields||!fields&&!measurement)return json(res,422,{error:'请核对昵称、出生月份和头像'});
-        if(measurement&&(before.history.length>=2000||before.birth&&measurement.date.slice(0,7)<before.birth))return json(res,422,{error:'测量日期不能早于出生月份，最多可保存 2000 条'});
+        if(fields&&fields.birth!==before.birth&&before.history.some(x=>isoDate(x?.date)&&x.date.slice(0,7)<fields.birth))
+          return json(res,422,{error:'有测量日期早于新出生月份，请先更正测量；未删除历史'});
+        if(measurement&&(!correction&&before.history.length>=2000||before.birth&&measurement.date.slice(0,7)<before.birth))
+          return json(res,422,{error:'测量日期不能早于出生月份，最多可保存 2000 条'});
         const base={...latest,id:'home',_rev:before.revision+1,childProfileManaged:true};
-        const next=fields?{...base,...fields}:{...base,measurements:[measurement,...before.history]};
+        const next=fields?{...base,...fields}:{...base,measurements:correction?before.history.map(x=>x.id===measurement.id?measurement:x):[measurement,...before.history]};
         put.run(scope+'settings','home',JSON.stringify(next),new Date().toISOString());
         return json(res,200,childProfile(next));
       }

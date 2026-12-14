@@ -1763,6 +1763,17 @@ try{
  await wait('document.querySelectorAll(".m39-history-row").length===2&&document.querySelector(".m39-measure h2").textContent.includes("12月6日")');
  assert(await js('document.querySelector(".m39-measure .measure-height strong").textContent==="96"&&document.querySelector(".m39-measure .measure-height time").dateTime==="2026-12-01"&&document.querySelector(".m39-fold .measure-foot strong").textContent==="14.5"'));
  assert(await js('!document.querySelector(".m39-history-row:first-of-type .measure-height")'));
+ await click('.m39-history-row .m39-revise');await wait('document.querySelector("dialog[open] .m39-revision-panel [name=foot]").value==="14.5"');
+ await fill('.m39-revision-panel [name=foot]','14.7');
+ for(const width of [390,320])if(shouldSnap('m39c-revision-'+width)){
+  const height=width===390?844:720;await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);assert(await js('document.documentElement.scrollWidth===innerWidth'));await snap('m39c-revision-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js('document.querySelector(".m39-revision-panel").requestSubmit()');
+ await wait('!document.querySelector("dialog").open&&document.querySelectorAll(".m39-history-row").length===2&&document.querySelector(".m39-history-row .measure-foot strong").textContent==="14.7"');
+ assert(await js('document.querySelector(".m39-measure .measure-height strong").textContent==="96"&&document.querySelector(".m39-measure .measure-height time").dateTime==="2026-12-01"'));
+
  await open('/avatar?versionId=unknown-version','找不到此版本',familyOrigin);
  assert(await js('!document.querySelector("#tryon-stage")'));
  await open('/avatar','通用卡通角色',familyOrigin);

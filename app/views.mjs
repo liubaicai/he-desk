@@ -1839,7 +1839,7 @@ function childSettings({id,url,canEdit}){
  '<button class="btn primary" type="submit">保存测量</button></form></details></section>'+
  '<details class="m39-fold"><summary>'+icon('compare')+'肩宽等更多尺寸'+icon('chevron-down')+'</summary><div class="m39-values">'+(dimensions(last,'more')||'<p>暂未填写，可在新增测量中补充。</p>')+'</div></details>'+
  '<details id="m39-history" class="m39-fold"><summary>'+icon('book-open')+'查看测量历史（'+sorted.length+'）'+icon('chevron-down')+'</summary>'+
- (sorted.map(row=>'<div class="m39-history-row"><time datetime="'+tx(row.date)+'">'+tx(row.date)+'</time><div class="m39-values">'+dimensions(row)+'</div></div>').join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
+ (sorted.map(row=>'<div class="m39-history-row"><time datetime="'+tx(row.date)+'">'+tx(row.date)+'</time>'+control('更正','m39-revise',row.id,'tiny m39-revise')+'<div class="m39-values">'+dimensions(row)+'</div></div>').join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
  '<a class="m39-model" href="/avatar">'+icon('stage')+'<span>宝宝形象与 3D 模型<small>测量更新不会覆盖旧模型</small></span>'+icon('chevron-right')+'</a>'+
  (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit">保存资料</button>':'');
 }

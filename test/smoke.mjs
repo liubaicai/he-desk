@@ -233,6 +233,16 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  const after39=await (await get(record,owner)).json();
  assert.equal(after39.settings[0].household,'测试之家');assert.equal(after39.settings[0].city,'杭州');
  assert.equal(after39.settings[0].nickname,'小鲸宝');assert.equal(after39.settings[0].measurements.length,1);
+ const correction39={...m39,action:'measurement-revise',revision:after39.settings[0]._rev,date:'2026-11-30',height:'84.7'};
+ const corrected39=await post(child,correction39,guest);assert.equal(corrected39.status,200);
+ const revised39=await corrected39.json();
+ assert.deepEqual(revised39.history,[{id:'m39-original-id',date:'2026-11-30',height:84.7}]);
+ assert.equal((await post(child,correction39,guest)).status,200); // an identical retry does not append
+ assert.equal((await post(child,{...correction39,height:'82'},guest)).status,409); // stale different edit
+ assert.equal((await post(child,{...correction39,revision:revised39.revision,measurementId:'m39-missing-id'},guest)).status,404);
+ const inconsistent39=await post(child,{...patch39,birth:'2026-12',revision:revised39.revision},guest);
+ assert.equal(inconsistent39.status,422);assert.match((await inconsistent39.json()).error,/测量日期早于新出生月份/);
+ assert.deepEqual(await(await get(child,guest)).json(),revised39);
  const unrelated=await post(record+'/settings/home',{...after39.settings[0],city:'苏州',nickname:'旧页面的昵称',measurements:[]},owner,'PUT');
  assert.equal(unrelated.status,200);
  const preserved=await unrelated.json();assert.equal(preserved.city,'苏州');assert.equal(preserved.nickname,'小鲸宝');assert.equal(preserved.measurements.length,1);

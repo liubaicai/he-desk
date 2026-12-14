@@ -1,3 +1,4 @@
+import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {localPhotoAccept,validateLocalPhoto} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
@@ -1332,6 +1333,15 @@ async function click(e){
    break;
   }
   case 'capture-save':await draft(v,{},'saved');break;
+  case 'm39-revise':{
+   if(context.page?.id!=='M39'||userFlow.session.account?.role==='viewer')return;
+   const profile=childProfile(one('settings','home')),row=profile.history.find(x=>x.id===v);
+   if(!row)return;
+   const fields=measurementKeys.map((key,i)=>'<label class="field">'+childDimensions[i].join('（')+'）<input name="'+key+'" inputmode="decimal" value="'+tx(row[key]??'')+'" placeholder="留空则移除本次该数值"></label>').join('');
+   modal('更正这条测量','<form class="m39-revision-panel" data-form="m39-measure-revise" data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'" data-intent="'+tx(row.id)+'">'+
+    '<p>只更正这一条，不会改其他记录或宝宝模型。</p><label class="field">测量日期<input type="date" name="date" required max="'+day()+'" value="'+tx(row.date)+'"></label>'+
+    fields+'<p data-m39-revise-status role="status"></p><button type="submit" class="btn primary">保存更正</button></form>');return;
+  }
   case 'book-check-scan':openISBN('check');break;
   case 'book-check-cover':openCoverCompare(v);break;
   case 'capture-slot':
@@ -2160,15 +2170,15 @@ async function submitted(e){
   }finally{delete f.dataset.saving;}
   return;
  }
- if(m==='m39-profile'||m==='m39-measure'){
+ if(['m39-profile','m39-measure','m39-measure-revise'].includes(m)){
   if(f.dataset.saving)return;
   f.dataset.saving='yes';const button=e.submitter;if(button)button.disabled=true;
-  const target=context,measurement=m==='m39-measure';
+  const target=context,correction=m==='m39-measure-revise',measurement=m!=='m39-profile';
   const retain=measurement&&document.getElementById('m39-profile')?Object.fromEntries(new FormData(document.getElementById('m39-profile'))):null;
-  if(measurement)f.dataset.intent??=uid();
+  if(measurement&&!correction)f.dataset.intent??=uid();
   try{
-   const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...o,action:measurement?'measurement':'profile',childId:f.dataset.child,revision:Number(f.dataset.revision),...(measurement?{measurementId:f.dataset.intent}:{})})});
-   const result=await r.json();if(!r.ok){if(r.status===422)delete f.dataset.intent;throw Error(result.error||'未能保存');}
+   const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...o,action:correction?'measurement-revise':measurement?'measurement':'profile',childId:f.dataset.child,revision:Number(f.dataset.revision),...(measurement?{measurementId:f.dataset.intent}:{})})});
+   const result=await r.json();if(!r.ok){if(correction){const line=f.querySelector('[data-m39-revise-status]');line.textContent=(result.error||'未能保存')+'。本页输入保留。';return;}if(r.status===422)delete f.dataset.intent;throw Error(result.error||'未能保存');}
    await reloadFamily();
    if(context!==target)return;
    if(!measurement)go('/settings');
@@ -2178,7 +2188,7 @@ async function submitted(e){
     if(retain&&newForm)for(const [key,value] of Object.entries(retain))if(newForm.elements[key])newForm.elements[key].value=value;
     document.getElementById('m39-history').open=true;
    }
-   pop(measurement?'测量已保存':'资料已保存');
+   pop(correction?'测量已更正':measurement?'测量已保存':'资料已保存');
   }finally{if(f.isConnected)delete f.dataset.saving;if(button?.isConnected)button.disabled=false;}
   return;
  }
