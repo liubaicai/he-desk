@@ -1179,6 +1179,14 @@ try{
  assert.equal(await js('document.querySelectorAll("[data-bay=shoe] [data-garment-id]").length'),2);
  assert.equal(await js('document.querySelector("[data-wardrobe-count=wear] b").textContent'),'8');
  assert.equal(await js('document.querySelector("[data-wardrobe-count=wash] b").textContent'),'1');
+ for(const width of [390,320])if(shouldSnap('m08b-cabinet-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.querySelectorAll(".m08-cabinet img")].filter(i=>i.getBoundingClientRect().top<innerHeight).every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m08b-cabinet-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await snap('m08-cabinet');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  assert(await js('document.documentElement.scrollWidth===innerWidth'));
@@ -1192,6 +1200,10 @@ try{
  await open('/wardrobe?season=春秋','合身可穿',shelfOrigin);
  assert.equal(await js('document.querySelectorAll("[data-bay=hang] [data-garment-id]").length'),3);
  assert(await js('!!document.querySelector("[data-bay=hang] .m08-garment .m08-thumb:not(.has-image) .m08-fallback")'));
+ await click('.m08-find summary');await fill('.m08-find input','加量衣物 2');await click('.m08-find button');
+ await wait('location.pathname==="/wardrobe"&&new URLSearchParams(location.search).get("q")==="加量衣物 2"&&document.querySelectorAll(".m08-garment").length===1');
+ assert(await js('new URLSearchParams(location.search).get("season")==="春秋"'));
+ await click('.m08-find a');await wait('!new URLSearchParams(location.search).has("q")&&!!document.querySelector("[data-bay=hang] .m08-more")');
  await click('[data-bay=hang] .m08-more');
  await wait('location.pathname==="/wardrobe/items"&&new URLSearchParams(location.search).get("bay")==="hang"');
  assert.equal(await js('new URLSearchParams(location.search).get("season")'),'春秋');

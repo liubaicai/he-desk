@@ -153,6 +153,8 @@ function closet({url:u,canEdit}){
  const seasonLinks=[['','全部'],['春秋','春秋'],['夏季','夏季'],['秋冬','冬季'],['四季','四季']].map(([value,label],i)=>
   `<a href="${tx(wardrobeURL('/wardrobe',p,{season:value}))}" class="chip" ${f.season===value?'aria-current="true"':''}>${i&&i<=3?media('decorations/'+Object.values(patches)[i-1]):''}${label}</a>`).join('');
  const visible=wardrobeBays.filter(b=>!bay||bay===b.id).filter(b=>!f.category||b.id===garmentBay({category:f.category}).id);
+ const searchCabinet=`<details class="m08-find" ${f.q?'open':''}><summary aria-label="查找衣物">${icon('search')}</summary><form data-form="m08-find" role="search"><input type="search" name="q" maxlength="140" aria-label="搜索衣物名称或尺码" placeholder="名称或尺码" value="${tx(f.q)}"><button type="submit" class="btn tiny">查找</button>${f.q?btn('清除关键词',wardrobeURL('/wardrobe',p,{q:'',page:''}),'tiny'):''}</form></details>`;
+
  const rooms=visible.map(b=>{
   const rows=gs.filter(g=>garmentBay(g).id===b.id);
   if(b.id==='accessory'&&!rows.length&&!bay&&!f.category)return '';
@@ -171,9 +173,9 @@ function closet({url:u,canEdit}){
  };
  return `<div class="m08-counts">
  ${metric('clean','wear','合身可穿',wearable,'hang',{wearable:'1'})}${metric('wash','wash','待洗',wash,'wash',{care:'待洗'})}</div>
- <div class="m08-periods" aria-label="按季节筛选">${seasonLinks}</div>
+ <div class="m08-tools"><div class="m08-periods" aria-label="按季节筛选">${seasonLinks}</div>${searchCabinet}</div>
  ${focused?`<div class="m08-active"><span>当前：${[f.q,f.category,f.season,f.fit,f.care,f.size,p.get('wearable')==='1'?'在用可穿':'',bay?wardrobeBays.find(b=>b.id===bay).name:''].filter(Boolean).map(tx).join(' · ')||'自定义排序'}</span><a href="/wardrobe">清空筛选</a></div>`:''}
- ${gs.length?`<div class="m08-cabinet">${media('decorations/prop-pothos-thumb.webp','m08-vine')}${rooms}<a class="m08-all" href="${tx(listURL)}">${wardrobeGlyph('hanger')} 查看全部 ›</a></div>`:
+ ${gs.length?`<div class="m08-cabinet">${media('decorations/prop-pothos-thumb.webp','m08-vine')}${media('decorations/prop-whale-plush.webp','m08-plush')}${rooms}<a class="m08-all" href="${tx(listURL)}">${wardrobeGlyph('hanger')} 查看全部 ›</a></div>`:
  `<section class="m08-blank">${media('ui/ui-state-empty-wardrobe.svg')}<h2>${focused?'没有符合条件的衣物':'衣柜里还没有衣服'}</h2>${focused?btn('清空筛选','/wardrobe','tiny'):''}</section>`}
  <div class="m08-actions">${canEdit?btn(icon('camera')+' 拍照录入','/wardrobe/items/new','primary'):''}${btn(wardrobeGlyph('hanger')+' 去试穿','/try-on','danger')}</div>
  ${demo()?'<p class="caption m08-demo">演示数据</p>':''}`;

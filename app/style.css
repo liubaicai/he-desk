@@ -2189,3 +2189,17 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m05-brand{justify-self:start;display:flex;align-items:center;gap:3px;color:#28617c;font-size:clamp(9px,2.9vw,11px);font-weight:800;text-decoration:none;white-space:nowrap}
 .m05-brand img{width:clamp(18px,6vw,27px);height:auto;flex:none}
 .m05-legend-row>span small{margin-inline-start:4px;color:#46657b;font-size:.72rem;white-space:nowrap}
+
+/* M08 second pass: give cabinet search and clear separate, small-screen controls. */
+.m08-tools{display:flex;align-items:flex-start;gap:4px;position:relative}.m08-tools .m08-periods{flex:1;min-width:0}
+.m08-find{flex:none;position:static;z-index:5}
+.m08-find summary{height:39px;width:38px;display:grid;place-items:center;border:1px solid #eddfd0;border-radius:13px;cursor:pointer;background:#fffaf1;list-style:none}
+.m08-find summary::-webkit-details-marker{display:none}
+.m08-find summary .icon{width:17px;height:17px}
+.m08-find[open] summary{background:#e6f0f1}
+.m08-find form{position:absolute;top:45px;right:0;left:0;display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#fffaf3;border:1px solid #ecd6ba;border-radius:13px;padding:7px;box-shadow:0 5px 12px #5c452b2b;z-index:6}
+.m08-tools:has(.m08-find[open]){margin-bottom:69px}
+.m08-find input{font-size:16px;min-height:37px;min-width:0;font-family:inherit;border:1px solid #e3d0bd;border-radius:8px;background:#fffcf7;padding-inline:7px;flex:1 1 102px}
+.m08-find .btn{min-height:36px}
+.m08-plush{position:absolute;right:-9px;bottom:-8px;width:clamp(28px,11vw,45px);height:auto;object-fit:contain;pointer-events:none;z-index:2}
+.m08-thumb img{filter:brightness(1.08) saturate(1.13) contrast(1.06)}

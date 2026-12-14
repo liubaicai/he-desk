@@ -1966,6 +1966,10 @@ async function submitted(e){
   go(transactionPath({...current,from:dates.from,to:dates.to}));return;
  }
  if(m==='growth-month'){const u=new URL(location.href);o.month?u.searchParams.set('month',o.month):u.searchParams.delete('month');go(timelinePath(u.searchParams));return;}
+ if(m==='m08-find'){
+  if(context.page?.id==='M08')go(wardrobeURL('/wardrobe',context.url.searchParams,{q:String(o.q||'').trim().slice(0,140),page:''}));
+  return;
+ }
  if(m==='book-check'){
   const u=new URL(context.url);u.searchParams.delete('isbn');u.searchParams.delete('candidateId');
   const text=String(o.q||'').trim().slice(0,140);
