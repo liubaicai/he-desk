@@ -11,6 +11,7 @@ const normalize=v=>({'偏冷':'有点冷','合适':'刚刚好','偏热':'有点�
 function shortDate(s){const m=/^\d{4}-(\d{2})-(\d{2})$/.exec(s||'');return m?m[1]+'月'+m[2]+'日':'日期未记';}
 const ordered=(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id).localeCompare(String(a.id));
 const outdoors=s=>/户外|公园|散步|出游|室外|游乐/.test(s||'');
+const parkScene=s=>/^(?:(?:户外|室外)[\s·・/—-]*)?公园(?:散步)?$/.test((s||'').trim());
 const sceneMark=(s)=>img(outdoors(s)?'decorations/decoration-sprout.svg':'decorations/prop-house-lamp-thumb.webp');
 const garment=id=>one('garments',id);
 const thumb=(z)=>editorThumb({...z,slot:garmentSlot(z)||'other'});
@@ -23,7 +24,7 @@ function thumbDeck(items){
 function sceneView(x){
  const name=x.scene||'未填写';
  return '<div class="m17-scene"><span>'+icon('pin')+'场景</span><b>'+tx(name)+'</b>'+
-  (outdoors(name)?img('decorations/prop-oak-plank-thumb.webp','m17-land-wood')+img('decorations/prop-pothos-thumb.webp','m17-land-tree'):img('decorations/prop-house-lamp-thumb.webp','m17-land-home'))+'</div>';
+  (parkScene(name)?img('decorations/m17-park-original.webp','m17-land-park'):outdoors(name)?img('decorations/prop-oak-plank-thumb.webp','m17-land-wood')+img('decorations/prop-pothos-thumb.webp','m17-land-tree'):img('decorations/prop-house-lamp-thumb.webp','m17-land-home'))+'</div>';
 }
 function washRow(p,prior,edit,selected,fresh){
  const g=garment(p.id),on=edit&&canMarkLaundry(g)&&selected;
