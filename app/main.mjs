@@ -8,7 +8,7 @@ import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transa
 import {growthBack,growthNode,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
 import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
-import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,tomorrow} from './advice.mjs';
+import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame} from './views.mjs';
@@ -1348,24 +1348,34 @@ async function click(e){
    u.searchParams.delete('pick');for(const t of [...old,v])u.searchParams.append('pick',t);
    go(u.pathname+u.search,{replace:true});break;
   }
-  case 'alert-snooze':case 'alert-handled':case 'alert-clear': {
-   const scope=context,main=b.closest('.m19-main');
+  case 'alert-snooze':{
+   const card=b.closest('[data-alert-card]');
+   if(context.page?.id!=='M19'||card?.dataset.alertId!==v||card?.dataset.alertState!=='pending'||userFlow.session.account?.role==='viewer')return;
+   modal('暂缓多久？',`<p>同一提醒的依据变化时，会重新提醒。库存和洗护记录不会跟着修改。</p><div class="actions m19-postpone">${[1,3,7].map(n=>control('暂缓 '+n+' 天','alert-snooze-confirm',v+':'+n,n===1?'primary':'')).join('')}</div>`);
+   sheet.querySelector('h2').id='m19-postpone-title';sheet.setAttribute('aria-labelledby','m19-postpone-title');
+   break;
+  }
+  case 'alert-snooze-confirm':case 'alert-handled':case 'alert-clear': {
+   const snooze=a==='alert-snooze-confirm',[key,rawDays]=snooze?v.split(':'):[v,''],days=Number(rawDays),until=snooze?postponeReminder(day(),days):null;
+   const scope=context,main=snooze?app.querySelector('.m19-main'):b.closest('.m19-main');
+   if(snooze&&(!until||!sheet.open))return;
    if(!main||scope.page?.id!=='M19'||main.dataset.busy||userFlow.session.account?.role==='viewer')return;
-   const card=[...main.querySelectorAll('[data-alert-card]')].find(x=>x.dataset.alertId===v);
+   const card=[...main.querySelectorAll('[data-alert-card]')].find(x=>x.dataset.alertId===key);
    if(!card||a==='alert-handled'&&!card.open)return;
+   if(snooze)sheet.close();
    main.dataset.busy='yes';b.disabled=true;
    try{
     await refreshReminderInputs();if(context!==scope)return;
-    const row=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===v);
+    const row=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===key);
     if(!row||row.fingerprint!==card.dataset.alertFp||row.state!==card.dataset.alertState){
      render();pop('提醒已变化，已重新计算，请核对后再处理');return;
     }
-    const old=one('reminders',v);
+    const old=one('reminders',key);
     if(a==='alert-clear'){if(old)await remove('reminders',old,{optimistic:true});}
-    else if(row.state==='pending')await save('reminders',{id:v,_rev:old?old._rev??1:0,
-     fingerprint:row.fingerprint,state:a==='alert-snooze'?'snoozed':'done',until:a==='alert-snooze'?tomorrow(day()):null},{optimistic:true});
+    else if(row.state==='pending')await save('reminders',{id:key,_rev:old?old._rev??1:0,
+     fingerprint:row.fingerprint,state:snooze?'snoozed':'done',until},{optimistic:true});
     if(context===scope){
-     render();pop(a==='alert-clear'?'已恢复待处理':a==='alert-snooze'?'已暂缓一天':'已标记；条件变化时会重新提醒');
+     render();pop(a==='alert-clear'?'已恢复待处理':snooze?'已暂缓 '+days+' 天':'已标记；条件变化时会重新提醒');
     }
    }catch(err){
     if(context!==scope)return;

@@ -801,12 +801,24 @@ try{
  await click('.m09-title a.primary');await wait('!!document.querySelector("[data-form=garment-batch]")');
  assert.equal(await js('document.querySelectorAll("[name=selected]").length'),3);
  await open('/reminders?type=laundry','暂时不够穿',reminderOrigin);
- await click('[data-action=alert-snooze]');await wait('document.querySelector("[data-alert-card]")?.dataset.alertState==="snoozed"');
+ await click('[data-action=alert-snooze]');await wait('document.querySelector("dialog[open] .m19-postpone")');
+ for(const width of [390,320])if(shouldSnap('m19b-snooze-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m19b-snooze-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
+ assert.equal(((await m19Read()).reminders||[]).length,0);
+ await click('[data-action=alert-snooze-confirm][data-value$=":3"]');await wait('document.querySelector("[data-alert-card]")?.dataset.alertState==="snoozed"');
+ assert.equal((await m19Read()).reminders.find(x=>x.id==='temporary-4').until,m18Date(3));
  await open('/reminders?status=snoozed','暂时不够穿',reminderOrigin);
  await click('[data-action=alert-clear]');await wait('document.querySelector("[data-alert-card]")==null');
  await open('/reminders?type=laundry','暂时不够穿',reminderOrigin);
  await m19Put('garments','m19-sock-3',{...m19Sock,name:'洗好一件',care:'可穿'});
- await click('[data-action=alert-snooze]');await wait('document.querySelector("[data-alert-card]")==null');
+ await click('[data-action=alert-snooze]');await click('[data-action=alert-snooze-confirm][data-value$=":1"]');await wait('document.querySelector("[data-alert-card]")==null');
  assert.equal(((await m19Read()).reminders||[]).length,0);
  await open('/wardrobe/items?alert=temporary-4&batch=1','这个提醒已解决',reminderOrigin);
  assert.deepEqual(await rowLabels(),[]);

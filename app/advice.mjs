@@ -97,3 +97,4 @@ export function wardrobeAlerts(garments,prefs={},saved=[],today){
  return alerts.sort((a,b)=>['temporary','fit','shortage'].indexOf(a.type)-['temporary','fit','shortage'].indexOf(b.type));
 }
 export const tomorrow=s=>shiftDay(s,1);
+export const postponeReminder=(s,n)=>[1,3,7].includes(n)?shiftDay(s,n):null;
