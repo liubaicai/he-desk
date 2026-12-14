@@ -1812,10 +1812,21 @@ try{
  await fill('#m39-add input[name=shoulder]','22.5');
  await fill('#m39-add input[name=chest]','48');
  await fill('#m39-add input[name=foot]','13.5');
- await fill('#m39-profile input[name=nickname]','小鲸宝');await fill('#m39-profile input[name=birth]','2023-12');
+ await fill('#m39-profile input[name=nickname]','尚未提交的昵称');await fill('#m39-profile input[name=birth]','2023-12');
+ await js(`(()=>{
+  const real=window.fetch.bind(window);
+  window.fetch=(url,opts)=>url==='/api/records/child/profile'&&opts?.method==='POST'?
+   new Promise(resolve=>{window.m39ReleaseMeasurement=()=>{window.fetch=real;resolve(real(url,opts));};}):real(url,opts);
+ })()`);
  await js('document.querySelector("#m39-add form").requestSubmit()');
+ await wait('typeof window.m39ReleaseMeasurement==="function"');
+ assert(await js('document.querySelector("#m39-add form").getAttribute("aria-busy")==="true"&&document.querySelector("#m39-add [name=height]").disabled&&!document.querySelector("#m39-profile [name=nickname]").disabled'));
+ await js('document.querySelector("#m39-profile [name=nickname]").focus();document.querySelector("#m39-profile [name=nickname]").select();void 0');
+ await c('Input.insertText',{text:'小鲸宝'});
+ await js('window.m39ReleaseMeasurement();window.m39ReleaseMeasurement=null;void 0');
  await wait('!!document.querySelector(".m39-history-row")');
- assert(await js('document.querySelector("#m39-profile input[name=nickname]").value==="小鲸宝"'));
+ assert(await js('document.activeElement===document.querySelector("#m39-profile input[name=nickname]")&&document.activeElement.value==="小鲸宝"&&document.querySelector("#m39-profile [name=birth]").value==="2023-12"'));
+
  await fill('#m39-profile select[name=avatarPreset]','');
  await submit();await wait('location.pathname==="/settings"&&document.querySelector(".m38-child strong")?.textContent==="小鲸宝"');
  await open('/settings/children/home','最近测量',familyOrigin);

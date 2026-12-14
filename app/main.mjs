@@ -2265,9 +2265,10 @@ async function submitted(e){
  }
  if(['m39-profile','m39-measure','m39-measure-revise'].includes(m)){
   if(f.dataset.saving)return;
-  f.dataset.saving='yes';const button=e.submitter;if(button)button.disabled=true;
-  const target=context,correction=m==='m39-measure-revise',measurement=m!=='m39-profile';
-  const retain=measurement&&document.getElementById('m39-profile')?Object.fromEntries(new FormData(document.getElementById('m39-profile'))):null;
+  const target=context,correction=m==='m39-measure-revise',measurement=m!=='m39-profile',locked=[];
+  f.dataset.saving='yes';f.setAttribute('aria-busy','true');
+  const pending=document.createElement('p');pending.className='m39-save-state';pending.setAttribute('role','status');pending.textContent=measurement?'正在保存测量，请稍等。':'正在保存资料，请稍等。';f.append(pending);
+  for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
   if(measurement&&!correction)f.dataset.intent??=uid();
   try{
    const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...o,action:correction?'measurement-revise':measurement?'measurement':'profile',childId:f.dataset.child,revision:Number(f.dataset.revision),...(measurement?{measurementId:f.dataset.intent}:{})})});
@@ -2276,13 +2277,28 @@ async function submitted(e){
    if(context!==target)return;
    if(!measurement)go('/settings');
    else{
-    render();
+    // Read unsaved sibling fields immediately before repainting; do not replay untouched old profile data.
+    const sibling=document.getElementById('m39-profile'),focused=sibling?.contains(document.activeElement)?document.activeElement:null;
+    const dirty=sibling?[...sibling.elements].filter(field=>{
+     if(!field.name||!('value'in field)||field.disabled)return false;
+     const original=field.tagName==='SELECT'?Array.from(field.options).find(o=>o.defaultSelected)?.value??field.options[0]?.value:field.defaultValue;
+     return field.value!==original;
+    }).map(field=>[field.name,field.value]):[];
+    const focusName=focused?.name,start=focused?.selectionStart,end=focused?.selectionEnd;
+    render(!focusName);
     const newForm=document.getElementById('m39-profile');
-    if(retain&&newForm)for(const [key,value] of Object.entries(retain))if(newForm.elements[key])newForm.elements[key].value=value;
+    if(newForm&&sibling&&newForm.dataset.child===sibling.dataset.child){
+     for(const [key,value] of dirty)if(newForm.elements[key])newForm.elements[key].value=value;
+     const focus=focusName&&newForm.elements[focusName];
+     if(focus){focus.focus({preventScroll:true});if(typeof start==='number')focus.setSelectionRange(start,end);}
+    }
     document.getElementById('m39-history').open=true;
    }
    pop(correction?'测量已更正':measurement?'测量已保存':'资料已保存');
-  }finally{if(f.isConnected)delete f.dataset.saving;if(button?.isConnected)button.disabled=false;}
+  }finally{
+   delete f.dataset.saving;f.removeAttribute('aria-busy');pending.remove();
+   for(const field of locked)field.disabled=false;
+  }
   return;
  }
  if(m==='m37'){await saveM37(f);return;}

@@ -2341,3 +2341,5 @@ dialog>.line.between>[data-action=close]{flex:none;white-space:nowrap}
 #m35-editor[aria-busy=true] .m35-status{color:#315565;background:#e6f0f4}
 
 form[data-form=refund][aria-busy=true] [data-m36-panel-status]{color:#315565;background:#e6f0f4}
+
+.m39-save-state{margin:3px 0 0;padding:6px 9px;border-radius:9px;background:#e6f0f4;color:#315565;font-size:12px}
