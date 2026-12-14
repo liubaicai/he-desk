@@ -1468,13 +1468,16 @@ function tryon({url:u,canEdit=true}){
   return picked?`<div class="try-set selected" aria-label="当前搭配：${tx(names)}">${inner}</div>`:
    `<a class="try-set" href="${tx(tryOnURL(items,avatar,u.searchParams.get('view')==='3d',use.length?origin:''))}" aria-label="${title}：${tx(names)}">${inner}</a>`;
  };
+ const flat=use.length?`<section class="try-flat" aria-label="所选衣物二维预览">
+ <div class="try-flat-title">二维衣物搭配 <small>只展示衣物，不模拟合身</small></div>
+ <div class="try-flat-items">${use.map(g=>`<a href="${garmentURL(g)}" data-flat-id="${tx(g.id)}">${img(g.photo,'')||'<span class="try-flat-icon">'+icon('nav-wardrobe-outline')+'</span>'}<b>${tx(g.name)}</b></a>`).join('')}</div></section>`:'';
  const choices=tryOnPicks(use,inventory);
  const weather=state.weather,now=weather?.date===day()&&weather.temp!=null;
  const waiting=inventory.filter(g=>g.care==='待洗').length;
  return `<div class="try-header">${heading(media('decorations/decoration-whale.svg')+'<span>我的衣柜<small>'+(demo()?'示意试穿 · 演示数据':'家庭衣柜 · 示意试穿')+'</small></span>',canEdit?btn(icon('camera')+' 拍照','/wardrobe/items/new','tiny'):'')}
  <div class="try-tools"><div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿',u.pathname+u.search,true)}</div>
  ${btn(media('decorations/decoration-sun.svg')+(now?tx(weather.temp)+'℃ · 手填':'天气与出行'),'/weather','tiny try-weather')}</div></div>`+
- stageControls(stage,{mode:'try-on',illustration:demo()&&!u.searchParams.has('ids')&&!u.searchParams.has('garmentId')&&!u.searchParams.has('outfitId')&&!versionOff})+
+ stageControls(stage,{mode:'try-on',flat,illustration:demo()&&!u.searchParams.has('ids')&&!u.searchParams.has('garmentId')&&!u.searchParams.has('outfitId')&&!versionOff})+
  `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>今日推荐</h2><div class="line">${btn('搭配收藏','/outfits','tiny')}${btn('宝宝形象','/avatar','tiny')}</div></div>
  ${versionOff?note('指定的宝宝形象版本不可用，保留当前衣物二维预览。'):''}
  ${canRestoreVersion?btn('改用当前宝宝形象',tryOnURL(use,baseRevision,false,origin),'tiny'):''}

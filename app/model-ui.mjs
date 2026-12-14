@@ -6,13 +6,13 @@ const act=(n,a,v='',cls='')=>`<button class="btn ${cls}" type="button" data-acti
 const note=s=>`<p class="notice">${tx(s)}</p>`;
 const fallback='/assets/samples/scenes/sample-hero-toddler.webp';
 const img=(src,alt='')=>`<img src="${pic(src)||fallback}" alt="${tx(alt)}">`;
-export function stageControls(model,{review=false,mode,illustration=true}={}){
+export function stageControls(model,{review=false,mode,illustration=true,flat=''}={}){
  const compact=mode==='try-on',art=illustration?fallback:'/assets/backgrounds/bg-nursery-room-mobile.webp';
  const inspection=review?`<div class="m55-presentation">${act('仅看衣物','stage-isolate','','tiny')}<span data-m55-presentation>穿到宝宝身上</span></div>`:'';
  const angles=`<div class="chips model-angles">${[0,90,180].map((a,i)=>act(['正面','侧面','背面'][i],'stage-angle',a,'tiny')).join('')}${review?'':act('重置','stage-angle',15,'tiny')}</div>`;
- const contents=`<div id="tryon-stage" class="stage" data-models="${tx(JSON.stringify(model))}" data-review="${review?'yes':'no'}">
- <img class="fallback-stage" src="${art}" alt="${illustration?'通用场景示意，不代表当前衣物':'小屋背景，当前衣物见下方二维搭配'}"><span class="pillcount stage-label" id="stage-label">${compact?'二维搭配见下方':'二维示意 · 未加载衣物'}</span>
- ${(compact||review)&&model.length?`<div class="try-angle-dock">${angles}</div>`:''}</div>
+ const contents=`<div id="tryon-stage" class="stage${compact&&flat?' try-has-flat':''}" data-models="${tx(JSON.stringify(model))}" data-review="${review?'yes':'no'}">
+ <img class="fallback-stage" src="${art}" alt="${illustration?'通用场景示意，不代表当前衣物':'小屋背景，当前衣物见下方二维搭配'}"><span class="pillcount stage-label" id="stage-label">${compact?(flat?'二维衣物搭配':'还没有选择衣物'):'二维示意 · 未加载衣物'}</span>
+ ${compact&&flat?flat:''}${(compact||review)&&model.length?`<div class="try-angle-dock">${angles}</div>`:''}</div>
  <div class="line between ${compact?'try-stage-status':''}"><small id="stage-hint">${compact?(model.length?'3D 为模板示意，不判断实际合身。':'当前搭配可继续用二维查看和记录。'):(model.length?'旋转检查模板外观，不判断实际合身。':'此衣物没有兼容版本，仅作二维示意。')}</small>${model.length?act('打开 3D','open-stage','','tiny'):''}</div>`;
  return compact?`<div class="try-stage-block">${contents}</div>`:review?`<section class="m55-stage">${model.length?inspection:''}${contents}</section>`:contents+angles;
 }

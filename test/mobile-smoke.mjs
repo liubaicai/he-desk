@@ -80,7 +80,7 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);await snap(n);}
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
- assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"'));
+ assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));
  await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
  const azimuth=()=>js('Number(document.querySelector("#tryon-stage").dataset.azimuth)');
  const initialAngle=await azimuth();
@@ -1071,6 +1071,17 @@ try{
  await putHome('garments','home-no-fit',{...wearReady,name:'不合身短袖',category:'上装',fit:'偏小',model:'short-sleeve'});
  await putHome('garments','home-onepiece',{...wearReady,name:'二维连体衣',category:'连体衣'});
  await open('/try-on?ids=home-light,home-bottom,home-shoes&avatarVersionId=unavailable','指定的宝宝形象版本不可用');
+ assert.deepEqual(await js('[...document.querySelectorAll("[data-flat-id]")].map(a=>a.dataset.flatId)'),['home-light','home-bottom','home-shoes']);
+ assert.equal(await js('!!document.querySelector("#tryon-stage canvas")'),false);
+ for(const width of [390,320])if(shouldSnap('m02b-flat-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m02b-flat-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
  const outfitIds=()=>js('Array.from(document.querySelectorAll(".scene-list a"),a=>a.pathname.split("/").pop())');
  const swap=async id=>{
   await click('[data-action=pick-garment]');await wait('document.querySelector("dialog").open');
