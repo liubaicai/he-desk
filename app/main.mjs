@@ -2310,7 +2310,7 @@ app.addEventListener('click',ev=>{
 async function savePurchaseEditor(f,o,id){
  if(f.dataset.saving)return;
  const before=context,status=f.querySelector('[data-m35-status]'),locked=[];
- let invalidField=null;
+ let invalidField=null,allocationIssue=false;
  const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(invalidField?'请核对标出的金额。':msg);};
  const wrong=(field,msg)=>{invalidField=field;throw Error(msg);};
  for(const el of f.querySelectorAll('[aria-describedby="m35-editor-status"]')){el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');}
@@ -2333,7 +2333,10 @@ async function savePurchaseEditor(f,o,id){
   const name=o.name.trim()||(selected[0]?.dataset.name??'');
   if(!name)throw Error('请选一个物品，或在渠道与折扣备注里填写购买名称。');
   if(!ledgerCategories.includes(o.category)||selected.some(l=>l.dataset.cat!==o.category))throw Error('同一笔购买请关联同类物品。');
-  if(paid&&lines.reduce((n,l)=>n+(l.amount??0),0)>amount)throw Error('物品分摊合计不能超过实付。');
+  if(paid&&lines.reduce((n,l)=>n+(l.amount??0),0)>amount){
+   allocationIssue=true;
+   throw Error('物品分摊合计不能超过实付。');
+  }
   const row={...prev,id:id||(f.dataset.intent??=uid()),_rev:Number(f.dataset.rev),purchaseEntry:1,name,
    category:o.category,source:o.source,amount,gift,date:o.date,channel:o.channel.trim(),notes:o.notes.trim(),
    discountNote:o.discountNote.trim(),beneficiary:o.beneficiary,
@@ -2360,6 +2363,14 @@ async function savePurchaseEditor(f,o,id){
    const details=invalidField.closest('details');if(details)details.open=true;
    invalidField.setAttribute('aria-invalid','true');invalidField.setAttribute('aria-describedby',status.id);
    invalidField.focus();
+  }else if(allocationIssue){
+   const hint=f.querySelector('[data-m35-unallocated]'),group=hint?.closest('details'),summary=group?.querySelector('summary');
+   if(summary){
+    group.open=true;
+    hint.id='m35-allocation-status';
+    summary.setAttribute('aria-describedby',hint.id);
+    summary.focus();
+   }
   }
  }finally{
   delete f.dataset.saving;f.removeAttribute('aria-busy');
