@@ -1887,8 +1887,12 @@ try{
  await click('.m33-topics summary');
  await click('.m33-topic-options a[href*="tag=%E6%84%9F%E5%AE%98"]');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
  assert.equal(await js('document.querySelector(".m33-related-book").getAttribute("href")'),'/catalog/books/'+edId);
+ const observationAnchor33=await js('document.querySelector(".m33-observed").id');
  await click('.m33-observed .m33-badge');await wait('!!document.querySelector(".m32-read")');
- await click('.m32-head a');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
+ await click('.m32-head a');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"&&location.hash==="#'+observationAnchor33+'"');
+ assert(await js('document.querySelector(".m33-returned").id==='+JSON.stringify(observationAnchor33)+'&&document.querySelector(".m33-returned").getBoundingClientRect().top<innerHeight'));
+ await click('[data-m33-id="growth-reading-1"] .m33-detail');await wait('location.pathname==="/reading-logs/growth-reading-1"');
+ await click('.m30-head a');await wait(activeMonth+'&&location.hash==="#growth-reading-growth-reading-1"&&!!document.querySelector(".m33-returned[data-m33-id=growth-reading-1]")');
  await click('.m33-reading .m33-related-node');await wait('location.pathname.startsWith("/growth/nodes/")');
  await click('[data-m31-evidence="growth-reading-1"] a');
  await wait('location.pathname==="/reading-logs/growth-reading-1"&&!!document.querySelector(".m30-readout")');

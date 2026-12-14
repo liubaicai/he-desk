@@ -2271,3 +2271,6 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m32-photo-zoom,.m32-read .m32-photo-zoom.btn{display:block;width:100%;min-height:0;padding:0;background:transparent;border:0;border-radius:9px;cursor:zoom-in}
 .m32-photo-frame>.m32-photo-zoom{height:100%}
 .m32-photo-zoom:focus-visible{outline:2px solid #32768b;outline-offset:-3px}
+
+.m33-entry[id]{scroll-margin-top:12px}
+.m33-entry.m33-returned{outline:2px solid #91aea3;outline-offset:2px;border-radius:14px}

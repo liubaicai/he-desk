@@ -7,7 +7,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineGroups,growthTimelineReturn} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -1167,8 +1167,9 @@ function growthDetail({id,url:u,canEdit}){
  <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
 function growthObservation({id,url:u,canEdit}){
- const o=one('observations',id),back=growthBack(u),q=new URLSearchParams(back.split('?')[1]||'');
- if(growthNodeReturn(u))q.set('nodeId',u.searchParams.get('nodeId'));
+ const o=one('observations',id),back=growthBack(u),q=timelineFilters(u.searchParams);
+ if(growthNodeReturn(u))for(const [k,v] of growthNodeParams(u,u.searchParams.get('nodeId')))q.set(k,v);
+ else if(growthTimelineReturn(u)){q.set('fromGrowth','timeline');for(const [k,v] of timelineEvidenceParams(u.searchParams))q.set(k,v);}
  const editing=canEdit&&(!o||u.searchParams.get('mode')==='edit');
  const title=editing?'记下一点小成长':'家长观察';
  const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="返回来源">${icon('back')}</a><h1>${title}</h1><span>${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>
@@ -1230,7 +1231,10 @@ function growthTimeline({url:u,canEdit}){
  <div class="m33-topic-options">${['',...growthThemes].map(t=>`<a href="${tx(refine('tag',t))}"${t===tag?' aria-current="true"':''}>${tx(t||'全部主题')}</a>`).join('')}</div></details></div>
  <div class="m33-types" aria-label="记录类型">${pick('all','全部')}${pick('reading','共读')}${canEdit?pick('observation','生活观察'):''}</div>`;
  const row=e=>{
-  const read=e.kind==='reading',exact=read?exactGrowthBook(e):null,href=read?readingLink(e)+'?'+detailQ:observedLink(e,detailQ);
+  const read=e.kind==='reading',exact=read?exactGrowthBook(e):null,anchor=timelineAnchor(e.kind,e.id),ownQ=new URLSearchParams(detailQ);
+  if(anchor){ownQ.set('evidenceKind',e.kind);ownQ.set('evidenceId',e.id);}
+  const href=read?readingLink(e)+'?'+ownQ:observedLink(e,ownQ);
+  const returned=!!anchor&&u.hash==='#'+anchor;
   const title=read?'共读了《'+(e.name||'未命名图书')+'》':e.name||'未命名观察';
   const description=read?[e.source,e.minutes>0?e.minutes+' 分钟':''].filter(Boolean).join(' · '):e.notes&&e.notes!==e.name?e.notes:'';
   const photo=read?e.photo||exact?.book.photo:e.photo, thumb=img(photo,read?'图书封面':'观察照片','m33-thumb');
@@ -1238,7 +1242,7 @@ function growthTimeline({url:u,canEdit}){
   const badge=read?'共读记录':'生活观察 · '+observationLabel(e.evidence);
   const nodeQ=new URLSearchParams(q);nodeQ.set('fromGrowth','timeline');
   const node=hasGrowthTheme(e.tag)?growthNode(e.tag)+'?'+nodeQ:'';
-  return `<article class="m33-entry ${read?'m33-reading':'m33-observed'}" data-m33-id="${tx(e.id)}" data-m33-kind="${e.kind}">
+  return `<article class="m33-entry ${read?'m33-reading':'m33-observed'}${returned?' m33-returned':''}"${anchor?` id="${tx(anchor)}"`:''} data-m33-id="${tx(e.id)}" data-m33-kind="${e.kind}">
   <div class="m33-entry-head">${clock}<a href="${tx(href)}" class="m33-badge">${glyph(e.kind)}${tx(badge)}${arrow}</a></div>
   <div class="m33-entry-body${thumb?'':' no-photo'}">${thumb?`<a href="${tx(href)}" class="m33-image" aria-label="${tx(title)}">${thumb}</a>`:''}
   <div class="m33-copy"><a href="${tx(href)}" class="m33-detail"><h3>${tx(title)}</h3>${arrow}</a>

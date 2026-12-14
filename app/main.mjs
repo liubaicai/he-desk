@@ -1126,7 +1126,7 @@ async function click(e){
     if(userFlow.session.account?.role==='viewer'||b.disabled||app.querySelector('[data-form=reading]')?.dataset.saving)return;
     if(!confirm('删除共读记录后会重算阅读次数、最近喜好和成长主题的共读来源。单独记录的家长观察、藏书及账目不会删除。确定删除？'))return;
     const before=context; b.disabled=true;
-    try{await remove(kind,x,{optimistic:true});if(context===before){go(growthNodeReturn(before.url)||growthTimelineReturn(before.url)||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');pop('共读已删除，成长记录已更新');}}
+    try{await remove(kind,x,{optimistic:true});if(context===before){go(growthNodeReturn(before.url)||growthTimelineReturn(before.url).split('#')[0]||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');pop('共读已删除，成长记录已更新');}}
     catch(e){if(context===before){
      const f=app.querySelector('[data-form=reading]');
      if(f)reportReading(f,e.status===409?'这条记录已修改，未删除。请先查看最新记录。':'未能确认删除，请重试。',e.status===409);
@@ -1179,7 +1179,7 @@ async function click(e){
    const before=context,c=camera,r=one('observations',v),rev=app.querySelector('[data-m32-revision]')?.dataset.m32Revision||app.querySelector('[data-form=observation]')?.dataset.revision;
    if(!r||c.busy||b.disabled||userFlow.session.account?.role==='viewer'||!confirm('删除这条家长观察？会重新计算成长来源，不会删除共读或其他观察。'))return;
    c.busy=true;b.disabled=true;
-   try{await remove('observations',{...r,_rev:Number(rev)||1},{optimistic:true});if(before===context){go(growthBack(before.url));pop('观察已删除，成长来源已更新');}}
+   try{await remove('observations',{...r,_rev:Number(rev)||1},{optimistic:true});if(before===context){go(growthBack(before.url).split('#')[0]);pop('观察已删除，成长来源已更新');}}
    catch(e){if(before===context)observationStatus(e.status===409?'记录已更新，未删除。请先载入最新版。':'未能确认删除，请重试。',e.status===409);}
    finally{c.busy=false;if(b.isConnected)b.disabled=false;}
    break;

@@ -28,11 +28,21 @@ export const timelinePath=params=>{
  const q=timelineFilters(params);
  return '/growth/timeline'+(q.size?'?'+q:'');
 };
+const timelineEvidenceKind=id=>['reading','observation'].includes(id);
+const timelineEvidenceId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id);
+export const timelineAnchor=(kind,id)=>timelineEvidenceKind(kind)&&timelineEvidenceId(id)?'growth-'+kind+'-'+id:'';
+export const timelineEvidenceParams=params=>{
+ const q=new URLSearchParams(),k=params.getAll('evidenceKind'),id=params.getAll('evidenceId');
+ if(k.length===1&&id.length===1&&timelineAnchor(k[0],id[0])){q.set('evidenceKind',k[0]);q.set('evidenceId',id[0]);}
+ return q;
+};
 export const growthTimelineReturn=url=>{
  const values=url.searchParams.getAll('fromGrowth');
- return values.length===1&&values[0]==='timeline'?timelinePath(url.searchParams):'';
+ if(values.length!==1||values[0]!=='timeline')return '';
+ const q=timelineEvidenceParams(url.searchParams),focus=timelineAnchor(q.get('evidenceKind'),q.get('evidenceId'));
+ return timelinePath(url.searchParams)+(focus?'#'+focus:'');
 };
-export const growthBack=url=>growthNodeReturn(url)||timelinePath(url.searchParams);
+export const growthBack=url=>growthNodeReturn(url)||growthTimelineReturn(url)||timelinePath(url.searchParams);
 export function timelineGroups(events,query,canObserve){
  const q=timelineFilters(query),type=q.get('type'),month=q.get('month'),tag=q.get('tag');
  const groups=new Map();
