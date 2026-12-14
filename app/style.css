@@ -1952,7 +1952,10 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m46-photos h3{font-size:12px;margin:0;overflow-wrap:anywhere}
 .m46-photos small{display:block;font-size:10px;color:#63757d;overflow-wrap:anywhere}
 .m46-photos .btn{grid-column:2;justify-self:start;min-height:29px;padding:1px 7px}
-.m46-photos input{position:absolute;left:5px;top:5px;width:19px;height:19px;accent-color:#3d798e}
+.m46-photos .m46-select{float:right;display:grid;place-items:center;width:44px;height:44px;margin:-4px -4px 1px 1px;border-radius:9px;cursor:pointer}
+.m46-select input{width:19px;height:19px;margin:0;accent-color:#3d798e;cursor:pointer}
+.m46-select:has(input:focus-visible){outline:2px solid #255a71;outline-offset:-3px}
+.m46-select:has(input:checked){background:#dfeef0}
 .m46-model{display:flex;align-items:center;gap:7px;justify-content:space-between;min-height:39px}
 .m46-model strong{font-size:13px;overflow-wrap:anywhere}.m46-model small{display:block;font-size:11px;color:#62727c}
 .m46-cleanup{margin-top:8px;padding:6px;border-radius:9px;background:#ffe7db;color:#85432f}
