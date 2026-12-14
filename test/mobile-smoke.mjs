@@ -1255,7 +1255,7 @@ try{
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await js('document.querySelector("#tryon-stage").scrollIntoView({block:"center"})');await nap(130);await snap('model-front');
- await click('[data-action=stage-angle][data-value="90"]');await nap(130);await snap('model-side');
+ await click('[data-action=stage-angle][data-value="90"]');assert(await js('document.querySelector("[data-m55-angle]").textContent.includes("侧面")'));await nap(130);await snap('model-side');
  await click('[data-action=stage-angle][data-value="180"]');await nap(130);await snap('model-back');
  await click('[data-action=stage-isolate]');await wait('document.querySelector("#tryon-stage").dataset.presentation==="garment"');await snap('model-garment');
  assert.equal((await getModel()).active,a);

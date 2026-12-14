@@ -1528,7 +1528,7 @@ async function click(e){
    }}
    break;
   }
-  case 'stage-angle':if(stage)stage.angle(Number(v));else pop('先打开 3D');break;
+  case 'stage-angle':if(stage){stage.angle(Number(v));const status=document.querySelector('[data-m55-angle]');if(status)status.textContent='已切换视角：'+b.textContent;}else pop('先打开 3D');break;
   case 'stage-isolate':{
    if(!stage){pop('先打开 3D');break;}
    const solo=b.dataset.solo!=='yes';stage.isolate(solo);b.dataset.solo=solo?'yes':'no';b.textContent=solo?'穿在宝宝身上':'仅看衣物';const mode=document.querySelector('[data-m55-presentation]');if(mode)mode.textContent=solo?'衣物单独':'穿到宝宝身上';break;
