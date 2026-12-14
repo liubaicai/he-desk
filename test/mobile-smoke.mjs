@@ -529,7 +529,7 @@ try{
  assert.equal(await js('document.querySelector("#photo-frame img").src'),lastFront);
  await click('[data-action=capture-save]');
  await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("1 张照片")');await snap('wardrobe-draft');
- const frontDraft=await js(`document.querySelector('[href*="?draftId="]').getAttribute("href")`);
+ const frontDraft=await js(`(()=>{const u=new URL(document.querySelector('[href*="?draftId="]').href);u.searchParams.set("slot","photo");return u.pathname+u.search;})()`);
  await open(frontDraft,'录入一件衣服');await wait('document.querySelector("#photo-frame img")?.complete');await snap('wardrobe-resume');await snap('m10-front');
  const firstPhoto=await js('document.querySelector("#photo-frame img").getAttribute("src")');
  assert.deepEqual(Buffer.from(await (await fetch(origin+firstPhoto.replace('/preview','/source'))).arrayBuffer()),Buffer.from(await (await fetch(JSON.parse(sample))).arrayBuffer()));
@@ -540,8 +540,8 @@ try{
  await js(`(async()=>{const cv=document.createElement('canvas');cv.width=1618;cv.height=1400;const g=cv.getContext('2d');g.fillStyle='#fbdfaa';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#3c302a';g.font='104px sans-serif';g.fillText('SYNTHETIC TAG 90cm',70,610);const b=await new Promise(r=>cv.toBlob(r,'image/png'));const dt=new DataTransfer();dt.items.add(new File([b],'tag.png',{type:b.type}));const el=document.querySelector('[data-photo]');el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');
  await click('[data-action=capture-save]');await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("2 张照片")');
- const draftLink=await js(`document.querySelector('[href*="?draftId="]').getAttribute("href")`);
- await open(draftLink+'&slot=label','录入一件衣服');
+ const draftLink=await js(`(()=>{const u=new URL(document.querySelector('[href*="?draftId="]').href);u.searchParams.set("slot","label");return u.pathname+u.search;})()`);
+ await open(draftLink,'录入一件衣服');
  const dims=await js(`(async()=>{const x=document.querySelector("#photo-frame img").getAttribute("src");return await Promise.all([x,x.replace('/preview','/source')].map(async p=>{const f=await fetch(p);return (await createImageBitmap(await f.blob())).width}))})()`);
  assert.deepEqual(dims,[1080,1618]);
  await click('[data-action=capture-review]');await wait('location.pathname.startsWith("/tasks/")&&document.querySelector("main").textContent.includes("待确认")',7000);
@@ -2050,6 +2050,30 @@ try{
  await wait('location.pathname==="/settings"&&document.querySelector(".m51-hero h1")?.textContent==="暂时连不上小屋"');
  await c('Network.setBlockedURLs',{urls:[]});
  await click('[data-action=m51-retry]');await wait('location.pathname==="/settings"&&!!document.querySelector(".m38-family")');
+ const d52={name:'蓝色开衫',kind:'garments',photo:'/assets/samples/garments/sample-garment-cardigan-blue-thumb.webp',back:'/assets/samples/garments/sample-garment-cardigan-blue-back-thumb.webp',updated:'2026-12-14'};
+ await putHome('drafts','m52-shirt',d52);
+ await putHome('drafts','m52-book',{name:'动物朋友',kind:'books',isbn:'9787533276812',photo:'/assets/samples/books/sample-book-animal-friends-thumb.webp',updated:'2026-12-14'});
+ await putHome('drafts','m52-retake',{name:'小花裙',kind:'garments',photo:'/assets/samples/garments/sample-garment-dress-floral-thumb.webp',updated:'2026-12-14'});
+ await open('/drafts','录入草稿箱');
+ assert(await js('document.querySelector("main").textContent.includes("待补背面")&&document.querySelector("main").textContent.includes("待选择版本")'));
+ for(const width of [390,320])if(shouldSnap('m52-drafts-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m52-drafts-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/drafts?type=book','动物朋友');
+ assert(await js('!document.querySelector("main").textContent.includes("蓝色开衫")&&[...document.querySelectorAll(".m52-row a")].some(a=>a.pathname.endsWith("/matches"))'));
+ await open('/drafts?type=garment','蓝色开衫');
+ await putHome('drafts','m52-shirt',{...d52,name:'另一页刚改的蓝色开衫'});
+ await js('window.confirm=()=>true');await click('[data-action=delete-draft][data-value=m52-shirt]');
+ await wait('document.querySelector("#notice").textContent.includes("草稿已变化")&&document.querySelector("main").textContent.includes("另一页刚改的蓝色开衫")');
+ await click('[data-action=delete-draft][data-value=m52-shirt]');
+ await wait('!document.querySelector("[data-action=delete-draft][data-value=m52-shirt]")');
+ const m52records=await fetch(origin+'/api/records').then(r=>r.json());
+ assert(!m52records.drafts.some(x=>x.id==='m52-shirt')&&!m52records.garments.some(x=>x.id==='m52-shirt'));
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);

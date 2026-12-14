@@ -1893,6 +1893,31 @@ function helpPage({url,settingsIdentity,appVersion}){
  ((article==='version'||article==='feedback')?'<section class="m50-section m50-feedback" id="'+article+'"><h2>版本与反馈</h2><p>应用版本 '+tx(appVersion||'未标记')+'。</p><p>可复制不含个人资料的诊断摘要，不会自动发送。</p>'+control('复制诊断摘要','m50-copy','','primary')+'</section>':'');
 }
 
+function draftBox({url,canEdit,settingsIdentity}){
+ const selected=url.searchParams.get('type'),type=['garment','book'].includes(selected)?selected:'';
+ const all=list('drafts').filter(x=>['garments','garmentedit','books'].includes(x.kind));
+ const visible=all.filter(x=>!type||(type==='book')===(x.kind==='books')).sort((a,b)=>String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')));
+ const tab=(key,word)=>'<a href="/drafts'+(key?'?type='+key:'')+'" '+(key===type?'aria-current="page" class="on"':'')+'>'+word+'</a>';
+ const head='<header class="m52-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>录入草稿箱</h1>'+media('brand/wordmark-zh-light.svg','m52-brand')+'</header>';
+ const row=d=>{
+  const book=d.kind==='books',edit=d.kind==='garmentedit',id=encodeURIComponent(d.id);
+  const steps=book?bookSlots:garmentSlots,ready=steps.filter(([key])=>!!d[key]),first=ready.find(([key])=>key==='photo')||ready[0];
+  const match=book&&(d.editionNeedsReview||d.isbn&&!d.editionId),missingBack=!book&&!edit&&d.photo&&!d.back;
+  const details=edit?garmentEditorURL(true,d.garmentId,new URLSearchParams()):(book?'/books/drafts/':'/wardrobe/drafts/')+id+(match?'/matches':'/review');
+  const capture=edit?'/wardrobe/items/new?update='+encodeURIComponent(d.garmentId):(book?'/books/new':'/wardrobe/items/new')+'?draftId='+id;
+  const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
+  return '<article class="m52-row"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
+   (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon('camera')+'未补背面</span>')+'</span>')+'</div><div><h2>'+tx(d.name||'未命名草稿')+'</h2>'+
+   '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+tx(d.updated||d.created||'更新时间未记录')+'</small>'+
+   '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small><span data-m52-draft="'+tx(d.id)+'">'+(match?'待选择版本':missingBack?'待补背面':'未提交')+'</span>'+
+   (canEdit?'<div class="m52-actions">'+btn(match?'查看候选':'继续录入',details,'tiny primary')+btn(missingBack?'补拍背面':'补拍',missingBack?capture+'&slot=back':capture,'tiny')+control('丢弃','delete-draft',d.id,'tiny danger')+'</div>':'')+'</div></article>';
+ };
+ return head+'<section class="m52-hero">'+media('decorations/prop-whale-plush.webp','m52-whale')+media('decorations/prop-oak-plank-thumb.webp','m52-plank')+'<h2>未确认的草稿，还不会入库。</h2><p>'+all.length+' 份已保存草稿</p></section>'+
+ '<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+
+ (visible.length?visible.map(row).join(''):blank('这里还没有可查看的草稿',canEdit?btn(type==='book'?'录入图书':'录入衣物',type==='book'?'/books/new':'/wardrobe/items/new','tiny primary'):''))+
+ '<p class="m52-foot">'+(settingsIdentity?.mode==='local'?'草稿保存在本机的小屋数据库。':'草稿保存在当前小屋服务。')+' 未提供离线自动保存或自动到期；丢弃草稿不会删除已入库物品。未引用的照片可在资产管理核对后清理。</p>'+(canEdit?'<div class="m52-new">'+btn('拍照录入衣物','/wardrobe/items/new','primary')+btn('录入图书','/books/new','')+'</div>':'');
+}
+
 export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
  M14:outfitCollection,
@@ -1916,9 +1941,7 @@ export const views={
  M50:helpPage,
  M51:unavailable,
  M53:wishlist,M54:catalogDetail,
- M52:()=>heading('录入草稿箱')+note('草稿保存在本机，未确认不会进入库存。')+
- (list('drafts').map(d=>card(`<div class="line">${img(d.photo,'','cover')}<div class="grow"><h2>${tx(d.name||'未命名草稿')}</h2><small>${d.kind==='garmentedit'?'已有衣物的编辑草稿':d.kind==='garments'?'衣物':'图书'} · ${tx(d.updated||d.created||'本机保存')} · ${(d.kind==='books'?bookSlots.map(([key])=>d[key]):[d.photo,d.back,d.label]).filter(Boolean).length} 张照片</small></div></div>
- <div class="actions">${btn('继续编辑',d.kind==='garmentedit'?garmentEditorURL(true,d.garmentId,new URLSearchParams()):(d.kind==='garments'?'/wardrobe/drafts/':'/books/drafts/')+d.id+'/review','tiny primary')}${d.kind==='garmentedit'?'':btn('补拍',(d.kind==='garments'?'/wardrobe/items/new':'/books/new')+'?draftId='+encodeURIComponent(d.id),'tiny')}${control('丢弃','delete-draft',d.id,'danger tiny')}</div>`)).join('')||blank('还没有草稿')),
+ M52:draftBox,
 
 };
 export const view = c => (views[c.page?.id]||fallback)(c);
