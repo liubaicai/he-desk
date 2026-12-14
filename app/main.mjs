@@ -6,7 +6,7 @@ import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
-import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText} from './book-history.mjs';
+import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText,bookEditReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
@@ -1033,6 +1033,10 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
+  if(context.page?.id==='M23'){
+   const f=app.querySelector('#m23-editor');
+   if(f?.dataset.initial&&f.dataset.initial!==JSON.stringify(editorSnapshot(f))&&!confirm('图书有未保存的资料，要离开这页吗？'))return;
+  }
   if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
   if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
    const f=app.querySelector('form[data-form=reading]');
@@ -2573,7 +2577,8 @@ async function submitted(e){
     const returnTo=q.get('returnTo'),path='/books/'+encodeURIComponent(r.bookId);
     const fromBook=r.bookId&&returnTo&&(returnTo===path||returnTo.startsWith(path+'?'));
     const fallback=new URLSearchParams(outside&&editionKnown?{editionId:r.editionId}:r.bookId?{bookId:r.bookId}:{});
-    go(growthNodeReturn(readingPage.url)||growthTimelineReturn(readingPage.url)||history||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
+    const fromEditor=r.bookId&&bookEditReadingReturn(q,r.bookId,key=>one('books',key));
+    go(growthNodeReturn(readingPage.url)||growthTimelineReturn(readingPage.url)||history||fromEditor||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){
     if(context===readingPage&&status?.isConnected)reportReading(f,e.status?e.message:e instanceof TypeError?'未收到保存确认。保留当前内容，再点保存不会重复新增。':e.message,e.status===409);

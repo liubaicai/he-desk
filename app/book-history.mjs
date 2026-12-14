@@ -14,15 +14,28 @@ export function childReading(logs,childId){
  }).sort(readingOrder);
 }
 
+function physicalReadingMatches(copy,r){
+ const source=readingSourceKey(r.source);
+ if(!copy||copy.format==='set'||r.bookId!==copy.id||r.editionId||source&&source!=='owned')return false;
+ const reported=String(r.isbn||'').trim(),isbn=isbnKey(reported);
+ return !reported||!!isbn&&isbn===verifiedBookISBN(copy);
+}
+export function physicalCopyReading(copy,logs,childId='home'){
+ return childReading(logs,childId).filter(r=>physicalReadingMatches(copy,r));
+}
+export function bookEditReadingReturn(q,bookId,getBook){
+ if(q.getAll('from').length!==1||q.get('from')!=='book-edit'||q.getAll('editBookId').length!==1)return '';
+ const id=q.get('editBookId');
+ if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id||''))return '';
+ const editor=getBook(id),member=getBook(bookId);
+ if(!editor||!member||member.format==='set'||member.archived||member.deleted||
+   !(editor.format==='set'?(editor.members||[]).some(m=>m?.bookId===bookId):id===bookId))return '';
+ return '/books/'+encodeURIComponent(id)+'/edit';
+}
 // Continue with an available physical copy, not a set shell or an unrelated edition.
 export function homeReadingChoices(books,logs,{childId='home',asOf}={}){
  const ready=new Map(books.filter(b=>!b.deleted&&!b.archived&&!b.exclude&&b.format!=='set'&&bookInventory(b)==='在家').map(b=>[b.id,b]));
- const own=childReading(logs,childId).filter(r=>{
-  const copy=ready.get(r.bookId),source=readingSourceKey(r.source);
-  if(!copy||r.editionId||source&&source!=='owned'||asOf&&r.date>asOf)return false;
-  const reported=String(r.isbn||'').trim(),isbn=isbnKey(reported);
-  return !reported||!!isbn&&isbn===verifiedBookISBN(copy);
- });
+ const own=childReading(logs,childId).filter(r=>(!asOf||!(r.date>asOf))&&physicalReadingMatches(ready.get(r.bookId),r));
  const counts=new Map();
  for(const row of own)counts.set(row.bookId,(counts.get(row.bookId)||0)+1);
  return {ready,latest:ready.get(own[0]?.bookId),counts};

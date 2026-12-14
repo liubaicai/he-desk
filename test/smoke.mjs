@@ -825,3 +825,13 @@ test('garment edit carries a canonical archive filter, never an external return 
  const malformed=new URLSearchParams('from=archive&type=books&reason=sold&reason=returned');
  assert.equal(wardrobeOriginURL('/wardrobe/items/a',malformed),'/wardrobe/items/a?from=archive');
 });
+
+test('historical reading returns only to the actual owning book or its verified set', async()=>{
+ const {bookEditReadingReturn}=await import('../app/book-history.mjs');
+ const rows=new Map([['set',{id:'set',format:'set',members:[{bookId:'copy'},{name:'no owned copy'}]}],['copy',{id:'copy'}],['other',{id:'other'}]]);
+ const get=k=>rows.get(k),q=new URLSearchParams({from:'book-edit',editBookId:'set'});
+ assert.equal(bookEditReadingReturn(q,'copy',get),'/books/set/edit');
+ assert.equal(bookEditReadingReturn(q,'other',get),'');
+ assert.equal(bookEditReadingReturn(new URLSearchParams({from:'book-edit',editBookId:'https://outside.invalid/'}),'copy',get),'');
+ assert.equal(bookEditReadingReturn(new URLSearchParams({from:'book-edit',editBookId:'copy'}),'copy',get),'/books/copy/edit');
+});

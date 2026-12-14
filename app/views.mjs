@@ -1,7 +1,7 @@
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -501,16 +501,21 @@ function bookEdit({id,url:u,canEdit=true}){
  const more=(title,ico,body,badge='')=>`<details class="m23-group"><summary>${label(title,ico,badge)}</summary><div class="m23-detail-fields">${body}</div></details>`;
  const choices=(key,values,current)=>values.map(([v,n])=>`<label><input type="radio" name="${key}" value="${v}" ${v===current?'checked':''}> ${n}</label>`).join('');
  const values=(v,rest)=>[['','未知'],...new Set([...(v?[v]:[]),...rest])];
- const qs=u.searchParams,viaMatch=b.chosenFrom&&b.editionSelection?.source==='catalog'?'目录建议可修改':b.chosenFrom?'识别建议可修改':'资料可以修改';
+ const qs=u.searchParams,viaMatch=b.chosenFrom&&b.editionSelection?.source==='catalog'?'目录建议可修改':b.chosenFrom?'所选本机版本可修改':'资料可以修改';
  const registered=[...list('books'),...list('books',{archive:true})];
  const {purchase:savedPurchase,parent:paidBySet}=linkedBookPurchase(list('purchases'),registered,id);
  const inSet=registered.find(x=>x.format==='set'&&Array.isArray(x.members)&&x.members.some(m=>m?.bookId===id));
  const freshPurchase=b.editorPurchase||{source:'none',amount:'',date:''};
- const history=list('reading').filter(x=>x.bookId===id).sort((a,z)=>String(z.date).localeCompare(String(a.date)));
+ const history=physicalCopyReading(b,list('reading'),state.settings.childId);
  const title=b.name&&b.name!=='新图书'?b.name:'这本新图书';
  const stock=bookInventory(b),reading=bookReading(b)||'未标记',format=b.format==='set'?'set':'single';
  const linked=new Set(b.members?.map(m=>m.bookId).filter(Boolean)||[]);
  const copyRows=list('books').filter(x=>x.format!=='set'&&!x.demo);
+ const readURL=copy=>'/reading-logs/new?'+new URLSearchParams({bookId:copy,from:'book-edit',editBookId:id});
+ const realMembers=[...new Set((b.members||[]).map(m=>m?.bookId).filter(Boolean))].map(key=>copyRows.find(x=>x.id===key)).filter(Boolean);
+ const readEntry=fresh?'':format==='single'?btn('补录以前读过',readURL(id),'tiny'):
+  realMembers.length?`<div class="m23-historical"><p>选一册实际藏书补录：</p>${realMembers.map(m=>btn(tx(m.name),readURL(m.id),'tiny')).join('')}</div>`:
+  '<p>套装不能作为一册记录。请先到套装详情关联实际单册。</p>'+btn('管理套装册目',back,'tiny');
  const unavailable=(b.members||[]).filter(m=>m.bookId&&!copyRows.some(x=>x.id===m.bookId));
  const stocks=stock==='借出'||b.archived?[[stock,stock]]:['在家','暂收起'];
  const setInputs=fresh?area('新增册目（每行一本，不另计支出）','memberNames',(b.members||[]).filter(m=>!m.bookId).map(m=>m.name).join('\n'))+
@@ -531,8 +536,7 @@ function bookEdit({id,url:u,canEdit=true}){
  area('简介','summary',b.summary)+area('目录（每行一项）','toc',b.toc)+area('内容备注','notes',b.notes))}
  ${more('存放与阅读状态','book-set',field('书架位置','position',b.position)+select('库存状态','inventoryStatus',stocks,stock)+
  select('阅读状态','readingStatus',[['','未标记'],...bookReadingStates],bookReading(b))+select('家中推荐','exclude',[['no','正常轮读'],['yes','不再推荐']],b.exclude?'yes':'no')+
- `<p>共读摘要：${history.length?`已记录 ${history.length} 次，最近 ${tx(history[0].date)}`:'暂无记录'}</p>`+
- (!fresh?btn('补录以前读过','/reading-logs/new?'+new URLSearchParams({bookId:id,from:'book-edit'}),'tiny'):''),(b.position||{在家:'书架',借出:'借出',暂收起:'暂收起'}[stock]||stock)+' / '+reading)}
+ `<p>共读摘要：${format==='set'?'分别记在实际单册':history.length?`已记录 ${history.length} 次，最近 ${tx(history[0].date)}`:'暂无记录'}</p>`+readEntry,(b.position||{在家:'书架',借出:'借出',暂收起:'暂收起'}[stock]||stock)+' / '+reading)}
  ${more('购买信息','wallet',fresh?select('购买来源','purchaseSource',[['none','暂不登记'],['paid','购买（填写实付）'],['gift','礼物'],['unknown','登记未知价格']],freshPurchase.source)+
  `<div class="m23-purchase-fields" ${freshPurchase.source==='none'?'hidden':''}>${field('实付（元）','purchaseAmount',freshPurchase.amount,'text','inputmode="decimal" placeholder="0.00"')}${field('实际日期','purchaseDate',freshPurchase.date,'date')}<p>套装只记一笔，已关联的单册不会重复计费。</p></div>`:
  savedPurchase?btn(paidBySet?'查看整套购买':'查看或编辑原账目',purchaseUrl(savedPurchase),'tiny'):
@@ -1016,7 +1020,7 @@ function reading({id,url:u,canEdit=true}){
  const selected=readingSelection(q,[...books,...list('books',{archive:true})],[...editions,...list('editions',{archive:true})]);
  const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
  const prior=readingListReturn(q.get('history'));
- const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&localBookReturn(q.get('returnTo'),originBook);
+ const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&(bookEditReadingReturn(q,originBook,key=>one('books',key))||localBookReturn(q.get('returnTo'),originBook));
  const back=growthNodeReturn(u)||growthTimelineReturn(u)||prior||fromBook||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));

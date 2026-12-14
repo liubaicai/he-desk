@@ -2882,6 +2882,28 @@ try{
  await open('/bookshelf','继续一起读',tonightOrigin);
  assert(await js('document.querySelector(".m03-read-info").textContent.includes("家中可读的合成单册")'));
  assert.equal(await js('document.querySelector(".m03-read-info small b").textContent'),'1');
+ await tonightPut('books','tonight-record-set',{name:'合成可补录套装',format:'set',setCount:2,members:[{bookId:'tonight-valid'},{name:'合成仅登记册目'}]});
+ await open('/books/tonight-record-set/edit','编辑图书信息',tonightOrigin);
+ await js('document.querySelector(".m23-historical").closest("details").querySelector("summary").click()');
+ assert.deepEqual(await js('[...document.querySelectorAll(".m23-historical a")].map(a=>new URL(a.href).searchParams.get("bookId"))'),['tonight-valid']);
+ await fill('#m23-editor [name=author]','尚未保存的合成作者');
+ await js('window.bookExitOld=window.confirm;window.bookExitCalls=0;window.confirm=()=>{window.bookExitCalls++;return false;}');
+ await click('.m23-historical a');
+ assert(await js('location.pathname==="/books/tonight-record-set/edit"&&window.bookExitCalls===1&&document.querySelector("#m23-editor [name=author]").value==="尚未保存的合成作者"'));
+ await js('window.confirm=()=>true');
+ await click('.m23-historical a');
+ await wait('location.pathname==="/reading-logs/new"&&new URL(location.href).searchParams.get("bookId")==="tonight-valid"&&document.querySelector("main").textContent.includes("家中可读的合成单册")');
+ await snap('m23c-historical-member-390');
+ await click('.m30-head a');
+ await wait('location.pathname==="/books/tonight-record-set/edit"&&!!document.querySelector(".m23-historical")');
+ await js('window.confirm=window.bookExitOld;delete window.bookExitOld;delete window.bookExitCalls;document.querySelector(".m23-historical").closest("details").querySelector("summary").click()');
+ await click('.m23-historical a');
+ await wait('location.pathname==="/reading-logs/new"&&!!document.querySelector(".m30-save")');
+ await fill('[name=notes]','从套装补录的合成共读');
+ await click('.m30-save');
+ await wait('location.pathname==="/books/tonight-record-set/edit"');
+ const fromSet=(await fetch(tonightOrigin+'/api/records').then(r=>r.json())).reading.find(x=>x.notes==='从套装补录的合成共读');
+ assert.deepEqual([fromSet.bookId,fromSet.source,fromSet.childId],['tonight-valid','自有','tonight-child']);
  const syntheticRender=await c('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
   if(location.origin!==${JSON.stringify(origin)}||location.pathname!=='/today')return;
   const desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');let first=true;
