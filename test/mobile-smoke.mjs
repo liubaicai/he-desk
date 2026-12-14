@@ -1600,6 +1600,13 @@ try{
  await wait('Array.from(document.querySelectorAll(".m08-rack img")).filter(i=>i.getBoundingClientRect().top<innerHeight).every(i=>i.complete)');
  assert.equal(await js('document.querySelectorAll("[data-bay=fold] [data-garment-id]").length'),4);
  assert.equal(await js('document.querySelectorAll("[data-bay=shoe] [data-garment-id]").length'),2);
+ const sourceDrawer=await js(`(()=>{const e=document.querySelector('[data-bay=shoe] .m08-drawer-front');return [e.getAttribute('aria-hidden'),e.querySelector('image').getAttribute('href'),e.getBoundingClientRect().width>0];})()`);
+ assert.deepEqual(sourceDrawer,['true','/assets/furniture/furniture-wardrobe-mobile.webp',true]);
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+ await wait('innerWidth===320&&document.documentElement.scrollWidth===320');
+ assert(await js(`document.querySelectorAll('[data-bay=shoe] [data-garment-id]').length===2&&document.querySelector('.m08-drawer-front').getBoundingClientRect().right<=innerWidth`));
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
  assert.equal(await js('document.querySelector("[data-wardrobe-count=wear] b").textContent'),'8');
  assert.equal(await js('document.querySelector("[data-wardrobe-count=wash] b").textContent'),'1');
  const neutralClosetStyle=()=>js('(()=>{const img=document.querySelector(".m08-neutral-photo img");if(!img||!img.complete||!img.naturalWidth)return null;const s=getComputedStyle(img);return [s.mixBlendMode,s.filter,s.objectFit,img.naturalWidth,img.naturalHeight]})()');

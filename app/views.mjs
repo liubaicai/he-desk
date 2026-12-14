@@ -157,6 +157,7 @@ const shelfPhoto=g=>{
  const sample=sampleGarmentPhoto(src);
  return `<span class="m08-thumb${src?' has-image'+(sample?' m08-sample-prop':' m08-neutral-photo'):''}">${src?`<img src="${src}" alt="" loading="lazy" decoding="async" data-closet-photo>`:''}<span class="m08-fallback" aria-hidden="true">${wardrobeGlyph(bay.id)}<small>${label}</small></span></span>`;
 };
+const cabinetDrawerFront='<svg class="m08-drawer-front" viewBox="48 348 384 82" aria-hidden="true" focusable="false"><image href="'+A+'furniture/furniture-wardrobe-mobile.webp" width="480" height="480"/></svg>';
 function closet({url:u,canEdit}){
  const p=u.searchParams,{f,bay,matches:gs,wearable,wash}=wardrobeQuery(list('garments'),p);
  const listURL=wardrobeURL('/wardrobe/items',p);
@@ -173,6 +174,7 @@ function closet({url:u,canEdit}){
   return `<section class="m08-bay bay-${b.id}" data-bay="${b.id}" aria-label="${b.name}">
    <a class="m08-bay-label" href="${tx(more)}">${wardrobeGlyph(b.id)}<span>${b.name} <b>${rows.length}</b></span></a>
    <div class="m08-bay-content">${rows.length?`<div class="m08-rack">${rows.slice(0,b.limit).map(g=>`<a id="${tx(garmentRowId(g.id))}" class="m08-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}" href="${tx(wardrobeOriginURL(garmentURL(g),p,{from:'cabinet',page:'',side:''}))}">${shelfPhoto(g)}</a>`).join('')}</div>`:'<p class="m08-empty-bay">这一格还空着</p>'}
+   ${b.id==='shoe'?cabinetDrawerFront:''}
    ${rows.length>b.limit?`<a class="m08-more" href="${tx(more)}">还有 ${rows.length-b.limit} 件 ›</a>`:''}</div>
   </section>`;
  }).join('');
