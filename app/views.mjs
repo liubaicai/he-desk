@@ -1845,6 +1845,34 @@ function missingPrices({url:u,canEdit}){
   (canEdit&&anything?'<button class="btn primary m37-save" type="submit">保存所选价格</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
   '</form>';
 }
+function helpPage({url,settingsIdentity,appVersion}){
+ const q=(url.searchParams.get('q')||'').trim().slice(0,70),article=url.searchParams.get('article')||url.hash.slice(1)||(!q?'photo':'');
+ const publicMode=settingsIdentity?.mode==='mail'&&!settingsIdentity.account;
+ const rows=[
+  ['photo','camera','衣服正反面怎么拍？','衣物正面、背面与洗标分开拍，图书封面、封底和版权页分开拍。光线均匀，物品铺平，避免拍进孩子、姓名或住址。当前照片只做人工核对，可手工录入。'],
+  ['try-on','stage','3D 试穿说明','试穿只用模板展示外观和搭配，不判断实际合身。模型或设备无法加载时，仍可看二维搭配。内置模型不需要宝宝照片。'],
+  ['spending','wallet','套装图书怎么记账？','套装按一笔实际购买记录，子册不重复记账。退款按实际到账日期记录。礼物、待补价格与实付 0 元是不同状态。'],
+  ['growth','nav-growth-outline','读完一本书会点亮什么？','共读记录表示接触过的主题，家长观察与动手尝试分别记录，不用一次共读推断孩子掌握了技能。'],
+  ['restore','backup','怎样导出家庭资料？','JSON、CSV 或照片包用于查阅与留存，并不等于整库备份。未配置自动备份。恢复应由部署管理员在隔离环境核对版本、范围和已删除资料后完成。']
+ ];
+ const legal=[
+  ['privacy','observation','隐私政策','照片和记录保存在小屋服务；家庭成员按角色访问获准资料。未配置外部图像识别或宝宝照片处理。仅邮箱模式发送验证码。邀请链接由家长手动分享，不发送给陌生人。'],
+  ['terms','book-open','服务条款','请只添加你有权保存和分享的记录或图片。小屋用于家庭记录与搭配示意，不提供医疗、教育测评或尺寸保证。账号或家庭权限问题由小屋管理员协助。']
+ ];
+ const draw=([key,symbol,title,body])=>'<details class="m50-item" id="'+key+'" '+(article===key||q?'open':'')+'><summary>'+icon(symbol)+'<strong>'+title+'</strong>'+icon('chevron-down')+'</summary>'+
+ (key==='photo'?'<div class="m50-photo">'+[['cardigan-blue','正面'],['cardigan-blue-back','背面']].map(([n,side])=>'<figure>'+media('samples/garments/sample-garment-'+n+'-thumb.webp')+'<figcaption>'+side+'</figcaption></figure>').join('')+'</div>':'')+'<p>'+body+'</p></details>';
+ const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(x[0]!=='try-on'||article==='try-on')||(legal.includes(x)&&article===x[0]):x.slice(2).some(t=>t.toLowerCase().includes(q.toLowerCase())));
+ const quick=(key,label,symbol,sub)=>'<a href="/help?article='+key+'#'+key+'">'+icon(symbol)+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
+ const jump=(key,label,symbol)=>'<a href="/help?article='+key+'#'+key+'">'+icon(symbol)+label+'</a>';
+ const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':'/settings')+'" aria-label="返回">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
+ return header+'<section class="m50-hero">'+media('decorations/prop-whale-plush.webp','m50-whale')+media('decorations/prop-oak-plank-thumb.webp','m50-plank')+'<h2>一起把小屋用得更顺手。</h2><p>拍照、换装、记账、共读和数据说明。</p></section>'+
+ '<form class="m50-search" action="/help" method="GET">'+icon('search')+'<input name="q" aria-label="搜索使用问题" maxlength="70" placeholder="搜索使用问题" value="'+tx(q)+'"><button class="btn tiny" type="submit">搜索</button></form>'+
+ '<div class="m50-quick">'+quick('photo','拍照小技巧','camera','衣物、图书拍摄更清晰')+quick('try-on','3D 试穿说明','stage','直观地看模板搭配')+'</div>'+
+ '<section class="m50-section"><h2>'+(q?'搜索结果':'常见问题')+'</h2>'+(matches.map(draw).join('')||'<p>没有找到匹配的问题。'+btn('查看全部帮助','/help','tiny')+'</p>')+'</section>'+
+ '<div class="m50-footer-links">'+jump('privacy','隐私政策','observation')+jump('terms','服务条款','book-open')+jump('version','版本说明','settings')+jump('feedback','反馈问题','compare')+'</div>'+
+ ((article==='version'||article==='feedback')?'<section class="m50-section m50-feedback" id="'+article+'"><h2>版本与反馈</h2><p>应用版本 '+tx(appVersion||'未标记')+'。</p><p>可复制不含个人资料的诊断摘要，不会自动发送。</p>'+control('复制诊断摘要','m50-copy','','primary')+'</section>':'');
+}
+
 export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
  M14:outfitCollection,
@@ -1865,7 +1893,7 @@ export const views={
  M44:privacySettings,
  M45:dataSettings,
  M48:archive,
- M50:()=>heading('帮助与产品说明')+card('<h2>这里可以做什么</h2><p>录入衣物和图书、保存搭配、记共读和花费。3D 使用仓库里的衣物模板，只做样式示意，不判断合身。</p>')+card('<h2 id="privacy">隐私及服务说明</h2><p>家庭内容保存在小屋服务的数据库；当前没有外部图片识别。邮箱模式仅发送一次性登录验证码。邀请链接只在家长明确复制分享后传播。请勿把登录验证码或邀请链接发给陌生人。</p>')+item('建议从今日小屋开始','/today')+item('看所有手机版规格','/settings'),
+ M50:helpPage,
  M51:fallback,
  M53:wishlist,M54:catalogDetail,
  M52:()=>heading('录入草稿箱')+note('草稿保存在本机，未确认不会进入库存。')+

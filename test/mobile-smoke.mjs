@@ -1187,6 +1187,28 @@ try{
  await js('document.querySelector(".m41-rename form").requestSubmit()');await wait('document.querySelector(".m41-home h1").textContent==="本机小鲸之家"');
  await open('/settings','本机小鲸之家',origin);
 
+ const helpRequests50=requests.length;
+ await open('/help','使用帮助',familyOrigin);
+ assert(!requests.slice(helpRequests50).includes(familyOrigin+'/api/records'));
+ assert(await js('document.querySelector("#photo").open&&document.querySelectorAll("#photo figure").length===2'));
+ for(const width of [390,320])if(shouldSnap('m50-help-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m50-help-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/help?q=退款','套装图书怎么记账？',familyOrigin);
+ assert(await js('document.querySelectorAll(".m50-item").length===1&&document.querySelector("#spending").open'));
+ await open('/help?article=privacy','隐私政策',familyOrigin);assert(await js('document.querySelector("#privacy").open'));
+ await open('/help?article=feedback','复制诊断摘要',familyOrigin);
+ await js('Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:()=>Promise.reject(new Error("clipboard unavailable"))}})');
+ await click('[data-action=m50-copy]');await wait('!!document.querySelector("#m50-copy-area")');
+ const summary50=await js('document.querySelector("#m50-copy-area").value');
+ assert.match(summary50,/应用版本：0\.1\.0/);assert(!/@|https?:|\/api\//.test(summary50));
+ await click('#sheet [data-action=close]');
+ assert(!requests.slice(helpRequests50).includes(familyOrigin+'/api/records'));
  await open('/auth/login','欢迎回到小鲸成长屋',familyOrigin);
  assert.equal(codes.size,0);assert(!requests.includes(familyOrigin+'/api/records'));
  await snap('family-login');

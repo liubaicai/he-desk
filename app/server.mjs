@@ -25,6 +25,7 @@ import {createHash} from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
+catalog.appVersion=JSON.parse(await readFile(join(root,'package.json'),'utf8')).version;
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const routes = catalog.pages.flatMap(page => page.routes.map(path => ({
   page, path, rx: new RegExp('^' + path.split('/').map(s => s.startsWith(':') ? '[^/]+' : esc(s)).join('/') + '/?$')
