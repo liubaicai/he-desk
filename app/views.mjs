@@ -1428,6 +1428,10 @@ function purchaseLedger({url:u,canEdit,canExport}){
    ${amount===null?'':`<b class="m34-money">${shownYuan(amount)}</b>`}${arrow}</a>`;
  };
  const index=stats.rows.filter(r=>r.kind!=='unknown'),missing=stats.rows.filter(r=>r.kind==='unknown');
+ const hasPriorPayment=index.some(r=>r.kind==='refund'&&isoDate(r.x.date)&&
+  (f.from&&r.x.date<f.from||f.to&&r.x.date>f.to));
+ const rangeNote=hasPriorPayment?'<p class="m34-cross-date" data-m34-out-of-range-payment>本结果中有退款的原付款不在所选日期内。净投入只按当前筛选计算。</p>':'';
+
  const range=`<details class="m34-range"${f.invalid?' open':''}><summary>${m29Glyph('date')}${tx(f.invalid?'核对日期':dateText)}${icon('chevron-down')}</summary>
   <form data-form="m34-dates" class="m34-date-form">
    ${field('按月查看','month',month,'month')}<button type="submit" name="op" value="month" class="btn">查看所选月份</button>
@@ -1450,7 +1454,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const art=`<span class="m34-footer-art" aria-hidden="true">${media('decorations/decoration-little-book.svg')}</span>`;
  const footer=canEdit||canExport?`<footer class="m34-footer">${art}${canEdit?btn(icon('add')+' 新增购买',queryPath('/spending/purchases/new',q),'primary m34-add'):''}
   ${canExport?control('导出 CSV','m34-export','','m34-export'):''}</footer>`:'';
- return top+range+counts+controls+(index.length?`<section class="m34-list" aria-label="流水明细">${index.map(row).join('')}</section>`:'')+
+ return top+range+counts+rangeNote+controls+(index.length?`<section class="m34-list" aria-label="流水明细">${index.map(row).join('')}</section>`:'')+
  (missing.length?`<section class="m34-list m34-missing" aria-label="待补价格"><h2>◇ 价格待补 ${canEdit?btn('批量补充',queryPath('/spending/missing-prices',q),'tiny'):''}</h2>${missing.map(row).join('')}</section>`:'')+
  (!stats.rows.length?`<section class="m34-empty"><h2>${f.invalid?'请核对日期范围':'没有符合条件的购买流水'}</h2>${btn('清空筛选',set({from:'',to:'',category:'',type:'all',q:''}),'tiny')}</section>`:'')+
  `<p data-m34-status role="status" class="m34-status"></p>${canExport?btn('导出家庭记录','/settings/data','tiny m34-full-export'):''}`+footer;
