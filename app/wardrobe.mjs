@@ -24,13 +24,45 @@ export function wardrobeURL(path,input,overrides={}){
  if(!wardrobeBays.some(b=>b.id===p.get('bay')))p.delete('bay');
  const q=p.toString();return path+(q?'?'+q:'');
 }
-// Only list/cabinet return sources and known wardrobe query keys travel through edit.
+const wardrobeEntity=/^[A-Za-z0-9_-]{1,100}$/;
+function tryDetailFields(input){
+ const ids=input.get('tryIds')?.split(',')||[];
+ if(input.getAll('tryIds').length!==1||ids.length<1||ids.length>6||new Set(ids).size!==ids.length||!ids.every(id=>wardrobeEntity.test(id)))return null;
+ const avatar=input.get('tryAvatar'),origin=input.get('trySource');
+ const requestedAvatar=input.has('tryAvatar')?(input.getAll('tryAvatar').length===1&&/^[A-Za-z0-9_@.-]{1,100}$/.test(avatar||'')?avatar:''):null;
+ return {ids,avatar:requestedAvatar,
+  live:input.getAll('tryLive').length===1&&input.get('tryLive')==='1',origin:wardrobeEntity.test(origin||'')?origin:''};
+}
+export function tryOnDetailReturn(input,itemId){
+ if(input.get('from')!=='try-on')return '';
+ const origin=tryDetailFields(input);if(!origin||!origin.ids.includes(itemId))return '';
+ return tryOnURL(origin.ids.map(id=>({id})),origin.avatar,origin.live,origin.origin);
+}
+export function tryOnDetailLink(path,items,avatar,live,origin){
+ const input=new URLSearchParams({from:'try-on',tryIds:items.map(x=>x.id).join(',')});
+ if(avatar!==null&&avatar!==undefined)input.set('tryAvatar',avatar);
+ if(live)input.set('tryLive','1');
+ if(origin)input.set('trySource',origin);
+ return wardrobeOriginURL(path,input);
+}
+// Known wardrobe return sources travel through photo, edit and view; never accept a URL to follow.
+
 export function wardrobeOriginURL(path,input,overrides={}){
  const href=wardrobeURL(path,input,{batch:'',...overrides});
  const from=Object.hasOwn(overrides,'from')?overrides.from:input.get('from');
  const side=Object.hasOwn(overrides,'side')?overrides.side:input.get('side');
  const extra=new URLSearchParams();
  if(from==='cabinet'||from==='list')extra.set('from',from);
+ if(from==='try-on'){
+  const source=tryDetailFields(input);
+  if(source){
+   extra.set('from','try-on');extra.set('tryIds',source.ids.join(','));
+   if(source.avatar!==null)extra.set('tryAvatar',source.avatar);
+   if(source.live)extra.set('tryLive','1');
+   if(source.origin)extra.set('trySource',source.origin);
+  }
+ }
+
  if(from==='outfit'&&/^[a-zA-Z0-9_-]{1,100}$/.test(input.get('outfitId')||'')){
   extra.set('from','outfit');extra.set('outfitId',input.get('outfitId'));
   const old=input.get('outfitList')||'';

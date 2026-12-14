@@ -1451,6 +1451,13 @@ try{
   await nap(85);await snap('m02b-flat-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.try-flat-items [data-flat-id=home-light]');
+ await wait('location.pathname==="/wardrobe/items/home-light"&&document.querySelector(".m12-title a")?.getAttribute("aria-label")==="返回原试穿"');
+ await click('.m12-title a:first-child');
+ await wait('location.pathname==="/try-on"&&new URL(location.href).searchParams.get("avatarVersionId")==="unavailable"&&!!document.querySelector(".try-flat-items")');
+ assert.deepEqual(await js('[...document.querySelectorAll("[data-flat-id]")].map(a=>a.dataset.flatId)'),['home-light','home-bottom','home-shoes']);
+ assert(await js('!document.querySelector("#tryon-stage canvas")&&!new URL(location.href).searchParams.has("view")'));
+ await snap('m02e-detail-return-390');
 
  const outfitIds=()=>js('Array.from(document.querySelectorAll(".scene-list a"),a=>a.pathname.split("/").pop())');
  const swap=async id=>{

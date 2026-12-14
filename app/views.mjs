@@ -12,7 +12,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL} from './wardrobe.mjs';
+import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,tryOnDetailLink,tryOnDetailReturn} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,matchCandidates,bookEvidenceURL,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -357,10 +357,11 @@ function garmentDetail({id,url:u,canEdit}){
  const outfitId=source==='outfit'?p.get('outfitId'):'';
  const fromOutfit=outfitId&&outfitIds(one('outfits',outfitId)).includes(id)?'/outfits/'+encodeURIComponent(outfitId)+outfitSource(u):'';
  const archivedRow=source==='archive'?list('garments',{archive:true}).find(row=>row.id===id):null;
- const home=source==='archive'?archiveBack(p,archivedRow,'garments'):fromOutfit||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor;
+ const fromTryOn=tryOnDetailReturn(p,id);
+ const home=source==='archive'?archiveBack(p,archivedRow,'garments'):fromOutfit||fromTryOn||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor;
  const glyph=editorGlyph;
  const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
- const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}" aria-label="${fromOutfit?'返回搭配详情':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
+ const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}" aria-label="${fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
  if(!g&&source==='archive'){
   const a=archivedRow;
   if(a)return title+card(img(a.photo,a.name,'m48-detail-photo')+'<h2>'+tx(a.name)+'</h2><p>已归档 · '+tx(a.category||'未分类')+' · '+tx(archiveReason(a))+'</p>'+btn('查看穿着记录','/wear-logs?garmentId='+encodeURIComponent(a.id),'tiny')+btn('返回收藏箱',home,'tiny'),'m48-read-only');
@@ -1508,6 +1509,7 @@ function tryon({url:u,canEdit=true}){
  const resolved=use.map(g=>[g,resolveModel(g)]),problems=resolved.filter(([,x])=>!x.model);
  const stage=problems.length||current.issue||versionOff?[]:resolved.map(([,x])=>x.model);
  const canRestoreVersion=u.searchParams.has('avatarVersionId')&&versionOff;
+ const detail=g=>tryOnDetailLink(garmentURL(g),use,avatar,u.searchParams.get('view')==='3d',origin);
  const tryGlyph=n=>'<svg class="try-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  pick:'<path d="M3.5 6.5h3c3 0 4 3.2 5.4 5.5s2.4 5.5 5.6 5.5h3m-3-3 3 3-3 3m-14-3h3c2 0 3-1.4 4-3m3-5c1-2 1.8-3 4-3h3m-3-3 3 3-3 3"/>',
  wear:'<path d="M10 8a2 2 0 1 1 3.5 1.4C12.7 10.3 12 11 12 12l8.4 4.7c1.3.7.8 2.7-.8 2.7H4.4c-1.6 0-2.1-2-.8-2.7L12 12"/>',
@@ -1522,7 +1524,7 @@ function tryon({url:u,canEdit=true}){
  };
  const flat=use.length?`<section class="try-flat" aria-label="所选衣物二维预览">
  <div class="try-flat-title">二维衣物搭配 <small>只展示衣物，不模拟合身</small></div>
- <div class="try-flat-items">${use.map(g=>`<a href="${garmentURL(g)}" data-flat-id="${tx(g.id)}">${img(g.photo,'')||'<span class="try-flat-icon">'+icon('nav-wardrobe-outline')+'</span>'}<b>${tx(g.name)}</b></a>`).join('')}</div></section>`:'';
+ <div class="try-flat-items">${use.map(g=>`<a href="${tx(detail(g))}" data-flat-id="${tx(g.id)}">${img(g.photo,'')||'<span class="try-flat-icon">'+icon('nav-wardrobe-outline')+'</span>'}<b>${tx(g.name)}</b></a>`).join('')}</div></section>`:'';
  const choices=tryOnPicks(use,inventory);
  const weather=state.weather,now=weather?.date===day()&&weather.temp!=null;
  const waiting=inventory.filter(g=>g.care==='待洗').length;
@@ -1536,7 +1538,7 @@ function tryon({url:u,canEdit=true}){
  ${current.issue?note(current.issue):''}
  ${problems.map(([g,x])=>note(tx(g.name)+'：'+tx(x.issue)+'，保留二维。',garmentURL(g)+'/model?mode=view')).join('')}
  ${use.length||choices.length?`<div class="try-sets">${use.length?choiceCard(use,'当前搭配',true):''}${choices.map((x,i)=>choiceCard(x,'搭配 '+(i+1))).join('')}</div>`:''}
- ${use.length?`<details class="try-details"><summary>查看当前 ${use.length} 件单品</summary><div class="scene-list">${use.map(g=>`<a href="${garmentURL(g)}">${img(g.photo,g.name)}<span>${tx(g.name)}</span></a>`).join('')}</div></details>`:'<p class="muted">先从衣柜选可穿的衣物。</p>'}
+ ${use.length?`<details class="try-details"><summary>查看当前 ${use.length} 件单品</summary><div class="scene-list">${use.map(g=>`<a href="${tx(detail(g))}">${img(g.photo,g.name)}<span>${tx(g.name)}</span></a>`).join('')}</div></details>`:'<p class="muted">先从衣柜选可穿的衣物。</p>'}
  <div class="actions try-actions">${control(tryGlyph('pick')+(use.length?'换一件':'选择衣物'),'pick-garment','','')}${canEdit&&use.length&&!current.incompatible?btn(tryGlyph('wear')+'今天穿这套',wearPath({create:true,ids:use.map(g=>g.id),source:origin,today:true}),'primary'):''}</div>
  ${waiting?note('衣柜有 '+waiting+' 件待洗','/wardrobe/items?care=待洗'):''}</section>`;
 }

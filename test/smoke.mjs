@@ -1,3 +1,4 @@
+import {tryOnDetailLink,tryOnDetailReturn} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resume.mjs';
@@ -797,4 +798,16 @@ test('explicit shelf return keeps allowed filters and uses no nested redirect or
  assert.equal(out.hash,'#shelf-book-book-id');assert.equal(out.searchParams.has('batch'),false);
  assert.equal(shelfLinks.bookShelfReturn(new URLSearchParams('from=https://evil.invalid/'),'safe'),'');
  assert.equal(new URL(shelfLinks.bookShelfReturn(u.searchParams,'book-id',{anchor:false}),'https://synthetic.invalid').hash,'');
+});
+
+test('return from one garment restores only the original safe try-on set and does not silently use a default avatar',()=>{
+ const detail=new URL(tryOnDetailLink('/wardrobe/items/a',[{id:'a'},{id:'b'}],'held-version',false,''),'https://synthetic.invalid');
+ const back=new URL(tryOnDetailReturn(detail.searchParams,'a'),'https://synthetic.invalid');
+ assert.equal(back.pathname,'/try-on');assert.equal(back.searchParams.get('ids'),'a,b');
+ assert.equal(back.searchParams.get('avatarVersionId'),'held-version');assert(!back.searchParams.has('view'));
+ assert.equal(tryOnDetailReturn(detail.searchParams,'not-in-set'),'');
+ assert.equal(tryOnDetailReturn(new URLSearchParams('from=try-on&tryIds=a,a'),'a'),'');
+ assert.equal(tryOnDetailReturn(new URLSearchParams('from=try-on&tryIds=a,https%3A%2F%2Fexample.invalid'),'a'),'');
+ const invalid=new URL(tryOnDetailLink('/wardrobe/items/a',[{id:'a'}],'',false,''),'https://synthetic.invalid');
+ assert.equal(new URL(tryOnDetailReturn(invalid.searchParams,'a'),'https://synthetic.invalid').searchParams.get('avatarVersionId'),'');
 });
