@@ -1,3 +1,4 @@
+import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resume.mjs';
 import {growthEvidence,growthNodeReturn,growthTimelineReturn,timelineFilters,timelineGroups} from '../app/growth.mjs';
 import {editionReading,lastBookReaction,filterReading} from '../app/book-history.mjs';
 import test from 'node:test';
@@ -744,4 +745,32 @@ test('M37 only fills gaps, rolls back a stale batch and replays without duplicat
  assert.equal((await call('/purchases/'+zero.id,'DELETE',undefined,1)).status,200);
  const replay=await batch('commit',requests).then(r=>r.json());assert(replay.replayed&&!replay.rows.some(x=>x.id===zero.id));
  assert.equal((await records()).purchases.length,3);
+});
+
+test('main tab resume keeps only safe top-level filters within the exact authenticated scope',()=>{
+ const root='https://synthetic.invalid';
+ const person={mode:'mail',account:{id:'user-a',home:'home-a',role:'editor'}};
+ const key=mainTabScope(person,'child-a'),differentChild=mainTabScope(person,'child-b');
+ const state=createMainTabResume();assert(state.use(key));
+ const shelf=new URL('/bookshelf?q=animal&tag=read&page=2&token=discard&draftId=discard#private',root);
+ state.remember(shelf,129.6);
+ assert.deepEqual(state.recalled('/bookshelf'),{href:'/bookshelf?q=animal&tag=read&page=2',y:130});
+ const cat=new URL('/wardrobe/items/child-garment?from=private',root);
+ state.remember(cat,12345);assert.equal(state.recalled('/wardrobe'),undefined);
+ assert.equal(mainTabURL(new URL('/invite/never-remembered',root)),null);
+ state.use(differentChild);assert.equal(state.recalled('/bookshelf'),undefined);
+ for(const account of [
+  {...person.account,home:'home-b'},
+  {...person.account,role:'viewer'},
+  {...person.account,id:'different-user'}
+ ]){
+  state.use(key);state.remember(shelf,12);
+  assert.notEqual(mainTabScope({mode:'mail',account},'child-a'),key);
+  state.use(mainTabScope({mode:'mail',account},'child-a'));
+  assert.equal(state.recalled('/bookshelf'),undefined);
+ }
+
+ state.use(key);state.remember(shelf,70);
+ state.use(mainTabScope({mode:'mail',account:null}));state.use(key);
+ assert.equal(state.recalled('/bookshelf'),undefined);
 });

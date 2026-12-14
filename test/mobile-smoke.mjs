@@ -1928,6 +1928,24 @@ try{
  for(const p of ['/settings/account','/settings/family',invite]){
   const r=await fetch(familyOrigin+p);assert.equal(r.status,200);
  }
+ // The existing fake invite recipient switches to a new household in the same JS document.
+ await open('/bookshelf?theme=语言&q=旧小屋筛选','宝贝书架',familyOrigin);
+ const tabOldHousehold=await js('fetch("/api/family/session").then(r=>r.json()).then(x=>x.account)');
+ assert.equal(tabOldHousehold.role,'viewer');
+ await js('window.tabResumeDocument=true;window.confirm=()=>true;void 0');
+ await click('nav [data-main-tab="/growth"]');await wait('location.pathname==="/growth"');
+ await click('a[aria-label="设置"]');await wait('location.pathname==="/settings"');
+ await click('a[href="/settings/family"]');await wait('!!document.querySelector("[data-action=family-leave]")');
+ await click('[data-action=family-leave]');await wait('location.pathname==="/onboarding"');
+ await fill('[name=name]','新建的合成小屋');await submit();await wait('location.search.includes("step=child")');
+ await fill('[name=nickname]','另一个合成孩子');await fill('[name=birth]','2024-06');await submit();
+ await wait('location.search.includes("preferences")');await submit();await wait('location.pathname==="/today"');
+ const tabNewHousehold=await js('fetch("/api/family/session").then(r=>r.json()).then(x=>x.account)');
+ assert.equal(tabNewHousehold.id,tabOldHousehold.id);
+ assert.notEqual(tabNewHousehold.home,tabOldHousehold.home);assert.equal(tabNewHousehold.role,'admin');
+ assert(await js('window.tabResumeDocument===true'));
+ await click('nav [data-main-tab="/bookshelf"]');await wait('location.pathname==="/bookshelf"&&location.search===""');
+ assert.equal(await js('document.querySelector(".m03-search [name=q]").value'),'');
  // M03: no demo books, then seven real holdings and distinct older/newer reading logs.
  const putShelf=async(kind,id,value)=>{
   const r=await fetch(shelfOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
@@ -1953,6 +1971,21 @@ try{
  assert(await js('document.querySelector(".m03-read-info").textContent.includes("已共读 1 次")'));
  await click('.m03-pager a');await wait('new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');
  assert.equal(await js('document.querySelector(".m03-book").getAttribute("href")'),'/books/shelf-7');
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:560,deviceScaleFactor:1,mobile:true});
+ await wait('innerWidth===320&&innerHeight===560');
+ await js('scrollTo(0,150);void 0');await wait('scrollY>24');
+ const shelfScroll=await js('scrollY');
+ await click('nav [data-main-tab="/spending"]');await wait('location.pathname==="/spending"');
+ await click('.m05-cats a[href*="category=%E8%A1%A3"]');await wait('new URL(location.href).searchParams.get("category")==="衣物"');
+ await click('nav [data-main-tab="/bookshelf"]');
+ await wait('location.pathname==="/bookshelf"&&new URL(location.href).searchParams.get("page")==="2"&&new URL(location.href).searchParams.get("q")==="书架验收"&&Math.abs(scrollY-'+shelfScroll+')<3');
+ assert(await js('new URL(location.href).searchParams.get("theme")==="认知"||new URL(location.href).searchParams.get("tag")==="认知"'));
+ await snap('m01d-tab-resume-320');
+ await click('nav [data-main-tab="/spending"]');
+ await wait('location.pathname==="/spending"&&new URL(location.href).searchParams.get("category")==="衣物"');
+ await click('nav [data-main-tab="/bookshelf"]');await wait('new URL(location.href).searchParams.get("page")==="2"');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
  await click('.m03-book');await wait('location.pathname==="/books/shelf-7"');
  await js('history.back(); void 0');await wait('location.pathname==="/bookshelf" && new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');
  await fill('[name=q]','978-7-5332-5673-9');await submit();

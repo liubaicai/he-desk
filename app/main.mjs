@@ -1,3 +1,4 @@
+import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {localPhotoAccept,validateLocalPhoto} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
@@ -54,6 +55,7 @@ function updateEditorPhotoRevision(mode,before,after){
  if(editorMemory?.key===editKey(inv,after.id)&&editorMemory.revision===baseRev(before))editorMemory.revision=baseRev(after);
 }
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
+const mainTabResume=createMainTabResume(),tabScope=()=>mainTabScope(userFlow.session,state.settings.childId||'home');
 const routes=(manifest?.pages||[]).flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
 function match(u){
  const missing=()=>({page:manifest?.pages?.find(x=>x.id==='M51')||{id:'M51',name:'异常页'},url:u});
@@ -76,6 +78,19 @@ function go(href,{replace=false}={}){
  history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search+to.hash);
  render(true);
 }
+function openPrimaryTab(path){
+ const key=tabScope();mainTabResume.use(key);
+ if(context.url.pathname===path)return;
+ mainTabResume.remember(context.url,scrollY);
+ const previous=mainTabResume.recalled(path);
+ go(previous?.href||path);
+ if(previous){
+  const justOpened=context;
+  requestAnimationFrame(()=>{
+   if(context===justOpened&&tabScope()===key&&mainTabURL(context.url)===previous.href)scrollTo(0,previous.y);
+  });
+ }
+}
 function brand(today=false){return `<a class="brand" href="/today"><img src="${A}${today?'decorations/decoration-whale.svg':'brand/mark-light.svg'}" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
 function render(scroll=false){
  if(!manifest){startupFallback();return;}
@@ -87,7 +102,7 @@ function renderPage(scroll=false){
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
  if(redirect){history.replaceState({},'',redirect);target=match(new URL(location.href));}
- context=target;
+ context=target;mainTabResume.use(tabScope());
  const display=readDeviceDisplay(userFlow.session.account?.id,state.settings);
  document.documentElement.dataset.scale=display.displayScale;
  document.documentElement.dataset.motion=display.motion;
@@ -129,7 +144,7 @@ function renderPage(scroll=false){
  app.innerHTML=`${tryPage||spendingPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(context.page?.id==='M18'){
   const f=app.querySelector('form[data-form=weather]');
   if(f)f.dataset.m18Initial=JSON.stringify([...new FormData(f)]);
@@ -1002,6 +1017,7 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
+  if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
   if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
    const f=app.querySelector('form[data-form=reading]');
    if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
