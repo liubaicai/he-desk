@@ -3032,6 +3032,7 @@ try{
  await m37put('books','viewport-long-book',{name:longBookTitle,format:'single',inventoryStatus:'在家',isbn:'9787533276812'});
  await m37put('garments','viewport-long-coat',{name:longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
  await m37put('garments','viewport-pants',{name:'合成裤子',category:'下装',fit:'合身',care:'可穿'});
+ await m37put('garments','viewport-new-coat',{name:'ALT'+longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
  for(const width of [320,390]){
   await c('Emulation.setDeviceMetricsOverride',{width,height:width===320?720:844,deviceScaleFactor:1,mobile:true});
   const fitViewport='innerWidth==='+width+'&&document.documentElement.scrollWidth==='+width;
@@ -3039,6 +3040,19 @@ try{
   assert(await js(fitViewport+'&&document.querySelector(".m03-book[href*=viewport-long-book]").getBoundingClientRect().right<=innerWidth'));
   await open('/try-on?ids=viewport-long-coat,viewport-pants&avatarVersionId=unavailable','指定的宝宝形象版本不可用',m37Origin);
   assert(await js(fitViewport+'&&document.querySelector("[data-flat-id=viewport-long-coat] b").textContent==='+JSON.stringify(longGarmentName)));
+  await click('[data-action=pick-garment]');
+  const swapPickerButton=await js(`(()=>{
+   const d=document.querySelector('dialog[open]'),b=d.querySelector('[data-value=viewport-new-coat]');
+   b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+   const box=d.getBoundingClientRect();
+   return {x,y,fit:d.scrollWidth<=d.clientWidth+1&&r.left>=box.left&&r.right<=box.right&&document.elementFromPoint(x,y)?.closest('button')===b};
+  })()`);
+  assert(swapPickerButton.fit,'The long replacement name must fit inside and remain tappable in the picker');
+  await js('window.confirm=()=>true');
+  await c('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:swapPickerButton.x,y:swapPickerButton.y}]});
+  await c('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await wait('!!document.querySelector("[data-flat-id=viewport-new-coat]")&&!!document.querySelector("[data-flat-id=viewport-pants]")&&!document.querySelector("[data-flat-id=viewport-long-coat]")');
+
  }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);

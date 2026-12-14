@@ -286,9 +286,9 @@ nav a.on{background:#dfedf2;color:#346f88}
 .try-actions .btn{border-color:#478398;color:#316c83}
 .try-actions .primary{color:white}
 .try-tray .notice{padding:4px 8px;font-size:12px}
-.try-picker{border:1px solid #ead7c2;border-radius:11px;padding:7px 9px;background:#fffdf6}
+.try-picker{min-width:0;overflow-wrap:anywhere;border:1px solid #ead7c2;border-radius:11px;padding:7px 9px;background:#fffdf6}
 .try-picker summary{font-weight:700;color:#684c37;cursor:pointer}
-.try-picker .btn{min-height:36px}
+.try-picker .btn{min-height:36px;min-width:0}
 .try-header{padding-top:9px}
 .try-header .heading{display:flex;align-items:center;gap:5px;line-height:1}
 .try-header .heading img{width:35px;height:35px}
