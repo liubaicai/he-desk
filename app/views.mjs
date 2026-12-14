@@ -12,7 +12,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,tryOnDetailLink,tryOnDetailReturn} from './wardrobe.mjs';
+import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,tryOnDetailLink,tryOnDetailReturn,garmentDisposition} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,matchCandidates,bookEvidenceURL,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -184,6 +184,7 @@ function closet({url:u,canEdit}){
  ${gs.length?`<div class="m08-cabinet">${media('decorations/prop-pothos-thumb.webp','m08-vine')}${media('decorations/prop-whale-plush.webp','m08-plush')}${rooms}<a class="m08-all" href="${tx(listURL)}">${wardrobeGlyph('hanger')} 查看全部 ›</a></div>`:
  `<section class="m08-blank">${media('ui/ui-state-empty-wardrobe.svg')}<h2>${focused?'没有符合条件的衣物':'衣柜里还没有衣服'}</h2>${focused?btn('清空筛选','/wardrobe','tiny'):''}</section>`}
  <div class="m08-actions">${canEdit?btn(icon('camera')+' 拍照录入','/wardrobe/items/new','primary'):''}${btn(wardrobeGlyph('hanger')+' 去试穿','/try-on','danger')}</div>
+ ${list('garments').some(garmentDisposition)?btn('查看已送人、出售或退货的衣物','/archive?type=garments','tiny m08-retired'):''}
  ${demo()?'<p class="caption m08-demo">演示数据</p>':''}`;
 }
 export function garmentListHeader(){
@@ -400,7 +401,7 @@ function garmentDetail({id,url:u,canEdit}){
  <p>${tx([g.category||'类别待确认',g.fitCheckedAt&&'上次核实 '+g.fitCheckedAt,g.notes].filter(Boolean).join(' · '))}</p>
  ${canEdit?`<div class="actions">${control('修改洗护','care',id,'tiny')}${control('变更去向','m12-status',id,'tiny')}${control('归档衣物','archive','garments:'+id,'tiny')}${control('删除衣物','delete','garments:'+id,'danger tiny')}${g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',id,'tiny'):btn('补拍'+(g.photo?'背面':'正面'),captureURL(p,{update:id,slot:g.photo?'back':'photo'}),'tiny')}</div>`:''}
  </div></details></section>
- <div class="m12-actions">${g.lifecycle&&g.lifecycle!=='在用'?(garmentArchiveDisposition(g)?btn('在收藏箱查看','/archive?type=garments&reason='+garmentArchiveDisposition(g)+'#'+archiveRowId('garments',id),'primary'):'<p>这件衣物已退出在用库存，不参与试穿和搭配。</p>'):btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded,'primary')+(canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?garmentId='+encoded):'')}</div>${demo()?'<p class="m12-caption">M12 · 演示数据</p>':''}`;
+ <div class="m12-actions">${g.lifecycle&&g.lifecycle!=='在用'?(garmentDisposition(g)?btn('在收藏箱查看','/archive?type=garments&reason='+garmentDisposition(g)+'#'+archiveRowId('garments',id),'primary'):'<p>这件衣物已退出在用库存，不参与试穿和搭配。</p>'):btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded,'primary')+(canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?garmentId='+encoded):'')}</div>${demo()?'<p class="m12-caption">M12 · 演示数据</p>':''}`;
 }
 
 const shelfScan='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M3 12h18"/></svg>';
@@ -1869,12 +1870,11 @@ function avatarSettings({url,canEdit}){
  btn('去试穿查看当前版本','/try-on?avatarVersionId='+encodeURIComponent(baseRevision),'primary m40-use');
 }
 const archiveTypes=[['','全部'],['garments','衣物'],['books','图书']];
-const archiveReasons=[['','全部原因'],['small','偏小归档'],['gifted','已送人'],['sold','已出售'],['ordinary','已归档']];
-const garmentArchiveDisposition=row=>row?.lifecycle==='已送人'?'gifted':row?.lifecycle==='已出售'?'sold':'';
-const archiveValue=(row,kind)=>kind==='garments'&&garmentArchiveDisposition(row)||(['gifted','已送出','已送人','送出'].includes(row.archiveReason)?'gifted':['sold','已出售','出售'].includes(row.archiveReason)?'sold':row.fit==='偏小'?'small':'ordinary');
+const archiveReasons=[['','全部原因'],['small','偏小归档'],['gifted','已送人'],['sold','已出售'],['returned','已退货'],['ordinary','已归档']];
+const archiveValue=(row,kind)=>kind==='garments'&&garmentDisposition(row)||(['gifted','已送出','已送人','送出'].includes(row.archiveReason)?'gifted':['sold','已出售','出售'].includes(row.archiveReason)?'sold':row.fit==='偏小'?'small':'ordinary');
 const archiveReason=(row,kind)=>archiveReasons.find(([key])=>key===archiveValue(row,kind))[1];
 const archiveRowId=(kind,id)=>'archive-'+kind+'-'+encodeURIComponent(id);
-const archiveMatches=(row,kind,type,reason,term)=>row&&(row.archived||kind==='garments'&&garmentArchiveDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase())));
+const archiveMatches=(row,kind,type,reason,term)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase())));
 function archiveBack(p,row,kind){
  const q=new URLSearchParams(),type=p.get('type'),reason=p.get('reason');
  if(archiveTypes.some(([k])=>k&&k===type))q.set('type',type);
@@ -1887,7 +1887,7 @@ function archive({canEdit,url}){
  const p=url.searchParams,type=archiveTypes.some(([k])=>k===p.get('type'))?p.get('type'):'',reason=archiveReasons.some(([k])=>k===p.get('reason'))?p.get('reason'):'';
  const term=(p.get('q')||'').trim().slice(0,60);
  const all=['garments','books'].flatMap(kind=>[
-  ...list(kind,{archive:true}),...(kind==='garments'?list(kind).filter(garmentArchiveDisposition):[])
+  ...list(kind,{archive:true}),...(kind==='garments'?list(kind).filter(garmentDisposition):[])
  ].map(row=>({kind,row})));
  const available=all.filter(({kind,row})=>archiveMatches(row,kind,type,reason,term));
  const filter=(key,value)=>{const q=new URLSearchParams(p);value?q.set(key,value):q.delete(key);return archiveBack(q);};
@@ -1903,7 +1903,7 @@ function archive({canEdit,url}){
    '<small>'+(count?(cloth?'曾穿着 ':'共读 ')+count+' 次':'历史记录继续保留')+'</small><div class="m48-actions">'+btn('查看回忆',history,'tiny')+
    (canEdit?(r.archived?control(cloth&&r.lifecycle&&r.lifecycle!=='在用'?'解除归档':'恢复使用','m48-review',kind+':'+r.id,'tiny primary'):btn('核对去向',rowURL(kind,r),'tiny primary')):'')+'</div></div></article>';
  }).join('');
- return head+'<section class="m48-hero">'+media('decorations/prop-whale-plush.webp','m48-whale')+media('decorations/prop-oak-plank-thumb.webp','m48-plank')+'<h2>把用过的好物留在回忆里</h2><p>'+all.length+' 件已归档或有去向 · 账本与使用记录保留</p></section>'+
+ return head+'<section class="m48-hero">'+media('decorations/prop-whale-plush.webp','m48-whale')+media('decorations/prop-oak-plank-thumb.webp','m48-plank')+'<h2>把用过的好物留在回忆里</h2><p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
  '<form class="m48-search" action="/archive" method="GET">'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+'<input name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+

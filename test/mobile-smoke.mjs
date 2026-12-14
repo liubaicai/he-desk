@@ -2777,6 +2777,19 @@ try{
  assert.deepEqual(afterSale48.purchases,beforeSale48.purchases);assert.deepEqual(afterSale48.wear,beforeSale48.wear);
  await click('.m12-title a');
  await wait('location.pathname==="/archive"&&!location.hash&&!document.querySelector(".m48-row")');
+ await putHome('garments','m08c-returned',{name:'合成已退货待洗',category:'上装',fit:'合身',care:'待洗',lifecycle:'已退货'});
+ await open('/wardrobe?q=合成已退货待洗','没有符合条件的衣物');
+ assert(!await js('document.querySelector("[data-garment-id=m08c-returned]")'));
+ assert(await js('document.querySelector("[data-wardrobe-count=wash] b").textContent==="0"'));
+ await click('.m08-retired');await wait('location.pathname==="/archive"');
+ await click('.m48-reasons a[href*="reason=returned"]');
+ await wait('!!document.querySelector("#archive-garments-m08c-returned")');
+ await snap('m08c-returned-history-390');
+ await open('/wardrobe/items?q=合成已退货待洗&care=待洗','没有符合条件的衣物');
+ assert(!await js('document.querySelector("#garment-row-m08c-returned")'));
+ await open('/wardrobe?q=合成已售外套','去试穿');
+ await wait('!!document.querySelector("[data-garment-id=m48-sale]")');
+ assert(await js('document.querySelector("[data-garment-id=m48-sale]")'));
  const syntheticRender=await c('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
   if(location.origin!==${JSON.stringify(origin)}||location.pathname!=='/today')return;
   const desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');let first=true;
