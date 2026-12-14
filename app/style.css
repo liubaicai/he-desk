@@ -197,7 +197,7 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .today-weather>img{width:17px;height:17px;flex:none}
 .today-weather small{color:#946950;font-size:9px}
 .today-hero{margin-inline:-15px;aspect-ratio:941/586;position:relative;overflow:hidden;background:#e1b78e}
-.today-hero>img{width:100%;height:100%;object-fit:cover;display:block}
+.today-hero>img{width:100%;height:100%;object-fit:cover;display:block}.today-hero-room{aspect-ratio:auto}.today-hero-room>img{height:auto}
 .today-capture.btn{position:absolute;bottom:9px;right:10px;background:#fff8eedc;border-color:#e6cbb0;min-height:33px;color:#685039}
 .today-capture .icon{width:15px;height:15px}
 .today-below{display:grid;gap:9px;margin-inline:-7px;padding-block:1px 10px}

@@ -87,7 +87,8 @@ const todayIcon=name=>'<svg aria-hidden="true" class="today-icon today-icon-'+na
  bell:'<path d="M18 10a6 6 0 0 0-12 0c0 4-1.3 5.6-2 6.5h16c-.7-.9-2-2.5-2-6.5ZM10 20a2 2 0 0 0 4 0M11 3h2"/>'
 }[name]||'')+'</svg>';
 function today({url:u,canEdit=true}){
- const garments=list('garments'),ready=garments.filter(canWear),books=list('books');
+ const clothes=list('garments'),garments=clothes.filter(g=>!garmentDisposition(g)),ready=garments.filter(canWear),books=list('books');
+ const formerClothes=clothes.length!==garments.length||list('garments',{archive:true}).length>0;
  const date=day(),w=state.weather,dated=w?.date||w?.updated,when=dated===date?'手填':dated>date?'计划':'历史';
  const choices=new Map(u.searchParams.getAll('pick').map(x=>x.split(':')));
  const todayWeather=w&&dated===date?outfitAdvice(garments,{...w,space:w.space||'室外',minutes:w.minutes||60,activity:w.activity||'日常'},state.settings,Object.fromEntries(choices)):null;
@@ -111,14 +112,15 @@ function today({url:u,canEdit=true}){
  const drafts=canEdit?list('drafts').length:0;
  const weatherChip=w&&w.temp!=null&&w.temp!==''&&Number.isFinite(Number(w.temp))?`${tx(w.city)} · ${tx(w.temp)}℃ <small>${when}</small>`:'设置天气';
  const header=`<div class="today-title"><h1>今天，也在好好长大。<span aria-hidden="true">♥</span></h1>${btn(media('decorations/decoration-sun.svg')+weatherChip,'/weather','tiny today-weather')}</div>`;
- const intro=demo()?'samples/scenes/sample-hero-toddler.webp':'backgrounds/bg-nursery-room-mobile.webp';
- const hero=`<div class="today-hero"><img src="${A+intro}" alt="${demo()?'演示场景中的卡通女孩':'小屋插画'}" width="941" height="586">${canEdit?'<details class="today-add"><summary>'+icon('camera')+' 拍照录入</summary><div>'+btn('拍衣物','/wardrobe/items/new','tiny')+btn('拍图书','/books/new','tiny')+'</div></details>':''}</div>`;
+ const illustrated=demo();
+ const intro=illustrated?'samples/scenes/sample-hero-toddler.webp':'backgrounds/bg-nursery-room-mobile.webp';
+ const hero=`<div class="today-hero${illustrated?'':' today-hero-room'}"><img src="${A+intro}" alt="${illustrated?'演示场景中的卡通女孩':'小屋插画'}" width="${illustrated?941:480}" height="${illustrated?586:360}">${canEdit?'<details class="today-add"><summary>'+icon('camera')+' 拍照录入</summary><div>'+btn('拍衣物','/wardrobe/items/new','tiny')+btn('拍图书','/books/new','tiny')+'</div></details>':''}</div>`;
  const outfitSource=todayWeather?'按今天手填天气选搭':dated&&dated!==date?'未用旧天气 · 手工搭配':'从可穿衣物选搭';
  const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
  const preview=new URL(u);preview.hash='today-outfit';
  const styleBlock=card(`<div class="today-card-label"><h2>${todayIcon('shirt')}今日穿搭</h2>${note(outfitSource,'/weather')}</div>
  ${ids?`<div class="today-strip"><div class="today-items">${styleRows}</div>${btn('看看这套穿搭 ›',preview.pathname+preview.search+preview.hash,'primary tiny today-look')}</div>`:
-  `<div class="today-empty"><p>${garments.length?'没有合身可穿的衣物':'还没录入衣物'}</p>${btn(garments.length?'查看衣柜':canEdit?'拍照录入':'查看衣柜',!garments.length&&canEdit?'/wardrobe/items/new':'/wardrobe','tiny')}</div>`}
+  `<div class="today-empty"><p>${garments.length?'没有合身可穿的衣物':formerClothes?'目前没有在用衣物':'还没录入衣物'}</p>${btn(garments.length?'查看衣柜':canEdit?'拍照录入':'查看衣柜',!garments.length&&canEdit?'/wardrobe/items/new':'/wardrobe','tiny')}</div>`}
  ${ids?`<details class="today-outfit" id="today-outfit" ${u.hash==='#today-outfit'?'open':''}><summary>二维搭配与操作</summary>
  <p class="muted">${tx(rows.map(({item:g})=>g.name).join(' · '))}</p>
  ${todayWeather?.missing.length?note('还缺：'+tx(todayWeather.missing.join('、')),'/wardrobe/items'):''}

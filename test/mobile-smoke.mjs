@@ -1451,6 +1451,10 @@ try{
  await wait('document.querySelector(".today-garment")?.dataset.garmentId==="home-warm"');
  assert.match(await js('document.querySelector(".today-book-copy").innerText'),/测试绘本[\s\S]*已共读 2 次/);
  assert.match(await js('document.querySelector(".today-hero img").getAttribute("src")'),/bg-nursery-room-mobile/);
+ const exactRoomRatio=()=>js('(()=>{const node=document.querySelector(".today-hero img");if(!node?.naturalWidth)return false;const r=node.getBoundingClientRect();return Math.abs(r.height-r.width*node.naturalHeight/node.naturalWidth)<=1&&getComputedStyle(node).objectFit==="contain";})()');
+ await wait('document.querySelector(".today-hero img")?.naturalWidth>0');
+ assert(await exactRoomRatio());
+ if(shouldSnap('m01f-home-room-390'))await snap('m01f-home-room-390');
  await click('.today-look');await wait('document.querySelector("#today-outfit").open');
  await fill('#today-outfit select','上装:home-light');await submit();
  await wait('document.querySelector(".today-garment")?.dataset.garmentId==="home-light"');
@@ -1521,6 +1525,9 @@ try{
  assert(await js('document.querySelectorAll("nav a[aria-current=page]").length===1 && document.querySelector("nav a[aria-current=page]").textContent==="今日"'));
  assert(await js('Array.from(document.querySelectorAll("nav a")).every(e=>e.clientWidth>=44&&e.clientHeight>=44)'));
  assert(await js('getComputedStyle(document.querySelector("nav a.on .nav-mark")).backgroundColor!==getComputedStyle(document.querySelector("nav a:not(.on) .nav-mark")).backgroundColor'));
+ await wait('document.querySelector(".today-hero img")?.naturalWidth>0');
+ assert(await exactRoomRatio());
+ await snap('m01f-home-room-320');
  await snap('today-narrow');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  // M08: same scoped query goes from cabinet to list to detail, with no hidden batch selection.
@@ -2833,11 +2840,13 @@ try{
   assert.equal(response.status,200,await response.text());
  };
  await tonightPut('settings','home',{demo:false,nickname:'合成共读小屋',childId:'tonight-child'});
+ await tonightPut('garments','tonight-former',{name:'合成已出售的衣服',lifecycle:'已出售',fit:'合身',care:'可穿',category:'上装'});
  for(const [key,data] of [['excluded',{name:'不推荐的合成单册',exclude:true}],['set',{name:'馆藏合成套装',format:'set'}],['loan',{name:'借出的合成单册',inventoryStatus:'借出'}]]){
   await tonightPut('books','tonight-'+key,data);
   await tonightPut('reading','tonight-log-'+key,{bookId:'tonight-'+key,source:'自有',date:beijingDay,childId:'tonight-child'});
  }
  await open('/today','暂时没有可推荐的单册',tonightOrigin);
+ assert(await js('document.querySelector(".today-empty").textContent.includes("目前没有在用衣物")&&document.querySelector(".today-empty a").pathname==="/wardrobe/items/new"'));
  assert(await js('document.querySelector(".today-read-btn").pathname==="/bookshelf"'));
  const goodTonight={name:'家中可读的合成单册',isbn:'9787533276812',photo:'/assets/samples/books/sample-book-animal-friends-thumb.webp'};
  await tonightPut('books','tonight-valid',{...goodTonight,isbn:'9787533256739'});
