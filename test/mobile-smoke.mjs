@@ -3190,6 +3190,31 @@ try{
    scroll:document.documentElement.scrollWidth})`);
   assert.deepEqual(shares,{net:'48600',inside:['59%','41%'],legend:['59%','41%'],scroll:width});
  }
+
+ await m37put('garments','pending-edit-coat',{name:'合成编辑的衣物',category:'上装',fit:'合身',care:'可穿'});
+ await m37put('books','pending-edit-book',{name:'合成编辑的绘本',format:'single',inventoryStatus:'在家',isbn:'9787506365437'});
+ const editorCases=[
+  ['/wardrobe/items/pending-edit-coat/edit','确认这件衣服','garment','garments','pending-edit-coat'],
+  ['/books/pending-edit-book/edit','编辑图书信息','book','books','pending-edit-book']
+ ];
+ for(const [url,heading,kind,recordKind,recordId] of editorCases){
+  await open(url,heading,m37Origin);
+  const form='[data-form='+kind+']',endpoint='/api/records/'+recordKind+'/'+recordId;
+  await fill(form+' [name=notes]','这次明确提交的编辑备注');
+  await js(`(()=>{
+   const real=window.fetch.bind(window);
+   window.fetch=(url,opts)=>url===${JSON.stringify(endpoint)}&&opts?.method==='PUT'?
+    new Promise(resolve=>{window.editorRelease=()=>{window.fetch=real;resolve(real(url,opts));};}):real(url,opts);
+  })()`);
+  await js('document.querySelector('+JSON.stringify(form)+').requestSubmit()');
+  await wait('typeof window.editorRelease==="function"');
+  assert(await js(`(()=>{const f=document.querySelector(${JSON.stringify(form)});return f.getAttribute('aria-busy')==='true'&&f.elements.notes.disabled&&f.elements.notes.value==='这次明确提交的编辑备注';})()`));
+  if(kind==='garment'){await click('[data-editor-retake]');assert(await js('location.pathname.endsWith("/edit")'));}
+  await js('window.editorRelease();window.editorRelease=null;void 0');
+  await wait('!document.querySelector('+JSON.stringify(form)+')');
+  const matches=(await fetch(m37Origin+'/api/records').then(r=>r.json()))[recordKind].filter(x=>x.id===recordId);
+  assert.deepEqual(matches.map(x=>x.notes),['这次明确提交的编辑备注']);
+ }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);

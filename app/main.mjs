@@ -1738,15 +1738,20 @@ async function saveEditor(f,values,intent){
  const configure=f.elements.configure.checked;
  if(inventory&&intent==='draft'){
   if(!garmentEditDraftId(id))throw Error('这件衣物暂不支持存编辑草稿，输入仍在本页');
+  const resume=pauseSubmittedInputs(f);
+  setEditorStatus(f,'正在保存衣物草稿，请稍等。');
   try{
    await save('drafts',{...stm,id:garmentEditDraftId(id),kind:'garmentedit',garmentId:id,name:patch.name||row.name||'衣物草稿',baseRev:revision,
     fields:garmentEditorPatch(patch,row),configure,updated:day()},{optimistic:true});
   }catch(e){if(context===current)setEditorStatus(f,e.message+'；本页输入仍保留。',e.status===409);return;}
+  finally{resume();}
   if(context===current)setEditorStatus(f,'编辑草稿已保存，可以从草稿箱继续。衣柜和账目都没有改动。');
   return;
  }
  if(intent!=='draft'&&!patch.name)throw Error('请输入名称');
  if(revision!==baseRev(row)){setEditorStatus(f,'记录已有其他更新，输入仍保留。请先核对最新记录。',true);return;}
+ const resume=pauseSubmittedInputs(f);
+ setEditorStatus(f,intent==='draft'?'正在保存衣物草稿，请稍等。':'正在保存衣物资料，请稍等。');
  try{
   let staged=null;
   if(!inventory){
@@ -1776,6 +1781,7 @@ async function saveEditor(f,values,intent){
   else go(wardrobeOriginURL(item,current.url.searchParams));
   pop(cleanup||'衣物已保存');
  }catch(e){if(context===current)setEditorStatus(f,e.message+'；本页输入仍保留。',e.status===409);}
+ finally{resume();}
 }
 function reportSetOperation(message,refresh=false){
  const status=app.querySelector('.m25-feedback');
@@ -1819,6 +1825,8 @@ async function saveBookEditor(f,data,mode){
  const source=form.purchaseSource||'none',purchase={source,amount:form.purchaseAmount||'',date:source==='none'?'':form.purchaseDate||''};
  const members=fresh&&fields.format==='set'?[...(form.memberNames||'').split(/\n/).map(n=>n.trim()).filter(Boolean).map(name=>({name,summary:subject?.members?.find(m=>!m.bookId&&m.name===name)?.summary||''})),
     ...data.getAll('linkedCopy').map(bookId=>({bookId,summary:subject?.members?.find(m=>m.bookId===bookId)?.summary||''}))]:[];
+ const resume=pauseSubmittedInputs(f);
+ report(mode==='draft'?'正在保存图书草稿，请稍等。':'正在保存图书资料，请稍等。');
  try{
   if(!subject)throw Object.assign(Error('记录已不存在，请返回书架核对'),{status:409});
   let row;
@@ -1842,7 +1850,7 @@ async function saveBookEditor(f,data,mode){
    if(fields.format==='set'&&fields.setCount!=null&&fields.setCount<(subject.members||[]).length)throw Error('总册数不能少于已登记册数');
    if(['name','author','isbn'].some(k=>(fields[k]||'')!==(subject[k]||''))){
     const dup=candidates(list('books').filter(x=>x.id!==id),fields).filter(x=>x.rank>=2);
-    if(dup.length&&!confirm('书架有 '+dup.length+' 条相近记录。确认修改这册？'))return;
+    if(dup.length&&!confirm('书架有 '+dup.length+' 条相近记录。确认修改这册？')){report('未保存，当前填写内容仍在。');return;}
    }
    const stock=bookEditorInventory(subject,fields);
    row=await save('books',{...subject,...fields,...bookStates(subject,{...fields,inventoryStatus:stock}),_rev:rev},{optimistic:true});
@@ -1880,12 +1888,12 @@ async function saveBookEditor(f,data,mode){
     }catch(err){report(err.message);}finally{reload.disabled=false;}
    };
   }
- }
+ }finally{resume();}
 }
 
 const compareChoices=()=>compareBookChoices(list('books'),list('books',{archive:true}),list('editions'));
 const comparisonChoice=key=>compareBookSelection(compareChoices(),key);
-function pauseLogInputs(form){
+function pauseSubmittedInputs(form){
  const fields=[...form.elements].filter(el=>'disabled'in el&&!el.disabled);
  form.setAttribute('aria-busy','true');
  for(const field of fields)field.disabled=true;
@@ -2646,7 +2654,7 @@ async function submitted(e){
     if(outside&&!o.editionId&&o.editionIsbn?.trim()&&!isbnKey(o.editionIsbn))throw Error('馆外 ISBN 不正确，可以留空');
     const values=readingInput({...o,minutes:o.minutes===''?null:Number(o.minutes)});
     const recordId=id||(f.dataset.requestId||=uid());
-    resume=pauseLogInputs(f);
+    resume=pauseSubmittedInputs(f);
     const r=await save('reading',{...previous,...values,id:recordId,readingEntry:1,source:readingSources[key],growthTheme:o.growthTheme,
      ...(!previous&&state.settings.childId?{childId:state.settings.childId}:{}),
      ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})},{optimistic:true});
@@ -2673,7 +2681,7 @@ async function submitted(e){
    if(id&&!old){fail('这条穿着记录已不存在');return;}
    if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
    const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
-   const source=q.get('outfitId')||'',resume=pauseLogInputs(f);
+   const source=q.get('outfitId')||'',resume=pauseSubmittedInputs(f);
    row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{
     try{
