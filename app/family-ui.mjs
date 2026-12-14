@@ -1,8 +1,8 @@
 import {A,tx} from './store.mjs';
-export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),setupEdits:{},inviteLink:null,inviteId:null,inviteExpires:null};
+export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),setupEdits:{},inviteLink:null,inviteId:null,inviteExpires:null,invitePending:new Set()};
 const nav=(url,label,type='')=>`<a href="${tx(url)}" class="btn ${type}">${label}</a>`;
 const button=(a,label,type='',v='')=>`<button type="button" class="btn ${type}" data-action="${a}" data-value="${tx(v)}">${label}</button>`;
-const form=(n,contents)=>`<form class="family-form" data-form="family-${n}">${contents}</form>`;
+const form=(n,contents,busy=false)=>`<form class="family-form" data-form="family-${n}"${busy?' aria-busy="true"':''}>${contents}</form>`;
 const field=(name,label,value='',attrs='',type='text')=>`<label class="field">${label}<input type="${type}" name="${name}" value="${tx(value)}" ${attrs}></label>`;
 const submit=(label,type='primary')=>`<button class="btn ${type}" type="submit">${label}</button>`;
 const card=(label,x)=>`<section class="family-card"><h2>${label}</h2>${x}</section>`;
@@ -111,10 +111,14 @@ function setup(c){
  <p class="m07-status" role="status"></p>${submit(['继续，认识宝贝 →','继续，设置偏好 →','完成，进入小屋 →'][i],'primary family-cta')}
  ${button('family-paste','我有家庭邀请 ›','m07-invite')}`);
 }
+export function inviteScope(session=userFlow.session){
+ const a=session?.account;return session?.mode==='mail'&&a?.id&&a.home&&a.role==='admin'?JSON.stringify([a.id,a.home]):null;
+}
 function members(){
  const v=userFlow.page,u=userFlow.session.account;
  if(!v)return '<p class="family-soft">正在加载家庭成员…</p>';
- const admin=v.managed&&v.role==='admin',isLocal=!v.managed;
+ const admin=v.managed&&v.role==='admin',isLocal=!v.managed,generating=userFlow.invitePending.has(inviteScope());
+ const locked=generating?' disabled':'';
  const mark=(kind)=>'<img src="'+A+'icons/'+kind+'.svg" alt="">';
  const prop=(kind,c)=>'<img class="'+c+'" src="'+A+'decorations/'+kind+'.webp" alt="">';
  const why={admin:'可管理家庭、成员与邀请',editor:'可查看、添加与编辑家庭内容',viewer:'仅可查看共享内容，不能编辑'};
@@ -130,10 +134,10 @@ function members(){
  (v.invites.map(x=>'<div class="m41-person">'+mark('bookmark')+'<span class="grow"><strong>家庭成员邀请</strong><small>'+role(x.role)+'邀请 · 有效至 '+date(x.expires)+'</small></span>'+button('family-revoke','撤销','tiny',x.id)+'</div>').join('')||'<p>还没有待接受邀请。</p>')+'</section>'+
  '<section class="m41-box m41-invite"><h2>邀请新成员</h2>'+
  form('invite','<fieldset><legend>选择成员角色</legend><div class="m41-role-picks">'+
- [['editor','可查看、添加与编辑'],['viewer','仅可查看共享内容']].map(([r,label])=>'<label><input type="radio" name="role" value="'+r+'"'+(r==='editor'?' checked':'')+'><strong>'+role(r)+'</strong><small>'+label+'</small></label>').join('')+'</div></fieldset>'+
- '<details class="m41-invite-extra"><summary>有效期与指定邮箱</summary>'+field('email','指定接收邮箱（选填）','','maxlength="254"','email')+
- '<label class="field">有效期<select name="days"><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option></select></label></details>'+
- submit('生成邀请链接','primary family-cta')+'<small class="m41-share-note">链接需手动分享，不会自动发送。</small>')+
+ [['editor','可查看、添加与编辑'],['viewer','仅可查看共享内容']].map(([r,label])=>'<label><input type="radio" name="role" value="'+r+'"'+(r==='editor'?' checked':'')+locked+'><strong>'+role(r)+'</strong><small>'+label+'</small></label>').join('')+'</div></fieldset>'+
+ '<details class="m41-invite-extra"><summary>有效期与指定邮箱</summary>'+field('email','指定接收邮箱（选填）','','maxlength="254"'+locked,'email')+
+ '<label class="field">有效期<select name="days"'+locked+'><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option></select></label></details>'+
+ '<button type="submit" class="btn primary family-cta"'+locked+'>生成邀请链接</button><p role="status" data-m41-invite-progress'+(generating?'':' hidden')+'>'+(generating?'正在生成邀请链接，请稍等。':'')+'</p><small class="m41-share-note">链接需手动分享，不会自动发送。</small>',generating)+
  (userFlow.inviteLink&&v.invites.some(x=>x.id===userFlow.inviteId)?'<div class="m41-share-result"><label class="field">邀请链接<input id="family-share" readonly value="'+tx(userFlow.inviteLink)+'"></label>'+
  (userFlow.inviteExpires?'<small>有效至 '+date(userFlow.inviteExpires)+'</small>':'')+button('family-copy','复制链接','tiny')+'</div>':'')+
  '<p class="m41-admin-note">至少保留一位管理员。</p></section>')+

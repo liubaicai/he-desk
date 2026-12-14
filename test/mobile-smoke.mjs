@@ -2200,8 +2200,17 @@ try{
  assert.equal((await fetch(familyOrigin+'/api/media',{headers:{cookie:editorHeader38}})).status,403);
  await showFamilySession38(adminHeader);
  await open('/settings/family','邀请新成员',familyOrigin);
- await js('document.querySelector("[data-form=family-invite]").requestSubmit()');
+ await js(`(()=>{const real=window.fetch.bind(window);window.m41Requests=0;
+  window.fetch=(url,opts)=>url==='/api/family/new-invite'&&opts?.method==='POST'?
+   new Promise(resolve=>{window.m41Requests++;window.m41Release=()=>{window.fetch=real;resolve(real(url,opts));};}):real(url,opts);
+  const f=document.querySelector('[data-form=family-invite]');f.requestSubmit();f.querySelector('[value=viewer]').click();f.requestSubmit();
+ })()`);
+ await wait('typeof window.m41Release==="function"');
+ assert(await js(`(()=>{const f=document.querySelector('[data-form=family-invite]');return f.getAttribute('aria-busy')==='true'&&f.querySelector('[type=submit]').disabled&&f.querySelector('input:checked').value==='editor'&&f.querySelector('[role=status]').textContent.includes('正在生成')&&!!document.querySelector('.m41-head a[href="/settings"]');})()`));
+ assert.equal(await js('window.m41Requests'),1);
+ await js('window.m41Release();void 0');
  await wait('!!document.querySelector("#family-share")');
+ assert.deepEqual((await fetch(familyOrigin+'/api/family/members',{headers:{cookie:adminHeader}}).then(r=>r.json())).invites.map(x=>x.role),['editor']);
  const pendingBeforeCopy41=await js('document.querySelector("[data-action=family-revoke]").dataset.value');
  await api41('revoke-invite',{id:pendingBeforeCopy41},adminHeader);
  await click('[data-action=family-copy]');

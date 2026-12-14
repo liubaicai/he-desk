@@ -18,7 +18,7 @@ import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} f
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame} from './views.mjs';
-import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth} from './family-ui.mjs';
+import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
@@ -2480,6 +2480,7 @@ async function downloadReport(f,o){
 const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!=='displayScale'&&k!=='motion'));
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
+ if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
  if(m==='m53-notes'){
   const x=one('wishlist',id),before=context;
   if(!x||before.page?.id!=='M53'||userFlow.session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;
@@ -2721,7 +2722,29 @@ async function submitted(e){
   }
   if(m==='family-setup'){await saveStep(f,({family:'child',child:'preferences',preferences:'done'})[o.step]);return;}
   if(m==='family-invite'){
-   const before=context,x=await familyRequest('new-invite',o);if(context!==before)return;userFlow.inviteId=x.id;userFlow.inviteLink=new URL(x.path,location.origin).href;userFlow.inviteExpires=x.expires;render();return;
+   const before=context,session=userFlow.session,scope=inviteScope(session);
+   if(!scope||userFlow.invitePending.has(scope))return;
+   const active=()=>before===context&&session===userFlow.session&&inviteScope()===scope&&f.isConnected;
+   const status=f.querySelector('[data-m41-invite-progress]'),resume=pauseSubmittedInputs(f);
+   userFlow.invitePending.add(scope);
+   status.hidden=false;status.textContent='正在生成邀请链接，请稍等。';
+   let generated;
+   try{
+    const x=await familyRequest('new-invite',o);
+    if(!active())return;
+    generated=x;
+   }catch(error){
+    if(active())status.textContent=error.status&&error.status<500?error.message:
+     '暂未确认是否生成。请先核对待接受邀请，没有自动重发。';
+   }finally{
+    userFlow.invitePending.delete(scope);resume();
+    // A return to the same house while the old request was pending may have rendered a disabled replacement.
+    if(!active()&&context.page?.id==='M41'&&inviteScope()===scope&&app.querySelector('[data-form=family-invite][aria-busy=true]'))render(false);
+   }
+   if(generated&&active()){
+    userFlow.inviteId=generated.id;userFlow.inviteLink=new URL(generated.path,location.origin).href;userFlow.inviteExpires=generated.expires;render();
+   }
+   return;
   }
   if(m==='family-role'){
    if(o.role==='remove'&&!confirm('移除后，此家长将立即失去对小屋的访问权限。继续？'))return;
