@@ -986,6 +986,16 @@ try{
   await nap(85);await snap('m43-preferences-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/settings/preferences?tab=display','显示与无障碍');
+ const sharedPrefsCalls43=requests.filter(u=>u.endsWith('/api/records/child/preferences')).length;
+ await fill('[name=displayScale]','large');
+ await js('document.querySelector("[name=displayScale]").dispatchEvent(new Event("change",{bubbles:true}));window.confirm=()=>false;void 0');
+ await click('.m43-head a');assert(await js('location.pathname==="/settings/preferences"&&document.documentElement.dataset.scale==="large"'));
+ await submit();await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="large"');
+ assert.equal(requests.filter(u=>u.endsWith('/api/records/child/preferences')).length,sharedPrefsCalls43);
+ await open('/settings/preferences?tab=display','显示与无障碍');
+ await fill('[name=displayScale]','normal');await submit();await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="normal"');
+ assert.equal(requests.filter(u=>u.endsWith('/api/records/child/preferences')).length,sharedPrefsCalls43);
  await open('/settings/privacy','当前服务商：未配置');
  assert(await js('document.querySelectorAll(".m44-grants input[role=switch]").length===4&&[...document.querySelectorAll(".m44-grants input")].every(x=>x.disabled&&!x.checked)'));
  await click('.m44-grant details summary');

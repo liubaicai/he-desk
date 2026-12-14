@@ -130,6 +130,7 @@ function renderPage(scroll=false){
   const f=app.querySelector('form[data-form=weather]');
   if(f)f.dataset.m18Initial=JSON.stringify([...new FormData(f)]);
  }
+ if(m43){const f=app.querySelector('form[data-form=preferences]');if(f){f.dataset.m43Initial=JSON.stringify(editorSnapshot(f));f.dataset.m43Shared=JSON.stringify(sharedPreferenceFields(new FormData(f)));}}
  if(m30){
   const f=app.querySelector('form[data-form=reading]');
   if(f)f.dataset.m30Initial=JSON.stringify(editorSnapshot(f));
@@ -955,6 +956,10 @@ async function click(e){
   if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
    const f=app.querySelector('form[data-form=reading]');
    if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
+  }
+  if(context.page?.id==='M43'&&link.matches('.m43-head a,.m43-main form a')){
+   const f=app.querySelector('form[data-form=preferences]');
+   if(f?.dataset.m43Initial&&f.dataset.m43Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('偏好有未保存的修改，要离开吗？'))return;
   }
   if(context.page?.id==='M35'&&link.matches('.m35-head a')){
    const form=app.querySelector('#m35-editor');
@@ -2045,6 +2050,7 @@ async function downloadReport(f,o){
  }catch(e){if(f.isConnected)status.textContent=e.message+' 可重新下载。';}
  finally{delete f.dataset.exportBusy;if(repeat)repeat.disabled=false;}
 }
+const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!=='displayScale'&&k!=='motion'));
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='m53-notes'){
@@ -2506,9 +2512,9 @@ async function submitted(e){
    return;
   }
   else if(m==='preferences'){
-   const expected=context,account=userFlow.session.account;
-   if(account?.role!=='viewer'){
-    const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...o,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
+   const expected=context,account=userFlow.session.account,shared=sharedPreferenceFields(data);
+   if(account?.role!=='viewer'&&JSON.stringify(shared)!==f.dataset.m43Shared){
+    const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
     const data=await r.json();if(!r.ok)throw Error(data.error||'未能保存偏好');await reloadFamily();
    }
    if(context!==expected)return;
