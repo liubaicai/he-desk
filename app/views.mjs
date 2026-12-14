@@ -74,7 +74,7 @@ function privacySettings({settingsIdentity}){
  const mark=(k)=>icon(k);
  const link=(label,href,key)=>'<a href="'+href+'">'+mark(key)+'<span>'+label+'</span>'+mark('chevron-right')+'</a>';
  return '<header class="m44-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>隐私与 AI 授权</h1>'+media('brand/wordmark-zh-light.svg','m44-brand')+'</header>'+
- '<section class="m44-banner">'+media('decorations/prop-whale-plush.webp','m44-whale')+media('decorations/prop-pothos-thumb.webp','m44-plant')+
+ '<section class="m44-banner">'+media('decorations/m44-privacy-original.webp','m44-original-art')+
  '<h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></section>'+
  '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>发送：无</small><small>用途：'+purpose+'</small></div><span class="m44-grant-state"><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用，当前未接入"><small aria-hidden="true">未接入</small></span></div>'+
  '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
