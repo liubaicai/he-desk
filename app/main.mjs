@@ -949,7 +949,7 @@ async function click(e){
  if(a.startsWith('family-'))return familyAction(a,b,v);
  if(a.startsWith('media-'))return mediaAction(a,v,b);
  switch(a){
-  case 'back':if(history.state?.internal)history.back();else go(context.page?.id==='M16'?'/outfits':'/today');break;
+  case 'back':if(context.page?.id==='M16'&&/^\/outfits(?:\?[^#\\]*)?$/.test(v||''))go(v);else if(history.state?.internal)history.back();else go(context.page?.id==='M16'?'/outfits':'/today');break;
   case 'm17-back':if(history.state?.internal)history.back();else go(v);break;
   case 'm17-delete':{
    const scope=context,row=one('wear',v);

@@ -1644,6 +1644,10 @@ function outfitCollection({url:u,canEdit=true}){
   return `<a class="m14-tab${on?' on':''}" ${on?'aria-current="true"':''} href="${tx(next.pathname+next.search)}">${label}</a>`;};
  const reset=g?'/outfits?garmentId='+encodeURIComponent(g):'/outfits';
  const create='/outfits/new'+(g&&live.has(g)?'?garmentId='+encodeURIComponent(g):'');
+ const original=new URL(base);
+ if(source)original.searchParams.set('source',source);
+ if(favorite)original.searchParams.set('favorite','1');
+ const returnParam='?outfitList='+encodeURIComponent(original.pathname+original.search);
  const tile=x=>{
   const id=encodeURIComponent(x.id),fromWeather=x.source==='weather'||!!x.weather;
   const refs=Array.isArray(x.garmentIds)?[...new Set(x.garmentIds)]:[];
@@ -1675,7 +1679,7 @@ function outfitCollection({url:u,canEdit=true}){
     <div class="m14-garments" data-count="${Math.min(slots.length,4)}">${previews}</div>
     ${slots.length>4?`<small class="m14-extra">+ ${slots.length-4}</small>`:''}</div>
    <div class="m14-card-body">
-    <div class="m14-card-top"><h2><a href="/outfits/${id}">${tx(x.name||'未命名搭配')}</a></h2>${heartControl}</div>
+    <div class="m14-card-top"><h2><a href="/outfits/${id}${returnParam}">${tx(x.name||'未命名搭配')}</a></h2>${heartControl}</div>
     <span class="m14-badge">${media('decorations/'+(fromWeather?'decoration-sun.svg':'decoration-leaf.svg'))}${tx(tag)}</span>
     ${needs?`<p class="m14-warning"><i aria-hidden="true">!</i><span>${tx(alerts.length?alerts.join(' · ')+' · 暂不可整套穿':pick.incompatible?'衣物槽位冲突':'没有可试穿的单品')}</span></p>`:''}
     <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}">${outfitMark(needs?'swap':'hanger')}${needs?'查看替代':'去试穿'}</a>
@@ -1695,9 +1699,21 @@ function detailMark(name){
  const shapes={edit:'<path d="m14 5 5 5m-16 10 1-5L16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>',record:'<path d="M11 20H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3M7 7h7M7 11h5m0 9 1-4 6-6 3 3-6 6-4 1z"/>'};
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+shapes[name]+'</svg>';
 }
-function outfit({id,canEdit=true}){
+function outfit({id,url:u,canEdit=true}){
  const o=one('outfits',id),heart=o?.favorite===true,encoded=encodeURIComponent(id);
- const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','back','','m16-back');
+ const raw=u?.searchParams.get('outfitList')||'';
+ const safe=new URLSearchParams();
+ let origin='';
+ if(/^\/outfits(?:\?[^#\\]*)?$/.test(raw)){
+  const p=new URL(raw,u.origin).searchParams,q=p.get('q')?.trim().slice(0,80),season=p.get('season'),source=p.get('source'),garment=p.get('garmentId');
+  if(q)safe.set('q',q);
+  if(seasons.includes(season))safe.set('season',season);
+  if(['manual','weather'].includes(source))safe.set('source',source);
+  if(p.get('favorite')==='1')safe.set('favorite','1');
+  if(garment&&/^[a-zA-Z0-9_-]{1,100}$/.test(garment))safe.set('garmentId',garment);
+  origin='/outfits'+(safe.size?'?'+safe:'');
+ }
+ const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','back',origin,'m16-back');
  const title='<header class="m16-head">'+back+'<h1>搭配详情</h1><div class="m16-head-actions">'+(o&&canEdit?
   btn(detailMark('edit')+'编辑','/outfits/'+encoded+'/edit','m16-head-link')+
   '<button type="button" class="btn m16-head-link m16-fav" data-action="outfit-favorite" data-value="'+tx(id)+'" aria-pressed="'+heart+'">'+outfitMark('heart')+(heart?'已收藏':'收藏')+'</button>':'')+'</div></header>';

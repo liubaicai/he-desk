@@ -2028,6 +2028,11 @@ try{
  assert(await js('!document.querySelector("dialog[open]") && document.querySelector(".try-set.selected").getAttribute("aria-label").includes("浅色休闲裤")'));
  await open(bySeason14,'公园散步',growthOrigin);
  await click(parkCard14+' h2 a');await wait('location.pathname==="/outfits/m14-park"');
+ const url14=await js('location.href');
+ assert(await js('new URLSearchParams(location.search).get("outfitList")?.includes("season=")'));
+ await js('window.m14BeforeReload=true;history.replaceState(null,"",location.href);void 0');
+ await c('Page.navigate',{url:url14});await wait('!window.m14BeforeReload&&document.querySelector(".m16-back")?.dataset.value.includes("season=")');
+
  await click('[data-action=back]');await wait('new URLSearchParams(location.search).get("season")==="春秋" && !!document.querySelector(".m14-card")');
  await click('.m14-tabs a[href*="source=manual"]');await wait(cards14+'.length===1 && !!document.querySelector("[data-outfit=m14-park]")');
  await fill('.m14-search [name=q]','户外');await click('.m14-search button');
