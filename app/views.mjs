@@ -63,19 +63,20 @@ function dataSettings(){
 }
 function privacySettings({settingsIdentity}){
  const manage=settingsIdentity?.mode==='local'||settingsIdentity?.account?.role==='admin';
+ const canRecord=manage||settingsIdentity?.account?.role==='editor';
  const rows=[
-  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','提取衣物信息','没有对外发送衣物正背、标签照片。本机仍可拍照并手工填写。'],
-  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','没有对外发送图书封面、封底照片。录入或核对 ISBN 与图片识别是不同操作。'],
-  ['衣物 3D 生成','decorations/decoration-little-book.svg','衣物模型','不外发衣物原图、宝宝模型或尺寸。现有换装使用部署端已有的材质和模板。'],
-  ['宝宝参考照片处理','decorations/decoration-whale.svg','个性化模型','不向外部模型供应商发送参考照片。内置试穿可不使用宝宝照片。']
+  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','提取衣物信息','不向外部服务发送衣物照片。手动录入时，只有保存后的照片才进入当前小屋。',canRecord?'手动录入衣物':'','/wardrobe/items/new'],
+  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码在设备上读号码，不上传条码照片。',canRecord?'扫码或手动录入':'','/books/new'],
+  ['衣物 3D 生成','decorations/decoration-little-book.svg','衣物模型','不外发衣物原图、宝宝模型或尺寸。现有换装使用部署端已有的材质和模板。','查看内置试穿','/try-on'],
+  ['宝宝参考照片处理','decorations/decoration-whale.svg','个性化模型','不向外部模型供应商发送参考照片。内置试穿可不使用宝宝照片。','查看当前宝宝形象','/avatar']
  ];
  const mark=(k)=>icon(k);
  const link=(label,href,key)=>'<a href="'+href+'">'+mark(key)+'<span>'+label+'</span>'+mark('chevron-right')+'</a>';
  return '<header class="m44-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>隐私与 AI 授权</h1>'+media('brand/wordmark-zh-light.svg','m44-brand')+'</header>'+
  '<section class="m44-banner">'+media('decorations/prop-whale-plush.webp','m44-whale')+media('decorations/prop-pothos-thumb.webp','m44-plant')+
  '<h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></section>'+
- '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>发送：无</small><small>用途：'+purpose+'</small></div><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用"></div>'+
- '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl></details></article>').join('')+'</section>'+
+ '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>发送：无</small><small>用途：'+purpose+'</small></div><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用"></div>'+
+ '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
  '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets','camera')+link('查看任务','/tasks','settings'):'')+
  link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help#privacy','primary m44-privacy-link')+

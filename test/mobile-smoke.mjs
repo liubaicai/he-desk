@@ -1001,6 +1001,11 @@ try{
  await click('.m44-grant details summary');
  assert(await js('document.querySelector(".m44-grant details").open&&document.querySelector(".m44-grant dl").textContent.includes("未配置")'));
  await click('.m44-grant details summary');
+ const manualPrivacyUploads=requests.filter(x=>x.endsWith('/api/media')).length;
+ await click('.m44-grant:nth-child(2) summary');await click('.m44-grant:nth-child(2) .m44-alternate');
+ await wait('location.pathname==="/books/new"&&!!document.querySelector("[data-action=capture-slot][data-value=isbn]")');
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,manualPrivacyUploads);
+ await open('/settings/privacy','当前服务商：未配置');
  for(const width of [390,320])if(shouldSnap('m44-privacy-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
