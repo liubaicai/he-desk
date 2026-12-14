@@ -1559,8 +1559,16 @@ try{
  await putLaundry01('garments','fit-01',{name:'合成尺码待核衣物',category:'上装',fit:'待复查',care:'可穿'});
  await open('/today','1 件外套正在晾晒',laundryOrigin01);
  assert(await js('document.querySelector(".today-reminder-copy").textContent==="1 件外套待洗 · 1 件外套正在晾晒 · 1 件尺码待确认"'));
- await click('.today-remind');await wait('location.pathname==="/reminders"&&document.querySelector(".m19-card.kind-laundry .m19-sub")?.textContent==="外套 · 待洗或晾晒 2 件"');
+ await click('.today-remind');await wait('location.pathname==="/reminders"&&location.search==="?status=open"&&document.querySelector(".m19-card.kind-laundry .m19-sub")?.textContent==="外套 · 待洗或晾晒 2 件"');
  assert(await js('document.querySelector(".m19-card.kind-laundry .m19-items summary").textContent==="相关衣物 2 件"'));
+ await click('[data-action=alert-handled]');await wait('!document.querySelector(".m19-card.kind-laundry")&&!!document.querySelector(".m19-card.kind-size[data-alert-state=pending]")');
+ await open('/today','1 件尺码待确认',laundryOrigin01);
+ assert(await js('document.querySelector(".today-reminder-copy").textContent==="1 件尺码待确认"'));
+ await click('.today-remind');await wait('location.pathname==="/reminders"&&location.search==="?status=open"&&document.querySelectorAll(".m19-card[data-alert-state=pending]").length===1');
+ assert(!await js('!!document.querySelector(".m19-card[data-alert-state=done]")'));
+ await click('.m19-card.kind-size .m19-related');await wait('location.pathname==="/wardrobe/items"&&new URL(location.href).searchParams.get("remindStatus")==="open"');
+ await click('.m09-title a[aria-label="返回提醒中心"]');await wait('location.pathname==="/reminders"&&location.search==="?status=open"');
+ await click('.m19-tabs a[href="/reminders"]');await wait('location.pathname==="/reminders"&&!location.search&&!!document.querySelector(".m19-card[data-alert-state=done]")&&!!document.querySelector(".m19-card[data-alert-state=pending]")');
  await putLaundry01('garments','dry-01',{...wetCoat01,care:'待洗'});
  await open('/today','2 件外套待洗',laundryOrigin01);
  assert(await js('document.querySelector(".today-remind").getAttribute("aria-label").includes("2 件外套待洗 · 1 件尺码待确认")'));
