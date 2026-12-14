@@ -2294,3 +2294,5 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m48-row.m48-returned{outline:2px solid #9cb4a5;outline-offset:2px}
 
 .m55-angle-status:not(:empty){display:block;margin:.35rem .2rem 0;color:#365b70;font-size:.83rem}
+
+.today-card-label h2{display:flex;align-items:center;gap:.35em}.today-icon{width:1.15em;height:1.15em;flex:none;color:#d88c72}.today-reading h2 .icon{opacity:.75}.today-remind .today-icon{margin-right:.18em}

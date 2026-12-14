@@ -89,6 +89,12 @@ try{
   }
   await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  }
+ if(shouldSnap('m01c-home-390')||shouldSnap('m01c-home-320'))for(const width of [390,320]){
+ const height=width===390?844:720;await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});await open('/today','今日穿搭');
+ await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+ assert(await js('document.documentElement.scrollWidth===innerWidth&&!!document.querySelector(".today-icon-shirt")&&!!document.querySelector(".today-icon-bell")'));await nap(85);await snap('m01c-home-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);if(n==='spending')assert.equal(await js('[...document.querySelectorAll("[data-m05-share]")].reduce((s,e)=>s+Number(e.dataset.m05Share),0)'),100);await snap(n);}
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));

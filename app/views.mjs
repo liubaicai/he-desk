@@ -82,6 +82,10 @@ function privacySettings({settingsIdentity}){
  link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help#privacy','primary m44-privacy-link')+
  '<p class="m44-foot">原图和缩小预览分别保存在小屋服务中，不是公开链接。'+(manage?'':' 全家素材清理由管理员处理。')+'</p>';
 }
+const todayIcon=name=>'<svg aria-hidden="true" class="today-icon today-icon-'+name+'" viewBox="0 0 24 24" focusable="false" '+(name==='shirt'? 'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"')+'>'+({
+ shirt:'<path d="M8 4.6 4.1 6l-2 4.1L6 12l1.2-2v8.5h9.6V10l1.1 2 3.9-1.9-2-4.1-3.9-1.4a4.1 4.1 0 0 1-7.9 0Z"/><path fill="none" stroke="#fff0e4" stroke-width="1" stroke-linecap="round" d="M8.4 5.2c.8 1.4 2 2.2 3.6 2.2s2.8-.8 3.6-2.2"/>',
+ bell:'<path d="M18 10a6 6 0 0 0-12 0c0 4-1.3 5.6-2 6.5h16c-.7-.9-2-2.5-2-6.5ZM10 20a2 2 0 0 0 4 0M11 3h2"/>'
+}[name]||'')+'</svg>';
 function today({url:u,canEdit=true}){
  const garments=list('garments'),ready=garments.filter(canWear),books=list('books').filter(b=>bookInventory(b)==='在家');
  const date=day(),w=state.weather,dated=w?.date||w?.updated,when=dated===date?'手填':dated>date?'计划':'历史';
@@ -112,7 +116,7 @@ function today({url:u,canEdit=true}){
  const outfitSource=todayWeather?'按今天手填天气选搭':dated&&dated!==date?'未用旧天气 · 手工搭配':'从可穿衣物选搭';
  const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
  const preview=new URL(u);preview.hash='today-outfit';
- const styleBlock=card(`<div class="today-card-label"><h2>👚 今日穿搭</h2>${note(outfitSource,'/weather')}</div>
+ const styleBlock=card(`<div class="today-card-label"><h2>${todayIcon('shirt')}今日穿搭</h2>${note(outfitSource,'/weather')}</div>
  ${ids?`<div class="today-strip"><div class="today-items">${styleRows}</div>${btn('看看这套穿搭 ›',preview.pathname+preview.search+preview.hash,'primary tiny today-look')}</div>`:
   `<div class="today-empty"><p>${garments.length?'没有合身可穿的衣物':'还没录入衣物'}</p>${btn(garments.length?'查看衣柜':canEdit?'拍照录入':'查看衣柜',!garments.length&&canEdit?'/wardrobe/items/new':'/wardrobe','tiny')}</div>`}
  ${ids?`<details class="today-outfit" id="today-outfit" ${u.hash==='#today-outfit'?'open':''}><summary>二维搭配与操作</summary>
@@ -126,7 +130,7 @@ function today({url:u,canEdit=true}){
  <div class="today-book-copy"><h2>${icon('book-open')} 今晚一起读</h2>${book?`<a href="${bookURL(book)}">《${tx(book.name)}》</a>`:'<p>书架还没有图书</p>'}
  <small>${logs.length?`已共读 <b>${logs.length}</b> 次`:'还没有这本书的共读记录'}</small></div>
  ${canEdit?btn(book?'记录共读':'录入一本书',book?'/reading-logs/new?bookId='+encodeURIComponent(book.id):'/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
- return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="/reminders" aria-label="查看衣柜提醒"><span aria-hidden="true">♧</span> ${tx(reminderText||'暂无待处理提醒')} <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details data-home-pending ${drafts?'':'hidden'}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks">查看素材任务</a></details></section>`:''}</div>`;
+ return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="/reminders" aria-label="查看衣柜提醒">${todayIcon('bell')} ${tx(reminderText||'暂无待处理提醒')} <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details data-home-pending ${drafts?'':'hidden'}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks">查看素材任务</a></details></section>`:''}</div>`;
 }
 const wardrobeGlyph=(name)=>{
  const strokes={
