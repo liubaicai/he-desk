@@ -7,7 +7,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
@@ -1047,6 +1047,25 @@ async function click(e){
   }
   case 'm12-set-status':{
    const [id,s]=v.split(':');if(['在用','已送人','已出售','已退货'].includes(s))await mutateGarment(b,one('garments',id),{lifecycle:s},'已更新衣物去向，购买记录未改');break;
+  }
+  case 'm34-refresh':{
+   const before=context,status=app.querySelector('[data-m34-refresh-status]');
+   if(before.page?.id!=='M34'||!status||b.disabled)return;
+   const active=()=>context===before&&b.isConnected;
+   b.disabled=true;status.textContent='正在读取最新流水…';
+   try{
+    await refreshPurchases(active);if(!active())return;
+    const query=app.querySelector('#m34-q').value,range=app.querySelector('.m34-range');
+    const dates=Object.fromEntries(['month','from','to'].map(k=>[k,range.querySelector('[name='+k+']').value]));
+    const wasOpen=range.open;render(false);
+    app.querySelector('#m34-q').value=query;
+    const updated=app.querySelector('.m34-range');updated.open=wasOpen;
+    for(const [k,value] of Object.entries(dates))updated.querySelector('[name='+k+']').value=value;
+    app.querySelector('[data-m34-refresh-status]').textContent='已更新当前筛选的流水。';
+    app.querySelector('[data-action=m34-refresh]').focus({preventScroll:true});
+   }catch{if(active())status.textContent='没能读取最新流水，仍显示上次结果。可再试一次。';}
+   finally{if(b.isConnected)b.disabled=false;}
+   break;
   }
   case 'm34-export':{
    const before=context,f=transactionQuery(before.url.searchParams),status=app.querySelector('[data-m34-status]');

@@ -2133,6 +2133,19 @@ try{
  await click('.m34-date-form button[value=month]');await wait('new URL(location.href).searchParams.get("from")==="2026-11-01" && document.querySelector(".m34-empty")');
  await click('.m34-types a[href*="type=payment"]');await wait('location.search.includes("type=payment")');
  assert.deepEqual(await js(amounts34),[['m34-old:payment','10000']]);
+ const live34=(await (await fetch(growthOrigin+'/api/records')).json()).purchases.find(x=>x.id==='m34-old');
+ await putGrowth('purchases','m34-old',{...live34,amount:11000});
+ await fill('#m34-q','未提交的查找');
+ await c('Network.setBlockedURLs',{urls:[growthOrigin+'/api/records']});
+ await click('[data-action=m34-refresh]');
+ await wait('document.querySelector("[data-m34-refresh-status]").textContent.includes("仍显示上次结果")');
+ assert.deepEqual(await js(amounts34),[['m34-old:payment','10000']]);
+ await c('Network.setBlockedURLs',{urls:[]});
+ await click('[data-action=m34-refresh]');
+ await wait('document.querySelector("[data-m34-refresh-status]").textContent.includes("已更新")&&document.querySelector("[data-m34-net]").dataset.m34Net==="11000"');
+ assert.equal(await js('document.querySelector("#m34-q").value'),'未提交的查找');
+ assert.equal(await js('new URLSearchParams(location.search).get("q")'),'淘宝');
+
  // M14: dress rail shows saved history, while today uses only currently wearable items.
  const m14Put=async(kind,id,record)=>{
   const r=await fetch(growthOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(record)});

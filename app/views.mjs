@@ -1343,6 +1343,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
   <div class="m34-cats" aria-label="分类">${tab('全部',{category:'',...(f.type==='gift'?{type:'all'}:{})},!f.category&&f.type!=='gift')}
    ${ledgerCategories.map(c=>tab(c,{category:c},f.category===c)).join('')}${tab('礼物',{type:f.type==='gift'?'all':'gift'},f.type==='gift')}</div>
   <div class="m34-types">${['all','payment','refund'].map(k=>tab({all:'全部流水',payment:'只看付款',refund:'只看退款'}[k],{type:k},f.type===k)).join('')}</div>
+  <div class="m34-refresh">${control('刷新流水','m34-refresh','','tiny')}<small data-m34-refresh-status role="status"></small></div>
  </section>`;
  const art=`<span class="m34-footer-art" aria-hidden="true">${media('decorations/decoration-little-book.svg')}</span>`;
  const footer=canEdit||canExport?`<footer class="m34-footer">${art}${canEdit?btn(icon('add')+' 新增购买',queryPath('/spending/purchases/new',q),'primary m34-add'):''}
