@@ -356,6 +356,14 @@ function captureBusy(c){
 }
 document.addEventListener('change',async e=>{
  if(e.target.matches('input[name=selected]'))updateSelection();
+ const cleanup=e.target.closest('form[data-form=media-cleanup-review]');
+ if(cleanup&&e.target.name==='asset'&&context.page?.id==='M46'){
+  const selected=cleanup.querySelectorAll('[name=asset]:checked').length,limited=selected>12;
+  if(limited)e.target.checked=false;
+  const count=limited?12:selected;
+  cleanup.querySelector('[data-m46-count]').textContent='已选 '+count+' / 12 张'+(limited?' · 一次最多选择 12 张。':'');
+  cleanup.querySelector('[type=submit]').disabled=!count;
+ }
  if(e.target.closest('form[data-form=preferences]')){
   if(e.target.name==='displayScale')document.documentElement.dataset.scale=e.target.value;
   if(e.target.name==='motion')document.documentElement.dataset.motion=e.target.value;

@@ -766,6 +766,11 @@ try{
  await open('/settings/assets','原图与预览分开保存');await click('[data-action=media-asset]');await wait('document.querySelector("dialog").textContent.includes("删除会影响")');await snap('media-assets');
  await open('/settings/assets?type=all&manage=1','查看清理范围');
  assert(await js('document.querySelector(".m46-tabs [aria-current=page]").textContent==="全部"'));
+ assert(await js('document.querySelector("[data-m46-count]").textContent.includes("0 / 12")&&document.querySelector(".m46-cleanup [type=submit]").disabled'));
+ await click('.m46-photos input[name=asset]');
+ assert(await js('document.querySelector("[data-m46-count]").textContent.includes("1 / 12")&&!document.querySelector(".m46-cleanup [type=submit]").disabled'));
+ await click('.m46-photos input[name=asset]');
+ assert(await js('document.querySelector(".m46-cleanup [type=submit]").disabled'));
  await click('.m46-photos input[name=asset]');
  for(const width of [390,320])if(shouldSnap('m46-assets-'+width)){
   const height=width===390?844:720;
