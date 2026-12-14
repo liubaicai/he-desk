@@ -1,3 +1,4 @@
+import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
 import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
@@ -1693,6 +1694,32 @@ function settings({settingsIdentity:identity,canExport}){
  '<details class="m38-more"><summary>'+icon('book-open')+'<span>归档与帮助</span>'+icon('chevron-down')+'</summary><div class="m38-rows">'+[['成长收藏箱与归档','/archive','book-closed'],['录入草稿','/drafts','bookmark'],['家长账号与安全','/settings/account','settings'],['帮助与产品说明','/help','book-open']].map(row).join('')+'</div></details>'+
  (profile.demo!==false?'<small class="m38-caption">演示数据</small>':'');
 }
+function childSettings({id,url,canEdit}){
+ const profile=childProfile(one('settings','home'));
+ const back='<header class="m39-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝资料</h1></header>';
+ if(url.pathname.endsWith('/new'))return back+note('当前版本只编辑一个孩子，暂不支持新增。');
+ if(id!=='home'&&id!==profile.id)return back+note('没有找到这个孩子。');
+ const editable=canEdit?'':' disabled';
+ const photo=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':profile.avatarPreset==='whale'?'decorations/prop-whale-plush.webp':'decorations/decoration-whale.svg','m39-avatar');
+ const dimensions=(row,mode)=>measurementKeys.map((k,i)=>row?.[k]&&(!mode||(mode==='top'&&i<2)||(mode==='more'&&i>=2))?'<span class="measure-'+k+'"><small>'+childDimensions[i][0]+'</small><strong>'+tx(row[k])+'</strong> '+childDimensions[i][1]+'</span>':'').filter(Boolean).join('');
+ const sorted=[...profile.history].sort((a,b)=>b.date.localeCompare(a.date));
+ const last=sorted[0]||profile,head=last.date?'最近测量 · '+last.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
+ const host=' data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'"';
+ return back+'<form id="m39-profile" data-form="m39-profile"'+host+'>'+
+ '<div class="m39-art">'+media('decorations/prop-oak-plank-thumb.webp','m39-board')+media('decorations/prop-pothos-thumb.webp','m39-plant')+media('decorations/decoration-little-book.svg','m39-book')+media('decorations/prop-whale-plush.webp','m39-left-whale')+photo+
+ (canEdit?'<details class="m39-avatar-edit"><summary>更换头像 '+icon('chevron-right')+'</summary><label>预设头像 <select name="avatarPreset">'+[['','默认小鲸'],['whale','小鲸玩偶'],['toddler','卡通宝宝']].map(([value,label])=>'<option value="'+value+'"'+(profile.avatarPreset===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label></details>':'')+'</div>'+
+ '<div class="m39-fields"><label>昵称<input required name="nickname" maxlength="24" value="'+tx(profile.nickname)+'"'+editable+'></label>'+
+ (canEdit?'<label>出生月份<input required type="month" name="birth" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></label><small>无需精确生日</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
+ (canEdit?'<section class="m39-measure"><h2>'+tx(head)+'</h2><div class="m39-values">'+(dimensions(last,'top')||'<p>还没有身高、体重数据。</p>')+'</div><p class="m39-optional">测量自愿填写，不会覆盖已启用的模型。</p>'+
+ '<details id="m39-add"><summary>'+icon('add')+'新增测量</summary><form data-form="m39-measure"'+host+'><label>测量日期<input name="date" required type="date" value="'+day()+'" max="'+day()+'"></label>'+
+ measurementKeys.map((k,i)=>'<label>'+childDimensions[i].join('（')+'）<input name="'+k+'" inputmode="decimal" placeholder="选填"></label>').join('')+
+ '<button class="btn primary" type="submit">保存测量</button></form></details></section>'+
+ '<details class="m39-fold"><summary>'+icon('compare')+'肩宽等更多尺寸'+icon('chevron-down')+'</summary><div class="m39-values">'+(dimensions(last,'more')||'<p>暂未填写，可在新增测量中补充。</p>')+'</div></details>'+
+ '<details id="m39-history" class="m39-fold"><summary>'+icon('book-open')+'查看测量历史（'+sorted.length+'）'+icon('chevron-down')+'</summary>'+
+ (sorted.map(row=>'<div class="m39-history-row"><time datetime="'+tx(row.date)+'">'+tx(row.date)+'</time><div class="m39-values">'+dimensions(row)+'</div></div>').join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
+ '<a class="m39-model" href="/avatar">'+icon('stage')+'<span>宝宝形象与 3D 模型<small>测量更新不会覆盖旧模型</small></span>'+icon('chevron-right')+'</a>'+
+ (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit">保存资料</button>':'');
+}
 function archive({canEdit}){
  const x=['garments','books'].flatMap(k=>list(k,{archive:true}).map(r=>card(`<div class="line between"><b>${tx(r.name)}</b>${canEdit?control('恢复','restore',k+':'+r.id,'tiny'):''}</div>`)));
  return heading('成长收藏箱')+(x.length?x.join(''):blank('还没有归档物品'));
@@ -1758,7 +1785,7 @@ export const views={
  M35:purchaseEdit,M36:purchaseDetail,
  M37:missingPrices,
  M38:settings,
- M39:()=>heading('宝宝资料')+form('settings','home',field('宝宝昵称','nickname',state.settings.nickname,'text','required')+field('出生月份','birth',state.settings.birth,'month')+field('小屋名称','household',state.settings.household,'text','required'),'保存资料'),
+ M39:childSettings,
  M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>固定版本 ${baseRevision} · 使用仓库可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),
  M43:preferences,
  M44:privacySettings,

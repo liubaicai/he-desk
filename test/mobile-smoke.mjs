@@ -1159,6 +1159,30 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('.m38-more summary');
  assert(await js('document.querySelector(".m38-more").open&&!![...document.querySelectorAll(".m38-more a")].some(a=>a.pathname==="/settings/account")'));
+ await open('/settings/children/home','宝宝资料',familyOrigin);
+ await click('#m39-add summary');
+ await fill('#m39-add input[name=date]','2026-12-01');
+ await fill('#m39-add input[name=height]','96');
+ await fill('#m39-add input[name=weight]','14');
+ await fill('#m39-add input[name=shoulder]','22.5');
+ await fill('#m39-add input[name=chest]','48');
+ await fill('#m39-add input[name=foot]','13.5');
+ await fill('#m39-profile input[name=nickname]','小鲸宝');await fill('#m39-profile input[name=birth]','2023-12');
+ await js('document.querySelector("#m39-add form").requestSubmit()');
+ await wait('!!document.querySelector(".m39-history-row")');
+ assert(await js('document.querySelector("#m39-profile input[name=nickname]").value==="小鲸宝"'));
+ await fill('#m39-profile select[name=avatarPreset]','');
+ await submit();await wait('location.pathname==="/settings"&&document.querySelector(".m38-child strong")?.textContent==="小鲸宝"');
+ await open('/settings/children/home','最近测量',familyOrigin);
+ assert(await js('document.querySelector(".m39-values .measure-height strong").textContent==="96"'));
+ for(const width of [390,320])if(shouldSnap('m39-profile-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m39-profile-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await open('/settings/family','邀请新成员',familyOrigin);await click('input[name=role][value=viewer]');await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
  const invite=await js('new URL(document.querySelector("#family-share").value).pathname');
  await open('/settings/family','待接受邀请（1）',familyOrigin);await snap('family-members');

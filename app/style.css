@@ -1673,3 +1673,54 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m38-more summary::-webkit-details-marker{display:none}.m38-more[open] summary .icon:last-child{transform:rotate(180deg)}
 .m38-caption{margin:3px auto;color:#786b64}
 @media(max-width:345px){.m38-family{padding-inline:8px;gap:6px}.m38-family strong{font-size:15px}.m38-house>.m38-avatar{width:36px;height:36px}.m38-whale{opacity:.65}}
+
+/* M39 · Child details and dated measurements */
+.m39-main{min-height:100dvh;min-width:0;gap:10px;padding:0 12px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at center top,#fffbf5,#faede4 70%);color:#244357}
+.m39-head{display:flex;align-items:center;gap:12px;min-height:47px;position:relative;z-index:1}
+.m39-head a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f3dfcc}
+.m39-head h1{margin:0;font-size:23px}
+.m39-main form{margin:0}
+.m39-art{position:relative;display:flex;align-items:center;flex-direction:column;isolation:isolate;min-height:120px;text-align:center}
+.m39-art img{object-fit:contain}
+.m39-art>img:not(.m39-avatar){position:absolute;z-index:-1;pointer-events:none}
+.m39-avatar{display:block;width:86px;height:86px;border:3px solid #fff;border-radius:50%;background:#deedf2;box-shadow:0 2px 13px #70a4b25c}
+.m39-art .m39-board{left:-12px;right:-12px;width:calc(100% + 24px);height:18px;bottom:0;object-fit:cover}
+.m39-plant{right:31px;top:-15px;width:60px}.m39-book{right:3px;top:42px;width:54px;transform:rotate(8deg)}
+.m39-art .m39-avatar-edit{width:auto;color:#32718d;z-index:1;padding-bottom:3px}
+.m39-main summary{list-style:none;cursor:pointer;font-weight:750}
+.m39-main summary::-webkit-details-marker{display:none}
+.m39-avatar-edit summary{min-height:32px;display:flex;align-items:center;justify-content:center;gap:4px}
+.m39-avatar-edit .icon{width:14px}
+.m39-avatar-edit label{display:flex;align-items:center;gap:6px;padding:4px;background:#fff8f0}
+.m39-fields,.m39-measure,.m39-model{border:1px solid #ecd8cb;background:#fffbf7;border-radius:15px;box-shadow:0 2px 10px #9a654417}
+.m39-fields{padding:9px 12px}
+.m39-fields label,.m39-measure form label{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:center;gap:5px;font-weight:700;min-height:44px;color:#273e4a}
+.m39-fields input,.m39-measure input,.m39-avatar-edit select{min-width:0;max-width:100%;min-height:34px;border:1px solid #dcc6b7;border-radius:10px;background:#fcf7f2;padding:3px 8px;color:#273e4a;font:inherit;font-size:14px}
+.m39-fields small{display:block;margin-left:110px;color:#647483}
+.m39-measure{overflow:hidden}
+.m39-measure h2{background:#4f879c;color:white;font-size:16px;margin:0;padding:8px 12px}
+.m39-values{display:flex;flex-wrap:wrap;gap:7px;padding:8px 10px}
+.m39-values>span{min-width:78px;flex:1;border:1px solid #e3ecef;border-radius:9px;padding:6px 7px;background:#f3f8f9;font-size:12px}
+.m39-values strong{font-size:17px}.m39-values small{display:block;color:#435f6e}
+.m39-measure details{padding:0 10px;border-top:1px solid #eee3da}
+.m39-measure summary,.m39-fold summary,.m39-model{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px}
+.m39-model{padding:0 12px;font-weight:750;color:#295a72;text-decoration:none}
+.m39-model img:last-child{margin-left:auto;width:15px}
+.m39-measure form{padding-bottom:10px}
+.m39-measure details p,.m39-values p{margin:5px 0;font-size:14px}
+.m39-history-row{padding:6px 0;border-top:1px solid #eee3da}
+.m39-save{min-height:44px;width:100%}
+.m39-left-whale{left:6px;bottom:9px;width:61px}
+.m39-values .measure-weight{background:#f8e9e6;border-color:#f4ded9}
+.m39-measure .m39-values>span{font-size:14px;padding:7px 12px}
+.m39-measure .m39-values strong{font-size:25px;line-height:1.1}
+.m39-measure h2{padding:10px 12px}
+.m39-measure .m39-optional{font-size:12px;text-align:center;color:#526876;margin:2px 7px 7px}
+.m39-measure details{border-top:0;padding-bottom:9px}
+.m39-measure details summary,.m39-save{background:linear-gradient(160deg,#5898ab,#367c95);color:white;border-radius:24px;justify-content:center}
+.m39-measure details summary .icon{filter:brightness(0) invert(1)}
+.m39-fold{padding:0 12px;border:1px solid #ecd8cb;border-radius:14px;background:#fffbf7;box-shadow:0 2px 8px #9a654415}
+.m39-fold summary .icon:last-child{width:15px;margin-left:auto}
+.m39-fold[open] summary .icon:last-child{transform:rotate(180deg)}
+.m39-model{background:#eaf1f4;min-height:52px}
+.m39-model small{display:block;font-size:12px;font-weight:500;color:#526876}

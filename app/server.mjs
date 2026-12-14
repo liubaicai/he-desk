@@ -1,3 +1,4 @@
+import {childProfile,currentChildId,profilePatch,measurementInput} from './child-profile.mjs';
 import {priceBatchLimit,recordRevision,priceGap,dateGap,setMembers as registeredSetMembers,backfillKey,backfillId,backfillInput} from './price-backfill.mjs';
 import {readingSnapshot,readingSources,readingInput} from './book-history.mjs';
 import {demoBook} from './store.mjs';
@@ -105,6 +106,31 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!family.local&&!access?.home)return json(res,access?403:401,{error:access?'请先建立或加入小屋':'请先登录'});
         scope=pref(access?.home);
         if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
+      }
+      if(p==='/api/records/child/profile'&&['GET','POST'].includes(req.method)){
+        const prior=stored(scope,'settings','home'),profile=childProfile(prior);
+        if(req.method==='GET')return json(res,200,access?.role==='viewer'?{id:profile.id,nickname:profile.nickname}:profile);
+        const input=await body(req);
+        if(!family.local){
+          const current=family.session(req);
+          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});
+        }
+        const latest=stored(scope,'settings','home'),before=childProfile(latest);
+        if(input?.childId!==currentChildId(latest))return json(res,404,{error:'未找到当前孩子'});
+        const measurement=input.action==='measurement'?measurementInput(input):null;
+        if(input.action==='measurement'&&!measurement)return json(res,422,{error:'请核对日期和测量数值，至少填写一项'});
+        if(measurement){
+          const saved=before.history.find(x=>x.id===measurement.id);
+          if(saved)return JSON.stringify(saved)===JSON.stringify(measurement)?json(res,200,before):json(res,409,{error:'这条测量已变化，请刷新后再试'});
+        }
+        if(!Number.isInteger(input.revision)||input.revision!==before.revision)return json(res,409,{error:'这份宝宝资料已更新，请刷新核对后再保存'});
+        const fields=input.action==='profile'?profilePatch(input):null;
+        if(input.action==='profile'&&!fields||!fields&&!measurement)return json(res,422,{error:'请核对昵称、出生月份和头像'});
+        if(measurement&&(before.history.length>=2000||before.birth&&measurement.date.slice(0,7)<before.birth))return json(res,422,{error:'测量日期不能早于出生月份，最多可保存 2000 条'});
+        const base={...latest,id:'home',_rev:before.revision+1,childProfileManaged:true};
+        const next=fields?{...base,...fields}:{...base,measurements:[measurement,...before.history]};
+        put.run(scope+'settings','home',JSON.stringify(next),new Date().toISOString());
+        return json(res,200,childProfile(next));
       }
       if(p==='/api/records/purchases/backfill'&&req.method==='POST'){
         if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
@@ -394,6 +420,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             return json(res,200,next);
           }
           if(m[1]==='settings'&&m[2]==='home'){
+            const existing=previous?JSON.parse(previous.data):null;
+            for(const key of ['measurements','childProfileManaged']){delete x[key];if(Object.hasOwn(existing||{},key))x[key]=existing[key];}
+            if(existing?.childProfileManaged)for(const key of ['nickname','birth','avatarPreset','height','weight','childId']){
+              delete x[key];if(Object.hasOwn(existing,key))x[key]=existing[key];
+            }
             if(!family.local){x.household=access.name;x.demo=false;}
             else if(access.name&&typeof x.household==='string'&&x.household.trim()){
               x.household=x.household.trim().slice(0,40);
@@ -576,7 +607,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
