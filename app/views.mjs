@@ -100,10 +100,14 @@ function today({url:u,canEdit=true}){
  const book=recent.map(r=>books.find(b=>b.id===r.bookId)).find(Boolean)||books[0],logs=book?recent.filter(r=>r.bookId===book.id):[];
  const pending=wardrobeAlerts(garments,state.settings,list('reminders'),date).filter(x=>x.state==='pending');
  const summary=spend(list('purchases'),'month');
+ const countItems=k=>new Set(pending.filter(x=>x.kind===k).flatMap(x=>x.items.map(g=>g.id))).size;
+ const laundry=countItems('laundry'),size=countItems('size'),stock=pending.filter(x=>x.kind==='stock').length;
+ const reminderText=[laundry?laundry+' 件待洗或晾晒':'',size?size+' 件尺码待确认':'',stock?stock+' 类库存待核对':''].filter(Boolean).join(' · ');
+ const drafts=canEdit?list('drafts').length:0;
  const weatherChip=w&&w.temp!=null&&w.temp!==''&&Number.isFinite(Number(w.temp))?`${tx(w.city)} · ${tx(w.temp)}℃ <small>${when}</small>`:'设置天气';
  const header=`<div class="today-title"><h1>今天，也在好好长大。<span aria-hidden="true">♥</span></h1>${btn(media('decorations/decoration-sun.svg')+weatherChip,'/weather','tiny today-weather')}</div>`;
  const intro=demo()?'samples/scenes/sample-hero-toddler.webp':'backgrounds/bg-nursery-room-mobile.webp';
- const hero=`<div class="today-hero"><img src="${A+intro}" alt="${demo()?'演示场景中的卡通女孩':'小屋插画'}" width="941" height="586">${canEdit?btn(icon('camera')+' 拍照录入','/wardrobe/items/new','tiny today-capture'):''}</div>`;
+ const hero=`<div class="today-hero"><img src="${A+intro}" alt="${demo()?'演示场景中的卡通女孩':'小屋插画'}" width="941" height="586">${canEdit?'<details class="today-add"><summary>'+icon('camera')+' 拍照录入</summary><div>'+btn('拍衣物','/wardrobe/items/new','tiny')+btn('拍图书','/books/new','tiny')+'</div></details>':''}</div>`;
  const outfitSource=todayWeather?'按今天手填天气选搭':dated&&dated!==date?'未用旧天气 · 手工搭配':'从可穿衣物选搭';
  const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
  const preview=new URL(u);preview.hash='today-outfit';
@@ -121,7 +125,7 @@ function today({url:u,canEdit=true}){
  <div class="today-book-copy"><h2>${icon('book-open')} 今晚一起读</h2>${book?`<a href="${bookURL(book)}">《${tx(book.name)}》</a>`:'<p>书架还没有图书</p>'}
  <small>${logs.length?`已共读 <b>${logs.length}</b> 次`:'还没有这本书的共读记录'}</small></div>
  ${canEdit?btn(book?'记录共读':'录入一本书',book?'/reading-logs/new?bookId='+encodeURIComponent(book.id):'/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
- return header+hero+`<div class="today-below">${styleBlock}${reading}${note(`<span aria-hidden="true">♧</span> ${pending.length?'<b>'+pending.length+' 条</b>待处理提醒':'暂无待处理提醒'}`,'/reminders')}${canEdit?item('本月净投入','/spending',yuan(summary.net)) : ''}</div>`;
+ return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="/reminders" aria-label="查看衣柜提醒"><span aria-hidden="true">♧</span> ${tx(reminderText||'暂无待处理提醒')} <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details data-home-pending ${drafts?'':'hidden'}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks">查看素材任务</a></details></section>`:''}</div>`;
 }
 const wardrobeGlyph=(name)=>{
  const strokes={

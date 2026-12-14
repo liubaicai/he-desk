@@ -52,9 +52,12 @@ function updateEditorPhotoRevision(mode,before,after){
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const routes=(manifest?.pages||[]).flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
 function match(u){
- const bits=u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+ const missing=()=>({page:manifest?.pages?.find(x=>x.id==='M51')||{id:'M51',name:'异常页'},url:u});
+ let bits;
+ try{bits=u.pathname.split('/').filter(Boolean).map(decodeURIComponent);}catch{return missing();}
+ if(bits.some(x=>/[\/\\\x00-\x1f\x7f]/.test(x)))return missing();
  for(const r of routes){if(bits.length!==r.bits.length)continue;const p={};if(r.bits.every((t,i)=>t.startsWith(':')?(p[t.slice(1)]=bits[i],true):t===bits[i]))return {page:r.page,path:r.path,params:p,id:Object.values(p)[0],url:u};}
- return {page:manifest?.pages?.find(x=>x.id==='M51')||{id:'M51',name:'异常页'},url:u};
+ return missing();
 }
 const errorSourceAllowed=u=>{const r=match(u);return !!r.page&&r.page.id!=='M51';};
 function startupFallback(){
@@ -126,6 +129,29 @@ function render(scroll=false){
   mediaRows=null;mediaLastSync=null;mediaBusy=false;
   if(['M13','M47'].includes(context.page.id))mediaTimer=setInterval(fetchMedia,2500);
   void fetchMedia();
+ }
+ if(today&&userFlow.session.account?.role!=='viewer'){
+  const current=context,node=app.querySelector('[data-home-pending]');
+  const valid=new Set(['queued','running','needs_review','cancel_requested','failed']);
+  info('jobs').then(rows=>{
+   if(context!==current||!node)return;
+   const drafts=new Set(list('drafts').map(x=>x.id)),unlinked=new Set(),covered=new Set();
+   for(const j of rows){
+    if(!valid.has(j.status))continue;
+    if(j.kind==='drafts'&&drafts.has(j.target)){covered.add(j.target);continue;}
+    unlinked.add(j.id);
+   }
+   const total=drafts.size+unlinked.size;
+   node.hidden=!total;
+   node.querySelector('[data-home-count]').textContent=total?'录入待办 '+total+' 项':'';
+   node.querySelector('[data-home-drafts]').textContent='草稿 '+drafts.size+' 份';
+   node.querySelector('[data-home-jobs]').textContent='素材任务 '+(unlinked.size+covered.size)+' 项';
+   node.dataset.synced='yes';
+  }).catch(()=>{
+   if(context!==current||!node)return;
+   node.querySelector('[data-home-jobs]').textContent='查看素材任务';
+   node.dataset.synced='unavailable';
+  });
  }
  if(m52&&userFlow.session.account?.role!=='viewer'){
   const current=context;

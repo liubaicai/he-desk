@@ -88,7 +88,12 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     try{
-      const u=new URL(req.url,'http://localhost');const p=decodeURIComponent(u.pathname);
+      const u=new URL(req.url,'http://localhost');
+      let p;
+      try{p=decodeURIComponent(u.pathname);}catch{
+        if(!['GET','HEAD'].includes(req.method)||/^\/(?:api|assets|app|vendor)(?:\/|$)/.test(u.pathname))return json(res,400,{error:'路径格式不正确'});
+        p='/not-found';
+      }
       if(p==='/api/pages' && req.method==='GET')return json(res,200,catalog);
       if(p.startsWith('/api/')&&!['GET','HEAD'].includes(req.method)){
         const allowed=publicOrigin||'http://'+req.headers.host;

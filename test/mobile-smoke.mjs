@@ -69,6 +69,15 @@ try{
  const pages=[['/today','今日穿搭','today'],['/bookshelf','宝贝书架','bookshelf'],['/growth','成长树','growth'],['/spending','花费账本','spending'],['/wardrobe','合身可穿','wardrobe'],['/try-on','我的衣柜','try-on']];
  const shouldSnap=name=>process.env.SCREENSHOTS&&(!process.env.SCREENSHOT_PREFIX||name.startsWith(process.env.SCREENSHOT_PREFIX));
  const snap=async name=>{if(!shouldSnap(name))return;await mkdir(process.env.SCREENSHOTS,{recursive:true});const s=await c('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.SCREENSHOTS,name+'.png'),Buffer.from(s.data,'base64'));};
+ for(const width of [390,320])if(shouldSnap('m01b-home-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await open('/today','今日穿搭');
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m01b-home-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);await snap(n);}
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"'));
@@ -1024,7 +1033,23 @@ try{
  await putHome('garments','home-bottom',{...wearReady,name:'配套下装',category:'下装',weight:'厚',model:'trousers'});
  await putHome('reading','home-linked',{name:'测试绘本',bookId:bookId,date:beijingDay});
  await putHome('reading','home-other',{name:'已离开书架的书',bookId:'missing-book',date:beijingDay});
+ await putHome('drafts','home-task-link',{kind:'garments',name:'首页只计一次的衣物草稿',photo:firstPhoto});
+ const homeJobsBefore=await fetch(origin+'/api/jobs').then(r=>r.json());
+ const homeTask=await fetch(origin+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'photo-check',kind:'drafts',target:'home-task-link'})});
+ assert.ok(homeTask.ok);
+ await open('/bad%E0%A4%','这个页面暂时找不到了');
+ await open('/books/%2F','这个页面暂时找不到了');
  await open('/today','按今天手填天气选搭');
+ await wait('document.querySelector("[data-home-pending]").dataset.synced==="yes"');
+ const refsHome=await fetch(origin+'/api/records').then(r=>r.json());
+ const draftsHome=new Set(refsHome.drafts.map(x=>x.id));
+ const priorUnlinked=homeJobsBefore.filter(j=>['queued','running','needs_review','cancel_requested','failed'].includes(j.status)&&!(j.kind==='drafts'&&draftsHome.has(j.target))).length;
+ assert.equal(await js('document.querySelector("[data-home-count]").textContent'),'录入待办 '+(draftsHome.size+priorUnlinked)+' 项');
+ assert.equal(await js('getComputedStyle(document.querySelector("#today-outfit")).display'),'none');
+ await click('.today-add summary');
+ assert.deepEqual(await js('[...document.querySelectorAll(".today-add[open] a")].map(a=>a.pathname)'),['/wardrobe/items/new','/books/new']);
+ await click('.today-add summary');
+
  await wait('document.querySelector(".today-garment")?.dataset.garmentId==="home-warm"');
  assert.match(await js('document.querySelector(".today-book-copy").innerText'),/测试绘本[\s\S]*已共读 2 次/);
  assert.match(await js('document.querySelector(".today-hero img").getAttribute("src")'),/bg-nursery-room-mobile/);

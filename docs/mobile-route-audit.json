@@ -1,0 +1,604 @@
+{
+  "date": "2026-12-14",
+  "scope": "Source matcher and handler dispatch, synthetic paths, not visual/function/offline/physical-device acceptance. HTTP + Chromium for malformed URL cases are covered in the existing smoke suite.",
+  "manifest": "docs/mobile-pages.json",
+  "pages": 55,
+  "uniquePatterns": 66,
+  "phaseCounts": {
+    "P0": 41,
+    "P2": 3,
+    "P1": 11
+  },
+  "handlers": {
+    "standard": 46,
+    "family": 5,
+    "media": 4
+  },
+  "mismatches": 0,
+  "scenarios": [
+    {
+      "url": "/wardrobe/items/new",
+      "page": "M10",
+      "pattern": "/wardrobe/items/new",
+      "id": null
+    },
+    {
+      "url": "/books/check",
+      "page": "M26",
+      "pattern": "/books/check",
+      "id": null
+    },
+    {
+      "url": "/settings/data",
+      "page": "M45",
+      "pattern": "/settings/data",
+      "id": null
+    },
+    {
+      "url": "/today?look=example",
+      "page": "M01",
+      "pattern": "/today",
+      "id": null
+    },
+    {
+      "url": "/outfits/example/edit",
+      "page": "M15",
+      "pattern": "/outfits/:outfitId/edit",
+      "id": "example"
+    },
+    {
+      "url": "/not-a-page",
+      "page": "M51",
+      "pattern": null,
+      "id": null
+    },
+    {
+      "url": "/bad%E0%A4%",
+      "page": "M51",
+      "pattern": null,
+      "id": null
+    },
+    {
+      "url": "/books/%2F",
+      "page": "M51",
+      "pattern": null,
+      "id": null
+    },
+    {
+      "url": "/books/%E8%8B%B1%E6%96%87",
+      "page": "M24",
+      "pattern": "/books/:bookId",
+      "id": "英文"
+    }
+  ],
+  "matrix": [
+    {
+      "expectedPage": "M01",
+      "pattern": "/today",
+      "url": "/today",
+      "actualPage": "M01",
+      "actualPattern": "/today",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M02",
+      "pattern": "/try-on",
+      "url": "/try-on",
+      "actualPage": "M02",
+      "actualPattern": "/try-on",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M03",
+      "pattern": "/bookshelf",
+      "url": "/bookshelf",
+      "actualPage": "M03",
+      "actualPattern": "/bookshelf",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M04",
+      "pattern": "/growth",
+      "url": "/growth",
+      "actualPage": "M04",
+      "actualPattern": "/growth",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M05",
+      "pattern": "/spending",
+      "url": "/spending",
+      "actualPage": "M05",
+      "actualPattern": "/spending",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M06",
+      "pattern": "/auth/login",
+      "url": "/auth/login",
+      "actualPage": "M06",
+      "actualPattern": "/auth/login",
+      "renderer": "family"
+    },
+    {
+      "expectedPage": "M07",
+      "pattern": "/onboarding",
+      "url": "/onboarding",
+      "actualPage": "M07",
+      "actualPattern": "/onboarding",
+      "renderer": "family"
+    },
+    {
+      "expectedPage": "M08",
+      "pattern": "/wardrobe",
+      "url": "/wardrobe",
+      "actualPage": "M08",
+      "actualPattern": "/wardrobe",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M09",
+      "pattern": "/wardrobe/items",
+      "url": "/wardrobe/items",
+      "actualPage": "M09",
+      "actualPattern": "/wardrobe/items",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M10",
+      "pattern": "/wardrobe/items/new",
+      "url": "/wardrobe/items/new",
+      "actualPage": "M10",
+      "actualPattern": "/wardrobe/items/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M11",
+      "pattern": "/wardrobe/drafts/:draftId/review",
+      "url": "/wardrobe/drafts/synthetic-item/review",
+      "actualPage": "M11",
+      "actualPattern": "/wardrobe/drafts/:draftId/review",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M11",
+      "pattern": "/wardrobe/items/:garmentId/edit",
+      "url": "/wardrobe/items/synthetic-item/edit",
+      "actualPage": "M11",
+      "actualPattern": "/wardrobe/items/:garmentId/edit",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M12",
+      "pattern": "/wardrobe/items/:garmentId",
+      "url": "/wardrobe/items/synthetic-item",
+      "actualPage": "M12",
+      "actualPattern": "/wardrobe/items/:garmentId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M13",
+      "pattern": "/tasks/:taskId",
+      "url": "/tasks/synthetic-item",
+      "actualPage": "M13",
+      "actualPattern": "/tasks/:taskId",
+      "renderer": "media"
+    },
+    {
+      "expectedPage": "M14",
+      "pattern": "/outfits",
+      "url": "/outfits",
+      "actualPage": "M14",
+      "actualPattern": "/outfits",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M15",
+      "pattern": "/outfits/new",
+      "url": "/outfits/new",
+      "actualPage": "M15",
+      "actualPattern": "/outfits/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M15",
+      "pattern": "/outfits/:outfitId/edit",
+      "url": "/outfits/synthetic-item/edit",
+      "actualPage": "M15",
+      "actualPattern": "/outfits/:outfitId/edit",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M16",
+      "pattern": "/outfits/:outfitId",
+      "url": "/outfits/synthetic-item",
+      "actualPage": "M16",
+      "actualPattern": "/outfits/:outfitId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M17",
+      "pattern": "/wear-logs",
+      "url": "/wear-logs",
+      "actualPage": "M17",
+      "actualPattern": "/wear-logs",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M17",
+      "pattern": "/wear-logs/new",
+      "url": "/wear-logs/new",
+      "actualPage": "M17",
+      "actualPattern": "/wear-logs/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M17",
+      "pattern": "/wear-logs/:wearLogId",
+      "url": "/wear-logs/synthetic-item",
+      "actualPage": "M17",
+      "actualPattern": "/wear-logs/:wearLogId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M18",
+      "pattern": "/weather",
+      "url": "/weather",
+      "actualPage": "M18",
+      "actualPattern": "/weather",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M19",
+      "pattern": "/reminders",
+      "url": "/reminders",
+      "actualPage": "M19",
+      "actualPattern": "/reminders",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M20",
+      "pattern": "/books",
+      "url": "/books",
+      "actualPage": "M20",
+      "actualPattern": "/books",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M21",
+      "pattern": "/books/new",
+      "url": "/books/new",
+      "actualPage": "M21",
+      "actualPattern": "/books/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M22",
+      "pattern": "/books/drafts/:draftId/matches",
+      "url": "/books/drafts/synthetic-item/matches",
+      "actualPage": "M22",
+      "actualPattern": "/books/drafts/:draftId/matches",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M23",
+      "pattern": "/books/drafts/:draftId/review",
+      "url": "/books/drafts/synthetic-item/review",
+      "actualPage": "M23",
+      "actualPattern": "/books/drafts/:draftId/review",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M23",
+      "pattern": "/books/:bookId/edit",
+      "url": "/books/synthetic-item/edit",
+      "actualPage": "M23",
+      "actualPattern": "/books/:bookId/edit",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M24",
+      "pattern": "/books/:bookId",
+      "url": "/books/synthetic-item",
+      "actualPage": "M24",
+      "actualPattern": "/books/:bookId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M25",
+      "pattern": "/book-sets/:setId",
+      "url": "/book-sets/synthetic-item",
+      "actualPage": "M25",
+      "actualPattern": "/book-sets/:setId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M26",
+      "pattern": "/books/check",
+      "url": "/books/check",
+      "actualPage": "M26",
+      "actualPattern": "/books/check",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M27",
+      "pattern": "/books/compare",
+      "url": "/books/compare",
+      "actualPage": "M27",
+      "actualPattern": "/books/compare",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M28",
+      "pattern": "/books/recommendations",
+      "url": "/books/recommendations",
+      "actualPage": "M28",
+      "actualPattern": "/books/recommendations",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M29",
+      "pattern": "/reading-logs",
+      "url": "/reading-logs",
+      "actualPage": "M29",
+      "actualPattern": "/reading-logs",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M30",
+      "pattern": "/reading-logs/new",
+      "url": "/reading-logs/new",
+      "actualPage": "M30",
+      "actualPattern": "/reading-logs/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M30",
+      "pattern": "/reading-logs/:readingLogId",
+      "url": "/reading-logs/synthetic-item",
+      "actualPage": "M30",
+      "actualPattern": "/reading-logs/:readingLogId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M31",
+      "pattern": "/growth/nodes/:nodeId",
+      "url": "/growth/nodes/synthetic-item",
+      "actualPage": "M31",
+      "actualPattern": "/growth/nodes/:nodeId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M32",
+      "pattern": "/growth/observations/new",
+      "url": "/growth/observations/new",
+      "actualPage": "M32",
+      "actualPattern": "/growth/observations/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M32",
+      "pattern": "/growth/observations/:observationId",
+      "url": "/growth/observations/synthetic-item",
+      "actualPage": "M32",
+      "actualPattern": "/growth/observations/:observationId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M33",
+      "pattern": "/growth/timeline",
+      "url": "/growth/timeline",
+      "actualPage": "M33",
+      "actualPattern": "/growth/timeline",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M34",
+      "pattern": "/spending/transactions",
+      "url": "/spending/transactions",
+      "actualPage": "M34",
+      "actualPattern": "/spending/transactions",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M35",
+      "pattern": "/spending/purchases/new",
+      "url": "/spending/purchases/new",
+      "actualPage": "M35",
+      "actualPattern": "/spending/purchases/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M35",
+      "pattern": "/spending/purchases/:purchaseId/edit",
+      "url": "/spending/purchases/synthetic-item/edit",
+      "actualPage": "M35",
+      "actualPattern": "/spending/purchases/:purchaseId/edit",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M36",
+      "pattern": "/spending/purchases/:purchaseId",
+      "url": "/spending/purchases/synthetic-item",
+      "actualPage": "M36",
+      "actualPattern": "/spending/purchases/:purchaseId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M37",
+      "pattern": "/spending/missing-prices",
+      "url": "/spending/missing-prices",
+      "actualPage": "M37",
+      "actualPattern": "/spending/missing-prices",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M38",
+      "pattern": "/settings",
+      "url": "/settings",
+      "actualPage": "M38",
+      "actualPattern": "/settings",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M39",
+      "pattern": "/settings/children/new",
+      "url": "/settings/children/new",
+      "actualPage": "M39",
+      "actualPattern": "/settings/children/new",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M39",
+      "pattern": "/settings/children/:childId",
+      "url": "/settings/children/synthetic-item",
+      "actualPage": "M39",
+      "actualPattern": "/settings/children/:childId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M40",
+      "pattern": "/avatar",
+      "url": "/avatar",
+      "actualPage": "M40",
+      "actualPattern": "/avatar",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M41",
+      "pattern": "/settings/family",
+      "url": "/settings/family",
+      "actualPage": "M41",
+      "actualPattern": "/settings/family",
+      "renderer": "family"
+    },
+    {
+      "expectedPage": "M42",
+      "pattern": "/invite/:token",
+      "url": "/invite/synthetic-item",
+      "actualPage": "M42",
+      "actualPattern": "/invite/:token",
+      "renderer": "family"
+    },
+    {
+      "expectedPage": "M43",
+      "pattern": "/settings/preferences",
+      "url": "/settings/preferences",
+      "actualPage": "M43",
+      "actualPattern": "/settings/preferences",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M44",
+      "pattern": "/settings/privacy",
+      "url": "/settings/privacy",
+      "actualPage": "M44",
+      "actualPattern": "/settings/privacy",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M45",
+      "pattern": "/settings/data",
+      "url": "/settings/data",
+      "actualPage": "M45",
+      "actualPattern": "/settings/data",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M46",
+      "pattern": "/settings/assets",
+      "url": "/settings/assets",
+      "actualPage": "M46",
+      "actualPattern": "/settings/assets",
+      "renderer": "media"
+    },
+    {
+      "expectedPage": "M47",
+      "pattern": "/tasks",
+      "url": "/tasks",
+      "actualPage": "M47",
+      "actualPattern": "/tasks",
+      "renderer": "media"
+    },
+    {
+      "expectedPage": "M48",
+      "pattern": "/archive",
+      "url": "/archive",
+      "actualPage": "M48",
+      "actualPattern": "/archive",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M49",
+      "pattern": "/settings/account",
+      "url": "/settings/account",
+      "actualPage": "M49",
+      "actualPattern": "/settings/account",
+      "renderer": "family"
+    },
+    {
+      "expectedPage": "M50",
+      "pattern": "/help",
+      "url": "/help",
+      "actualPage": "M50",
+      "actualPattern": "/help",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M51",
+      "pattern": "/not-found",
+      "url": "/not-found",
+      "actualPage": "M51",
+      "actualPattern": "/not-found",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M51",
+      "pattern": "/forbidden",
+      "url": "/forbidden",
+      "actualPage": "M51",
+      "actualPattern": "/forbidden",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M51",
+      "pattern": "/offline",
+      "url": "/offline",
+      "actualPage": "M51",
+      "actualPattern": "/offline",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M52",
+      "pattern": "/drafts",
+      "url": "/drafts",
+      "actualPage": "M52",
+      "actualPattern": "/drafts",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M53",
+      "pattern": "/books/wishlist",
+      "url": "/books/wishlist",
+      "actualPage": "M53",
+      "actualPattern": "/books/wishlist",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M54",
+      "pattern": "/catalog/books/:editionId",
+      "url": "/catalog/books/synthetic-item",
+      "actualPage": "M54",
+      "actualPattern": "/catalog/books/:editionId",
+      "renderer": "standard"
+    },
+    {
+      "expectedPage": "M55",
+      "pattern": "/wardrobe/items/:garmentId/model",
+      "url": "/wardrobe/items/synthetic-item/model",
+      "actualPage": "M55",
+      "actualPattern": "/wardrobe/items/:garmentId/model",
+      "renderer": "media"
+    }
+  ]
+}

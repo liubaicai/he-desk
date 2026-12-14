@@ -2138,3 +2138,20 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m54-card{padding:7px 9px;margin-bottom:5px}.m54-card p{margin:2px 0}
 .m54-decision{background:linear-gradient(105deg,#e9f4fc,#f6f4e9)}
 .m54-overlap{background:#fff0d3;border-color:#fae7b9}
+
+/* M01 second pass: keep the illustration clear, and show real actionable summaries. */
+.today-title h1{font-family:inherit;font-weight:800}
+.today-hero>img{object-fit:contain}
+.today-add{position:absolute;right:10px;bottom:8px;border:1px solid #ead7c1;background:#fff9f0ed;border-radius:15px;color:#624938;box-shadow:0 2px 5px #6e452222}
+.today-add summary{display:flex;align-items:center;gap:4px;cursor:pointer;padding:5px 9px;min-height:34px;font-size:.74rem;list-style:none}
+.today-add summary::-webkit-details-marker{display:none}.today-add .icon{width:15px;height:15px}
+.today-add div{display:flex;gap:5px;padding:0 6px 5px}.today-add .btn{min-height:34px}
+.today-outfit:not([open]){display:none}
+.today-card-label h2,.today-reading h2{color:#4b3023}
+.today-remind,.today-spend,.today-secondary summary{display:flex;gap:5px;align-items:center;min-height:36px;padding:6px 10px;color:#533e32;border:1px solid #f3e2d3;border-radius:12px;background:#faede1;font-size:.84rem;text-decoration:none}
+.today-remind b,.today-spend b{margin-left:auto;font-size:1rem}.today-remind span{color:#df9279;font-weight:800}
+.today-secondary{display:grid;grid-template-columns:1fr;gap:6px}
+.today-spend{background:#fffaf3}.today-spend strong{color:#286783}
+.today-secondary details{border:1px solid #eee3da;border-radius:12px;background:#fffbf6;overflow:hidden}
+.today-secondary summary{background:#fffbf5;border:0;cursor:pointer;font-weight:600}
+.today-secondary details a{display:inline-flex;margin:1px 5px 5px 9px;align-items:center;min-height:34px;text-decoration:underline}
