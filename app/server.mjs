@@ -51,6 +51,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
   const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
   const updateFavorite=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=?');
+  db.exec('CREATE TABLE IF NOT EXISTS wear_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id))');
+  const getWearCreation=db.prepare('SELECT signature FROM wear_creations WHERE scope=? AND id=?');
+  const addWearCreation=db.prepare('INSERT INTO wear_creations(scope,id,signature) VALUES(?,?,?)');
   const getReadingCreation=db.prepare('SELECT signature FROM reading_creations WHERE scope=? AND id=?');
   const addReadingCreation=db.prepare('INSERT INTO reading_creations(scope,id,signature) VALUES(?,?,?)');
   const getPurchaseCreation=db.prepare('SELECT signature FROM purchase_creations WHERE scope=? AND id=?');
@@ -401,6 +404,19 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               }
             }
           }
+          const wearForm=m[1]==='wear'&&x.wearEntry===1;
+          let wearSignature;
+          if(m[1]==='wear'){
+            const creating=wearForm&&req.headers['if-match']==='"0"';
+            const receipt=(creating||!previous)&&getWearCreation.get(scope,m[2]);
+            if(creating){
+              // Bind the receipt to the account, household, record ID, and the exact submitted intent.
+              const submitted=Object.keys(x).filter(k=>k!=='id'&&k!=='_rev').sort().map(k=>[k,x[k]]);
+              wearSignature=createHash('sha256').update(JSON.stringify([access.id,submitted])).digest('hex');
+              if(receipt?.signature===wearSignature&&revision===1)return json(res,200,JSON.parse(previous.data));
+            }
+            if(receipt)return json(res,409,{error:'这次提交已处理过，请从穿着列表核对原记录，不会重复新增'});
+          }
           if(req.headers['if-match']!=null && req.headers['if-match']!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
           if(favoritePatch){
             if(!previous)return json(res,404,{error:'搭配已不存在'});
@@ -520,7 +536,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }
           }
           if(m[1]==='wear'){
-            const old=previous?JSON.parse(previous.data):null,form=x.wearEntry===1;
+            const old=previous?JSON.parse(previous.data):null,form=wearForm;
             const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
             const key=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
             const demo=family.local&&record('settings','home')?.demo!==false;
@@ -570,13 +586,15 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               if(laundry.length)x.laundryGarmentIds=[...new Set([...(Array.isArray(old?.laundryGarmentIds)?old.laundryGarmentIds:[]),...laundry.map(x=>x.id)])];
             }
             delete x.wearEntry;delete x.wearToday;delete x.worn;delete x.laundry;
-            if(changes.length){
+            if(changes.length||wearSignature){
               media.checkPhotos(scope,x);
               x.id=m[2];x._rev=revision+1;const at=new Date().toISOString();
               db.exec('BEGIN');
               try{
                 for(const row of changes)put.run(scope+'garments',row.id,JSON.stringify(row),at);
-                put.run(scope+'wear',x.id,JSON.stringify(x),at);db.exec('COMMIT');
+                put.run(scope+'wear',x.id,JSON.stringify(x),at);
+                if(wearSignature)addWearCreation.run(scope,x.id,wearSignature);
+                db.exec('COMMIT');
               }catch(e){db.exec('ROLLBACK');throw e;}
               return json(res,200,x);
             }

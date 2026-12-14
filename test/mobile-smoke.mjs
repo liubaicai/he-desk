@@ -2958,10 +2958,34 @@ try{
  await wait('location.pathname==="/wear-logs/new"&&!document.querySelector(".m17-timeline")');
  await click('[name=laundry][value=m17-top]');await click('[name=worn][value=m17-top]');
  assert(await js('document.querySelector("[name=laundry][value=m17-top]").disabled && !document.querySelector("[name=laundry][value=m17-top]").checked'));
- await click('[name=worn][value=m17-pants]');await fill('[name=date]','2026-12-01');await fill('[name=name]','补记过往实际衣物');await submit();
- await wait('location.pathname==="/wear-logs"');
- const backfill17=(await m14Read()).wear.find(x=>x.name==='补记过往实际衣物');
- assert.deepEqual(backfill17.garmentIds,[pants17.id]);assert.equal(await care17(pants17.id),'晾晒');
+ await click('[name=worn][value=m17-pants]');await click('[name=worn][value=m17-top]');await click('[name=laundry][value=m17-top]');
+ await fill('[name=date]','2026-12-01');await fill('[name=name]','补记过往实际衣物');
+ // Drop only the response after the real clothing and wear transaction has committed.
+ await js(`(()=>{const prior=window.fetch;window.fetch=async(input,options={})=>{
+  if(options.method==='PUT'&&String(input).startsWith('/api/records/wear/')){
+   window.fetch=prior;const r=await prior(input,options);
+   if(r.ok){window.m17Dropped={input,options};throw new TypeError('synthetic lost wear receipt');}return r;
+  }return prior(input,options);
+ };})()`);
+ await submit();await wait('document.querySelector("[data-m17-status]").textContent.includes("未收到保存确认")');
+ assert(await js('document.querySelector("[name=name]").value==="补记过往实际衣物" && document.querySelector("[name=laundry][value=m17-top]").checked'));
+ const first17=(await m14Read()).wear.find(x=>x.name==='补记过往实际衣物');
+ assert.deepEqual(new Set(first17.garmentIds),new Set([top17.id,pants17.id]));assert.deepEqual(first17.laundryGarmentIds,[top17.id]);
+ assert.equal(await care17(top17.id),'待洗');assert.equal(await care17(pants17.id),'晾晒');
+ const lost17=await js('window.m17Dropped'),wearRequest17=JSON.parse(lost17.options.body);
+ const realWear17=(options=lost17.options)=>fetch(growthOrigin+lost17.input,options);
+ assert.equal((await realWear17({...lost17.options,body:JSON.stringify({...wearRequest17,name:'改过的同一次提交'})})).status,409);
+ // A later laundry change must not be overwritten by recovery of the old receipt.
+ const laterTop17=await m14Put('garments',top17.id,{...top17,care:'可穿'});
+ await submit();await wait('location.pathname==="/wear-logs"');
+ const list17=await m14Read();
+ assert.deepEqual(list17.wear.filter(x=>x.name==='补记过往实际衣物'),[first17]);
+ assert.equal(list17.garments.find(x=>x.id===top17.id)._rev,laterTop17._rev);
+ assert.equal(await care17(top17.id),'可穿');
+ const revised17=await m14Put('wear',first17.id,{...first17,notes:'后来明确更正'});
+ assert.equal((await realWear17()).status,409);assert.deepEqual(await read17(first17.id),revised17);
+ assert.equal((await realWear17({method:'DELETE'})).status,200);
+ assert.equal((await realWear17()).status,409);assert(!await read17(first17.id));
  await open(path17,'公园散步',growthOrigin);await js('window.confirm=()=>true');await click('.m17-delete');
  await wait('location.pathname==="/wear-logs" && document.querySelector("main").textContent.includes("室内游戏")');
  assert(!await read17(park17.id));assert.equal(await care17(top17.id),'可穿');

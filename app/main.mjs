@@ -2823,12 +2823,12 @@ async function submitted(e){
    if(id&&!old){fail('这条穿着记录已不存在');return;}
    if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
    const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
-   const source=q.get('outfitId')||'',resume=pauseSubmittedInputs(f);
+   const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid()),resume=pauseSubmittedInputs(f);
    row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{
     try{
-     await save('wear',{...old,...o,id,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})},{optimistic:true});
-    }catch(e){if(context===scope)fail(e.message+'。本页输入仍保留。');return;}
+     await save('wear',{...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})},{optimistic:true});
+    }catch(e){if(context===scope)fail(!old&&!e.status?'未收到保存确认。保留当前内容，原样再点保存不会重复新增。':e.message+'。本页输入仍保留。');return;}
     let ready=true;
     if(laundry.length)try{await refreshGarments();}catch{ready=false;}
     if(context!==scope)return;
