@@ -1051,6 +1051,17 @@ try{
  assert.equal(await js('document.querySelector("[data-alert-id=temporary-4]").dataset.alertState'),'snoozed');
  assert.deepEqual((await m19Read()).reminders.find(x=>x.id==='temporary-4'),m19Snoozed);
  await snap('m19c-snooze-preserved-390');
+ await open('/wardrobe/items/m19-sock-3/edit','确认这件衣服',reminderOrigin);
+ await fill('#m11-editor [name=notes]','只补一个备注，不改合身或洗护');
+ await click('#m11-editor .m11-confirm');
+ await wait('location.pathname==="/wardrobe/items/m19-sock-3"');
+ const sameCondition=(await m19Read()).garments.find(x=>x.id==='m19-sock-3');
+ assert.equal(sameCondition.notes,'只补一个备注，不改合身或洗护');
+ assert.equal(sameCondition.care,'晾晒');
+ await open('/reminders?status=snoozed','暂时不够穿',reminderOrigin);
+ assert(await js('document.querySelector("[data-alert-id=temporary-4]").dataset.alertState==="snoozed"'));
+ assert.deepEqual((await m19Read()).reminders.find(x=>x.id==='temporary-4'),m19Snoozed);
+
  await click('[data-action=alert-clear]');await wait('document.querySelector("[data-alert-card]")==null');
  await open('/reminders?type=laundry','暂时不够穿',reminderOrigin);
  await m19Put('garments','m19-sock-3',{...m19Sock,name:'洗好一件',care:'可穿'});
@@ -1260,7 +1271,7 @@ try{
  const afterCare=(await m12State()).garments.find(g=>g.id==='m12-smoke');assert.equal(afterCare.back,rearM12);
  await click('[data-action=m12-undo-care]');await wait('document.querySelector(".m12-care strong").textContent==="可穿"');
  const undoneCare=(await m12State()).garments.find(g=>g.id==='m12-smoke');
- assert.deepEqual(undoneCare,{...afterCare,_rev:afterCare._rev+1,care:'可穿'});
+ assert.deepEqual(undoneCare,{...afterCare,_rev:afterCare._rev+1,_alertInventoryRevision:afterCare._rev+1,care:'可穿'});
  assert(!await js('!!document.querySelector("[data-action=m12-undo-care]")'));
  await click('.m12-care-change');await wait('!!document.querySelector("[data-action=m12-undo-care]")');
  const pendingUndo=(await m12State()).garments.find(g=>g.id==='m12-smoke');

@@ -26,7 +26,7 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
  const input={name:'小外套',size:'90',care:'可穿'};
  const r=await request('/api/records/garments/test',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
  assert.equal(r.status,200);
- assert.deepEqual((await request('/api/records').then(r=>r.json())).garments[0],{...input,id:'test',_rev:1});
+ assert.deepEqual((await request('/api/records').then(r=>r.json())).garments[0],{...input,id:'test',_rev:1,_alertInventoryRevision:1,_alertFitRevision:1});
  assert.equal((await request('/api/records/garments/test',{method:'PUT',headers:{'content-type':'application/json','if-match':'"0"'},body:JSON.stringify(input)})).status,409);
  assert.equal((await request('/api/records/garments/test',{method:'DELETE'})).status,200);
  assert.deepEqual(await request('/api/records').then(r=>r.json()),{});
@@ -340,7 +340,10 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  assert.equal(await inspect(rj),'cancelled');
  assert.equal((await send(rj+'/confirm',{})).status,409);
  assert.equal((await request(sourcePath)).status,404);
- assert.equal((await (await request('/api/records')).json()).garments[0].photo,null);
+ const singleDetached=(await (await request('/api/records')).json()).garments[0];
+ assert.equal(singleDetached.photo,null);
+ assert.equal(singleDetached._rev,all.garments[0]._rev+1);
+ assert.deepEqual([singleDetached._alertInventoryRevision,singleDetached._alertFitRevision],[all.garments[0]._alertInventoryRevision,all.garments[0]._alertFitRevision]);
  assert.equal((await send(record,{name:'过时链接',photo:p.preview},'PUT')).status,409);
  const first46=await (await upload()).json(), second46=await (await upload(Buffer.concat([source,Buffer.from([0])]))).json();
  assert.notEqual(first46.id,second46.id);
@@ -354,6 +357,7 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  assert.equal(cleared46.status,200);assert.equal((await cleared46.json()).removed,2);
  const record46=(await (await request('/api/records')).json()).garments[0];
  assert.deepEqual([record46.photo,record46.back,record46.notes],[null,null,'保留备注']);
+ assert.deepEqual([record46._alertInventoryRevision,record46._alertFitRevision],[all.garments[0]._alertInventoryRevision,all.garments[0]._alertFitRevision]);
  assert.equal((await request(first46.preview)).status,404);assert.equal((await request(second46.preview)).status,404);
 
 });

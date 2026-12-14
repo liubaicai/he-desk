@@ -10,6 +10,7 @@ const assetRx=new RegExp('^/api/media/('+uuid+')/preview$');
 const idRx=new RegExp('^'+uuid+'$');
 const entity=/^[\w-]{1,100}$/;
 import {baseRevision} from './model-spec.mjs';
+import {updateReminderConditions} from './wardrobe.mjs';
 const mimeOf=b=>{
  if(b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217)return 'image/jpeg';
  if(b.length>=33&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&b.subarray(12,16).toString()==='IHDR')return 'image/png';
@@ -129,6 +130,12 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    const issue=validate(scope,row);if(issue)writeStatus(scope,row.id,'cancelled',issue);
   }
  }
+ function detachPhoto(scope,ref){
+  const next={...ref.next,_rev:ref.revision+1};
+  // The detached photo does not change care, fit, or inventory membership.
+  if(ref.kind==='garments')updateReminderConditions(record(scope,ref.kind,ref.id),next);
+  put.run(scope+ref.kind,ref.id,JSON.stringify(next),stamp());
+ }
  async function handle(p,req,res,body,json){
   if(p!=='/api/media'&&!p.startsWith('/api/media/')&&p!=='/api/jobs'&&!p.startsWith('/api/jobs/'))return false;
   const a=account(req),s=a.scope,read=['GET','HEAD'].includes(req.method);
@@ -178,7 +185,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
      if(version!==refVersion(references(s,assetURL(id))))throw error(409,'照片引用已变化，本批未清理。请重新查看影响范围');
     }
     for(const {id} of photos){
-     for(const r of references(s,assetURL(id),true))put.run(s+r.kind,r.id,JSON.stringify({...r.next,_rev:r.revision+1}),stamp());
+     for(const r of references(s,assetURL(id),true))detachPhoto(s,r);
      q('DELETE FROM media WHERE scope=? AND id=?').run(s,id);
     }
     for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested')").all(s))
@@ -197,7 +204,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    if(version!==refVersion(refs))throw error(409,'照片引用已变化，请重新查看影响范围后确认');
    db.exec('BEGIN IMMEDIATE');
    try{
-    for(const r of refs)put.run(s+r.kind,r.id,JSON.stringify({...r.next,_rev:r.revision+1}),stamp());
+    for(const r of refs)detachPhoto(s,r);
     q('DELETE FROM media WHERE scope=? AND id=?').run(s,id);
     for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested')").all(s))
      if(JSON.parse(row.pins).some(x=>x.id===id))writeStatus(s,row.id,'cancelled','源照片已清理，没有发布结果');

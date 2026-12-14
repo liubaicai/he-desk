@@ -193,3 +193,18 @@ export function tryOnURL(items,avatar,live=false,origin){
  if(origin)params.set('fromOutfit',origin);
  return '/try-on?'+params;
 }
+
+// Keep reminder occurrences tied to wardrobe conditions, not every record save.
+const conditionKey=(g,inventory)=>JSON.stringify([g.category||'',g.fit||'',!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用'),inventory?g.care||'':g.fitCheckedAt||'']);
+export function reminderConditionRevision(row,inventory){
+ const key=inventory?'_alertInventoryRevision':'_alertFitRevision',rev=Number.isSafeInteger(row?._rev)&&row._rev>0?row._rev:0;
+ const value=row?.[key];
+ return Number.isSafeInteger(value)&&value>=0&&value<=rev?value:rev;
+}
+export function updateReminderConditions(old,next){
+ for(const [key,inventory] of [['_alertInventoryRevision',true],['_alertFitRevision',false]]){
+  const same=old&&conditionKey(old,inventory)===conditionKey(next,inventory),prior=reminderConditionRevision(old,inventory);
+  next[key]=same?prior:next._rev;
+ }
+ return next;
+}

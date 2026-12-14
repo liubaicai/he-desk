@@ -22,6 +22,7 @@ import {exportAPI} from './export-server.mjs';
 import {isbnKey,candidates,bookStates} from './books.mjs';
 import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields,editSetMember} from './book-editor.mjs';
 import {createHash} from 'node:crypto';
+import {updateReminderConditions} from './wardrobe.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
@@ -564,7 +565,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               for(const {id,revision:expected} of laundry){
                 const stored=record('garments',id),garment=getGarment(id),version=stored?(stored._rev||1):0;
                 if(!canMarkLaundry(garment)||version!==expected)return json(res,409,{error:'有衣物的洗护状态已变化，未保存任何修改；刷新并核对后重试'});
-                if(garment.care!=='待洗')changes.push({...garment,id,care:'待洗',_rev:version+1});
+                if(garment.care!=='待洗')changes.push(updateReminderConditions(stored||garment,{...garment,id,care:'待洗',_rev:version+1}));
               }
               if(laundry.length)x.laundryGarmentIds=[...new Set([...(Array.isArray(old?.laundryGarmentIds)?old.laundryGarmentIds:[]),...laundry.map(x=>x.id)])];
             }
@@ -625,7 +626,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             x.name=x.name.trim();
           }
           media.checkPhotos(scope,x);
-          x.id=m[2];x._rev=revision+1;put.run(scope+m[1],m[2],JSON.stringify(x),new Date().toISOString());media.checkJobs(scope,m[1],m[2]);return json(res,200,m[1]==='garments'?model.project(scope,x):x);
+          x.id=m[2];x._rev=revision+1;if(m[1]==='garments')updateReminderConditions(previous?JSON.parse(previous.data):null,x);put.run(scope+m[1],m[2],JSON.stringify(x),new Date().toISOString());media.checkJobs(scope,m[1],m[2]);return json(res,200,m[1]==='garments'?model.project(scope,x):x);
         }
       }
       if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'方式不支持'});

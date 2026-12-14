@@ -1,4 +1,4 @@
-import {canWear,categories} from './wardrobe.mjs';
+import {canWear,categories,reminderConditionRevision} from './wardrobe.mjs';
 export const defaultThresholds={'上装':2,'下装':2,'鞋袜':2};
 export const times=[['morning','上午'],['afternoon','下午'],['evening','晚上'],['all','任意时段']];
 export const conditions=[['no','无雨'],['light','小雨'],['heavy','明显降雨'],['unknown','不确定']];
@@ -72,8 +72,7 @@ export function wardrobeAlerts(garments,prefs={},saved=[],today){
  const thresholds=cleanThresholds(prefs.thresholds??defaultThresholds),reviewDays=Number(prefs.fitReviewDays||0),alerts=[];
  const live=garments.filter(g=>!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用'));
  const previous=new Map(saved.map(x=>[x.id,x]));
- const rev=g=>Number.isInteger(g?._rev)?g._rev:0;
- const affected=(g,care)=>[g.id,g.fit||'',care?g.care||'':'',rev(g)].join(':');
+ const affected=(g,care)=>[g.id,g.fit||'',care?g.care||'':'',reminderConditionRevision(g,true)].join(':');
  function add(a,signature){
   const fingerprint='v2:'+JSON.stringify(signature);
   const ack=previous.get(a.id);
@@ -101,7 +100,7 @@ export function wardrobeAlerts(garments,prefs={},saved=[],today){
   if(due.length)add({id:'fit-'+categories.indexOf(category),category,type:'fit',title:category+'尺码待复查',
    kind:'size',reviewDays,summary:due.length+' 件需要确认尺码',explanation:'来自「待复查」标记或上次核实日期。不根据孩子年龄自动猜尺码。',
    action:'/wardrobe/items?alert=fit-'+categories.indexOf(category),label:'检查相关衣物',
-   items:due.map(g=>({id:g.id,name:g.name}))},[reviewDays,...due.map(g=>g.id+':'+g.fit+':'+(g.fitCheckedAt||'')+':'+rev(g)).sort()]);
+   items:due.map(g=>({id:g.id,name:g.name}))},[reviewDays,...due.map(g=>g.id+':'+g.fit+':'+(g.fitCheckedAt||'')+':'+reminderConditionRevision(g,false)).sort()]);
  }
  return alerts.sort((a,b)=>['temporary','fit','shortage'].indexOf(a.type)-['temporary','fit','shortage'].indexOf(b.type));
 }
