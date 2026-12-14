@@ -65,7 +65,7 @@ function taskReturn(u,j){
  const anchor=taskRowId(j.id),visible=taskStatus(j,q.get('status'))&&(!q.get('type')||q.get('type')===j.type);
  return back+(anchor&&visible?'#'+anchor:'');
 }
-function tasks(rows,u){
+function tasks(rows,u,role){
  const x=safeChoice(taskStatusFilters,u.searchParams.get('status')),t=safeChoice(taskTypeFilters,u.searchParams.get('type'));
  const source=new URL(taskListURL(u),u.origin),scope=rows.filter(j=>!t||j.type===t);
  const result=scope.filter(j=>taskStatus(j,x));
@@ -77,11 +77,11 @@ function tasks(rows,u){
  '<div class="m47-filters" aria-label="任务状态">'+groups.map(([k,n])=>'<a class="'+(x===k?'on':'')+'" '+(x===k?'aria-current="page"':'')+' href="'+tx(filterURL(source,'status',k))+'">'+n+' <span>'+scope.filter(j=>taskStatus(j,k)).length+'</span></a>').join('')+'</div>'+
  '<div class="m47-types">'+tabs(source,'type',[['','全部类型'],['photo-check','照片核对'],['template-input','3D 衣物素材']])+'</div>'+
  (result.map(j=>{
-  const target=one(j.kind,j.target),intent=j.status==='needs_review'?'去确认':j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
+  const target=one(j.kind,j.target),intent=j.status==='needs_review'?(j.canManage?'去确认':'查看详情'):j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
   const anchor=taskRowId(j.id),returned=!!anchor&&u.hash==='#'+anchor;
   return '<a class="m47-task'+(returned?' m47-returned':'')+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p><time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></div><span class="m47-status">'+statePill(j)+'<span>'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
- '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+link('拍照录入','/wardrobe/items/new','tiny')+'</section>')+
+ '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):link('拍照录入','/wardrobe/items/new','tiny'))+'</section>')+
  '<p class="m47-note">离开页面后，任务仍会继续。仅家庭成员可查看允许的任务；直接下载不进入队列。</p>';
 }
 const taskGlyph=(n)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${{
@@ -148,7 +148,7 @@ function task(j,role,u){
 }
 export function mediaView(c,data,role){
  if(c.page.id==='M46')return assets(data,c.url);
- if(c.page.id==='M47')return tasks(data,c.url);
+ if(c.page.id==='M47')return tasks(data,c.url,role);
  return task(data,role,c.url);
 }
 export async function loadMedia(c,signal){
