@@ -1241,8 +1241,14 @@ try{
  await submit();await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="large"');
  assert.equal(requests.filter(u=>u.endsWith('/api/records/child/preferences')).length,sharedPrefsCalls43);
  await open('/settings/preferences?tab=display','显示与无障碍');
- await fill('[name=displayScale]','normal');await submit();await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="normal"');
+ // Keep this form stale while a second writer on the same device stores the other display field.
+ await js(`(async()=>{const account=(await (await fetch('/api/family/session')).json()).account;
+  const m=await import('/app/device-display.mjs');m.saveDeviceDisplay(account.id,{displayScale:'large',motion:'reduce'});})()`);
+ await fill('[name=displayScale]','normal');await submit();
+ await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="normal"&&document.documentElement.dataset.motion==="reduce"');
  assert.equal(requests.filter(u=>u.endsWith('/api/records/child/preferences')).length,sharedPrefsCalls43);
+ await js(`(async()=>{const account=(await (await fetch('/api/family/session')).json()).account;
+  const m=await import('/app/device-display.mjs');m.saveDeviceDisplay(account.id,{displayScale:'normal',motion:'normal'});})()`);
  await open('/settings/privacy','当前服务商：未配置');
  assert(await js('document.querySelectorAll(".m44-grants input[role=switch]").length===4&&[...document.querySelectorAll(".m44-grants input")].every(x=>x.disabled&&!x.checked)'));
  await click('.m44-grant details summary');

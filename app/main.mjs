@@ -4,7 +4,7 @@ import {childProfile,childDimensions,measurementKeys,measurementInput} from './c
 import {localPhotoAccept,validateLocalPhoto} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
-import {readDeviceDisplay,saveDeviceDisplay} from './device-display.mjs';
+import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
 import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText,bookEditReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource} from './outfits.mjs';
@@ -3073,7 +3073,8 @@ async function submitted(e){
      const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');await reloadFamily();
     }
     if(context!==expected)return;
-    if(!saveDeviceDisplay(account?.id,o))pop('当前浏览器不允许保存本机显示偏好。');
+    const initial=Object.fromEntries(JSON.parse(f.dataset.m43Initial||'[]'));
+    if(!saveDeviceDisplayEdits(account?.id,initial,o))pop('当前浏览器不允许保存本机显示偏好。');
     go('/settings');return;
    }catch(err){
     if(context===expected){status.hidden=false;status.textContent=(err instanceof TypeError?'暂未确认家庭偏好已保存':err.message)+'。当前填写仍保留。';}
