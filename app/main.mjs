@@ -1,6 +1,6 @@
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
-import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
+import {childProfile,childDimensions,measurementKeys,measurementInput} from './child-profile.mjs';
 import {localPhotoAccept,validateLocalPhoto} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2563,10 +2563,35 @@ async function submitted(e){
   const pending=document.createElement('p');pending.className='m39-save-state';pending.setAttribute('role','status');pending.textContent=measurement?'正在保存测量，请稍等。':'正在保存资料，请稍等。';f.append(pending);
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
   if(measurement&&!correction)f.dataset.intent??=uid();
+  const session=userFlow.session,before=childProfile(state.settings);
+  const active=()=>context===target&&userFlow.session===session&&childProfile(state.settings).id===before.id;
+  const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home,before.id]);
+  const payload={...o,action:correction?'measurement-revise':measurement?'measurement':'profile',childId:f.dataset.child,revision:Number(f.dataset.revision),...(measurement?{measurementId:f.dataset.intent}:{})};
+  const report=message=>{if(context!==target)return;const line=f.querySelector('[data-m39-revise-status]');if(line)line.textContent=message;pop(message);};
   try{
-   const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...o,action:correction?'measurement-revise':measurement?'measurement':'profile',childId:f.dataset.child,revision:Number(f.dataset.revision),...(measurement?{measurementId:f.dataset.intent}:{})})});
-   const result=await r.json();if(!r.ok){if(correction){const line=f.querySelector('[data-m39-revise-status]');line.textContent=(result.error||'未能保存')+'。本页输入保留。';return;}if(r.status===422)delete f.dataset.intent;throw Error(result.error||'未能保存');}
-   await reloadFamily();
+   let recovered;
+   if(f.m39Receipt){
+    if(f.m39Receipt.scope!==scope)throw Error('小屋或宝宝已变化，没有重新提交。');
+    const receipt=f.m39Receipt;
+    recovered=await measurementReadback(receipt,active,()=>JSON.stringify(measurementInput(payload))===JSON.stringify(receipt.attempt));
+    delete f.m39Receipt;
+   }
+   if(!recovered){
+    try{
+     const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+     const result=await r.json();
+     if(!r.ok){if(r.status===422&&!correction)delete f.dataset.intent;throw Object.assign(Error(result.error||'未能保存'),{status:r.status});}
+    }catch(error){
+     const attempt=measurement&&measurementInput(payload);
+     if(!active())return;
+     if(!attempt||payload.revision!==before.revision||error.status&&error.status<500)throw error;
+     f.m39Receipt={scope,before,attempt};
+     recovered=await measurementReadback(f.m39Receipt,active);
+     if(!recovered){report('原测量未收到本次更新。输入仍保留，可手动重试。');return;}
+     delete f.m39Receipt;
+    }
+   }
+   if(!recovered)await reloadFamily();
    if(context!==target)return;
    if(!measurement)go('/settings');
    else{
@@ -2588,7 +2613,8 @@ async function submitted(e){
     document.getElementById('m39-history').open=true;
    }
    pop(correction?'测量已更正':measurement?'测量已保存':'资料已保存');
-  }finally{
+  }catch(error){report((error.status?error.message+'。本页输入保留。':error.message)||'未能保存，当前输入仍保留。');}
+  finally{
    delete f.dataset.saving;f.removeAttribute('aria-busy');pending.remove();
    for(const field of locked)field.disabled=false;
   }

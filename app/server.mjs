@@ -134,7 +134,12 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       }
       if(p==='/api/records/child/profile'&&['GET','POST'].includes(req.method)){
         const prior=stored(scope,'settings','home'),profile=childProfile(prior);
-        if(req.method==='GET')return json(res,200,access?.role==='viewer'?{id:profile.id,nickname:profile.nickname}:profile);
+        if(req.method==='GET'){
+          const scopeHeader=req.headers['x-he-measurement-scope'];
+          if(scopeHeader!=null&&(scopeHeader!==JSON.stringify([mode,access?.id,family.local?null:access?.home,profile.id])||!['admin','editor'].includes(access?.role)))
+            return json(res,403,{error:'小屋、宝宝或编辑权限已变更'});
+          return json(res,200,access?.role==='viewer'?{id:profile.id,nickname:profile.nickname}:profile);
+        }
         const input=await body(req);
         if(!family.local){
           const current=family.session(req);

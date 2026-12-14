@@ -51,6 +51,22 @@ export async function refreshObservation(id,stillHere){
  live.observations=[...(fresh?[fresh]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return fresh&&!fresh.archived&&!fresh.deleted?fresh:null;
 }
+export async function measurementReadback({scope,before,attempt},active,matches=()=>true){
+ const current=live,settings=current.settings;
+ const r=await fetch('/api/records/child/profile',{cache:'no-store',headers:{'x-he-measurement-scope':scope}});
+ if(!r.ok)throw Error('暂未核对到原测量。当前输入仍保留，没有重新提交。');
+ const result=await r.json();
+ if(live!==current||current.settings!==settings||!active()||result.id!==before.id)throw Error('小屋或宝宝资料已变化，没有重新提交。');
+ const oldRow=before.history.find(x=>x.id===attempt.id),newRow=result.history?.find(x=>x.id===attempt.id);
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ if(result.revision===before.revision&&equal(oldRow,newRow))return null;
+ if(result.revision!==before.revision+1||!equal(newRow,attempt))throw Error('原测量或宝宝资料已变化，无法确认这次保存。当前输入仍保留，没有覆盖记录。');
+ if(!matches())throw Error('上次测量已保存。本页后来填写的内容没有提交，请从历史核对后更正。');
+ const home=settings?.find(x=>x.id==='home')??{id:'home'};
+ current.settings=[{...home,nickname:result.nickname,birth:result.birth,avatarPreset:result.avatarPreset,
+  measurements:result.history,_rev:result.revision,childProfileManaged:true},...(settings||[]).filter(x=>x.id!=='home')];
+ return result;
+}
 export async function observationReadback(id,scope,stillHere){
  const current=live,prior=current.observations;
  const r=await fetch('/api/records/observations/'+encodeURIComponent(id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});

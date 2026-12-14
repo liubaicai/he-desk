@@ -2093,8 +2093,9 @@ try{
  await fill('#m39-profile input[name=nickname]','尚未提交的昵称');await fill('#m39-profile input[name=birth]','2023-12');
  await js(`(()=>{
   const real=window.fetch.bind(window);
+  window.m39Writes=0;
   window.fetch=(url,opts)=>url==='/api/records/child/profile'&&opts?.method==='POST'?
-   new Promise(resolve=>{window.m39ReleaseMeasurement=()=>{window.fetch=real;resolve(real(url,opts));};}):real(url,opts);
+   new Promise((resolve,reject)=>{window.m39ReleaseMeasurement=async()=>{window.fetch=real;try{window.m39Writes++;const r=await real(url,opts);window.m39Committed=r.ok?await r.json():null;throw new TypeError('synthetic lost measurement receipt');}catch(e){reject(e);}};}):real(url,opts);
  })()`);
  await js('document.querySelector("#m39-add form").requestSubmit()');
  await wait('typeof window.m39ReleaseMeasurement==="function"');
@@ -2103,6 +2104,7 @@ try{
  await c('Input.insertText',{text:'小鲸宝'});
  await js('window.m39ReleaseMeasurement();window.m39ReleaseMeasurement=null;void 0');
  await wait('!!document.querySelector(".m39-history-row")');
+ assert.deepEqual(await js('[window.m39Writes,window.m39Committed.history.length,window.m39Committed.history[0].height]'),[1,1,96]);
  assert(await js('document.activeElement===document.querySelector("#m39-profile input[name=nickname]")&&document.activeElement.value==="小鲸宝"&&document.querySelector("#m39-profile [name=birth]").value==="2023-12"'));
 
  await fill('#m39-profile select[name=avatarPreset]','');
@@ -2130,9 +2132,14 @@ try{
   await wait('innerWidth==='+width+'&&innerHeight==='+height);assert(await js('document.documentElement.scrollWidth===innerWidth'));await snap('m39c-revision-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- await js('document.querySelector(".m39-revision-panel").requestSubmit()');
+ await js(`(()=>{const real=window.fetch.bind(window);window.m39CorrectionWrites=0;window.fetch=async(url,opts)=>{
+  if(url==='/api/records/child/profile'&&opts?.method==='POST'){
+   window.fetch=real;window.m39CorrectionWrites++;const r=await real(url,opts);window.m39Corrected=r.ok?await r.json():null;throw new TypeError('synthetic lost measurement correction receipt');
+  }return real(url,opts);
+ };document.querySelector('.m39-revision-panel').requestSubmit();})()`);
  await wait('!document.querySelector("dialog").open&&document.querySelectorAll(".m39-history-row").length===2&&document.querySelector(".m39-history-row .measure-foot strong").textContent==="14.7"');
  assert(await js('document.querySelector(".m39-measure .measure-height strong").textContent==="96"&&document.querySelector(".m39-measure .measure-height time").dateTime==="2026-12-01"'));
+ assert.deepEqual(await js('[window.m39CorrectionWrites,window.m39Corrected.history.length,window.m39Corrected.history.find(x=>x.date==="2026-12-06").foot]'),[1,2,14.7]);
 
  await open('/avatar?versionId=unknown-version','找不到此版本',familyOrigin);
  assert(await js('!document.querySelector("#tryon-stage")'));
