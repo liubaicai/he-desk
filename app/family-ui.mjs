@@ -143,6 +143,9 @@ function members(){
  '<p class="m41-admin-note">至少保留一位管理员。</p></section>')+
  (v.managed?button('family-leave','退出此家庭','family-secondary m41-leave'):'');
 }
+const invitePerson=loginMark('<circle cx="12" cy="7" r="4"/><path d="M4 22v-1a8 8 0 0 1 16 0v1"/>');
+const inviteInfo=loginMark('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/>');
+const inviteIcon=(svg,kind)=>'<span class="m42-mark m42-mark-'+kind+'" aria-hidden="true">'+svg+'</span>';
 const inviteErrors={missing:'找不到邀请链接',revoked:'这份邀请已经撤销',expired:'这份邀请已经过期',used:'这份邀请已经被使用',other:'你已加入另一个家庭，请先处理原家庭归属',mismatch:'这个邀请与当前登录邮箱不匹配'};
 function invitation(c){
  const x=userFlow.page,s=userFlow.session,back=c.url.pathname;
@@ -155,9 +158,10 @@ function invitation(c){
   (canSwitch?button('family-switch','切换账号','primary family-cta m42-cta',back):'')+nav('/','返回小屋','family-secondary m42-secondary');
  }
  const limits=x.role==='viewer'?'加入后可查看共享家庭记录，不能修改。':'加入后可查看、添加和编辑共享内容。';
- return art+'<section class="m42-card"><header><h2>'+tx(x.name)+'邀请你加入</h2><span>邀请有效</span></header>'+
- '<div class="m42-info"><div><span>邀请者：</span><strong>'+tx(x.inviter)+'</strong></div><div><span>授予角色：</span><b>'+role(x.role)+'</b></div>'+
- '<p>'+limits+'</p><small>邀请有效至 '+date(x.expires)+'。加入前不会读取小屋资料。</small></div></section>'+
+ const house='<img src="'+A+'brand/mark-light.svg" alt="">';
+ return art+'<section class="m42-card"><header>'+inviteIcon(house,'house')+'<h2>'+tx(x.name)+'邀请你加入</h2><span class="m42-valid">邀请有效</span></header>'+
+ '<div class="m42-info"><div>'+inviteIcon(invitePerson,'person')+'<span class="m42-label">邀请者：</span><strong>'+tx(x.inviter)+'</strong></div><div>'+inviteIcon(shield,'role')+'<span class="m42-label">授予角色：</span><b>'+role(x.role)+'</b></div>'+
+ '<p>'+inviteIcon(inviteInfo,'note')+'<span>'+limits+'</span></p><small>邀请有效至 '+date(x.expires)+'。加入前不会读取小屋资料。</small></div></section>'+
  (x.status==='member'?nav('/today','进入我的小屋','primary family-cta m42-cta'):s.mode==='local'?'<p class="family-soft">本机模式不能加入其他家庭。</p>':
  (s.account?'<div class="m42-account">'+avatar()+'<strong>'+tx(s.account.nickname||'当前家长')+'</strong><span>已登录</span>'+button('family-switch','切换账号','tiny',back)+'</div>'+
  button('family-accept','确认加入家庭','primary family-cta m42-cta',c.id):
