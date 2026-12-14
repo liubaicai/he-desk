@@ -2233,3 +2233,6 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m18-modes{position:static;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border:1px solid #edd9c4;background:#fff9ef;border-radius:18px}
 .m18-modes a{display:grid;place-items:center;min-height:37px;text-align:center;color:#4f5e61;font-size:.82rem;text-decoration:none;border-radius:14px}
 .m18-modes a[aria-current=page]{background:#e0eef1;color:#255775;font-weight:800}
+
+.m20-card[id^="book-row-"]{scroll-margin-top:12px}
+.m20-card[id^="book-row-"]:target{outline:2px solid #6794a7;outline-offset:2px}

@@ -444,6 +444,7 @@ function bookshelf({url:u,canEdit}){
  `<div class="actions m03-more">${btn('管理图书',management)}${btn('想读清单','/books/wishlist')}${btn('发现新书','/books/recommendations?mode=discover')}</div>`;
 }
 
+const bookRowId=id=>'book-row-'+encodeURIComponent(id);
 function bookList({url:u,canEdit=true}){
  const q=u.searchParams,all=[...list('books'),...list('books',{archive:true})];
  const results=managedBookQuery(all,q),{rows,members,singles}=groupBookRows(results.matches,all);
@@ -461,7 +462,7 @@ function bookList({url:u,canEdit=true}){
   const set=b.format==='set',status=bookInventory(b),cover=shelfCover(b,false,i),children=members.get(b.id)||[],sub=`<span class="m20-set-tag">套装${b.setCount?' · '+tx(b.setCount)+' 册':''}</span>`;
   const label=b.archived?'曾经持有':bookReading(b)||'未标记';
   const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
-  return `<article class="m20-card${set?' is-set':''}" data-book-row="${tx(b.id)}">${multi?
+  return `<article id="${tx(bookRowId(b.id))}" class="m20-card${set?' is-set':''}" data-book-row="${tx(b.id)}">${multi?
   `<label class="m20-check"><input type="checkbox" name="selectedBook" data-rev="${b._rev??(b.demo?0:1)}" value="${tx(b.id)}" ${b.archived?' disabled':''} aria-label="选择 ${tx(b.name)}">${cover}${info}</label>`:
   b.archived?`<div class="m20-row">${cover}${info}${btn('收藏箱','/archive','tiny')}</div>`:
   `<a class="m20-row" href="${tx(detail(b))}" aria-label="${tx(b.name+' · '+label)}">${cover}${info}${arrow}</a>`}
@@ -546,7 +547,7 @@ function checkBack(u){
 function bookDetail({id,url:u,canEdit=true}){
  const q=u.searchParams,b=historicalBook(id);
  const originSet=one('books',q.get('setId'));
- const back=(q.get('from')==='archive'?archiveBack(q):checkBack(u))||(originSet?.format==='set'&&originSet.members?.some(m=>m?.bookId===id)?setOrigin(u,originSet.id):q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf');
+ const back=(q.get('from')==='archive'?archiveBack(q):checkBack(u))||(originSet?.format==='set'&&originSet.members?.some(m=>m?.bookId===id)?setOrigin(u,originSet.id):q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):'/bookshelf');
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit});
@@ -759,7 +760,7 @@ function setOrigin(u,id,mode='',slot=''){
  return out.pathname+out.search;
 }
 function bookSet({id,url:u,canEdit=true}){
- const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=(archive?archiveBack(q):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''}):'/bookshelf');
+ const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=(archive?archiveBack(q):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
  const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>套装详情</h1>${media('decorations/decoration-leaf.svg','m25-leaf')}${action}</header>`;

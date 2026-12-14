@@ -852,6 +852,9 @@ try{
  await fill('[name=q]','978-7-302-16434-0');await submit();await wait('document.querySelectorAll("[data-book-row]").length===2');
  await open('/books?theme=语言&inventoryStatus=借出','晚安小月亮',reminderOrigin);
  await click('[data-book-row=m20-b] .m20-row');await wait('!!document.querySelector("[data-form=book-custody]")');
+ await click('.m24-head a:first-child');await wait('location.pathname==="/books"&&location.hash==="#book-row-m20-b"&&!!document.getElementById(location.hash.slice(1))');
+ assert(await js('(()=>{const r=document.getElementById(location.hash.slice(1)).getBoundingClientRect();return r.top<innerHeight&&r.bottom>0})()'));
+ await click('[data-book-row=m20-b] .m20-row');await wait('!!document.querySelector("[data-form=book-custody]")');
  await js('document.querySelector("[data-form=book-custody]").closest("details").open=true');await fill('[name=loanNote]','已取回');await submit();await wait('document.querySelector("[data-form=book-custody] h2")?.textContent==="登记借出"');
  const read20=async id=>(await m19Read()).books.find(b=>b.id===id);
  assert.equal((await read20('m20-b')).readingStatus,'未读');
