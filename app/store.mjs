@@ -133,7 +133,7 @@ export async function save(kind,x,{optimistic=false}={}){
  const current=live;
  x={...x,id:x.id||uid()};
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
- if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'没有收到保存确认'),{status:r.status});}
+ if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'没有收到保存确认'),{status:r.status,reason:error?.reason,edition:error?.edition});}
  const record=await r.json();
  if(live!==current)throw Error('小屋已切换');
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];

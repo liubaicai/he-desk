@@ -1,7 +1,7 @@
 import {childPreferences} from './preferences.mjs';
 import {childProfile,currentChildId,profilePatch,measurementInput} from './child-profile.mjs';
 import {priceBatchLimit,recordRevision,priceGap,dateGap,setMembers as registeredSetMembers,backfillKey,backfillId,backfillInput} from './price-backfill.mjs';
-import {readingSnapshot,readingSources,readingInput} from './book-history.mjs';
+import {readingSnapshot,readingSources,readingInput,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {demoBook} from './store.mjs';
 import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
@@ -399,7 +399,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const creating=req.headers['if-match']==='"0"';
             if(creating){
               readingSignature=createHash('sha256').update(JSON.stringify([readingValues,x.bookId||null,x.editionId||null,x.source||'',x.growthTheme??null,
-                x.childId||null,x.editionName??'',x.editionIsbn??''])).digest('hex');
+                x.childId||null,x.editionName??'',x.editionIsbn??'',...Object.hasOwn(x,'viewedEdition')?[x.viewedEdition]:[]])).digest('hex');
               const receipt=getReadingCreation.get(scope,m[2]);
               if(receipt){
                 if(receipt.signature===readingSignature&&previous&&revision===1)return json(res,200,JSON.parse(previous.data));
@@ -535,6 +535,13 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(outside&&!Object.values(readingSources).slice(1).includes(x.source))return json(res,409,{error:'请选择馆外共读来源'});
             if(!same&&(outside||readingForm||old)&&(!target||target.deleted||target.archived||target.format==='set'))
               return json(res,409,{error:'图书或书目已不可选，请返回后重新选择'});
+            // Bind a new association to the exact version the current form displayed.
+            // Unrelated edits to the source copy do not invalidate that version.
+            const shown=x.viewedEdition;
+            delete x.viewedEdition;
+            if(readingForm&&!same&&target&&!editionToCreate&&shown!==undefined&&shown!==readingEditionKey(target))
+              return json(res,409,{error:'所选图书版次已更新，未保存共读。请核对新版次后再保存。',reason:'reading-edition-changed',
+                edition:{key:readingEditionKey(target),label:readingEditionLabel(target)}});
             const snap=same?old:target&&!target.deleted&&!target.archived&&target.format!=='set'?target:null;
             if(snap){for(const k of ['name','tag','isbn'])delete x[k];Object.assign(x,readingSnapshot(snap));}
             if(outside)x.bookId=null;

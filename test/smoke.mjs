@@ -666,6 +666,43 @@ test('M30 creates one outside log on replay, cannot resurrect it, and keeps grow
  assert.deepEqual(node(after).labels,['家长观察']);assert(!after.books&&!after.purchases);
 });
 
+test('M30 rejects a changed selected ISBN without writing, but retains historical edits and replay',async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));
+ const root='http://127.0.0.1:'+app.address().port+'/api/records';
+ const put=(kind,id,data,rev)=>fetch(root+'/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json',...(rev!=null?{'if-match':'"'+rev+'"'}:{})},body:JSON.stringify(data)});
+ const read=()=>fetch(root).then(r=>r.json());
+ const {readingEditionKey}=await import('../app/book-history.mjs');
+ const old={name:'小鲸去散步',isbn:'9787533204709',format:'single'};
+ const current={...old,isbn:'9787533276812'};
+ const draft={readingEntry:1,date:'2026-12-14',source:'自有',bookId:'copy',editionId:null,notes:'输入仍保留',viewedEdition:readingEditionKey(old)};
+ assert.equal((await put('books','copy',old)).status,200);
+ // Editing the copy's storage position does not change the version that was shown.
+ assert.equal((await put('books','copy',{...old,position:'另一层'},1)).status,200);
+ const historic=await (await put('reading','previous',draft,0)).json();
+ assert.equal(historic.isbn,old.isbn);assert.equal(historic.viewedEdition,undefined);
+ assert.equal((await put('books','copy',current,2)).status,200);
+ const before=await read();
+ const rejected=await put('reading','new',draft,0);assert.equal(rejected.status,409);
+ const conflict=await rejected.json();assert.equal(conflict.reason,'reading-edition-changed');
+ assert.equal(conflict.edition.key,readingEditionKey(current));
+ assert.deepEqual(await read(),before);
+ const confirmed={...draft,viewedEdition:conflict.edition.key};
+ const saved=await (await put('reading','new',confirmed,0)).json();
+ assert.deepEqual([saved.isbn,saved.notes],[current.isbn,draft.notes]);
+ assert.deepEqual(await (await put('reading','new',confirmed,0)).json(),saved);
+ const edited=await (await put('reading','previous',{...historic,readingEntry:1,notes:'只改备注'},1)).json();
+ assert.deepEqual([edited.isbn,edited.notes],[old.isbn,'只改备注']);
+ const cat='edition-'+current.isbn;
+ assert.equal((await put('editions',cat,current)).status,200);
+ const outside={...draft,bookId:null,editionId:cat,source:'图书馆'};
+ assert.equal((await put('reading','new',{...saved,...outside},1)).status,409);
+ const switched=await (await put('reading','new',{...saved,...outside,viewedEdition:readingEditionKey(current)},1)).json();
+ assert.deepEqual([switched.bookId,switched.editionId,switched.source],[null,cat,'图书馆']);
+ const after=await read();assert.deepEqual(after.books,before.books);assert.equal(after.purchases,undefined);
+});
+
 test('M31 scopes evidence, separates statuses and preserves historical opt-out',()=>{
  const books=[{id:'b',tag:'感官'}], observations=[
   {id:'o1',tag:'感官',childId:'kid',evidence:'tried',date:'2026-12-07'},
