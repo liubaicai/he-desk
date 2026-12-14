@@ -1924,7 +1924,7 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  const child=profile.nickname||'未设置昵称';
  const role=({admin:'管理员',editor:'编辑成员',viewer:'查看成员'})[account?.role];
  const parent=local?'独立模式 · 本机资料':[account?.nickname||account?.email||'当前家长',role].filter(Boolean).join(' · ');
- const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':'brand/mark-light.svg','m38-avatar');
+ const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':profile.avatarPreset==='whale'?'decorations/prop-whale-plush.webp':'brand/mark-light.svg','m38-avatar');
  const row=([name,href,symbol])=>'<a href="'+href+'">'+settingsMark(symbol)+'<span>'+name+'</span>'+settingsMark('next')+'</a>';
  const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+settingsMark(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
  return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+media('brand/wordmark-zh-light.svg')+'</header>'+
