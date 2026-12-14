@@ -2310,3 +2310,5 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m15-main{padding-bottom:calc(83px + env(safe-area-inset-bottom) + var(--keyboard-dock-gap,0px))}
 .m09-main.is-batch{padding-bottom:calc(178px + env(safe-area-inset-bottom) + var(--keyboard-dock-gap,0px))}
 dialog{bottom:var(--keyboard-dock-gap,0px);max-height:min(82dvh,calc(var(--keyboard-visible-height,100dvh) * .82))}
+
+.m03-book.m03-returned{scroll-margin-top:12px;outline:2px solid #548497;outline-offset:2px}#shelf-next{scroll-margin-top:12px}

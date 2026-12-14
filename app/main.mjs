@@ -16,7 +16,7 @@ import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-edito
 import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
-import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
+import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth} from './family-ui.mjs';
 
@@ -1258,7 +1258,7 @@ async function click(e){
     await save(kind,{id:x.id,name:x.name,isbn:x.isbn,format:x.format,deleted:true,_rev:x._rev,demo:x.demo},{optimistic:true});
    }else if(a==='delete'){if(!confirm(kind==='purchases'?'删除这笔购买及其退款？统计将重算，库存与阅读不受影响。':'确定删除这条记录？'))return;await remove(kind,x);}
    else {if(kind==='books'&&a==='archive'&&bookInventory(x)==='借出')throw Error('请先归还借出的图书');await save(kind,{...x,archived:a==='archive'},kind==='books'?{optimistic:true}:{});}
-   if(a==='restore'){render();pop('已恢复');}else {go(kind==='observations'?growthBack(context.url):kind==='garments'?'/wardrobe':kind==='books'?(context.url.searchParams.get('from')==='books'?booksURL('/books',context.url.searchParams,{batch:''}):'/bookshelf'):kind==='reading'?(readingListReturn(context.url.searchParams.get('history'))||'/reading-logs'):kind==='wear'?wearPath({source:context.url.searchParams.get('outfitId'),garment:context.url.searchParams.get('garmentId')}):kind==='purchases'?(transactionReturn(context.url)||'/spending'):'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
+   if(a==='restore'){render();pop('已恢复');}else {go(kind==='observations'?growthBack(context.url):kind==='garments'?'/wardrobe':kind==='books'?(context.url.searchParams.get('from')==='books'?booksURL('/books',context.url.searchParams,{batch:''}):bookShelfReturn(context.url.searchParams,'',{anchor:false})||'/bookshelf'):kind==='reading'?(readingListReturn(context.url.searchParams.get('history'))||'/reading-logs'):kind==='wear'?wearPath({source:context.url.searchParams.get('outfitId'),garment:context.url.searchParams.get('garmentId')}):kind==='purchases'?(transactionReturn(context.url)||'/spending'):'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
   }
   case 'm32-zoom':{
    if(context.page?.id!=='M32'||userFlow.session.account?.role==='viewer')return;
@@ -1828,7 +1828,7 @@ async function saveBookEditor(f,data,mode){
   }
   if(context===scope){
    const path=(row.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(id);
-   go(scope.url.searchParams.get('from')==='books'?booksURL(path,scope.url.searchParams,{from:true}):path);
+   const from=bookListOrigin(scope.url.searchParams);go(from?booksURL(path,scope.url.searchParams,{from}):path);
   }
  }catch(e){
   if(context!==scope)return;

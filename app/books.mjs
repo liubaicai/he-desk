@@ -230,6 +230,8 @@ export function bookStates(b,fields={}){
  return {readingStatus:reading,inventoryStatus:stock,status:stock==='借出'?'借出':reading||''};
 }
 const keys=['q','theme','format','readingStatus','inventoryStatus','sort','page','batch'];
+export const bookListOrigin=p=>['books','shelf','shelf-next'].includes(p.get('from'))?p.get('from'):'';
+export const shelfBookAnchor=id=>'shelf-book-'+encodeURIComponent(id);
 export function booksURL(path,p,opts={}){
  const out=new URLSearchParams();
  for(const k of keys){
@@ -237,8 +239,15 @@ export function booksURL(path,p,opts={}){
   if(v)out.set(k,String(v));
  }
  if(path==='/bookshelf'){out.delete('batch');if(out.get('inventoryStatus')==='曾经持有')out.delete('inventoryStatus');}
- if(opts.from)out.set('from','books');
+ const from=opts.from===true?'books':opts.from;
+ if(['books','shelf','shelf-next'].includes(from))out.set('from',from);
  return path+(out.size?'?'+out.toString():'');
+}
+export function bookShelfReturn(p,id,{anchor=true}={}){
+ const from=bookListOrigin(p);
+ if(from!=='shelf'&&from!=='shelf-next')return '';
+ const target=booksURL('/bookshelf',p,{batch:''});
+ return !anchor?target:target+(from==='shelf-next'?'#shelf-next':/^[A-Za-z0-9_-]{1,100}$/.test(id||'')?'#'+shelfBookAnchor(id):'');
 }
 export function managedBookQuery(books,p){
  const q=String(p.get('q')||'').trim(),theme=p.get('theme')||p.get('tag')||'',format=p.get('format')||'',legacy=p.get('status');

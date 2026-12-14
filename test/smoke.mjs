@@ -1,3 +1,4 @@
+import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resume.mjs';
 import {growthEvidence,growthNodeReturn,growthTimelineReturn,timelineFilters,timelineGroups} from '../app/growth.mjs';
@@ -783,4 +784,17 @@ test('mobile fixed action dock follows visual occlusion without moving for zoom,
  assert.equal(keyboardDockGap({...rect,editing:false}),0);
  assert.equal(keyboardDockGap({...rect,layout:480,offset:0}),0);
  assert.equal(keyboardDockGap({...rect,visible:674,offset:0}),0);
+});
+
+test('explicit shelf return keeps allowed filters and uses no nested redirect or private action parameters',()=>{
+ const p=new URLSearchParams('tag=认知&q=合成图书&page=2&batch=1&token=discard');
+ const u=new URL(shelfLinks.booksURL('/books/book-id',p,{from:'shelf',batch:''}),'https://synthetic.invalid');
+ assert.equal(u.searchParams.get('from'),'shelf');
+ assert.equal(u.searchParams.get('page'),'2');
+ assert.equal(u.searchParams.has('token'),false);
+ const out=new URL(shelfLinks.bookShelfReturn(u.searchParams,'book-id'),'https://synthetic.invalid');
+ assert.equal(out.pathname,'/bookshelf');assert.equal(out.searchParams.get('theme'),'认知');
+ assert.equal(out.hash,'#shelf-book-book-id');assert.equal(out.searchParams.has('batch'),false);
+ assert.equal(shelfLinks.bookShelfReturn(new URLSearchParams('from=https://evil.invalid/'),'safe'),'');
+ assert.equal(new URL(shelfLinks.bookShelfReturn(u.searchParams,'book-id',{anchor:false}),'https://synthetic.invalid').hash,'');
 });

@@ -1963,14 +1963,14 @@ try{
  await putShelf('reading','shelf-log-2',{bookId:'shelf-2',name:'目前家里的一本',date:'2026-01-06',minutes:5});
  await open('/bookshelf?tag=认知&q=书架验收','宝贝书架',shelfOrigin);
  await wait('document.querySelectorAll(".m03-book").length===6');
- await wait('!document.querySelector(`.m03-book[href="/books/shelf-2"] img[data-shelf-photo]`)');
+ await wait('!document.querySelector(`#shelf-book-shelf-2 img[data-shelf-photo]`)');
  assert(bad.includes(shelfOrigin+unknownPhoto),'failed-cover fixture must encounter an actual resource error');
- assert.equal(await js('document.querySelector(`.m03-book[href="/books/shelf-2"] .m03-cover-title`).textContent.trim()'),'书架验收第 2 本');
+ assert.equal(await js('document.querySelector(`#shelf-book-shelf-2 .m03-cover-title`).textContent.trim()'),'书架验收第 2 本');
  assert(await js('!!document.querySelector(".m03-book").querySelector(".loan")'));
  assert.equal(await js('document.querySelector(".m03-reading a").getAttribute("href")'),'/reading-logs/new?bookId=shelf-2');
  assert(await js('document.querySelector(".m03-read-info").textContent.includes("已共读 1 次")'));
  await click('.m03-pager a');await wait('new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');
- assert.equal(await js('document.querySelector(".m03-book").getAttribute("href")'),'/books/shelf-7');
+ assert.equal(await js('document.querySelector(".m03-book").pathname'),'/books/shelf-7');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:560,deviceScaleFactor:1,mobile:true});
  await wait('innerWidth===320&&innerHeight===560');
  await js('scrollTo(0,150);void 0');await wait('scrollY>24');
@@ -1987,9 +1987,15 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
 
  await click('.m03-book');await wait('location.pathname==="/books/shelf-7"');
+ assert(await js('new URL(document.querySelector(".m24-head a").href).searchParams.get("page")==="2"'));
+ await click('.m24-head a:first-child');
+ await wait('location.pathname==="/bookshelf"&&new URL(location.href).searchParams.get("q")==="书架验收"&&new URL(location.href).searchParams.get("theme")==="认知"&&new URL(location.href).searchParams.get("page")==="2"&&location.hash==="#shelf-book-shelf-7"');
+ assert(await js('document.querySelector(".m03-book.m03-returned").getBoundingClientRect().top<innerHeight&&document.querySelector(".m03-book.m03-returned").getBoundingClientRect().bottom>0'));
+ await snap('m03e-explicit-back-390');
+ await click('.m03-book');await wait('location.pathname==="/books/shelf-7"');
  await js('history.back(); void 0');await wait('location.pathname==="/bookshelf" && new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');
  await fill('[name=q]','978-7-5332-5673-9');await submit();
- await wait('!new URL(location.href).searchParams.has("page") && document.querySelectorAll(".m03-book").length===1 && !!document.querySelector(`.m03-book[href="/books/shelf-2"]`)');
+ await wait('!new URL(location.href).searchParams.has("page") && document.querySelectorAll(".m03-book").length===1 && !!document.querySelector(`#shelf-book-shelf-2`)');
  await fill('[name=q]','不存在的书名');await submit();
  await wait('document.querySelector("main").textContent.includes("没找到匹配的图书")');
  assert(await js('!document.querySelector("main").textContent.includes("书架现在还空着")'));
@@ -1998,6 +2004,15 @@ try{
  await wait('document.querySelectorAll(".m03-book").length===6');
  assert(await js('document.documentElement.scrollWidth===innerWidth'));
  await snap('bookshelf-narrow');
+ await putShelf('books','shelf-return-set',{name:'合成套装回程',format:'set',setCount:2,tag:'认知'});
+ await open('/bookshelf?theme='+encodeURIComponent('认知')+'&q='+encodeURIComponent('合成套装回程'),'合成套装回程',shelfOrigin);
+ await click('.m03-book');await wait('location.pathname==="/book-sets/shelf-return-set"');
+ await click('.m25-head a:first-child');
+ await wait('location.pathname==="/bookshelf"&&location.hash==="#shelf-book-shelf-return-set"&&new URL(location.href).searchParams.get("q")==="合成套装回程"');
+ assert(await js('document.querySelector(".m03-book.m03-returned").getBoundingClientRect().top<innerHeight'));
+ await snap('m03e-explicit-back-320');
+ assert.equal((await fetch(shelfOrigin+'/api/records/books/shelf-return-set',{method:'DELETE'})).status,200);
+
  // M04: one real category inferred across an independent observation and repeat library readings.
  const putGrowth=async(kind,id,value)=>{
   const r=await fetch(growthOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});

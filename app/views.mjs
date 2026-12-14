@@ -13,7 +13,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,matchCandidates,bookEvidenceURL,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,matchCandidates,bookEvidenceURL,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -418,7 +418,8 @@ function bookshelf({url:u,canEdit}){
  const all=list('books'),reading=list('reading'),q=u.searchParams;
  const {matches:filtered,theme:tag,q:bookSearch}=managedBookQuery(all,q);
  const {pages,page,items}=bookPage(filtered,q);
- const clean=new URL(u);clean.searchParams.delete('page');
+ const clean=new URL(u);clean.searchParams.delete('page');clean.hash='';
+ const detail=(b,from='shelf')=>booksURL(bookURL(b),q,{from,batch:'',page:page>1?page:''});
  const management=booksURL('/books',q,{page:''});
  const ready=new Map(all.filter(b=>bookInventory(b)==='在家'&&b.format!=='set'&&!b.exclude).map(b=>[b.id,b]));
  const previous=reading.filter(r=>ready.has(r.bookId)&&!r.editionId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
@@ -432,7 +433,7 @@ function bookshelf({url:u,canEdit}){
  <div class="m03-filters">${['','语言','认知','情绪','感官','生活','艺术'].map(k=>chip(k||'全部',booksURL('/bookshelf',q,{theme:k,page:''}),k===tag)).join('')}</div>`+
  (filtered.length?`<div class="m03-scene">
  ${media('decorations/prop-pothos-thumb.webp','m03-plant')}${media('decorations/prop-whale-plush.webp','m03-whale')}${media('decorations/prop-house-lamp-thumb.webp','m03-lamp')}${media('decorations/prop-oak-plank-thumb.webp','m03-wood-prop')}
- <div class="m03-shelf">${shelfWood}<div class="m03-books">${items.map((b,i)=>`<a class="m03-book" href="${tx(bookURL(b))}" aria-label="${tx(b.name+'，'+(bookInventory(b)==='在家'?bookReading(b)||'未标记':bookInventory(b)))}">
+ <div class="m03-shelf">${shelfWood}<div class="m03-books">${items.map((b,i)=>`<a class="m03-book${u.hash==='#'+shelfBookAnchor(b.id)?' m03-returned':''}" id="${tx(shelfBookAnchor(b.id))}" href="${tx(detail(b))}" aria-label="${tx(b.name+'，'+(bookInventory(b)==='在家'?bookReading(b)||'未标记':bookInventory(b)))}">
  ${shelfCover(b,true,i)}<span class="m03-state ${bookInventory(b)==='借出'?'loan':bookReading(b)==='常读'?'read':''}">${icon(bookReading(b)==='常读'?'book-open':'book-closed')}${tx(bookInventory(b)==='在家'?bookReading(b)||'未标记':bookInventory(b))}</span></a>`).join('')}</div></div>
  </div>`:blank(all.length?'没找到匹配的图书':'书架现在还空着',all.length?btn('清空筛选','/bookshelf','tiny'):canEdit?btn('录入一本书','/books/new','primary'):''))+
  (pages>1?`<div class="m03-pager" aria-label="书架分页">
@@ -443,8 +444,8 @@ function bookshelf({url:u,canEdit}){
  <small>${tx(top.name)} · 已共读 <b>${reading.filter(r=>r.bookId===top.id&&!r.editionId).length}</b> 次</small></div>${cta}`,'m03-reading'):
   all.length?card(`<div class="m03-read-info"><h2>一起读一本</h2><small>从现有书目选择，或查看共读记录</small></div>${cta}`,'m03-reading m03-first'):'')+
  `<a href="/books/check" class="m03-check"><span aria-hidden="true">⌕</span><b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small>${shelfScan}</a>
- <h2 class="m03-next-title">下一本读什么</h2>`+
- (next?`<a class="m03-next" href="${tx(bookURL(next.book))}">${shelfCover(next.book)}<div class="grow"><h3>${tx(next.book.name)}</h3>
+ <h2 class="m03-next-title" id="shelf-next">下一本读什么</h2>`+
+ (next?`<a class="m03-next" href="${tx(detail(next.book,'shelf-next'))}">${shelfCover(next.book)}<div class="grow"><h3>${tx(next.book.name)}</h3>
  <small><span>推荐理由</span> ${!next.last?'换一本还没记录过共读的书。':'从家里的书轮流读。'}</small><small>${next.copies.length} 个可用副本</small></div>${arrow}</a>`:
  note('为宝宝找本好书','/books/recommendations'))+
  `<div class="actions m03-more">${btn('管理图书',management)}${btn('想读清单','/books/wishlist')}${btn('发现新书','/books/recommendations?mode=discover')}</div>`;
@@ -488,7 +489,7 @@ function bookList({url:u,canEdit=true}){
 }
 function bookEdit({id,url:u,canEdit=true}){
  const fresh=u.pathname.startsWith('/books/drafts/'),b=one(fresh?'drafts':'books',id);
- const back=fresh?'/books/new?draftId='+encodeURIComponent(id):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:u.searchParams.get('from')==='books'});
+ const back=fresh?'/books/new?draftId='+encodeURIComponent(id):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
  if(!b||fresh&&b.kind!=='books'||!canEdit)return heading('确认图书信息')+blank('没有可编辑的图书',btn('返回图书管理','/books'));
  const logo=media('brand/wordmark-zh-light.svg','m23-brand-mark');
  const label=(title,ico,badge='')=>`${icon(ico)}<span>${title}</span>${badge?`<b>${tx(badge)}</b>`:''}${icon('chevron-down')}`;
@@ -555,7 +556,7 @@ function bookDetail({id,url:u,canEdit=true}){
  const originSet=one('books',q.get('setId'));
  const originIndex=originSet?.format==='set'&&originSet.members?.findIndex(m=>m?.bookId===id);
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
- const back=(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):'/bookshelf'));
+ const back=(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit});
@@ -580,7 +581,7 @@ function bookDetail({id,url:u,canEdit=true}){
  const sourceLink=/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(sourceURL)?` <a href="${tx(sourceURL)}" rel="noreferrer" target="_blank">打开书目页</a>`:'';
  const fold=(title,kind,content)=>`<details class="m24-fold"><summary>${icon(kind)}<span>${title}</span>${icon('chevron-down')}</summary><div>${content}</div></details>`;
  const Art='decorations/prop-';
- return mast(writable?btn('编辑',booksURL('/books/'+key+'/edit',q,{from:q.get('from')==='books'}),'m24-edit'):'')+
+ return mast(writable?btn('编辑',booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
  `<section class="m24-hero">
  ${media(Art+'pothos-thumb.webp','m24-plant')}${media(Art+'whale-plush.webp','m24-plush')}
  <div class="m24-cover-wrap">${media(Art+'wood-pedestal.webp','m24-pedestal')}${img(b.photo,b.name,'m24-cover')}<div class="m24-cover m24-empty"${pic(b.photo)?' hidden':''}>${icon('book-closed')}<span>封面待补</span></div></div>
@@ -768,13 +769,13 @@ function duplicates({url:u,canEdit=true}){
 const setMemberRowId=id=>'set-book-'+encodeURIComponent(id);
 function setOrigin(u,id,mode='',slot=''){
  const src=u.searchParams;
- const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:src.get('from')==='books'}),u.origin);
+ const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:bookListOrigin(src)}),u.origin);
  if(mode)out.searchParams.set('mode',mode);
  if(slot)out.searchParams.set('slot',slot);
  return out.pathname+out.search;
 }
 function bookSet({id,url:u,canEdit=true}){
- const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):'/bookshelf');
+ const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
  const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>套装详情</h1>${media('decorations/decoration-leaf.svg','m25-leaf')}${action}</header>`;
@@ -791,7 +792,7 @@ function bookSet({id,url:u,canEdit=true}){
  const selected=slot>=0&&members[slot]&&!members[slot].bookId?members[slot]:null;
  const addAllowed=members.length<99&&(total==null||members.length<total);
  const siblings=list('books').filter(x=>x.format!=='set'&&(!x.demo||b.demo)&&!members.some(m=>m?.bookId===x.id));
- const bookLink=x=>{const route=new URL(booksURL('/books/'+encodeURIComponent(x.id),q,{from:q.get('from')==='books',batch:''}),u.origin);route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');return route.pathname+route.search;};
+ const bookLink=x=>{const route=new URL(booksURL('/books/'+encodeURIComponent(x.id),q,{from:bookListOrigin(q),batch:''}),u.origin);route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');return route.pathname+route.search;};
  const detailLink=i=>href('edit',String(i))+'#m25-manage';
  const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback">${icon('book-closed')}</span>`;
  const countReads=x=>versionReads(x).length;
@@ -817,7 +818,7 @@ function bookSet({id,url:u,canEdit=true}){
  };
  const unknown=missing==null||missing>0||members.some(m=>!m?.bookId||!one('books',m.bookId));
  const gaps=Array.from({length:Math.min(missing||0,3)},(_,i)=>`<div class="m25-member m25-gap"><div class="m25-row">${art('', '')}<span><b>第${members.length+i+1}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>${canEdit?`<a class="arrow" href="${tx(href('edit')+'#m25-manage')}" aria-label="补充册目">›</a>`:''}</div></div>`).join('');
- const titleEdit=booksURL('/books/'+encodeURIComponent(id)+'/edit',q,{from:q.get('from')==='books',batch:''});
+ const titleEdit=booksURL('/books/'+encodeURIComponent(id)+'/edit',q,{from:bookListOrigin(q),batch:''});
  const selector=`<label class="field">搜索已有单册<input type="search" data-m25-search placeholder="书名、作者或 ISBN"></label><label class="field">关联已有单册<select name="bookId"><option value="">${selected?'请选择已有单册':'先记录册名，不关联实物'}</option>${siblings.map(x=>`<option value="${tx(x.id)}" data-search="${tx([x.name,x.author,x.isbn,x.edition].filter(Boolean).join(' '))}">${tx([x.name,x.edition||x.isbn||'编号 '+x.id.slice(-6)].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`;
  const manage=edit?`<section class="m25-manage" id="m25-manage" data-set-rev="${rev}">
  <div class="m25-feedback" role="status" aria-live="polite" hidden><span></span>${control('读取最新册目','m25-refresh','','tiny')}</div>
