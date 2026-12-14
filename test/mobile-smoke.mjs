@@ -2266,7 +2266,7 @@ try{
  await open('/spending?month=2026-01','花费账本',growthOrigin);
  assert.equal(await js('document.querySelector("[data-net]").dataset.net'),'8500');
  assert.equal(await js('document.querySelector("[data-ledger-chart]").dataset.ledgerChart'),'signed');
- assert.equal(await js('document.querySelectorAll("[data-m05-share]").length'),0);
+ assert.equal(await js('document.querySelectorAll("[data-m05-share],.m05-ring-share").length'),0);
  assert(await js('document.querySelector(".m05-recent .m05-row h3").textContent==="当月新书"'));
  assert(await js('document.documentElement.scrollWidth===innerWidth'));
  await snap('spending-signed');
@@ -3102,6 +3102,17 @@ try{
   assert.deepEqual(new Set(links.map(x=>x[0])),new Set(['/reading-logs/viewport-reading','/growth/observations/viewport-observation']));
  }
 
+ await m37put('purchases','ring-clothes',{name:'合成图表衣物',category:'衣物',amount:32600,date:'2025-02-02',refund:4000,refundDate:'2025-02-08'});
+ await m37put('purchases','ring-books',{name:'合成图表图书',category:'图书',amount:20000,date:'2025-02-04'});
+ for(const width of [320,390]){
+  await c('Emulation.setDeviceMetricsOverride',{width,height:width===320?720:844,deviceScaleFactor:1,mobile:true});
+  await open('/spending?month=2025-02','花费账本',m37Origin);
+  const shares=await js(`({net:document.querySelector('[data-net]').dataset.net,
+   inside:[...document.querySelectorAll('.m05-ring-share')].map(x=>x.textContent),
+   legend:[...document.querySelectorAll('[data-m05-share]')].map(x=>x.textContent),
+   scroll:document.documentElement.scrollWidth})`);
+  assert.deepEqual(shares,{net:'48600',inside:['59%','41%'],legend:['59%','41%'],scroll:width});
+ }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);

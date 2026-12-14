@@ -419,8 +419,10 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m05-chart-card{padding:7px 9px;background:#fffaf4}
 .m05-chart{display:grid;align-items:center;gap:10px}
 .m05-chart.with-ring{grid-template-columns:44% 1fr;min-height:105px}
-.m05-ring{justify-self:center;width:min(107px,85%);aspect-ratio:1;border-radius:50%;background:conic-gradient(#5d9fbd var(--cloth-share),#f0ad8b 0);display:grid;place-items:center}
+.m05-ring{position:relative;justify-self:center;width:min(107px,85%);aspect-ratio:1;border-radius:50%;background:conic-gradient(#5d9fbd var(--cloth-share),#f0ad8b 0);display:grid;place-items:center}
 .m05-ring b{width:67%;height:67%;border-radius:50%;background:#fffaf4;display:grid;place-items:center;text-align:center;padding:4px;color:#18394e;font-size:clamp(12px,4vw,19px);overflow-wrap:anywhere}
+.m05-ring:has(.m05-ring-share) b{width:58%;height:58%}
+.m05-ring-share{position:absolute;left:var(--share-x);top:var(--share-y);transform:translate(-50%,-50%);font-size:10px;line-height:1;font-weight:850;font-variant-numeric:tabular-nums;color:#1b3544;pointer-events:none}
 .m05-legend{min-width:0;display:grid;gap:4px}
 .m05-legend-row{display:grid;grid-template-columns:14px minmax(34px,1fr) minmax(0,auto);align-items:center;gap:6px;padding:3px 4px;color:#23445c}
 .m05-legend-row i{width:12px;height:12px;border-radius:3px;background:#5d9fbd}.m05-legend-row i.book{background:#f0ad8b}

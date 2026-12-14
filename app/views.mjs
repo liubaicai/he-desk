@@ -1298,6 +1298,14 @@ function spending({url:u,canEdit,canExport=canEdit}){
  const stillToAllocate=pendingAllocation.reduce((n,r)=>n+r.unallocated,0);
  const clothesPercent=ring?Math.round(v.clothes/v.net*100):null,booksPercent=ring?100-clothesPercent:null;
  const pctLabel=p=>p===0?'0%':p===100?'100%':p+'%';
+ const circleText=(p,start,span,kind)=>{
+  const angle=(start+span/2)*2*Math.PI,x=(50+39.5*Math.sin(angle)).toFixed(2),y=(50-39.5*Math.cos(angle)).toFixed(2);
+  return `<span class="m05-ring-share ${kind}" aria-hidden="true" style="--share-x:${x}%;--share-y:${y}%">${pctLabel(p)}</span>`;
+ };
+ const clothingRatio=ring?v.clothes/v.net:0;
+ const ringText=ring&&clothesPercent>=18&&booksPercent>=18?
+  circleText(clothesPercent,0,clothingRatio,'clothes')+circleText(booksPercent,clothingRatio,1-clothingRatio,'books'):'';
+
  const recent=ps.filter(x=>withinPeriod(x.date,period,asof)).sort(comparePurchaseDate).slice(0,3);
  const headingLabel=period==='all'?'累计':period==='year'?(year===now.slice(0,4)?'本年':year+' 年'):(month===now.slice(0,7)?'本月':month.replace('-',' 年 ')+' 月');
  const shortPeriod=period==='all'?'全部日期':period==='year'?year+'年':month.replace('-','年')+'月';
@@ -1315,7 +1323,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  <div class="m05-cats" aria-label="花费分类">${['全部',...ledgerCategories].map((label,i)=>{const p=new URLSearchParams(q);if(i)p.set('category',label);else p.delete('category');const on=i?label===category:!category;return `<a class="chip${on?' on':''}" href="${tx(queryPath('/spending',p))}"${on?' aria-current="true"':''}>${label}</a>`;}).join('')}</div></div>`+
  hero+
  card(`<div class="m05-chart ${ring?'with-ring':'with-amounts'}" data-ledger-chart="${ring?'ring':v.clothes<0||v.books<0?'signed':v.net===0?'zero':'single'}">
- ${ring?`<div class="m05-ring" role="img" aria-label="净投入合计 ${shownYuan(v.net)}，衣物 ${shownYuan(v.clothes)} ${pctLabel(clothesPercent)}，图书 ${shownYuan(v.books)} ${pctLabel(booksPercent)}" style="--cloth-share:${v.clothes/v.net*100}%"><b>${shownYuan(v.net)}</b></div>`:
+ ${ring?`<div class="m05-ring" role="img" aria-label="净投入合计 ${shownYuan(v.net)}，衣物 ${shownYuan(v.clothes)} ${pctLabel(clothesPercent)}，图书 ${shownYuan(v.books)} ${pctLabel(booksPercent)}" style="--cloth-share:${clothingRatio*100}%"><b>${shownYuan(v.net)}</b>${ringText}</div>`:
   `<p class="m05-chart-caption">${v.clothes<0||v.books<0?'退款使部分净支出为负，按金额展示。':v.net===0?'本期净投入为零。':'所选分类净投入'}</p>`}
  <div class="m05-legend">${category==='图书'?'':legend('衣物',v.clothes)}${category==='衣物'?'':legend('图书',v.books)}</div></div>`,'m05-chart-card')+
  `<div class="m05-section"><h2>${icon('wallet')} 最近购买</h2><a href="${tx(toTransactions())}">全部流水 ›</a></div>`+
