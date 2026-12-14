@@ -2326,3 +2326,5 @@ dialog{bottom:var(--keyboard-dock-gap,0px);max-height:min(82dvh,calc(var(--keybo
 .m08-thumb.m08-neutral-photo img{mix-blend-mode:normal;filter:none;object-fit:contain;padding:2px}
 
 .m04-companion{display:flex;align-items:center;gap:7px;min-height:44px;margin:5px 0 7px;padding:3px 7px;background:#fff2e1;border:1px solid #efdbc2;border-radius:12px;color:#194e64}.m04-companion>.icon{width:17px;height:17px;flex:none}.m04-companion>span{display:grid;gap:1px;min-width:0;flex:1}.m04-companion small,.m04-companion time{font-size:10px;color:#66503a}.m04-companion b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m04-companion time{flex:none}.m04-companion:focus-visible{outline:2px solid #225f7a;outline-offset:2px}
+
+.try-flat-items img.try-photo-neutral,.try-thumb img.try-photo-neutral,.try-details img.try-photo-neutral{mix-blend-mode:normal;filter:none;object-fit:contain;background:#fffbf4;border-radius:6px}

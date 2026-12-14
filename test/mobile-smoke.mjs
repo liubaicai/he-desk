@@ -1472,15 +1472,26 @@ try{
  await putHome('garments','home-shoes',{...wearReady,name:'搭配鞋',category:'鞋袜',model:'mary-jane'});
  await putHome('garments','home-no-fit',{...wearReady,name:'不合身短袖',category:'上装',fit:'偏小',model:'short-sleeve'});
  await putHome('garments','home-onepiece',{...wearReady,name:'二维连体衣',category:'连体衣'});
+ const tryHomePhoto=await js(`(()=>{const c=document.createElement('canvas');c.width=160;c.height=120;const x=c.getContext('2d');x.fillStyle='#e9edf4';x.fillRect(0,0,160,120);x.fillStyle='#146b9a';x.beginPath();x.moveTo(48,21);x.lineTo(115,21);x.lineTo(125,106);x.lineTo(89,106);x.lineTo(79,57);x.lineTo(67,106);x.lineTo(35,106);x.closePath();x.fill();x.fillStyle='#e8b64e';x.fillRect(49,24,64,5);return c.toDataURL('image/png')})()`);
+ const tryHomeRead=()=>fetch(origin+'/api/records').then(r=>r.json());
+ const tryHomeBottom=(await tryHomeRead()).garments.find(g=>g.id==='home-bottom');
+ await putHome('garments','home-bottom',{...tryHomeBottom,photo:tryHomePhoto});
+ await putHome('garments','try-wash-active',{...wearReady,name:'合成试穿仍待洗',category:'上装',care:'待洗'});
+ await putHome('garments','try-wash-retired',{...wearReady,name:'合成试穿曾待洗',category:'上装',care:'待洗',lifecycle:'已出售'});
+ const activeWashTry=(await tryHomeRead()).garments.filter(g=>!g.deleted&&!g.archived&&!['已送人','已出售','已退货'].includes(g.lifecycle)&&g.care==='待洗').length;
  await open('/try-on?ids=home-light,home-bottom,home-shoes&avatarVersionId=unavailable','指定的宝宝形象版本不可用');
+ await wait('document.querySelector("[data-flat-id=home-bottom] img")?.naturalWidth===160');
+ const tryPhotoLook=()=>js('(()=>{const flat=document.querySelector("[data-flat-id=home-bottom] img"),card=document.querySelector(".try-set.selected img.try-photo-neutral");if(!flat||!card)return null;return [flat,card].map(i=>{const s=getComputedStyle(i);return [s.mixBlendMode,s.objectFit]})})()');
+ assert.deepEqual(await tryPhotoLook(),[['normal','contain'],['normal','contain']]);
+ assert.equal(await js('[...document.querySelectorAll(".try-tray a")].find(a=>new URL(a.href).searchParams.get("care")==="待洗")?.querySelector(".grow")?.textContent.trim()'),`衣柜有 ${activeWashTry} 件待洗`);
  assert.deepEqual(await js('[...document.querySelectorAll("[data-flat-id]")].map(a=>a.dataset.flatId)'),['home-light','home-bottom','home-shoes']);
  assert.equal(await js('!!document.querySelector("#tryon-stage canvas")'),false);
- for(const width of [390,320])if(shouldSnap('m02b-flat-'+width)){
+ for(const width of [390,320])if(shouldSnap('m02f-flat-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
-  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
-  assert(await js('document.documentElement.scrollWidth===innerWidth'));
-  await nap(85);await snap('m02b-flat-'+width);
+  await wait('document.querySelector("#tryon-stage>.fallback-stage")?.naturalWidth>0&&document.querySelector("[data-flat-id=home-bottom] img")?.naturalWidth===160&&document.querySelector(".try-set.selected img.try-photo-neutral")?.naturalWidth===160');
+  assert.deepEqual(await js('[innerWidth,innerHeight,document.documentElement.scrollWidth]'),[width,height,width],'2D viewport and layout widths');
+  await nap(85);await snap('m02f-flat-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('.try-flat-items [data-flat-id=home-light]');
