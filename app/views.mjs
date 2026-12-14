@@ -1890,6 +1890,7 @@ function outfit({id,url:u,canEdit=true}){
  const temp=w?.temp!=null&&w.temp!==''&&Number.isFinite(Number(w.temp))?w.temp+'°C':'';
  const tags=[w?.space,o.scene||w?.activity,w?.minutes>0?w.minutes+' 分钟':''].filter(Boolean);
  const headline=[temp,...tags].filter(Boolean).join(' · ')||o.season||'家庭自建搭配';
+ const parkArt=/^(?:(?:户外|室外)[\s·・/—-]*)?公园(?:散步)?$/.test((o.scene||'').trim());
  const description=(typeof o.notes==='string'&&o.notes.trim())||(w?['原搭配条件',w.city,rain,period].filter(Boolean).join(' · '):'未填推荐备注，可按当天活动和体感调整。');
  const unavailable=display.filter(z=>z.why),inventory=list('garments');
  const alternates=unavailable.map(z=>{
@@ -1902,10 +1903,10 @@ function outfit({id,url:u,canEdit=true}){
   '<button type="button" class="btn m16-wear-action" disabled>'+detailMark('record')+'记录今天穿了</button>';
  return title+
   '<section class="m16-hero" aria-label="已保存的搭配预览"><div class="m16-options"><a href="/today">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b>'+(demo()?'<small>M16</small>':'')+'</a><h2>'+tx(o.name||'未命名搭配')+'</h2></div>'+
-  '<div class="m16-scene" aria-hidden="true">'+media('decorations/prop-oak-plank-thumb.webp','m16-shelf')+media('decorations/prop-pothos-thumb.webp','m16-plant')+media('decorations/prop-whale-plush.webp','m16-plush')+media('decorations/prop-house-lamp-thumb.webp','m16-lamp')+'<span class="m16-frame">'+media('decorations/decoration-sprout.svg')+'</span></div>'+
+  '<div class="m16-scene" aria-hidden="true">'+media('decorations/prop-oak-plank-thumb.webp','m16-shelf')+media('decorations/prop-pothos-thumb.webp','m16-plant')+media('decorations/prop-whale-plush.webp','m16-plush')+media('decorations/prop-house-lamp-thumb.webp','m16-lamp')+(parkArt?media('decorations/m16-park-frame-original.webp','m16-park-frame'):'<span class="m16-frame">'+media('decorations/decoration-sprout.svg')+'</span>')+'</div>'+
   '<div class="m16-display"><div class="m16-rail" aria-hidden="true"></div>'+media('decorations/prop-wood-pedestal.webp','m16-pedestal')+
   '<div class="m16-preview" data-count="'+show.length+'">'+show.map(z=>'<div class="m16-preview-piece is-'+tx(z.slot)+'">'+(z.slot!=='shoes'?outfitMark('hanger'):'')+editorThumb(z)+'</div>').join('')+(show.length?'':'<p>未保存单品</p>')+'</div>'+(extra?'<small class="m16-extra">另有 '+extra+' 件</small>':'')+'</div></section>'+
-  '<section class="m16-advice">'+media('decorations/decoration-sprout.svg')+'<div><h2>'+tx(headline)+'</h2><p>'+tx(description)+'</p></div></section>'+
+  '<section class="m16-advice">'+media(parkArt?'decorations/m16-park-trees-original.webp':'decorations/decoration-sprout.svg')+'<div><h2>'+tx(headline)+'</h2><p>'+tx(description)+'</p></div></section>'+
   '<p class="m16-weather">'+icon('sun')+(w?tx((w.source==='demo'?'演示天气':w.kind==='assumption'?'计划天气':'手填天气')+' · '+(w.date||'日期未记录')+(logTime?' · '+logTime+'录入':'')+(w.kind==='assumption'?' · 计划假设':w.date!==day()?' · 历史条件':' · 保存时条件')):'自建搭配 · 未关联天气'+(o.season?' · '+tx(o.season):''))+'</p>'+
   '<section class="m16-composition"><h2>组成单品 <small>（'+display.length+'件）</small></h2><div class="m16-items">'+(display.map(z=>{
    const live=get(z.id),note=live&&[live.weight,live.material].filter(Boolean).join(' · ')||live?.season;

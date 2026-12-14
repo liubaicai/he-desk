@@ -866,6 +866,7 @@ main.m16-main{width:min(100%,540px);max-width:none;margin-inline:auto;padding:0 
 .m16-preview-piece.is-shoes img{scale:1.14;transform-origin:center bottom}
 .m16-frame{position:absolute;right:2%;top:17%;width:12%;height:30%;border:4px solid #dfb18a;border-radius:4px;background:linear-gradient(#e1ecf1,#f5e9d2);box-shadow:1px 2px 5px #9c663940}
 .m16-scene .m16-frame img{width:81%;height:86%;left:9%;bottom:2%}
+.m16-scene .m16-park-frame{right:1%;top:15%;width:9.5%;height:31%;object-position:right top;z-index:-1}
 
 /* M17, one mobile layout for timeline, detail and correction. */
 main.m17-main{width:min(100%,540px);max-width:none;min-height:100svh;margin-inline:auto;padding:0 9px calc(14px + env(safe-area-inset-bottom));gap:9px;color:#573b2e;background:radial-gradient(ellipse at 45% 16%,#fff7ed,#f9e9da 68%,#fff9f2)}
