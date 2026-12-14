@@ -129,6 +129,10 @@ function renderPage(scroll=false){
   const f=app.querySelector('form[data-form=weather]');
   if(f)f.dataset.m18Initial=JSON.stringify([...new FormData(f)]);
  }
+ if(m30){
+  const f=app.querySelector('form[data-form=reading]');
+  if(f)f.dataset.m30Initial=JSON.stringify(editorSnapshot(f));
+ }
  if(m35)purchaseEditorSync(app.querySelector('#m35-editor'));
  if(m36){const panel=app.querySelector('#m36-panel');if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});}
  if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
@@ -920,6 +924,10 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
+  if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
+   const f=app.querySelector('form[data-form=reading]');
+   if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
+  }
   if(link.matches('.m19-related')&&context.page?.id==='M19'){
    if(link.getAttribute('aria-busy')==='true')return;
    const scope=context;link.setAttribute('aria-busy','true');

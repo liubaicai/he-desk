@@ -307,6 +307,13 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('reading-entry-320');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const clean30=(await (await fetch(readingOrigin+'/api/records')).json()).reading.find(x=>x.id==='m30-visual');
+ await fill('[name=notes]','先不要丢掉这句话');
+ await js('window.confirm=()=>false');
+ await click('.m30-bottom a');assert(await js('location.search.includes("mode=edit")&&document.querySelector("[name=notes]").value==="先不要丢掉这句话"'));
+ await js('window.confirm=()=>true');
+ await click('.m30-bottom a');await wait('location.search.includes("mode=view")&&!!document.querySelector(".m30-readout")');
+ assert.deepEqual((await (await fetch(readingOrigin+'/api/records')).json()).reading.find(x=>x.id==='m30-visual'),clean30);
  await open('/reading-logs/new?source=other','记录这次共读',readingOrigin);
  assert.equal(await js('!!document.querySelector("[name=progress]:checked,[name=mood]:checked")'),false);
  await fill('[name=editionName]','从朋友那读的书');
