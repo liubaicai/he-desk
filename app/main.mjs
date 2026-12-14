@@ -25,7 +25,10 @@ import {modelPage} from './model-ui.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 installMobileKeyboard();
-const manifest=await fetch('/api/pages').then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
+const firstRead=new AbortController();
+// Bound only initial read requests, including an HTTP response whose body never finishes.
+const firstReadTimer=setTimeout(()=>firstRead.abort(),11000);
+const manifest=await fetch('/api/pages',{signal:firstRead.signal}).then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
 
 let startupBlocked=false;
 let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,mediaBusy=false;
@@ -694,8 +697,8 @@ app.addEventListener('input',e=>{
  }else if(name==='consent')userFlow.consent=e.target.checked;
  updateCode();
 });
-async function reloadFamily(){
- const s=await refreshUser();await init(s.mode==='local'||!!s.account?.home);
+async function reloadFamily(signal){
+ const s=await refreshUser(signal);await init(s.mode==='local'||!!s.account?.home,signal);
 }
 const setupFields=['name','nickname','birth','height','weight','city','displayScale','motion','avatarPreset'];
 function rememberSetup(f){
@@ -3202,4 +3205,6 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('invalid',e=>{if(e.target.closest('#m11-editor,.m17-main,.m18-form,#m23-editor'))for(let node=e.target.closest('details');node;node=node.parentElement.closest('details'))node.open=true;},true);
 document.addEventListener('submit',e=>submitted(e).catch(x=>pop(x.message)));
-if(!manifest)startupFallback();else try{await reloadFamily();render();}catch{startupFallback();}
+try{
+ if(!manifest)startupFallback();else {await reloadFamily(firstRead.signal);render();}
+}catch{startupFallback();}finally{clearTimeout(firstReadTimer);}

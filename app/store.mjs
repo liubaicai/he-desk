@@ -29,7 +29,7 @@ export function list(kind,{archive=false}={}){
  return [...saved,...seed].filter(x=>!x.deleted && (archive?!!x.archived:!x.archived));
 }
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);
-async function readRecords(){const r=await fetch('/api/records');if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
+async function readRecords(signal){const r=await fetch('/api/records',{signal});if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function refreshCleanupRecords(scope,stillHere){
  const current=live,prior=Object.entries(current);
  const r=await fetch('/api/records',{cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
@@ -38,7 +38,7 @@ export async function refreshCleanupRecords(scope,stillHere){
  if(!stillHere()||live!==current||prior.some(([k,v])=>current[k]!==v)||Object.keys(current).length!==prior.length)throw Error('小屋记录已变化');
  live=records;
 }
-export async function init(allow=true){live={};if(allow)live=await readRecords();}
+export async function init(allow=true,signal){live={};if(allow)live=await readRecords(signal);}
 export async function refreshReadingInputs(){
  const current=live,records=await readRecords();
  if(live!==current)throw Error('小屋已切换');

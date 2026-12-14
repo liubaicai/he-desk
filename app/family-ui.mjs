@@ -22,7 +22,7 @@ export async function familyRequest(path,input,signal){
  const r=await fetch('/api/family/'+path,input===undefined?{signal}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
  const x=await r.json();if(!r.ok)throw Object.assign(Error(x.error||'未能打开家庭资料'),{status:r.status,retryAfter:x.retryAfter});return x;
 }
-export async function refreshUser(){userFlow.session=await familyRequest('session');return userFlow.session;}
+export async function refreshUser(signal){userFlow.session=await familyRequest('session',undefined,signal);return userFlow.session;}
 export function flowDestination(ctx,routes){
  const s=userFlow.session,{account:u}=s,p=ctx.url.pathname, id=ctx.page?.id;
  const back=ctx.url.pathname+ctx.url.search+ctx.url.hash;

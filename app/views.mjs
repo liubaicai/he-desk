@@ -1998,7 +1998,7 @@ function unavailable({url,startup=false,errorKind,settingsIdentity,sourceAllowed
  const kind=errorKind||(startup||url?.pathname==='/offline'?'offline':url?.pathname==='/forbidden'?'forbidden':'missing');
  const requested=url?.searchParams.get('returnTo')||'';
  let source='';
- if(requested.startsWith('/')&&!requested.startsWith('//')&&!/[\\\u0000-\u001f]/.test(requested))try{
+ if(!(startup&&kind==='offline')&&requested.startsWith('/')&&!requested.startsWith('//')&&!/[\\\u0000-\u001f]/.test(requested))try{
   const to=new URL(requested,url.origin);
   if(to.origin===url.origin&&sourceAllowed?.(to))source=to.pathname+to.search+to.hash;
  }catch{}
