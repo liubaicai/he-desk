@@ -708,7 +708,8 @@ function bookReadingHistory({url:u,canEdit=true}){
  const yesterday=previous.toISOString().slice(0,10);
  const stamp=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',timeZone:'UTC'});
  const weekday=new Intl.DateTimeFormat('zh-CN',{weekday:'short',timeZone:'UTC'});
- const dateLabel=key=>{const date=new Date(key+'T00:00:00Z');return stamp.format(date)+'（'+weekday.format(date).replace('星期','周')+'）';};
+ const fullStamp=new Intl.DateTimeFormat('zh-CN',{dateStyle:'long',timeZone:'UTC'});
+ const dateLabel=key=>{const date=new Date(key+'T00:00:00Z');return (key.slice(0,4)===local.slice(0,4)?stamp:fullStamp).format(date)+'（'+weekday.format(date).replace('星期','周')+'）';};
  const groups=new Map();
  for(const row of rows){const date=isoDate(row.date)?row.date:'';if(!groups.has(date))groups.set(date,[]);groups.get(date).push(row);}
  const copyById=new Map(books.map(b=>[b.id,b])),editionById=new Map(editions.map(b=>[b.id,b]));
