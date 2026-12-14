@@ -1777,10 +1777,11 @@ function outfit({id,url:u,canEdit=true}){
 }
 function settings({settingsIdentity:identity,canExport}){
  const local=identity?.mode==='local',account=identity?.account,profile=state.settings;
- const household=local?account?.name||(profile.demo!==false?profile.household:'')||'本机小屋':account?.name||'当前家庭';
+ const localName=String(profile.household||'').trim();
+ const household=local?localName||account?.name||'本机小屋':account?.name||'当前家庭';
  const child=profile.nickname||'未设置昵称';
  const role=({admin:'管理员',editor:'编辑成员',viewer:'查看成员'})[account?.role];
- const parent=local?'本机资料':[account?.nickname||account?.email||'当前家长',role].filter(Boolean).join(' · ');
+ const parent=local?'独立模式 · 本机资料':[account?.nickname||account?.email||'当前家长',role].filter(Boolean).join(' · ');
  const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':'brand/mark-light.svg','m38-avatar');
  const row=([name,href,symbol])=>'<a href="'+href+'">'+icon(symbol)+'<span>'+name+'</span>'+icon('chevron-right')+'</a>';
  const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+icon(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';

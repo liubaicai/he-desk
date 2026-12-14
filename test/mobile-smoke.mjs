@@ -2580,6 +2580,16 @@ try{
  assert.deepEqual(after53.books,before53.books);assert.deepEqual(after53.purchases,before53.purchases);
  await open('/books/wishlist?status='+encodeURIComponent('已购买'),'晚安月亮船');
  assert(await js('!document.querySelector("[data-action=wishlist-intake]")&&[...document.querySelectorAll(".m53-row a")].some(a=>a.pathname==="/books/m53-owned")'));
+ await m37put('settings','home',{demo:false,household:'家里的小阁楼',nickname:'小鲸本机'});
+ await open('/settings','家里的小阁楼',m37Origin);
+ assert(await js('document.querySelector(".m38-house strong").textContent==="家里的小阁楼"&&document.querySelector(".m38-house small").textContent.includes("独立模式")&&document.querySelector(".m38-child strong").textContent==="小鲸本机"'));
+ for(const width of [390,320])if(shouldSnap('m38-local-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await snap('m38-local-'+width);
+ }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
