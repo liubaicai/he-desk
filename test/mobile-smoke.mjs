@@ -1546,6 +1546,24 @@ try{
  await click('[name=format][value=csv]');
  assert(await js("document.querySelector('[name=assets]').disabled"));
 
+ // M01 actual home alert group: distinguish coats needing washing from coats already drying.
+ const laundryApp01=await fixtureApp({file:':memory:'});await new Promise(r=>laundryApp01.listen(0,'127.0.0.1',r));auxiliaryApps.push(laundryApp01);
+ const laundryOrigin01='http://127.0.0.1:'+laundryApp01.address().port;
+ const putLaundry01=async(k,id,value)=>{
+  const r=await fetch(laundryOrigin01+'/api/records/'+k+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});assert.equal(r.status,200);
+ };
+ await putLaundry01('settings','home',{demo:false,thresholds:{外套:2}});
+ const wetCoat01={name:'合成晾晒外套',category:'外套',fit:'合身',care:'晾晒'};
+ await putLaundry01('garments','wash-01',{name:'合成待洗外套',category:'外套',fit:'合身',care:'待洗'});
+ await putLaundry01('garments','dry-01',wetCoat01);
+ await putLaundry01('garments','fit-01',{name:'合成尺码待核衣物',category:'上装',fit:'待复查',care:'可穿'});
+ await open('/today','1 件外套正在晾晒',laundryOrigin01);
+ assert(await js('document.querySelector(".today-reminder-copy").textContent==="1 件外套待洗 · 1 件外套正在晾晒 · 1 件尺码待确认"'));
+ await click('.today-remind');await wait('location.pathname==="/reminders"&&document.querySelector(".m19-card.kind-laundry .m19-sub")?.textContent==="外套 · 待洗或晾晒 2 件"');
+ assert(await js('document.querySelector(".m19-card.kind-laundry .m19-items summary").textContent==="相关衣物 2 件"'));
+ await putLaundry01('garments','dry-01',{...wetCoat01,care:'待洗'});
+ await open('/today','2 件外套待洗',laundryOrigin01);
+ assert(await js('document.querySelector(".today-remind").getAttribute("aria-label").includes("2 件外套待洗 · 1 件尺码待确认")'));
  // A real (non-demo) set: today's conditions choose the thick top, and any replacement stays
  // the same across the flat view, optional 3D entry and actual wear form.
  await putHome('settings','home',{demo:false,household:'仅测试小屋'});

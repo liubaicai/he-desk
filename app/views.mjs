@@ -107,9 +107,18 @@ function today({url:u,canEdit=true}){
  const book=latest||readable.values().next().value,reads=counts.get(book?.id)||0;
  const pending=wardrobeAlerts(garments,state.settings,list('reminders'),date).filter(x=>x.state==='pending');
  const summary=spend(list('purchases'),'month');
- const countItems=k=>new Set(pending.filter(x=>x.kind===k).flatMap(x=>x.items.map(g=>g.id))).size;
- const laundry=countItems('laundry'),size=countItems('size'),stock=pending.filter(x=>x.kind==='stock').length;
- const reminderText=[laundry?laundry+' 件待洗或晾晒':'',size?size+' 件尺码待确认':'',stock?stock+' 类库存待核对':''].filter(Boolean).join(' · ');
+ const itemIds=k=>new Set(pending.filter(x=>x.kind===k).flatMap(x=>x.items.map(g=>g.id)));
+ const laundryIds=itemIds('laundry'),size=itemIds('size').size,stock=pending.filter(x=>x.kind==='stock').length;
+ const laundry=garments.filter(g=>laundryIds.has(g.id));
+ const reminders=['待洗','晾晒'].flatMap(care=>{
+  const rows=laundry.filter(g=>g.care===care);
+  const groups=new Set(rows.map(g=>g.category));
+  return rows.length?[[rows.length,'件'+(groups.size===1?rows[0].category:'衣物')+(care==='晾晒'?'正在晾晒':care)]]:[];
+ });
+ if(size)reminders.push([size,'件尺码待确认']);
+ if(stock)reminders.push([stock,'类库存待核对']);
+ const reminderText=reminders.length?reminders.map(([count,label])=>count+' '+label).join(' · '):'暂无待处理提醒';
+ const reminderCopy=reminders.length?reminders.map(([count,label])=>'<strong>'+count+'</strong> '+tx(label)).join(' · '):tx(reminderText);
  const drafts=canEdit?list('drafts').length:0;
  const weatherChip=w&&w.temp!=null&&w.temp!==''&&Number.isFinite(Number(w.temp))?`${tx(w.city)} · ${tx(w.temp)}℃ <small>${when}</small>`:'设置天气';
  const header=`<div class="today-title"><h1>今天，也在好好长大。<span aria-hidden="true">♥</span></h1>${btn(media('decorations/decoration-sun.svg')+weatherChip,'/weather','tiny today-weather')}</div>`;
@@ -151,7 +160,7 @@ function today({url:u,canEdit=true}){
  <small>${reads?`已共读 <b>${reads}</b> 次`:book?'还没有这本书的共读记录':books.length?'可去书架查看现有藏书':'放进第一本想共读的书'}</small></div>
  ${canEdit&&book?btn('记录共读','/reading-logs/new?bookId='+encodeURIComponent(book.id),'tiny today-read-btn'):
    canEdit&&!books.length?btn('录入一本书','/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
- return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="/reminders" aria-label="查看衣柜提醒">${todayIcon('bell')} ${tx(reminderText||'暂无待处理提醒')} <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details data-home-pending ${drafts?'':'hidden'}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks">查看素材任务</a></details></section>`:''}</div>`;
+ return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="/reminders" aria-label="${tx('查看衣柜提醒：'+reminderText)}">${todayIcon('bell')} <span class="today-reminder-copy">${reminderCopy}</span> <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details data-home-pending ${drafts?'':'hidden'}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks">查看素材任务</a></details></section>`:''}</div>`;
 }
 const wardrobeGlyph=(name)=>{
  const strokes={

@@ -2170,7 +2170,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .today-outfit:not([open]){display:none}
 .today-card-label h2,.today-reading h2{color:#4b3023}
 .today-remind,.today-spend,.today-secondary summary{display:flex;gap:5px;align-items:center;min-height:36px;padding:6px 10px;color:#533e32;border:1px solid #f3e2d3;border-radius:12px;background:#faede1;font-size:.84rem;text-decoration:none}
-.today-remind b,.today-spend b{margin-left:auto;font-size:1rem}.today-remind span{color:#df9279;font-weight:800}
+.today-remind b,.today-spend b{margin-left:auto;font-size:1rem}.today-remind .today-reminder-copy{color:inherit;font-size:.93rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}.today-reminder-copy strong{font-weight:850}
 .today-secondary{display:grid;grid-template-columns:1fr;gap:6px}
 .today-spend{background:#fffaf3}.today-spend strong{color:#286783}
 .today-secondary details{border:1px solid #eee3da;border-radius:12px;background:#fffbf6;overflow:hidden}
