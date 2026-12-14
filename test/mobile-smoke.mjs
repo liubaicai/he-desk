@@ -2627,7 +2627,8 @@ try{
  await wait('!document.querySelector("[data-action=delete-draft][data-value=m52-shirt]")');
  const m52records=await fetch(origin+'/api/records').then(r=>r.json());
  assert(!m52records.drafts.some(x=>x.id==='m52-shirt')&&!m52records.garments.some(x=>x.id==='m52-shirt'));
- await putHome('wishlist','m53-want',{name:'声音的小旅行',tag:'语言',status:'想读',notes:'想和宝宝一起听声音。',photo:'/assets/samples/books/sample-book-train-adventure-thumb.webp'});
+ await putHome('wishlist','m53-want',{name:'声音的小旅行',tag:'语言',status:'想读',isbn:'0-14-032872-6',notes:'想和宝宝一起听声音。',photo:'/assets/samples/books/sample-book-train-adventure-thumb.webp'});
+ await putHome('books','m53-existing-isbn',{name:'已有声音的小旅行',isbn:'9780140328721'});
  await putHome('wishlist','m53-similar',{name:'森林里的小邻居',tag:'认知',status:'想读',notes:'家里有主题相近的书。',photo:'/assets/samples/books/sample-book-animal-friends-thumb.webp'});
  await putHome('books','m53-owned',{name:'晚安月亮船',tag:'语言',photo:'/assets/samples/books/sample-book-moon-boat-thumb.webp'});
  await putHome('wishlist','m53-bought',{name:'晚安月亮船',tag:'语言',status:'已购买',ownedId:'m53-owned',photo:'/assets/samples/books/sample-book-moon-boat-thumb.webp'});
@@ -2643,6 +2644,7 @@ try{
  const before53=await fetch(origin+'/api/records').then(r=>r.json());
  await open('/books/wishlist?status='+encodeURIComponent('想读')+'&q='+encodeURIComponent('声音'),'声音的小旅行');
  assert.equal(await js('document.querySelectorAll(".m53-row").length'),1);
+ assert(await js('document.querySelector(".m53-row .m53-paid")?.textContent==="已有同 ISBN 藏书"&&[...document.querySelectorAll(".m53-row a")].some(a=>a.pathname==="/books/m53-existing-isbn")&&!!document.querySelector(".m53-row [data-action=wishlist-intake]")'));
  await click('[data-action=m53-notes][data-value=m53-want]');await fill('dialog [name=notes]','等下次去图书馆');
  await js('document.querySelector("dialog form").requestSubmit()');await wait('document.querySelector(".m53-note")?.textContent==="等下次去图书馆"');
  const after53=await fetch(origin+'/api/records').then(r=>r.json());
