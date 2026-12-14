@@ -793,18 +793,37 @@ async function familyAction(a,b,v){
  }
 }
 let garmentMutation;
-async function mutateGarment(button,row,change,message,{exit=false,deleted=false}={}){
+const careUndoByButton=new WeakMap(),careUndoWindow=15000;
+function paintCareUndo(before,saved){
+ const care=app.querySelector('.m12-care');
+ if(!care||context.page?.id!=='M12'||context.id!==before.id||!careStates.includes(before.care)||before.care===saved.care)return;
+ const banner=document.createElement('div');banner.className='m12-care-undo';
+ const status=document.createElement('span');status.setAttribute('role','status');status.textContent='已改为'+saved.care+'，可撤销';
+ const control=document.createElement('button');control.type='button';control.className='btn tiny';control.dataset.action='m12-undo-care';control.textContent='撤销';
+ const until=Date.now()+careUndoWindow;
+ careUndoByButton.set(control,{scope:context,id:saved.id,rev:saved._rev,prior:before.care,current:saved.care,until});
+ banner.append(status,control);care.after(banner);
+ setTimeout(()=>{
+  if(!banner.isConnected)return;
+  const focused=document.activeElement===control;
+  banner.remove();
+  if(focused)care.querySelector('button')?.focus({preventScroll:true});
+ },careUndoWindow);
+}
+async function mutateGarment(button,row,change,message,{exit=false,deleted=false,onSaved}={}){
  if(!row||button.disabled||userFlow.session.account?.role==='viewer')return;
  const scope=context;
  if(garmentMutation?.scope===scope)return;
  const pending={scope};garmentMutation=pending;button.disabled=true;
  try{
+  let saved;
   if(deleted)await remove('garments',row,{optimistic:true});
-  else await save('garments',{...row,...change},{optimistic:true});
+  else saved=await save('garments',{...row,...change},{optimistic:true});
   if(context!==scope)return;
   if(exit)go(wardrobeURL(scope.url.searchParams.get('from')==='list'?'/wardrobe/items':'/wardrobe',scope.url.searchParams));
   else render();
   pop(message);
+  if(saved)onSaved?.(saved);
  }catch(e){
   if(context!==scope)return;
   if([409,404].includes(e.status)){
@@ -1173,7 +1192,18 @@ async function click(e){
   }
   case 'care':modal('更新洗护状态',['可穿','待洗','晾晒','收纳'].map(s=>control(s,'set-care',v+':'+s)).join(''));break;
   case 'set-care':{
-   const [id,s]=v.split(':');if(careStates.includes(s))await mutateGarment(b,one('garments',id),{care:s},'洗护状态已更新');break;
+   const [id,s]=v.split(':'),row=one('garments',id);
+   if(careStates.includes(s))await mutateGarment(b,row,{care:s},'洗护状态已更新',{onSaved:saved=>paintCareUndo(row,saved)});
+   break;
+  }
+  case 'm12-undo-care':{
+   const undo=careUndoByButton.get(b);if(!undo||undo.scope!==context||b.disabled)return;
+   const row=one('garments',undo.id);
+   if(Date.now()>=undo.until||!row||row._rev!==undo.rev||row.care!==undo.current){
+    b.closest('.m12-care-undo')?.remove();pop('不能撤销这次变更，请核对当前洗护状态');return;
+   }
+   await mutateGarment(b,row,{care:undo.prior},'已撤销这次洗护变更');
+   break;
   }
   case 'm12-status':{
    if(!one('garments',v)||userFlow.session.account?.role==='viewer')return;

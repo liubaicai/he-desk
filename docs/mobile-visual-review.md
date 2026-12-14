@@ -543,3 +543,7 @@
 按技术方案补上首版的 Web App Manifest，为支持的浏览器提供独立窗口入口。图标从已有 `app-icon-maskable.svg` 原样导出；帮助里说明 iPhone 和 Android 的浏览器菜单，不弹出安装提示，也不代替系统安装确认。桌面入口仍从同站点今日小屋经过现有的会话路由。没有服务工作线程、家庭资料离线缓存或推送；在实际手机上使用站点的 HTTPS 地址，部分浏览器添加后可能仍需重新登录。真实 iPhone/Android 桌面安装未验，浏览器无安装菜单时继续浏览器访问。
 
 [Chrome 安装机制](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app) · [WebKit 主屏幕 Web App](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
+
+### M12：快速改洗护状态可撤销
+
+按产品复核 D07，只给普通洗护变更添加约 15 秒撤销窗口。需要家长主动点“撤销”，并只在原衣物详情、该次保存所得的准确版本仍有效时恢复先前状态。离开详情或切到另一图片后不再显示。另一页刚更新照片或备注时，旧撤销不能覆盖：读取最新状态让人核对。归档、删除、退货、消费与历史不受此按钮影响。

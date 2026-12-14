@@ -2350,3 +2350,5 @@ form[data-form=weather][aria-busy=true] [data-m18-status]{padding:5px 8px;border
 
 .m43-save-status{margin:0;background:#fff0e5;color:#8b462e;border-radius:9px;padding:6px 9px;font-size:12px;overflow-wrap:anywhere}
 form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;background:#e6f0f4}
+
+.m12-care-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;color:#355f76;font-size:13px}.m12-care-undo .btn{min-height:44px;flex:none}
