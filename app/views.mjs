@@ -76,7 +76,7 @@ function privacySettings({settingsIdentity}){
  return '<header class="m44-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>隐私与 AI 授权</h1>'+media('brand/wordmark-zh-light.svg','m44-brand')+'</header>'+
  '<section class="m44-banner">'+media('decorations/prop-whale-plush.webp','m44-whale')+media('decorations/prop-pothos-thumb.webp','m44-plant')+
  '<h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></section>'+
- '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>发送：无</small><small>用途：'+purpose+'</small></div><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用"></div>'+
+ '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>发送：无</small><small>用途：'+purpose+'</small></div><span class="m44-grant-state"><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用，当前未接入"><small aria-hidden="true">未接入</small></span></div>'+
  '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
  '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets','camera')+link('查看任务','/tasks','settings'):'')+
