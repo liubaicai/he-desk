@@ -1680,7 +1680,8 @@ function weatherPage({url:u,canEdit=true}){
     '历史／缓存条件 · '+tx(dateKey||'日期不明')+(w.temp!=null&&w.temp!==''?' · '+tx(w.temp)+'°C':'')+'，不会用于新建议':'未接入实时预报，可手动输入';
  const sky=type=>'<span class="m18-sky '+type+'" aria-hidden="true">'+media('decorations/decoration-sun.svg')+media('decorations/decoration-cloud.svg')+'</span>';
  const edit=!example&&canEdit,periods=times.map(([k,l])=>[k,({morning:'08:00—11:00',afternoon:'14:00—16:00',evening:'18:00—21:00'})[k]||l]);
- const row=(mark,html)=>'<div class="m18-row"><span aria-hidden="true">'+mark+'</span>'+html+'</div>';
+ const outingArt=key=>'<span class="m18-outing-art art-'+key+'" aria-hidden="true"></span>';
+ const row=(mark,html)=>'<div class="m18-row">'+(mark==='date'?'<span aria-hidden="true">📅</span>':outingArt(mark))+html+'</div>';
  const initially=example?dateKey:plan?(valid?dateKey:tomorrow(today)):today;
  return `<div class="m18-head">${example?btn(icon('back')+'<span class="visuallyhidden">返回天气</span>','/weather','m18-back'):control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m18-back')}<span>${media('decorations/decoration-whale.svg')}<b>小鲸成长屋</b><small>M18</small></span></div>
  <section class="m18-hero">
@@ -1697,12 +1698,12 @@ function weatherPage({url:u,canEdit=true}){
  <form class="m18-form" data-form="weather" data-id="${plan?'plan':'home'}" data-home-rev="${state.weather?state.weather._rev??1:0}" data-plan-rev="${state.weatherPlan?state.weatherPlan._rev??1:0}" data-date="${tx(initially)}" data-period="${tx(w?.period||'all')}" data-city="${tx(String(city).trim())}">
   <fieldset class="m18-fields"${edit?'':' disabled'}>
    <section class="m18-outing">
-    <h2>🎒 出行条件</h2>
-    ${row('🕒',select('目标时段','period',periods,w?.period||'all'))}
-    ${row('🌳','<div class="m18-space" role="group" aria-label="室内或室外"><b>室内 / 室外</b><span>'+['室内','室外'].map(s=>'<label><input type="radio" name="space" value="'+s+'" '+(s===(w?.space||'室外')?'checked':'')+'><span>'+s+'</span></label>').join('')+'</span></div>')}
-    ${row('⌛',select('活动时长','minutes',[...new Set([15,30,45,60,90,120,180,240,360,480,720,Number(w?.minutes)||60])].sort((a,b)=>a-b).map(n=>[n,n===60?'约1小时':n<60||n%60?n+'分钟':n/60+'小时']),w?.minutes||60))}
-    ${row('👟',select('活动','activity',activeKinds.map(s=>[s,s==='户外散步'?'公园散步':s]),scene))}
-    ${example?'':row('📅',field('出行日期','date',initially,'date','required min="'+today+'"'))}
+    <h2>${outingArt('bag')}出行条件</h2>
+    ${row('time',select('目标时段','period',periods,w?.period||'all'))}
+    ${row('space','<div class="m18-space" role="group" aria-label="室内或室外"><b>室内 / 室外</b><span>'+['室内','室外'].map(s=>'<label><input type="radio" name="space" value="'+s+'" '+(s===(w?.space||'室外')?'checked':'')+'><span>'+s+'</span></label>').join('')+'</span></div>')}
+    ${row('duration',select('活动时长','minutes',[...new Set([15,30,45,60,90,120,180,240,360,480,720,Number(w?.minutes)||60])].sort((a,b)=>a-b).map(n=>[n,n===60?'约1小时':n<60||n%60?n+'分钟':n/60+'小时']),w?.minutes||60))}
+    ${row('activity',select('活动','activity',activeKinds.map(s=>[s,s==='户外散步'?'公园散步':s]),scene))}
+    ${example?'':row('date',field('出行日期','date',initially,'date','required min="'+today+'"'))}
    </section>
    ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}<small>不使用定位，也不会把城市发送给天气服务。</small></details>`}
    <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>

@@ -940,6 +940,11 @@ main.m18-main{min-height:100svh;gap:11px;padding:8px 10px calc(15px + env(safe-a
 .m18-fields{min-width:0;border:0;padding:0;margin:0;display:grid;gap:7px}
 .m18-outing{display:grid;gap:5px;padding:8px 9px 10px;border-radius:18px;background:linear-gradient(117deg,#fff7ee,#f9e9dc);border:1px solid #fff6ec;box-shadow:0 3px 6px #b9835830}
 .m18-outing h2{font-size:21px;font-weight:870;margin:0 0 2px 6px;color:#35424f;padding-bottom:7px;background:radial-gradient(ellipse at 50% -9%,transparent 53%,#f0b895 65%,#f0b895 80%,transparent 95%) 30px bottom/77px 7px no-repeat}
+.m18-outing h2{display:flex;align-items:center;gap:7px}
+.m18-outing-art{display:inline-block;width:30px;height:30px;flex:none;background:url('/assets/decorations/m18-outing-original.webp') left top/100% 500% no-repeat}
+.m18-outing h2 .m18-outing-art{width:43px;height:43px}
+.m18-outing-art.art-time{background-position-y:25%}.m18-outing-art.art-space{background-position-y:50%}
+.m18-outing-art.art-duration{background-position-y:75%}.m18-outing-art.art-activity{background-position-y:100%}
 .m18-row{min-height:34px;display:grid;align-items:center;grid-template-columns:32px minmax(0,1fr);gap:3px;padding:2px 4px;background:#fff6ed;border-radius:12px}.m18-row>span{text-align:center;font-size:17px}
 .m18-row .field,.m18-space{min-width:0;display:grid;grid-template-columns:minmax(66px,.8fr) minmax(0,1.65fr);align-items:center;gap:4px;color:#39424b;font-weight:760}
 .m18-row .field :is(select,input),.m18-space label span{min-width:0;min-height:30px;padding:3px 8px;background:#fcf6ee;border:1px solid #eadaca;border-radius:11px;color:#323b43}
