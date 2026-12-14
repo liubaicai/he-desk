@@ -307,7 +307,7 @@ export function bookCaptureFrame(slot,src,status='',error=false,demoScene=false)
  const visual=src&&/^blob:/.test(src)?`<img src="${tx(src)}" alt="当前录入照片">`:img(src,'已保存照片');
  const prompt=`<div class="m21-frame-label">${captureIcon('camera')} ${bookSlotPrompt[slot]||bookSlotPrompt.photo}</div>`;
  const notice=`<span role="status" class="m21-photo-status${error?' is-error':''}"${status?'':' hidden'}>${tx(status)}</span>`;
- if(visual)return `<div class="m21-selected-media">${visual}</div><div class="m21-selected-tools"><div>${prompt}${notice}</div>${control('放大查看','m21-zoom',slot,'tiny m21-zoom')}</div>`;
+ if(visual)return `<div class="m21-selected-media${slot==='photo'?' is-cover':''}">${visual}</div><div class="m21-selected-tools"><div>${prompt}${notice}</div>${control('放大查看','m21-zoom',slot,'tiny m21-zoom')}</div>`;
  return (demoScene&&slot==='photo'?img(A+'samples/books/sample-book-capture-scene.webp','封面拍摄示例，不会保存'):`<div class="m21-no-photo">${captureIcon('book')}<strong>${tx(bookSlots.find(([k])=>k===slot)?.[1]||'封面')}</strong><small>拍照或从相册选一张</small></div>`)+
   `<div class="m21-framing${demoScene&&slot==='photo'?' already-framed':''}" aria-hidden="true"></div>${prompt}${notice}`;
 }

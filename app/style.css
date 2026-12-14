@@ -1070,6 +1070,8 @@ main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-
 .m21-photo-status.is-error{color:#8e302a}
 .m21-frame:has(>.m21-selected-media){display:grid;grid-template-columns:minmax(0,1fr);place-items:stretch;aspect-ratio:auto}
 .m21-selected-media{position:relative;width:100%;aspect-ratio:1.3;background:#e9d8bf}
+/* Text-free tabletop only behind the selected cover; the photo itself is never cropped or styled. */
+.m21-selected-media.is-cover{background:linear-gradient(90deg,#f7e6ca26,#e8c79746 50%,#f7e6ca26),url('/assets/backgrounds/bg-book-capture-selected-mat.webp') center / 100% 100% no-repeat,#e9d8bf}
 .m21-selected-media>img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
 .m21-selected-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 8px;background:#fff9f0}
 .m21-selected-tools>div{flex:1 1 155px;min-width:0}
