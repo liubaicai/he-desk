@@ -1125,6 +1125,26 @@ async function click(e){
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
    return;
   }
+  const quickRead=context.page?.id==='M01'&&link.matches('.today-read-btn')||context.page?.id==='M03'&&link.matches('.m03-reading a');
+  if(quickRead&&link.pathname==='/reading-logs/new'){
+   const choice=new URL(link.href).searchParams.getAll('bookId');
+   if(choice.length===1){
+    if(link.getAttribute('aria-busy')==='true')return;
+    const scope=context,id=choice[0],prior=one('books',id);
+    link.setAttribute('aria-busy','true');
+    try{
+     await refreshReadingInputs();if(context!==scope||!link.isConnected)return;
+     const latest=one('books',id);
+     if(!prior||!latest||latest.exclude||latest.format==='set'||bookInventory(latest)!=='在家'||
+       latest.name!==prior.name||verifiedBookISBN(latest)!==verifiedBookISBN(prior)){
+      render(false);pop('书架状态已更新，原推荐不再适用。请重新选择图书。');return;
+     }
+     go(link.href);
+    }catch{if(context===scope&&link.isConnected)pop('暂时没能读取书架状态，没有打开共读。请重试。');}
+    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
+    return;
+   }
+  }
   if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
   if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
    const f=app.querySelector('form[data-form=reading]');

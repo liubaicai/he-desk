@@ -1572,6 +1572,31 @@ try{
  await putLaundry01('garments','dry-01',{...wetCoat01,care:'待洗'});
  await open('/today','2 件外套待洗',laundryOrigin01);
  assert(await js('document.querySelector(".today-remind").getAttribute("aria-label").includes("2 件外套待洗 · 1 件尺码待确认")'));
+ // The same exact Home/shelf recommendation must not prefill a copy another client lent.
+ const quickBook01={name:'合成共读建议书',format:'single',inventoryStatus:'在家',isbn:'9780140328721'};
+ await putLaundry01('books','quick-book-01',quickBook01);
+ await putLaundry01('reading','quick-book-log-01',{bookId:'quick-book-01',date:'2026-10-08',source:'自有'});
+ for(const [path,button] of [['/today','.today-read-btn'],['/bookshelf','.m03-reading a']]){
+  await putLaundry01('books','quick-book-01',quickBook01);
+  await open(path,quickBook01.name,laundryOrigin01);
+  await putLaundry01('books','quick-book-01',{...quickBook01,inventoryStatus:'借出'});
+  await click(button);await wait('location.pathname==='+JSON.stringify(path)+'&&document.querySelector("#notice").textContent.includes("书架状态已更新")');
+  assert(await js('document.querySelector('+JSON.stringify(button)+')?.getAttribute("href")!=="/reading-logs/new?bookId=quick-book-01"'));
+ }
+ await putLaundry01('books','quick-book-01',quickBook01);
+ await open('/today',quickBook01.name,laundryOrigin01);
+ await js(`(()=>{const real=window.fetch;window.fetch=(input,opts)=>{
+  if(input==='/api/records'){window.fetch=real;return Promise.resolve(new Response('{}',{status:503}));}
+  return real(input,opts);
+ };})()`);
+ await click('.today-read-btn');await wait('location.pathname==="/today"&&document.querySelector("#notice").textContent.includes("没能读取书架状态")');
+ await click('.today-read-btn');await wait('location.pathname==="/reading-logs/new"&&document.querySelector(".m30-book h2").textContent.includes("合成共读建议书")');
+ const unchangedQuick=await fetch(laundryOrigin01+'/api/records').then(r=>r.json());
+ assert.equal(unchangedQuick.reading.length,1);
+ await putLaundry01('books','quick-book-01',{...quickBook01,inventoryStatus:'借出'});
+ await open('/reading-logs/new?bookId=quick-book-01','记录这次共读',laundryOrigin01);
+ assert(await js('document.querySelector(".m30-book h2").textContent.includes("合成共读建议书")'));
+
  // A real (non-demo) set: today's conditions choose the thick top, and any replacement stays
  // the same across the flat view, optional 3D entry and actual wear form.
  await putHome('settings','home',{demo:false,household:'仅测试小屋'});
