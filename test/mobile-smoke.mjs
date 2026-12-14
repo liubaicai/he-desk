@@ -289,6 +289,14 @@ try{
  await putM29('editions','edition-'+v24,{isbn:v24,name:'其他版本'});
  await open('/reading-logs?bookId=m29-bear&editionId=edition-'+v24,'筛选条件无法匹配',readingOrigin);
  assert(!await js('!!document.querySelector(".m29-footer a")'));await click('.m29-main .empty a');await wait('location.search===""');
+ await putM29('books','m29-changed',{name:'读过的旧版本',isbn:'9780140328721',photo:cover29});
+ await putM29('reading','m29-changed-read',{bookId:'m29-changed',date:beijingDay,mood:'喜欢'});
+ await putM29('books','m29-changed',{name:'当前另一版',isbn:'9780141182803',photo:plant29});
+ await open('/reading-logs','读过的旧版本',readingOrigin);
+ assert(await js('(() => {const row=document.querySelector(".m29-entry[href*=m29-changed-read]").closest(".m29-item");return row.textContent.includes("历史版本")&&!row.querySelector("a.m29-artwork")&&!row.querySelector("img.m29-cover");})()'));
+ await click('.m29-entry[href*=m29-changed-read]');
+ await wait('location.pathname==="/reading-logs/m29-changed-read"&&!!document.querySelector(".m30-readout")');
+ for(const [kind,id] of [['reading','m29-changed-read'],['books','m29-changed']])assert.equal((await fetch(readingOrigin+'/api/records/'+kind+'/'+id,{method:'DELETE'})).status,200);
  // M30: do not invent optional values; a dropped success response replays the actual committed log.
  await putM29('reading','m30-visual',{bookId:'m29-bear',date:'2026-12-08',progress:'读了一会儿'});
  const m30Edit='/reading-logs/m30-visual?mode=edit';
