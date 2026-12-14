@@ -1080,6 +1080,7 @@ async function click(e){
   if(link.hasAttribute('data-m18-mode')&&context.page?.id==='M18'){
    if(new URL(link.href).searchParams.get('plan')===context.url.searchParams.get('plan'))return;
    const weather=app.querySelector('form[data-form=weather]');
+   if(weather?.dataset.saving){pop('正在保存手填天气，请稍等。');return;}
    if(weather?.dataset.m18Initial&&weather.dataset.m18Initial!==JSON.stringify([...new FormData(weather)])&&!confirm('当前天气条件还没保存，切换后会丢失本次输入。确定切换？'))return;
   }
   const f=document.querySelector('#m11-editor');
@@ -1522,7 +1523,9 @@ async function click(e){
    finally{if(b.isConnected)b.disabled=false;}break;
   }
   case 'weather-city':{
-   const form=app.querySelector('[data-form=weather]'),location=form.querySelector('#m18-location');
+   const form=app.querySelector('[data-form=weather]');
+   if(form?.dataset.saving){pop('正在保存手填天气，请稍等。');break;}
+   const location=form.querySelector('#m18-location');
    location.open=true;form.elements.city.focus();form.elements.city.select();break;
   }
   case 'weather-pick': {
@@ -2697,27 +2700,32 @@ async function submitted(e){
   else if(m==='weather'){
    const scope=context,status=f.querySelector('[data-m18-status]'),today=day();
    status.hidden=true;
-   let w,kind;
+   let w,kind,resume;
    try{
-    if(!o.date)throw Error('请选择出行日期');
-    w=weatherInput(o,today);kind=weatherKind(w,today);
-    if(!kind)throw Error('请为今天或未来计划填写天气');
-    await save('weather',{...w,id:kind,manualEntry:1,_rev:Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev)},{optimistic:true});
-   }catch(x){
-    if(context===scope){status.textContent=x.message+'。本页输入仍保留。';status.hidden=false;status.scrollIntoView({block:'nearest'});}
+    try{
+     if(!o.date)throw Error('请选择出行日期');
+     w=weatherInput(o,today);kind=weatherKind(w,today);
+     if(!kind)throw Error('请为今天或未来计划填写天气');
+     resume=pauseSubmittedInputs(f);
+     status.hidden=false;status.textContent='正在保存手填天气并更新穿搭，请稍等。';
+     await save('weather',{...w,id:kind,manualEntry:1,_rev:Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev)},{optimistic:true});
+    }catch(x){
+     if(context===scope){status.textContent=x.message+'。本页输入仍保留。';status.hidden=false;status.scrollIntoView({block:'nearest'});}
+     return;
+    }
+    if(context!==scope)return;
+    let cityFailed=false;
+    const account=userFlow.session.account,settings=state.settings;
+    if(kind==='home'&&settings.city!==w.city&&(userFlow.session.mode==='local'||account?.role==='admin')){
+      try{await save('settings',{...settings,id:'home',city:w.city,_rev:one('settings','home')?settings._rev??1:0},{optimistic:true});}
+      catch{cityFailed=true;}
+    }
+    if(context!==scope)return;
+    go('/weather'+(kind==='plan'?'?plan=1':''),{replace:true});
+    const suggestion=app.querySelector('#m18-suggestion-title');if(suggestion){suggestion.focus({preventScroll:true});suggestion.scrollIntoView({block:'start'});}
+    if(cityFailed)pop('穿搭已生成；家庭城市没有更新，可到设置中修改。');
     return;
-   }
-   let cityFailed=false;
-   const account=userFlow.session.account,settings=state.settings;
-   if(kind==='home'&&settings.city!==w.city&&(userFlow.session.mode==='local'||account?.role==='admin')){
-     try{await save('settings',{...settings,id:'home',city:w.city,_rev:one('settings','home')?settings._rev??1:0},{optimistic:true});}
-     catch{cityFailed=true;}
-   }
-   if(context!==scope)return;
-   go('/weather'+(kind==='plan'?'?plan=1':''),{replace:true});
-   const suggestion=app.querySelector('#m18-suggestion-title');if(suggestion){suggestion.focus({preventScroll:true});suggestion.scrollIntoView({block:'start'});}
-   if(cityFailed)pop('穿搭已生成；家庭城市没有更新，可到设置中修改。');
-   return;
+   }finally{resume?.();}
   }
   else if(m==='preferences'){
    const expected=context,account=userFlow.session.account,shared=sharedPreferenceFields(data);

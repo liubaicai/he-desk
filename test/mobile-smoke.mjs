@@ -906,7 +906,22 @@ try{
  await fill('[name=temp]','25');await m18Change('date',beijingDay);
  assert.equal(await js('document.querySelector("[name=temp]").value'),'');
  assert.equal(await js('document.querySelector("[name=rain]").value'),'unknown');
- await fill('[name=temp]','16');await fill('[name=rain]','light');await submit();
+ await fill('[name=temp]','16');await fill('[name=rain]','light');
+ await js(`(()=>{
+  const real=window.fetch.bind(window);
+  window.fetch=(url,opts)=>url==='/api/records/weather/home'&&opts?.method==='PUT'?
+   new Promise(resolve=>{window.m18Fail=()=>{
+    window.fetch=real;resolve(new Response(JSON.stringify({error:'合成天气回执暂不可用'}),{status:503,headers:{'content-type':'application/json'}}));
+   };}):real(url,opts);
+ })()`);
+ await submit();await wait('typeof window.m18Fail==="function"');
+ assert(await js('document.querySelector("[data-form=weather]").getAttribute("aria-busy")==="true"&&document.querySelector("[name=temp]").disabled&&document.querySelector("[data-m18-status]").textContent.includes("正在保存")'));
+ await click('[data-m18-mode=plan]');assert(await js('!location.search.includes("plan=1")'));
+ await js('window.m18Fail();window.m18Fail=null;void 0');
+ await wait('!document.querySelector("[data-form=weather]").hasAttribute("aria-busy")&&document.querySelector("[data-m18-status]").textContent.includes("本页输入仍保留")');
+ assert(await js('!document.querySelector("[name=temp]").disabled&&document.querySelector("[name=temp]").value==="16"&&document.querySelector("[name=rain]").value==="light"'));
+ assert.deepEqual((await m18Rows())[0],m18Old);
+ await submit();
  await wait('document.querySelector("main").textContent.includes("从衣柜选这套")&&document.querySelector("main").textContent.includes("手动输入")');await snap('weather-suggestion');await js('document.querySelector(".weather-suggestion").scrollIntoView({block:"start"})');await snap('weather-choices');
  await click('[data-action=weather-pick][data-value="上装"]');await wait('document.querySelector("dialog").open');
  await click('[data-action=weather-choice]');await wait('location.search.includes("pick=")&&!document.querySelector("dialog").open');

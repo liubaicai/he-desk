@@ -2345,3 +2345,5 @@ form[data-form=refund][aria-busy=true] [data-m36-panel-status]{color:#315565;bac
 .m39-save-state{margin:3px 0 0;padding:6px 9px;border-radius:9px;background:#e6f0f4;color:#315565;font-size:12px}
 
 form[data-form=wear][aria-busy=true] [data-m17-status]{color:#315565;background:#e6f0f4}
+
+form[data-form=weather][aria-busy=true] [data-m18-status]{padding:5px 8px;border-radius:7px;color:#315565;background:#e6f0f4}
