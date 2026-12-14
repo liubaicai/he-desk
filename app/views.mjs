@@ -1,3 +1,4 @@
+import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
 import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath} from './outfits.mjs';
@@ -278,7 +279,6 @@ const editorGlyph=(kind)=>`<svg class="m11-glyph" viewBox="0 0 24 24" fill="none
  album:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5 3 3 4-4 6 6m-13-9h.1"/>',
  cube:'<path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10"/>'
 })[kind]||''}</svg>`;
-const m11PurchaseLabel=p=>p?(p.gift?'礼物':p.amount==null?'价格未知':yuan(p.amount)):'价格未知';
 function garmentEdit({id,url:u,canEdit,editor}){
  const inventory=u.pathname.startsWith('/wardrobe/items/'),item=inventory?one('garments',id):one('drafts',id),p=u.searchParams;
  const e=inventory||item?.kind==='garments'?item:null;
@@ -294,7 +294,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  const line=(glyph,input,extra='')=>`<div class="m11-row ${extra}">${editorGlyph(glyph)}${input}</div>`;
  const section=(title,sub,glyph,body,open=false)=>`<details class="m11-fold" ${open?'open':''}><summary>${editorGlyph(glyph)}<span>${title}${sub?` <small>· ${tx(sub)}</small>`:''}</span>${icon('chevron-down')}</summary><div class="m11-section">${body}</div></details>`;
  const measurements=['lengthCm','chestCm','sleeveCm'];
- const linked=purchased?[m11PurchaseLabel({...purchased,amount:purchaseItemAmount(purchased,'garments',id)}),purchased.date||'日期待补'].join(' · '):row.price!=null?'价格备注 '+yuan(row.price)+' · 未计账':'尚未记账，衣物可以先确认入库。';
+ const linked=purchased?[linePayment(purchased,'garments',id,yuan),purchased.date||'日期待补'].join(' · '):row.price!=null?'价格备注 '+yuan(row.price)+' · 未计账':'尚未记账，衣物可以先确认入库。';
  const purchasePanel=`<p>${tx(linked)}</p>${purchased?'':field('价格备注（元，不计入账本）','cost',row.price==null?'':row.price/100,'number','min="0" step="0.01"')}`
   +`<button class="btn tiny m11-secondary" type="submit" value="purchase">${purchased?'保存后编辑原购买记录':'保存后添加购买记录'}</button>`;
  const fitLabel=row.fit||'待复查',careLabel=row.care||'洗护待确认';
@@ -312,7 +312,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  line('cloth',field('材质','material',row.material,'text','placeholder="未知，可留空"')+(!row.material?'<span class="m11-unconfirmed">待确认</span>':''),'m11-material')+
  `<details class="m11-fit"><summary>${captureIcon('shirt')}<span>合身与洗护摘要</span><b data-m11-fit>${tx(fitLabel+' · '+careLabel)}</b>${icon('chevron-down')}</summary><div class="m11-fit-inputs">${neutral('合身','fit',fit,row.fit,'合身待确认')}${neutral('洗护状态','care',care,row.care,'洗护待确认')}${neutral('厚薄','weight',['薄','适中','厚'],row.weight)}</div></details>`,true)}
  ${section('实测尺寸',measurements.some(k=>row[k]!=null&&row[k]!=='')?'已填写':'选填','ruler',measurements.map((k,i)=>field(['衣长（厘米）','胸宽（厘米）','袖长（厘米）'][i],k,row[k]??'','number','min="1" max="200" step="0.1"')).join(''))}
- ${section('购买信息',m11PurchaseLabel(purchased&&{...purchased,amount:purchaseItemAmount(purchased,'garments',id)}),'cart',purchasePanel)}
+ ${section('购买信息',purchased?linePayment(purchased,'garments',id,yuan):'价格未知','cart',purchasePanel)}
  ${section('照片与图案','','album',field('图案','pattern',row.pattern)+area('备注','notes',row.notes)+`<div class="actions"><a class="btn tiny m11-secondary" data-editor-retake href="${tx(cameraURL(e.photo&&!e.back?'back':'photo'))}">补拍正背面或标签</a><a class="btn tiny" data-editor-retake href="${tx(cameraURL('label'))}">${e.label?'查看或更换标签':'补拍标签'}</a></div>`)}
  <label class="m11-next">${editorGlyph('cube')}<span>保存后配置 3D</span><input type="checkbox" name="configure" ${editor?.configure?'checked':''}></label>
  <button class="btn primary m11-confirm" type="submit" value="confirm"><span aria-hidden="true">✓</span>确认保存</button>
@@ -340,7 +340,7 @@ function garmentDetail({id,url:u,canEdit}){
  const metrics=`<div class="m12-metrics"><span>${glyph('ruler')}尺码 ${tx(g.size||'待补')}</span><i>·</i>${canEdit?control(captureIcon('shirt')+tx(g.fit||'待复查'),'fit-check',id,'m12-fit-btn'):`<span>${captureIcon('shirt')}${tx(g.fit||'待复查')}</span>`}<i>·</i><span>${glyph('stem')}${tx(g.season||'待确认')}</span></div>`;
  const nextCare=g.care==='可穿'?'待洗':g.care==='待洗'?'晾晒':g.care==='晾晒'?'可穿':'可穿';
  const linked=purchase?'/spending/purchases/'+encodeURIComponent(purchase.id):'/spending/purchases/new?garmentId='+encoded;
- const itemAmount=purchaseItemAmount(purchase,'garments',id),payment=purchase?m11PurchaseLabel({...purchase,amount:itemAmount}):g.price!=null?yuan(g.price)+' · 未计账':'未记账';
+ const payment=purchase?linePayment(purchase,'garments',id,yuan):g.price!=null?yuan(g.price)+' · 未计账':'未记账';
  const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&itemAmount!=null?'实付 ':''}<strong>${tx(payment)}</strong>${purchase?.date?` · <time>${tx(purchase.date)}</time>`:''}</span>`;
  const purchaseRow=purchase||canEdit?`<a class="m12-row m12-purchase" href="${tx(linked)}">${glyph('cart')}<b>购买摘要</b>${cost}</a>`:`<div class="m12-row m12-purchase">${glyph('cart')}<b>购买摘要</b>${cost}</div>`;
  const row=(art,name,href,num)=>`<a class="m12-row" href="${tx(href)}">${art}<b>${name}</b><span class="m12-num">${num}</span>${arrow}</a>`;
@@ -453,7 +453,9 @@ function bookEdit({id,url:u,canEdit=true}){
  const choices=(key,values,current)=>values.map(([v,n])=>`<label><input type="radio" name="${key}" value="${v}" ${v===current?'checked':''}> ${n}</label>`).join('');
  const values=(v,rest)=>[['','未知'],...new Set([...(v?[v]:[]),...rest])];
  const qs=u.searchParams,viaMatch=b.chosenFrom&&b.editionSelection?.source==='catalog'?'目录建议可修改':b.chosenFrom?'识别建议可修改':'资料可以修改';
- const savedPurchase=list('purchases').find(x=>purchaseHas(x,'books',id));
+ const registered=[...list('books'),...list('books',{archive:true})];
+ const {purchase:savedPurchase,parent:paidBySet}=linkedBookPurchase(list('purchases'),registered,id);
+ const inSet=registered.find(x=>x.format==='set'&&Array.isArray(x.members)&&x.members.some(m=>m?.bookId===id));
  const freshPurchase=b.editorPurchase||{source:'none',amount:'',date:''};
  const history=list('reading').filter(x=>x.bookId===id).sort((a,z)=>String(z.date).localeCompare(String(a.date)));
  const title=b.name&&b.name!=='新图书'?b.name:'这本新图书';
@@ -484,7 +486,9 @@ function bookEdit({id,url:u,canEdit=true}){
  (!fresh?btn('补录以前读过','/reading-logs/new?'+new URLSearchParams({bookId:id,from:'book-edit'}),'tiny'):''),(b.position||{在家:'书架',借出:'借出',暂收起:'暂收起'}[stock]||stock)+' / '+reading)}
  ${more('购买信息','wallet',fresh?select('购买来源','purchaseSource',[['none','暂不登记'],['paid','购买（填写实付）'],['gift','礼物'],['unknown','登记未知价格']],freshPurchase.source)+
  `<div class="m23-purchase-fields" ${freshPurchase.source==='none'?'hidden':''}>${field('实付（元）','purchaseAmount',freshPurchase.amount,'text','inputmode="decimal" placeholder="0.00"')}${field('实际日期','purchaseDate',freshPurchase.date,'date')}<p>套装只记一笔，已关联的单册不会重复计费。</p></div>`:
- savedPurchase?btn('查看或编辑原账目','/spending/purchases/'+encodeURIComponent(savedPurchase.id),'tiny'):btn('登记一笔购买','/spending/purchases/new?bookId='+encodeURIComponent(id),'tiny'),savedPurchase?(savedPurchase.gift?'礼物':purchaseItemAmount(savedPurchase,'books',id)==null?(savedPurchase.amount==null?'价格未知':'待分摊'):yuan(purchaseItemAmount(savedPurchase,'books',id))):freshPurchase.source==='gift'?'礼物':'价格未知')}
+ savedPurchase?btn(paidBySet?'查看整套购买':'查看或编辑原账目',purchaseUrl(savedPurchase),'tiny'):
+ inSet?btn('到套装主记录补充','/book-sets/'+encodeURIComponent(inSet.id),'tiny'):btn('登记一笔购买','/spending/purchases/new?bookId='+encodeURIComponent(id),'tiny'),
+ paidBySet||!savedPurchase&&inSet?'套装单册':savedPurchase?linePayment(savedPurchase,'books',id,yuan):freshPurchase.source==='gift'?'礼物':'价格未知')}
  <p class="m23-tip">ⓘ 未知字段可稍后补充。</p>
  <div class="m23-status" role="status" aria-live="polite" hidden><span></span><button type="button" class="btn tiny" data-m23-refresh hidden>读取最新版本</button></div>
  <button class="btn primary m23-submit" type="submit" value="confirm">✓ ${fresh?'查重并保存':'保存修改'}</button>
@@ -515,10 +519,11 @@ function bookDetail({id,url:u,canEdit=true}){
  const history=isbn?'/reading-logs?'+new URLSearchParams({editionId:'edition-'+isbn,returnTo:u.pathname+u.search}):copyHistory;
  const reading=versionReads(b),reaction=lastBookReaction(reading);
  const unverified=isbn?reading.filter(r=>!isbnKey(r.isbn)).length:0;
- const parent=reading.find(x=>typeof x.parentReview==='string'&&x.parentReview.trim()),purchase=list('purchases').find(x=>purchaseHas(x,'books',id));
- const itemPaid=purchaseItemAmount(purchase,'books',id);
- const price=purchase?.gift?'礼物':Number.isSafeInteger(itemPaid)&&itemPaid>=0?'¥'+(itemPaid/100).toFixed(2):'价格待补';
- const set=list('books').filter(x=>x.format==='set'&&x.members?.some(m=>m.bookId===id));
+ const parent=reading.find(x=>typeof x.parentReview==='string'&&x.parentReview.trim());
+ const books=[...list('books'),...list('books',{archive:true})];
+ const {purchase,parent:setPurchase}=linkedBookPurchase(list('purchases'),books,id);
+ const set=books.filter(x=>x.format==='set'&&Array.isArray(x.members)&&x.members.some(m=>m?.bookId===id));
+ const price=setPurchase?'套装购买 · 不单独计账':purchase?linePayment(purchase,'books',id,n=>'¥'+(n/100).toFixed(2)):'价格待补';
  const growth=[...new Set([b.tag,...reading.map(x=>x.tag)].filter(hasGrowthTheme))];
  const catalog=b.editionId?one('editions',b.editionId):null;
  const linked=catalog&&isbnKey(b.isbn)&&isbnKey(b.isbn)===isbnKey(catalog.isbn)?catalog:null;
@@ -533,7 +538,7 @@ function bookDetail({id,url:u,canEdit=true}){
  <div class="m24-meta"><h2>${tx(b.name)}</h2><p>${tx([b.edition||b.medium,b.author].filter(Boolean).join(' · ')||'版本与作者待补')}</p>
  ${growth.length?`<div class="m24-tags">${growth.map(tag=>`<a href="/growth/nodes/${encodeURIComponent(tag)}">${growthIcon(tag)}${tx(tag)}</a>`).join('')}</div>`:''}
  <div class="m24-stock"><p><span aria-hidden="true">⌂</span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
- ${purchase?`<a href="/spending/purchases/${encodeURIComponent(purchase.id)}"><span aria-hidden="true">◇</span>${purchase.gift?'来源':'实付'} <strong>${tx(price)}</strong></a>`:`<p><span aria-hidden="true">◇</span>${price}</p>`}</div></div></section>
+ ${purchase?`<a href="/spending/purchases/${encodeURIComponent(purchase.id)}"><span aria-hidden="true">◇</span><strong>${tx(price)}</strong></a>`:set.length?`<a href="/book-sets/${encodeURIComponent(set[0].id)}">整套购买 · 到套装主记录补充</a>`:`<p><span aria-hidden="true">◇</span>${price}</p>`}</div></div></section>
  <section class="m24-reading"><h2>${media('decorations/decoration-little-book.svg')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
  <div class="m24-reactions"><p><i aria-hidden="true">♡</i><span>孩子最近喜好</span><b>${reaction.date?tx(reaction.moods.join('、')+' · '+reaction.date.slice(5).replace('-','月')+'日'):reading.length?'暂未记录喜好':'未读'}</b></p>
@@ -728,7 +733,7 @@ function bookSet({id,url:u,canEdit=true}){
  const purchase=list('purchases').find(x=>purchaseHas(x,'books',id));
  const paidForSet=purchaseItemAmount(purchase,'books',id),hasPrice=!purchase?.gift&&Number.isSafeInteger(paidForSet)&&paidForSet>=0;
  const currency=n=>'¥'+(n/100).toFixed(2);
- const price=purchase?.gift?'礼物':hasPrice?currency(paidForSet):'待补';
+ const price=purchase?linePayment(purchase,'books',id,currency).replace('单件待分摊','套装待分摊'):'待补';
  const purchaseHref=purchase?'/spending/purchases/'+encodeURIComponent(purchase.id):'/spending/purchases/new?bookId='+encodeURIComponent(id);
  const rawSlot=q.get('slot')||'',slot=/^\d{1,2}$/.test(rawSlot)?Number(rawSlot):-1;
  const selected=slot>=0&&members[slot]&&!members[slot].bookId?members[slot]:null;
@@ -767,7 +772,7 @@ function bookSet({id,url:u,canEdit=true}){
  return mast(canEdit?btn(icon('book-set')+(edit?'完成':'管理册目'),href(edit?'':'edit'),'m25-manage-link'):'')+
  `<section class="m25-hero"><div class="m25-rail">${media('decorations/prop-pothos-thumb.webp','m25-pothos')}${art(b.photo,b.name,'m25-pack')}${members.slice(0,3).map(m=>{const x=m?.bookId?one('books',m.bookId):null;return art(x?.photo,m?.name);}).join('')}${missing?'<span class="m25-cover m25-question">?</span>':''}</div>
  <div class="m25-caption"><h2>${tx(b.name)}</h2><p>共${total==null?'未知':total}册 · 已登记${members.length}册 · <strong>${missing==null?'总册数待核实':'待补'+missing+'册'}</strong></p></div></section>
- <section class="m25-price">${icon('wallet')}<b>整套${purchase?.gift?'来源':'实付'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
+ <section class="m25-price">${icon('wallet')}<b>整套${purchase?.gift?'来源':'费用'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
  <section class="m25-members" aria-label="套装册目" data-set-rev="${rev}">${members.map(info).join('')}${gaps}${missing>3?`<p>另有 ${missing-3} 册待补充。</p>`:''}${unknown&&!missing?`<p class="m25-incomplete">${gapNote}。</p>`:''}</section>`+
  manage+`<div class="m25-actions">${!edit&&canEdit?btn('⊕ 补充或关联单册',href('edit')+'#m25-manage','primary'):''}
  ${purchase||canEdit?btn(icon('wallet')+(purchase?'查看整套购买':'登记整套购买'),purchaseHref,'m25-buy'):''}</div>
@@ -1257,11 +1262,12 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const footer=canEdit||canExport?`<footer class="m34-footer">${art}${canEdit?btn(icon('add')+' 新增购买',queryPath('/spending/purchases/new',q),'primary m34-add'):''}
   ${canExport?control('导出 CSV','m34-export','','m34-export'):''}</footer>`:'';
  return top+range+counts+controls+(index.length?`<section class="m34-list" aria-label="流水明细">${index.map(row).join('')}</section>`:'')+
- (missing.length?`<section class="m34-list m34-missing" aria-label="待补价格"><h2>◇ 价格待补</h2>${missing.map(row).join('')}</section>`:'')+
+ (missing.length?`<section class="m34-list m34-missing" aria-label="待补价格"><h2>◇ 价格待补 ${canEdit?btn('批量补充',queryPath('/spending/missing-prices',q),'tiny'):''}</h2>${missing.map(row).join('')}</section>`:'')+
  (!stats.rows.length?`<section class="m34-empty"><h2>${f.invalid?'请核对日期范围':'没有符合条件的购买流水'}</h2>${btn('清空筛选','/spending/transactions','tiny')}</section>`:'')+
  `<p data-m34-status role="status" class="m34-status"></p>${canExport?btn('导出家庭记录','/settings/data','tiny m34-full-export'):''}`+footer;
 }
 const m35Glyph=k=>'<svg class="m35-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
+ pause:'<circle cx="12" cy="12" r="9"/><path d="M10 8v8m4-8v8"/>',
  wallet:'<path d="M19 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13v-4m-14-9h15v7h-5a3.5 3.5 0 0 1 0-7h5"/><path d="M16 11.7h.1"/>',
  paid:'<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="m8 12 2.7 2.8L16 9.4" stroke="#fff"/>',
  gift:'<rect x="4" y="9" width="16" height="12" rx="2"/><path d="M3 12h18M12 8v13m0-12C2 9 4 2 8 4c2 1 4 5 4 5Zm0 0c10 0 8-7 4-5-2 1-4 5-4 5Z"/>',
@@ -1681,6 +1687,48 @@ function fallback({page}){
  return heading(tx(page.name))+note('此页面已按规格登记，功能尚未接入。')+
  card(`<h2>待实现功能</h2><ul>${page.features.map(f=>`<li>${tx(f)}</li>`).join('')}</ul></div>`)+btn('回今日小屋','/today','primary');
 }
+function missingPrices({url:u,canEdit}){
+ const q=u.searchParams,cat=ledgerCategories.includes(q.get('category'))?q.get('category'):'';
+ const kinds=['purchases','books','garments'];
+ const [purchases,books,garments]=kinds.map(k=>[...list(k),...list(k,{archive:true})]);
+ const {price,date,missing}=backfillQueues(purchases,books,garments,cat);
+ const open=(kind,id)=>kind==='garments'?'/wardrobe/items/'+encodeURIComponent(id):'/books/'+encodeURIComponent(id);
+ const contextQ=new URLSearchParams(q);
+ for(const k of ['fromLedger','from','to','q','type'])contextQ.delete(k);
+ const back=transactionReturn(u)||'/spending'+(contextQ.size?'?'+contextQ:'');
+ const head='<header class="m37-head"><a class="btn m37-back" aria-label="返回账本" href="'+tx(back)+'">'+icon('back')+'</a>'+
+  media('brand/wordmark-zh-light.svg','m37-brand')+'<h1>补充价格</h1><div class="m37-shelf" aria-hidden="true">'+
+  media('decorations/prop-oak-plank-thumb.webp','m37-plank')+media('decorations/prop-whale-plush.webp','m37-whale')+
+  media('decorations/decoration-little-book.svg','m37-propbook')+media('decorations/prop-pothos-thumb.webp','m37-plant')+'</div></header>';
+ const row=({p,line,item,kind,wholeSet},i)=>{
+  const localKind=p?'purchases':kind,id=(p||item).id,identity=localKind+':'+id;
+  const title=p?.name||item?.name||'未命名物品';
+  const physicalKind=line?.kind||kind;
+  const detail=wholeSet?'/book-sets/'+encodeURIComponent(item.id):item?open(physicalKind,item.id):purchaseUrl(p);
+  const set=wholeSet||item?.format==='set',isPrice=!p||priceGap(p),d=!p||dateGap(p);
+  const art=img(item?.photo||p?.photo,'','m37-thumb')||'<div class="m37-thumb m37-fallback">'+icon((p?.category||purchaseKinds[physicalKind])==='图书'?(set?'book-set':'book-closed'):'nav-wardrobe-outline')+'</div>';
+  const editor=canEdit?'<input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i?'':' checked')+'>':'';
+  const pay=isPrice?'<label class="m37-amount"><span>¥</span><input data-m37-amount inputmode="decimal" maxlength="14" autocomplete="off" aria-label="'+tx(title+' 实付金额')+'" placeholder="请输入实付"></label>'+
+    '<div class="m37-choices"><button class="btn" type="button" data-action="m37-gift" aria-pressed="false">'+m35Glyph('gift')+'标记礼物</button>'+
+    '<button type="button" class="btn" data-action="m37-skip">'+m35Glyph('pause')+'暂不填写</button></div>':'';
+  const stats=!isPrice?'<small>'+(p.gift?'礼物':'已实付 '+yuan(p.amount))+' · 只补日期</small>':'';
+  const date=d?'<label class="m37-date">购买日期 <small>选填</small><input data-m37-date type="date" aria-label="'+tx(title+' 购买日期')+'"></label>':'';
+  const action=set&&p?'<a class="m37-set" href="'+tx(purchaseUrl(p)+'/edit')+'">'+m35Glyph('box')+'整套购买，进入主记录补充。</a><small class="m37-set-msg">ⓘ 不对套装子册重复收费。</small>':
+   !p?'<small class="m37-new-note">尚无购买记录，保存前会确认新建。</small>':'';
+  return '<article class="m37-row" data-m37-kind="'+localKind+'" data-m37-id="'+tx(id)+'" data-m37-rev="'+recordRevision(p||item)+'" data-m37-key="'+tx(identity)+'">'+
+   '<div class="m37-row-art">'+editor+art+'</div><div class="m37-row-body"><div class="m37-row-head"><h2>'+tx(title)+'</h2>'+btn('查看详情 ›',detail,'m37-detail')+'</div>'+
+   stats+action+(canEdit?'<div class="m37-inputs">'+pay+date+'</div>':(isPrice&&!set?'<small>价格待补</small>':''))+'</div></article>';
+ };
+ const group=(title,rows,start)=>rows.length?'<section class="m37-group">'+(title?'<h2 class="m37-group-title">'+title+' <span>'+rows.length+'</span></h2>':'')+rows.map((r,i)=>row(r,i+start)).join('')+'</section>':'';
+ const anything=price.length||date.length||missing.length;
+ return head+'<p class="m37-info"><b aria-hidden="true">i</b>未知价格不会按 0 元计算。</p>'+
+  '<form data-form="m37" class="m37-form" novalidate>'+group('',price,0)+group('购买日期待补',date,price.length)+group('没有购买记录',missing,1)+
+  (!anything?blank('没有待补的价格或购买日期',btn('返回花费账本',back,'tiny')):'')+
+  '<aside class="m37-tail"><span aria-hidden="true">⟳</span> 只更新对应购买记录。'+media('decorations/decoration-little-book.svg')+'</aside>'+
+  '<p data-m37-status class="m37-status" role="status" hidden></p>'+
+  (canEdit&&anything?'<button class="btn primary m37-save" type="submit">保存所选价格</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
+  '</form>';
+}
 export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
  M14:outfitCollection,
@@ -1693,7 +1741,7 @@ export const views={
  M31:growthDetail,M32:growthObservation,M33:growthTimeline,
  M34:purchaseLedger,
  M35:purchaseEdit,M36:purchaseDetail,
- M37:({url:u})=>heading('补充价格')+(list('purchases').filter(x=>x.amount==null&&!x.gift&&(!ledgerCategories.includes(u.searchParams.get('category'))||x.category===u.searchParams.get('category'))).map(x=>item(x.name,'/spending/purchases/'+x.id+'/edit','金额待补')).join('')||blank('没有待补价格的购买记录')),
+ M37:missingPrices,
  M38:settings,
  M39:()=>heading('宝宝资料')+form('settings','home',field('宝宝昵称','nickname',state.settings.nickname,'text','required')+field('出生月份','birth',state.settings.birth,'month')+field('小屋名称','household',state.settings.household,'text','required'),'保存资料'),
  M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>固定版本 ${baseRevision} · 使用仓库可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),

@@ -9,6 +9,7 @@ const root=await mkdtemp(join(tmpdir(),'he-desk-smoke-'));
 // Freeze only immutable code files for this browser run; records and URLs stay live.
 const fixtureApp=options=>createApp({...options,staticCacheSeconds:600});
 let finishCancelledFixture;
+const auxiliaryApps=[];
 const app=await fixtureApp({file:':memory:',jobDelay:450,jobTimer:(run,delay,row)=>{
  if(row.target!=='m13-cancel-draft')return setTimeout(run,delay);
  const held=setTimeout(run,60000);
@@ -1408,6 +1409,50 @@ try{
  await js('window.confirm=()=>true');await click('.m34-refund-focus .m36-void');await wait('document.querySelector("[data-m36-net]").dataset.m36Net==="14000"');
  assert.deepEqual((await m36Read()).refunds.map(r=>r.key),['legacy']);
  assert.equal((await fetch(growthOrigin+'/api/records/purchases/m36-order',{method:'DELETE'})).status,200);
+ // M37: show two representative price cards, skip one, and save selected cents without a second order.
+ const m37App=await fixtureApp({file:':memory:'});await new Promise(r=>m37App.listen(0,'127.0.0.1',r));auxiliaryApps.push(m37App);
+ const m37Origin='http://127.0.0.1:'+m37App.address().port;
+ const m37put=async(k,id,x)=>{const rr=await fetch(m37Origin+'/api/records/'+k+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(x)});assert.equal(rr.status,200);return rr.json();};
+ await m37put('settings','home',{demo:false});
+ await m37put('books','m37-child',{name:'套装内单册'});
+ await m37put('books','m37-set',{name:'小熊绘本套装',format:'set',members:[{name:'套装内单册',bookId:'m37-child'}],photo:cover36});
+ await m37put('garments','m37-coat',{name:'棉质外套',category:'上装',photo:'/assets/samples/garments/sample-garment-jacket-beige-thumb.webp'});
+ await m37put('purchases','m37-set-price',{name:'《小熊绘本套装》',category:'图书',bookId:'m37-set',amount:null,date:'2026-12-02'});
+ await nap(3);
+ await m37put('purchases','m37-coat-price',{name:'棉质外套',category:'衣物',garmentId:'m37-coat',amount:null,date:'2026-12-02'});
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/spending/missing-prices','补充价格',m37Origin);
+ await wait('innerWidth===390&&innerHeight===844&&document.querySelectorAll(".m37-row").length===2');
+ assert(await js('document.documentElement.scrollWidth===innerWidth'));
+ assert(await js('document.querySelector(".m37-set").textContent.includes("进入主记录")'));
+ assert(!await js('!!document.querySelector("[data-m37-id=m37-child]")'));
+ await wait('[...document.querySelectorAll("img.m37-thumb")].every(i=>i.complete&&i.naturalWidth>0)');
+ await snap('m37-prices-390');
+ if(shouldSnap('m37-prices-320')){
+  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth===320&&innerHeight===720');await nap(85);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));await snap('m37-prices-320');
+  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ }
+ await fill('[data-m37-id=m37-coat-price] [data-m37-amount]','0');
+ await click('[data-m37-id=m37-coat-price] [data-action=m37-skip]');
+ await click('[data-m37-id=m37-coat-price] [data-m37-pick]');
+ await submit();await wait('!document.querySelector("[data-m37-id=m37-coat-price]")');
+ const m37book=await fetch(m37Origin+'/api/records').then(x=>x.json());
+ assert.deepEqual(m37book.purchases.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(x=>[x.id,x.amount]),[['m37-coat-price',0],['m37-set-price',null]]);
+ await open('/book-sets/m37-set','小熊绘本套装',m37Origin);
+ await open('/books/m37-child','套装购买',m37Origin);
+ await m37put('books','m37-gift',{name:'新入库的礼物'});
+ await open('/spending/missing-prices','没有购买记录',m37Origin);
+ await click('[data-m37-id=m37-gift] [data-m37-pick]');
+ await click('[data-m37-id=m37-gift] [data-action=m37-gift]');
+ assert(await js('document.querySelector("[data-m37-id=m37-gift] [data-m37-amount]").disabled'));
+ await js('window.confirm=()=>false');await submit();
+ assert.equal((await fetch(m37Origin+'/api/records').then(x=>x.json())).purchases.length,2);
+ await js('window.confirm=()=>true');await submit();
+ await wait('!!document.querySelector(".m37-row[data-m37-kind=purchases]")&&!document.querySelector("[data-m37-id=m37-gift]")');
+ const gift37=(await fetch(m37Origin+'/api/records').then(x=>x.json())).purchases.find(x=>x.bookId==='m37-gift');
+ assert.deepEqual([gift37.gift,gift37.amount,gift37.date],[true,null,'']);
  // M34: December cash flow contains the refund, not its November payment.
  const cover34='/assets/samples/books/sample-book-forest-music-thumb.webp';
  await putGrowth('books','m34-archived-book',{name:'小熊绘本套装',archived:true,photo:cover34});
@@ -1718,6 +1763,6 @@ try{
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
- ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();reminderApp.close();readingApp.close();
+ ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();reminderApp.close();readingApp.close();for(const a of auxiliaryApps)a.close();
  await nap(120);await rm(root,{force:true,recursive:true}).catch(()=>{});
 }

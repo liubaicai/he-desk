@@ -1,3 +1,4 @@
+import {priceBatchLimit} from './price-backfill.mjs';
 import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
@@ -5,7 +6,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,refreshBookEditor,refreshBookComparison,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,cleanThresholds,tomorrow} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
@@ -96,17 +97,17 @@ function render(scroll=false){
  const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19',m20=context.page?.id==='M20';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
- const m36=context.page?.id==='M36',m35=context.page?.id==='M35',m34=context.page?.id==='M34',m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
+ const m37=context.page?.id==='M37',m36=context.page?.id==='M36',m35=context.page?.id==='M35',m34=context.page?.id==='M34',m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(m35)purchaseEditorSync(app.querySelector('#m35-editor'));
  if(m36){const panel=app.querySelector('#m36-panel');if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});}
  if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
@@ -969,6 +970,15 @@ async function click(e){
    finally{if(b.isConnected)b.disabled=false;}
    break;
   }
+  case 'm37-gift':
+  case 'm37-skip':{
+   const row=b.closest('.m37-row');
+   if(!row||row.closest('form')?.dataset.saving)return;
+   const pick=row.querySelector('[data-m37-pick]'),gift=row.querySelector('[data-action=m37-gift]'),amount=row.querySelector('[data-m37-amount]');
+   if(a==='m37-skip'){pick.checked=false;return;}
+   const mark=gift.getAttribute('aria-pressed')!=='true';
+   pick.checked=true;gift.setAttribute('aria-pressed',String(mark));amount.disabled=mark;return;
+  }
   case 'm36-refund-delete':{
    const before=context,id=before.id,p=one('purchases',id);
    if(!p||b.disabled||userFlow.session.account?.role==='viewer'||!refundHistory(p).some(x=>x.key===v))return;
@@ -1678,8 +1688,49 @@ async function saveRefundPanel(f,o,id){
   }
  }finally{b.disabled=false;delete f.dataset.saving;}
 }
+async function saveM37(f){
+ if(f.dataset.saving||userFlow.session.account?.role==='viewer')return;
+ const before=context,status=f.querySelector('[data-m37-status]'),button=f.querySelector('.m37-save');
+ const report=(message,conflict=false)=>{
+  status.hidden=false;status.textContent=message;
+  if(conflict){const a=document.createElement('a');a.href=before.url.pathname+before.url.search;a.dataset.m36Reload='1';a.textContent='重新读取待补记录';status.append(' ',a);}
+ };
+ status.hidden=true;
+ try{
+  const rows=[];let missing=0;
+  for(const el of f.querySelectorAll('.m37-row')){
+   if(!el.querySelector('[data-m37-pick]')?.checked)continue;
+   const gift=el.querySelector('[data-action=m37-gift]')?.getAttribute('aria-pressed')==='true';
+   const money=el.querySelector('[data-m37-amount]'),fieldDate=el.querySelector('[data-m37-date]');
+   let amount,date;const title=el.querySelector('h2').textContent;
+   try{amount=gift||!money?null:purchaseCents(money.value);}
+   catch(e){money.focus();throw Error(title+'：'+e.message);}
+   if(fieldDate?.validity.badInput||fieldDate?.value&&!isoDate(fieldDate.value)){fieldDate.focus();throw Error(title+'：请核对购买日期。');}
+   date=fieldDate?.value;
+   if(!gift&&amount===null&&!date)continue;
+   const {m37Kind:kind,m37Id:id,m37Rev:rev}=el.dataset;
+   if(kind!=='purchases'&&!gift&&amount===null){money.focus();throw Error(title+'：新建购买需要实付金额或标记礼物。');}
+   if(kind!=='purchases')missing++;
+   rows.push({kind,id,rev:Number(rev),...(kind!=='purchases'?{confirmed:true}:{}),...(gift?{gift:true}:amount!==null?{amount}:{}),...(date?{date}:{})});
+  }
+  if(!rows.length)throw Error('请选择并填写至少一条价格、礼物或实际购买日期。');
+  if(rows.length>priceBatchLimit)throw Error('每次最多保存 '+priceBatchLimit+' 条，请减少所选项目。');
+  const signature=JSON.stringify(rows);
+  if(f.dataset.signature!==signature){
+   if(missing&&!confirm('为 '+missing+' 件尚无购买记录的物品新建账目？已有购买只更新原记录。'))return;
+   f.dataset.signature=signature;f.dataset.intent=uid();
+  }
+  f.dataset.saving='yes';button.disabled=true;
+  const out=await savePriceBackfill(f.dataset.intent,rows);
+  if(before!==context)return;
+  render(false);pop(out.ids.length!==out.rows.length?'此前已处理，部分记录后来已移除，请核对账本。':'已保存 '+out.ids.length+' 条'+(out.created?'，新建 '+out.created+' 笔购买':''));
+ }catch(e){
+  if(before===context)report(e instanceof TypeError?'没收到保存确认，所填内容已保留。原样重试不会重复建账。':e.message,e.status===409);
+ }finally{delete f.dataset.saving;button.disabled=false;}
+}
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
+ if(m==='m37'){await saveM37(f);return;}
  if(m==='purchase'){await savePurchaseEditor(f,o,id);return;}
  if(m==='refund'){await saveRefundPanel(f,o,id);return;}
  if(m==='observation'){await saveObservation(f);return;}

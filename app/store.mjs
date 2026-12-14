@@ -135,3 +135,17 @@ export async function changePurchaseRefund(id,key,revision,update){
  if(!old||(old._rev??1)<=next._rev)live.purchases=[next,...(live.purchases||[]).filter(r=>r.id!==id)];
  return next;
 }
+
+export async function savePriceBackfill(intent,rows){
+ const current=live;
+ const response=await fetch('/api/records/purchases/backfill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({intent,rows})});
+ const out=await response.json().catch(()=>null);
+ if(!response.ok)throw Object.assign(Error(out?.error||'没有收到保存确认。'),{status:response.status});
+ if(!Array.isArray(out?.rows)||!Array.isArray(out?.ids))throw Error('没有收到保存确认，可原样重试。');
+ if(live!==current)throw Error('小屋已切换。');
+ const latest=new Map(out.rows.map(x=>[x.id,x])),ids=new Set(out.ids);
+ const remaining=(live.purchases||[]).filter(p=>!ids.has(p.id)||latest.has(p.id)&&(p._rev??1)>latest.get(p.id)._rev);
+ const retained=new Set(remaining.map(p=>p.id));
+ live.purchases=[...out.rows.filter(p=>!retained.has(p.id)),...remaining];
+ return out;
+}

@@ -1,10 +1,11 @@
+import {priceBatchLimit,recordRevision,priceGap,dateGap,setMembers as registeredSetMembers,backfillKey,backfillId,backfillInput} from './price-backfill.mjs';
 import {readingSnapshot,readingSources,readingInput} from './book-history.mjs';
 import {demoBook} from './store.mjs';
 import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
-import {validatePurchase,purchaseOrder,purchaseClaims,purchaseLines,purchaseUnallocated,refundHistory,refundIssue,refundLimit,isCents,isoDate,demoPurchaseRows,todayInHouse} from './ledger.mjs';
+import {validatePurchase,purchaseOrder,purchaseClaims,purchaseKinds,purchaseChildId,purchaseLines,purchaseUnallocated,refundHistory,refundIssue,refundLimit,isCents,isoDate,demoPurchaseRows,todayInHouse} from './ledger.mjs';
 import {hasGrowthTheme,observationTypes} from './growth.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, stat } from 'node:fs/promises';
@@ -39,6 +40,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS refund_creations (scope TEXT NOT NULL,purchase TEXT NOT NULL,refund TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,purchase,refund))');
+  db.exec('CREATE TABLE IF NOT EXISTS price_backfills (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,ids TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(scope,id))');
+  const backfillReceipt=db.prepare('SELECT signature,ids,created FROM price_backfills WHERE scope=? AND id=?');
+  const saveBackfillReceipt=db.prepare('INSERT INTO price_backfills(scope,id,signature,ids,created) VALUES(?,?,?,?,?)');
   const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
   const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
@@ -101,6 +105,63 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!family.local&&!access?.home)return json(res,access?403:401,{error:access?'请先建立或加入小屋':'请先登录'});
         scope=pref(access?.home);
         if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
+      }
+      if(p==='/api/records/purchases/backfill'&&req.method==='POST'){
+        if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
+        const input=await body(req),key=input?.intent;
+        const rows=Array.isArray(input?.rows)&&input.rows.length<=priceBatchLimit?input.rows.map(backfillInput):null;
+        if(!backfillId(key)||!rows?.length||rows.some(x=>!x)||new Set(rows.map(x=>backfillKey(x.kind,x.id))).size!==rows.length)
+          return json(res,422,{error:'请核对所选条目、实付金额和购买日期。每次最多 '+priceBatchLimit+' 条。'});
+        if(!family.local){const current=family.session(req);
+          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});}
+        const signature=createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+        const saved=backfillReceipt.get(scope,key);
+        if(saved){
+          if(signature!==saved.signature)return json(res,409,{error:'这次操作内容已变化，请刷新并核对待补记录。'});
+          const ids=JSON.parse(saved.ids);
+          return json(res,200,{ids,rows:ids.map(id=>stored(scope,'purchases',id)).filter(Boolean),created:saved.created,replayed:true});
+        }
+        const settings=homeSettings(scope),inv=(kind,id)=>purchaseInventory(scope,kind,id);
+        const demo=family.local&&settings.demo!==false?demoPurchaseRows(todayInHouse()):[];
+        const error=(code,message)=>{throw Object.assign(Error(message),{backfillStatus:code});};
+        const at=new Date().toISOString(),results=[];let count=0;
+        db.exec('BEGIN IMMEDIATE');
+        try{
+          const ownedSets=registeredSetMembers(exact.all(scope+'books').map(r=>JSON.parse(r.data)));
+          for(const row of rows){
+            const payment=row.gift===true||row.amount!==undefined;
+            let next,old;
+            if(row.kind==='purchases'){
+              const live=stored(scope,'purchases',row.id);
+              old=live||demo.find(x=>x.id===row.id);
+              if(!old||old.deleted||old.archived||(live?live._rev??1:0)!==row.rev||
+                 payment&&!priceGap(old)||row.date&&!dateGap(old))
+                error(409,'所选购买已变化或已补齐，本批未保存。请读取最新记录。');
+              next={...old,...(payment?{gift:!!row.gift,amount:row.amount??null,source:row.gift?'礼物':'购买'}:{}),...(row.date?{date:row.date}:{}),_rev:row.rev+1};
+            }else{
+              const item=inv(row.kind,row.id);
+              if(!item||item.demo||item.deleted||item.archived||recordRevision(item)!==row.rev||
+                 row.kind==='books'&&ownedSets.has(row.id))
+                error(409,'所选物品已变化，或已归属套装，本批未保存。请重新核对。');
+              const id='fill-'+createHash('sha256').update(key+'|'+backfillKey(row.kind,row.id)).digest('hex').slice(0,40);
+              if(stored(scope,'purchases',id)||getPurchaseCreation.get(scope,id))error(409,'该购买已经处理，本批未保存。');
+              next={id,_rev:1,name:item.name,category:purchaseKinds[row.kind],source:row.gift?'礼物':'购买',gift:!!row.gift,amount:row.amount??null,
+                date:row.date||'',channel:'',notes:'',discountNote:'',beneficiary:'child',beneficiaryChildId:purchaseChildId(settings),
+                lines:[{kind:row.kind,id:row.id,amount:row.amount??null}]};
+              const issue=purchaseOrder(next,null,inv,settings);
+              if(issue)error(422,issue);
+              if(purchaseDuplicate(scope,next,id,inv,null))error(409,'已有对应的购买或套装记录，本批未保存。请核对原记录。');
+              addPurchaseCreation.run(scope,id,signature);
+              count++;
+            }
+            const issue=validatePurchase(next,old)||refundIssue(next);
+            if(issue)error(422,issue);
+            put.run(scope+'purchases',next.id,JSON.stringify(next),at);results.push(next);
+          }
+          saveBackfillReceipt.run(scope,key,signature,JSON.stringify(results.map(x=>x.id)),count);
+          db.exec('COMMIT');
+        }catch(e){db.exec('ROLLBACK');if(e.backfillStatus)return json(res,e.backfillStatus,{error:e.message});throw e;}
+        return json(res,200,{ids:results.map(x=>x.id),rows:results,created:count});
       }
       const refundRoute=/^\/api\/records\/purchases\/([a-zA-Z0-9_-]{1,100})\/refunds\/([a-zA-Z0-9_-]{1,64})$/.exec(p);
       if(refundRoute&&['PUT','DELETE'].includes(req.method)){
@@ -515,7 +576,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;

@@ -624,3 +624,45 @@ test('M36 keeps separate refund events, line caps, revision-safe correction, and
  const final=await fetch(base+'/api/records').then(r=>r.json());
  assert(final.books.some(b=>b.id==='a')&&final.books.some(b=>b.id==='b'));assert(!final.purchases.some(p=>p.id==='order'));
 });
+
+test('M37 only fills gaps, rolls back a stale batch and replays without duplicate charges',async t=>{
+ const app=await createApp({file:':memory:'});await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));const base='http://127.0.0.1:'+app.address().port;
+ const call=(path,method='GET',value,rev)=>fetch(base+'/api/records'+path,{method,headers:{'content-type':'application/json',...(rev==null?{}:{'if-match':'"'+rev+'"'})},...(value===undefined?{}:{body:JSON.stringify(value)})});
+ const put=(kind,id,value,rev)=>call('/'+kind+'/'+id,'PUT',value,rev);
+ const batch=(intent,rows)=>call('/purchases/backfill','POST',{intent,rows});
+ const records=()=>call('').then(r=>r.json());
+ const purchase=(id,amount)=>({purchaseEntry:1,name:id,category:'图书',source:amount==null?'价格未知':'购买',gift:false,amount,date:'',
+  channel:'书店',notes:'保留购买备注',discountNote:'',beneficiary:'shared',beneficiaryChildId:null,lines:[{kind:'books',id,amount:null}]});
+ const book=(id,p={})=>put('books',id,{name:id,...p});
+ await put('settings','home',{demo:false});
+ for(const id of ['member','new','gift','split'])assert.equal((await book(id)).status,200);
+ assert.equal((await book('set',{format:'set',members:[{name:'成员',bookId:'member'}]})).status,200);
+ assert.equal((await put('purchases','set-order',purchase('set',null),0)).status,200);
+ assert.equal((await put('purchases','date-order',{...purchase('split',5000),lines:[]},0)).status,200);
+ const refund=await call('/purchases/date-order/refunds/one','PUT',{intent:'new',lineId:null,amount:100,date:'2027-01-01',reason:'保留原退款'},1);assert.equal(refund.status,200);
+ const existing={id:'set-order',rev:1,kind:'purchases',amount:4200};
+ const date={id:'date-order',rev:2,kind:'purchases',date:'2027-01-02'};
+ assert.equal((await batch('stale',[existing,{...date,rev:1}])).status,409);
+ assert.equal((await records()).purchases.find(p=>p.id==='set-order').amount,null);
+ const newRow=(id,x)=>({kind:'books',id,rev:1,confirmed:true,...x});
+ assert.equal((await batch('child',[newRow('member',{amount:1})])).status,409);
+ assert.equal((await batch('unconfirmed',[{...newRow('new',{amount:0}),confirmed:false}])).status,422);
+ const pre=(await records()).purchases.find(p=>p.id==='date-order');
+ const requests=[existing,date,newRow('new',{amount:0}),newRow('gift',{gift:true})];
+ const result=await batch('commit',requests);assert.equal(result.status,200);const accepted=await result.json();
+ assert.equal(accepted.created,2);
+ const set=accepted.rows.find(p=>p.id==='set-order'),dated=accepted.rows.find(p=>p.id==='date-order'),zero=accepted.rows.find(p=>p.bookId==='new');
+ assert.deepEqual([set.amount,set.date,set.lines[0].amount,set.notes,set.beneficiary],[4200,'',null,'保留购买备注','shared']);
+ assert.deepEqual(dated.refunds,pre.refunds);assert.equal(dated.amount,5000);
+ assert.deepEqual([zero.amount,zero.date,zero.lines[0].amount,zero.gift],[0,'',0,false]);
+ assert(accepted.rows.some(x=>x.bookId==='gift'&&x.gift&&x.amount===null));
+ const jan=transactionQuery(new URLSearchParams({period:'month',month:'2027-01'}));
+ assert.equal(purchaseTransactions((await records()).purchases,jan).net,4900);
+ assert.equal((await batch('commit',[existing])).status,409);
+ assert.deepEqual((await batch('commit',requests).then(r=>r.json())).ids,accepted.ids);
+ assert.equal((await batch('fresh-key',[newRow('new',{amount:0})])).status,409);
+ assert.equal((await call('/purchases/'+zero.id,'DELETE',undefined,1)).status,200);
+ const replay=await batch('commit',requests).then(r=>r.json());assert(replay.replayed&&!replay.rows.some(x=>x.id===zero.id));
+ assert.equal((await records()).purchases.length,3);
+});
