@@ -133,7 +133,11 @@ function renderPage(scroll=false){
   const f=app.querySelector('form[data-form=reading]');
   if(f)f.dataset.m30Initial=JSON.stringify(editorSnapshot(f));
  }
- if(m35)purchaseEditorSync(app.querySelector('#m35-editor'));
+ if(m35){
+  const f=app.querySelector('#m35-editor');
+  if(f){purchaseEditorSync(f);f.dataset.m35Initial=purchaseEditSnapshot(f);f.dataset.m35Category=f.elements.category.value;}
+ }
+
  if(m36){const panel=app.querySelector('#m36-panel');if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});}
  if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
 
@@ -932,6 +936,11 @@ async function click(e){
   if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
    const f=app.querySelector('form[data-form=reading]');
    if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
+  }
+  if(context.page?.id==='M35'&&link.matches('.m35-head a')){
+   const form=app.querySelector('#m35-editor');
+   if(form?.dataset.saving==='yes'){pop('正在保存这笔购买，请等保存结果。');return;}
+   if(form?.dataset.m35Initial&&form.dataset.m35Initial!==purchaseEditSnapshot(form)&&!confirm('这笔购买有未保存的改动，要离开吗？'))return;
   }
   if(link.matches('.m19-related')&&context.page?.id==='M19'){
    if(link.getAttribute('aria-busy')==='true')return;
@@ -1779,6 +1788,7 @@ document.addEventListener('change',e=>{
  if(next.tagName==='IMG'){next.src=photo;next.alt='';}else next.textContent='封面待补';
  old?.replaceWith(next);
 });
+const purchaseEditSnapshot=f=>JSON.stringify([...new FormData(f)].filter(([k])=>k!=='search'));
 function purchaseEditorSync(f){
  if(!f)return;
  const mode=f.elements.source.value,paid=mode==='购买';
@@ -1816,7 +1826,15 @@ function purchaseEditorSync(f){
 app.addEventListener('input',ev=>{const f=ev.target.closest('#m35-editor');if(f)purchaseEditorSync(f);});
 app.addEventListener('change',ev=>{const f=ev.target.closest('#m35-editor');if(!f)return;
  if(ev.target.name==='linked'&&ev.target.checked&&f.querySelectorAll('[name=linked]:checked').length>purchaseLineLimit){ev.target.checked=false;pop('一笔最多关联 '+purchaseLineLimit+' 件物品');}
- if(ev.target.name==='category')for(const l of f.querySelectorAll('[data-m35-choice]'))if(l.dataset.cat!==ev.target.value)l.querySelector('input').checked=false;
+ if(ev.target.name==='category'){
+  const previous=f.dataset.m35Category,next=ev.target.value;
+  const removed=[...f.querySelectorAll('[data-m35-choice]')].filter(l=>l.dataset.cat!==next&&l.querySelector('input').checked);
+  if(removed.length&&previous&&previous!==next&&!confirm('切换类别将取消 '+removed.length+' 个已选物品的关联。继续？')){
+   ev.target.value=previous;purchaseEditorSync(f);return;
+  }
+  removed.forEach(l=>l.querySelector('input').checked=false);
+  f.dataset.m35Category=next;
+ }
  purchaseEditorSync(f);
 });
 app.addEventListener('click',ev=>{

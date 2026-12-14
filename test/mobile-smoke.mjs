@@ -2021,6 +2021,16 @@ try{
  await js("document.querySelector('[name=search]').dispatchEvent(new Event('input',{bubbles:true}))");
  await click('[name=linked][value="books:m35-extra"]');await click('[data-m35-close]');
  await click('.m35-fold:nth-of-type(2) summary');
+ await fill('[name=lineCents][data-key="books:m35-set"]','131');
+ await js('window.confirm=()=>false');
+ await click('.m35-head a');assert(await js('location.pathname.endsWith("/new")&&document.querySelector("[name=amount]").value==="180.00"'));
+ await click('[data-m35-pick]');
+ await fill('[name=category]','衣物');
+ await js('document.querySelector("#m35-editor [name=category]").dispatchEvent(new Event("change",{bubbles:true}));void 0');
+ assert.equal(await js('document.querySelector("#m35-editor [name=category]").value'),'图书');
+ assert.equal(await js('document.querySelectorAll("#m35-editor [name=linked]:checked").length'),2);
+ assert.equal(await js('[...document.querySelectorAll("[name=lineCents]")].find(x=>x.dataset.key==="books:m35-set").value'),'131');
+ await click('[data-m35-close]');
  await fill('[name=lineCents][data-key="books:m35-set"]','181');await submit();
  await wait('document.querySelector("[data-m35-status]").textContent.includes("超过实付")');
  await fill('[name=lineCents][data-key="books:m35-set"]','130');await fill('[name=lineCents][data-key="books:m35-extra"]','29');
