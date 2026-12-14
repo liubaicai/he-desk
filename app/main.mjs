@@ -7,7 +7,7 @@ import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
 import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText,bookEditReadingReturn} from './book-history.mjs';
-import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource} from './outfits.mjs';
+import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
@@ -1161,6 +1161,12 @@ async function launchOutfitDetail(link){
  }catch{if(context===scope)pop('没能核对当前可穿衣物，请重试');}
  finally{link.removeAttribute('aria-busy');}
 }
+function navigateOutfitFilters(u){
+ const typed=app.querySelector('.m14-search input')?.value.trim();
+ if(typed!==undefined){if(typed)u.searchParams.set('q',typed);else u.searchParams.delete('q');}
+ const safe=outfitListOrigin({origin:u.origin,searchParams:new URLSearchParams({outfitList:u.pathname+u.search})});
+ if(safe)go(safe);
+}
 async function click(e){
  const link=e.target.closest('a[href]');
  if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
@@ -1169,6 +1175,9 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
+  if(context.page?.id==='M14'&&link.pathname==='/outfits'&&link.matches('.m14-tabs .m14-tab')){
+   navigateOutfitFilters(new URL(link.href));return;
+  }
   if(context.page?.id==='M23'){
    const f=app.querySelector('#m23-editor');
    if(f?.dataset.initial&&f.dataset.initial!==JSON.stringify(editorSnapshot(f))&&!confirm('图书有未保存的资料，要离开这页吗？'))return;
@@ -3186,10 +3195,8 @@ document.addEventListener('change',e=>{
  }
  if(e.target.matches('[data-m14-season]')&&context.page?.id==='M14'){
   const u=new URL(context.url),value=e.target.value;
-  const typed=app.querySelector('.m14-search input')?.value?.trim();
-  typed?u.searchParams.set('q',typed):u.searchParams.delete('q');
   seasons.includes(value)?u.searchParams.set('season',value):u.searchParams.delete('season');
-  go(u.pathname+u.search);return;
+  navigateOutfitFilters(u);return;
  }
  const editor=e.target.closest('#m11-editor'),summary=editor?.querySelector('[data-m11-fit]');
  if(summary&&['fit','care'].includes(e.target.name))summary.textContent=(editor.elements.fit.value||'待复查')+' · '+(editor.elements.care.value||'洗护待确认');
