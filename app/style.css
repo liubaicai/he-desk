@@ -2286,3 +2286,6 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m45-scope{margin:2px 0;color:#5b6c64;font-size:.75rem;line-height:1.35}
 
 .m46-cleanup [data-m46-count]{font-size:.75rem;color:#556c61;line-height:1.3}
+
+.m47-task[id]{scroll-margin-top:12px}
+.m47-task.m47-returned{outline:2px solid #90ada5;outline-offset:2px}

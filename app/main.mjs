@@ -193,7 +193,7 @@ function renderPage(scroll=false){
 
 }
 function paintMedia(current,x){
- const main=app.querySelector('main');
+ const main=app.querySelector('main'),initial=mediaRows===null;
  if(JSON.stringify(mediaRows)!==JSON.stringify(x)||main.querySelector('[data-media-error]')){
   const focus=main.contains(document.activeElement)?document.activeElement:null;
   const action=focus?.dataset.action,value=focus?.dataset.value,href=focus?.getAttribute('href');
@@ -201,6 +201,10 @@ function paintMedia(current,x){
   mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id)):mediaView(current,x,userFlow.session.account?.role);
   const events=main.querySelector('.m13-events');
   if(timelineOpen&&events)events.open=true;
+  if(initial&&current.page.id==='M47'&&current.url.hash){
+   const target=document.getElementById(current.url.hash.slice(1));
+   if(target?.classList.contains('m47-returned'))target.scrollIntoView({block:'nearest'});
+  }
   if(action||href)[...main.querySelectorAll('[data-action],a[href]')].find(b=>action?b.dataset.action===action&&b.dataset.value===value:b.getAttribute('href')===href)?.focus({preventScroll:true});
  }
 }

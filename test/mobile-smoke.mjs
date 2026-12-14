@@ -666,6 +666,7 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m28-discover-320');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const beforeM28LookupHero=await js('document.querySelector(".m28-hero h2").textContent');
  await click('.m28-lookup button[value=local]');
  await wait('document.querySelector(".m28-exact")?.textContent.includes("立体版")');
  const m28Calls=requests.filter(x=>x.endsWith('/api/catalog/lookup')).length;
@@ -673,7 +674,7 @@ try{
  await click('.m28-lookup button[value=local]');
  await wait('document.querySelector("[data-m28-local-status]").textContent.includes("不能判断是否有同版")&&document.querySelector(".m28-exact").hidden');
  assert.equal(await js('document.querySelector(".m28-lookup [name=isbn]").value'),isbn);
- assert(await js('document.querySelector(".m28-hero h2").textContent.includes("花园里的种子")'));
+ assert.equal(await js('document.querySelector(".m28-hero h2").textContent'),beforeM28LookupHero);
  await c('Network.setBlockedURLs',{urls:[]});
  await click('.m28-lookup button[value=local]');
  await wait('document.querySelector(".m28-exact")?.textContent.includes("立体版")&&!document.querySelector(".m28-exact").hidden');
@@ -757,9 +758,11 @@ try{
   await nap(85);await snap('m47-tasks-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const taskAnchor47=await js('document.querySelector(".m47-task").id');
  await click('.m47-task');await wait('location.pathname.startsWith("/tasks/")&&!!document.querySelector(".m13-source")');
- assert.equal(await js('document.querySelector(".m13-back").getAttribute("href")'),'/tasks?status=needs_review&type=photo-check');
- await click('.m13-back');await wait('location.pathname==="/tasks"&&location.search.includes("photo-check")&&!!document.querySelector(".m47-task")');
+ assert.equal(await js('document.querySelector(".m13-back").getAttribute("href")'),'/tasks?status=needs_review&type=photo-check#'+taskAnchor47);
+ await click('.m13-back');await wait('location.pathname==="/tasks"&&location.search.includes("photo-check")&&location.hash==="#'+taskAnchor47+'"&&!!document.querySelector(".m47-returned")');
+ assert(await js('document.querySelector(".m47-returned").id==='+JSON.stringify(taskAnchor47)+'&&document.querySelector(".m47-returned").getBoundingClientRect().top<innerHeight'));
  await snap('media-tasks');
  await open('/tasks?status=failed&type=photo-check','这里没有对应的任务');
  assert(await js('!document.querySelector(".m47-task")'));

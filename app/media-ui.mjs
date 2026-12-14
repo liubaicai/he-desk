@@ -56,10 +56,14 @@ function taskListURL(u){
  if(status)q.set('status',status);if(type)q.set('type',type);
  return '/tasks'+(q.size?'?'+q:'');
 }
-function taskReturn(u){
+const taskRowId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)?'task-row-'+id:'';
+function taskReturn(u,j){
  const from=u.searchParams.get('taskList');
  if(!from||!/^\/tasks(?:[?][^#]*)?$/.test(from))return '';
- return taskListURL(new URL(from,u.origin));
+ const back=taskListURL(new URL(from,u.origin)),q=new URL(back,u.origin).searchParams;
+ if(!j)return back;
+ const anchor=taskRowId(j.id),visible=taskStatus(j,q.get('status'))&&(!q.get('type')||q.get('type')===j.type);
+ return back+(anchor&&visible?'#'+anchor:'');
 }
 function tasks(rows,u){
  const x=safeChoice(taskStatusFilters,u.searchParams.get('status')),t=safeChoice(taskTypeFilters,u.searchParams.get('type'));
@@ -74,7 +78,8 @@ function tasks(rows,u){
  '<div class="m47-types">'+tabs(source,'type',[['','全部类型'],['photo-check','照片核对'],['template-input','3D 衣物素材']])+'</div>'+
  (result.map(j=>{
   const target=one(j.kind,j.target),intent=j.status==='needs_review'?'去确认':j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
-  return '<a class="m47-task" href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p><time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></div><span class="m47-status">'+statePill(j)+'<span>'+intent+' '+marks('chevron-right')+'</span></span></a>';
+  const anchor=taskRowId(j.id),returned=!!anchor&&u.hash==='#'+anchor;
+  return '<a class="m47-task'+(returned?' m47-returned':'')+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p><time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></div><span class="m47-status">'+statePill(j)+'<span>'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
  '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+link('拍照录入','/wardrobe/items/new','tiny')+'</section>')+
  '<p class="m47-note">离开页面后，任务仍会继续。仅家庭成员可查看允许的任务；直接下载不进入队列。</p>';
@@ -121,7 +126,7 @@ function task(j,role,u){
  const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
- return taskHeader(taskReturn(u)||target||'/tasks')+
+ return taskHeader(taskReturn(u,j)||target||'/tasks')+
  `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
  <div class="m13-source-body"><h3 class="m13-tag">${taskGlyph('image')}原素材</h3>
