@@ -1,3 +1,4 @@
+import {injectBarcode} from './isbn-image.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdtemp,readFile,rm,writeFile,mkdir} from 'node:fs/promises';
@@ -176,8 +177,9 @@ try{
  await click('[data-action=m21-zoom]');await wait('!!document.querySelector("dialog[open] figure img")');
  assert.equal(await js('new URL(document.querySelector("dialog figure img").src).pathname'),m21.tocPhoto);
  await js('document.querySelector("dialog").close()');
- await js('window.BarcodeDetector=undefined');await click('[data-value=isbn]');
+ await js('window.savedISBNWorker=window.Worker;window.Worker=undefined;window.BarcodeDetector=undefined');await click('[data-value=isbn]');
  await wait('document.querySelector("[data-isbn-status]").textContent.includes("不支持扫码")');
+ await js('window.Worker=window.savedISBNWorker');
  await fill('.m21-isbn [name=isbn]','123');await click('.m21-isbn button[type=submit]');
  await wait('document.querySelector("[data-isbn-status]").textContent.includes("校验不通过")');
  assert.equal((await readM21()).isbn,'9787533256739');
@@ -558,8 +560,27 @@ try{
  assert.deepEqual(scan26After.drafts,before26.drafts);assert.deepEqual(scan26After.books,before26.books);assert.deepEqual(scan26After.purchases,before26.purchases);
  await open('/books/check?draftId=m26-draft&q='+encodeURIComponent(match26.name),'同版已有');
  await js('window.BarcodeDetector=undefined');await click('[data-action=book-check-scan]');
- await wait('document.querySelector("[data-isbn-status]").textContent.includes("不支持扫码")');
- await fill('.m21-isbn [name=isbn]','9780140328721');await click('.m21-isbn button[type=submit]');
+ await wait('!document.querySelector("[data-isbn-sources]").hidden&&document.querySelector("[data-isbn-status]").textContent.includes("在此设备")');
+ const offlineScanRequests=requests.length;
+ await js(injectBarcode('9780140328721',{rotate:true}));
+ await wait('document.querySelector(".m21-isbn [name=isbn]").value==="9780140328721"',9000);
+ assert(!requests.slice(offlineScanRequests).some(x=>!x.startsWith(origin)||new URL(x).pathname.startsWith('/api/')));
+ for(const width of [390,320])if(shouldSnap('m03c-offline-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await snap('m03c-offline-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
+ const isbnBundle=await fetch(origin+'/vendor/isbn-decoder.js',{method:'HEAD'});
+ assert.equal(isbnBundle.status,200);assert.match(isbnBundle.headers.get('content-type'),/javascript/);
+ const isbnLicense=await fetch(origin+'/vendor/isbn-decoder-license.txt');
+ assert.equal(isbnLicense.status,200);assert.match(await isbnLicense.text(),/Apache License/);
+ assert.equal((await fetch(origin+'/vendor/isbn-decoder/package.json')).status,404);
+
+ await click('.m21-isbn button[type=submit]');
  await wait('document.querySelector(".m26-warning")?.textContent.includes("与当前号码不同")');
 
  await open('/books/check?q=9780140328721','同版已有');

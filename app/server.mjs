@@ -626,17 +626,21 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       const prefixes={'/assets/':'public/assets','/app/':'app','/vendor/three/':'node_modules/three'};
       const pre=Object.keys(prefixes).find(k=>p.startsWith(k));
       let target, code=200;
-      if(pre){
+      if(p==='/vendor/isbn-decoder.js'){target=join(root,'node_modules/@zxing/library/umd/index.min.js');}
+      else if(p==='/vendor/isbn-decoder-license.txt'){target=join(root,'node_modules/@zxing/library/LICENSE');}
+      else if(p.startsWith('/vendor/isbn-decoder'))return json(res,404,{error:'资源不存在'});
+      else if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/isbn-worker.js','/app/isbn-decoder.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(malformedBrowser||p!=='/'&&!routes.some(r=>r.rx.test(p)))code=404;
       }
+      const mime=types[extname(target)]||(p==='/vendor/isbn-decoder-license.txt'?'text/plain; charset=utf-8':null);
       const st=await stat(target);if(!st.isFile())return json(res,404,{error:'文件不存在'});
       const canCacheTestCode=staticCacheSeconds>0&&(pre==='/app/'||pre==='/vendor/three/');
       const cache=pre==='/assets/'?'public, max-age=3600':canCacheTestCode?'public, max-age='+staticCacheSeconds:'no-cache';
-      res.writeHead(code,{'Content-Type':types[extname(target)],'Content-Length':st.size,'Cache-Control':cache});
+      res.writeHead(code,{'Content-Type':mime,'Content-Length':st.size,'Cache-Control':cache});
       res.end(req.method==='HEAD'?undefined:await readFile(target));
     } catch(e){if(!res.headersSent)json(res,typeof e.code==='number'?e.code:e.code==='ENOENT'?404:500,{error:typeof e.code==='number'?e.message:'未能加载内容'});else res.destroy();}
   });

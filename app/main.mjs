@@ -1,3 +1,4 @@
+import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
 import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText} from './book-history.mjs';
@@ -253,14 +254,16 @@ function openISBN(purpose='capture'){
  const status=f.querySelector('[data-isbn-status]');
  Promise.resolve().then(async()=>{
   const Decoder=globalThis.BarcodeDetector;
-  if(!Decoder||!(await Decoder.getSupportedFormats()).includes('ean_13'))throw Error();
+  let native;
+  try{if(Decoder&&(await Decoder.getSupportedFormats()).includes('ean_13'))native=new Decoder({formats:['ean_13']});}catch{}
   if(!active())return;
-  f.detector=new Decoder({formats:['ean_13']});
+  if(!native&&!localISBNAvailable())throw Error();
+  f.detector=native||localISBNDetector();
   f.querySelector('[data-isbn-sources]').hidden=false;
-  status.textContent='可拍照或选择相册；号码也可手动输入。';
+  status.textContent=native?'可拍照或选择相册；号码也可手动输入。':'可拍照或选择相册，在此设备读取 ISBN，也可手动输入。';
  }).catch(()=>{if(active())status.textContent='这个浏览器不支持扫码，可以手动输入 ISBN。';});
  f.elements.isbn.addEventListener('input',()=>{
-  f.scanPick=null;f.scanSuggestion=null;f.querySelector('[data-isbn-results]').replaceChildren();status.textContent='正在手动输入。';
+  f.scanAbort?.abort();f.scanPick=null;f.scanSuggestion=null;f.querySelector('[data-isbn-results]').replaceChildren();status.textContent='正在手动输入。';
  });
 }
 document.addEventListener('change',async e=>{
@@ -268,6 +271,8 @@ document.addEventListener('change',async e=>{
  const file=target.files[0];target.value='';
  const f=target.form,origin=context,pick=Symbol();
  if(!file||!f?.detector||!sheet.open||camera.busy)return;
+ f.scanAbort?.abort();
+ const aborter=new AbortController();f.scanAbort=aborter;
  f.scanPick=pick;
  const input=f.elements.isbn,prior=f.scanSuggestion;
  if(prior&&input.value===prior.value)input.value=prior.manual;
@@ -283,7 +288,7 @@ document.addEventListener('change',async e=>{
   if(!file.type.startsWith('image/')||file.size>20*1024*1024)throw Error('请选择 20 MB 以内的图片。');
   bitmap=await createImageBitmap(file);
   if(!active())return;
-  const values=detectedISBNs(await f.detector.detect(bitmap));
+  const values=detectedISBNs(await f.detector.detect(bitmap,{signal:aborter.signal}));
   if(!active())return;
   if(values.length===0){status.textContent='没扫到有效 ISBN，可换一张照片或手动输入。'+keepManual;return;}
   if(values.length===1){suggest(values[0]);status.textContent='已读到 ISBN，请核对后使用。';return;}
@@ -294,7 +299,7 @@ document.addEventListener('change',async e=>{
    out.append(b);
   }
  }catch(x){if(active())status.textContent='未能读取这张照片，可重拍或手动输入。'+keepManual;}
- finally{bitmap?.close();}
+ finally{if(f.scanAbort===aborter)f.scanAbort=null;bitmap?.close();}
 });
 async function imageFile(file){
  if(!/\.(?:heic|heif)$/i.test(file?.name||'')&&!['image/jpeg','image/png','image/webp'].includes(file?.type))throw Error('请选择 JPEG、PNG 或 WebP');
