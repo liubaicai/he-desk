@@ -461,6 +461,12 @@ try{
  await wait('location.pathname==="/catalog/books/edition-'+isbn+'"');
 
  assert.match(await js('document.querySelector(".m54-band").textContent'),/未计入家庭库存与账本/);
+ assert(!await js('document.querySelector(".m54-overlap a")'));
+ await putBook('books','m54-exact-temporary',{name:'合成同版藏书',isbn});
+ await open('/catalog/books/edition-'+isbn,'本机已有同 ISBN 版次记录');
+ assert(await js('document.querySelector(".m54-overlap").textContent.includes("本机已有同 ISBN 版次记录")&&!!document.querySelector(".m54-overlap a")'));
+ assert.equal((await fetch(origin+'/api/records/books/m54-exact-temporary',{method:'DELETE'})).status,200);
+ await open('/catalog/books/edition-'+isbn,'候选书目详情');
  assert.match(await js('document.querySelector(".m54-source").textContent'),/价格未核实/);
  await click('.m54-summary summary');assert.match(await js('document.querySelector(".m54-summary[open]").textContent'),/认识水果/);
  await click('.m54-summary summary');

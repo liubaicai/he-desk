@@ -975,6 +975,7 @@ function catalogDetail({id,canEdit}){
  const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+back+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
+ const expectedISBN=isbnKey(e.isbn),same=expectedISBN&&list('books').find(x=>isbnKey(x.isbn)===expectedISBN);
  const proof=e.catalogEvidence,manualFields=proof?.manualFields?.map(k=>({name:'书名',author:'作者',publisher:'出版社',edition:'版本'})[k]).filter(Boolean)||[];
  const src=proof?.isbn===isbnKey(e.isbn)&&/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(e.sourceUrl||'')?'<a href="'+tx(e.sourceUrl)+'" rel="noreferrer" target="_blank">查看原书目</a>':'';
  const age=e.minMonths!=null||e.maxMonths!=null?tx(e.minMonths??'未定')+'–'+tx(e.maxMonths??'未定')+' 月':'适龄待核实';
@@ -988,7 +989,7 @@ function catalogDetail({id,canEdit}){
  '<section class="m54-card m54-source"><h2>来源与参考价格</h2><p>'+tx(catalogSourceLabel(e))+' '+src+'</p>'+
  '<p>'+(Number.isSafeInteger(e.referencePrice)&&e.referencePrice>=0?'录入参考价 '+yuan(e.referencePrice):'价格未核实')+'，不代表实际成交价。</p>'+
  (manualFields.length?'<small>手动编辑：'+tx(manualFields.join('、'))+'。匹配仅核验 ISBN。</small>':'')+(e.provenance?'<p>来源备注：'+tx(e.provenance)+'</p>':'')+'</section>'+
- '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p></section>'+
+ '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(same?'本机已有同 ISBN 版次记录，可先核对藏书。':hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p>'+(same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+'</section>'+
  '<div class="m54-actions">'+btn('买前查重','/books/check?q='+encodeURIComponent(ref),'tiny')+btn('比较内容','/books/compare?left='+encodeURIComponent(compareBookRef('catalog',id)),'tiny')+saveWish+'</div>'+
  (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?editionId='+encodeURIComponent(id),'primary')+'</div>':'')+
  (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'');
