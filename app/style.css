@@ -1965,12 +1965,12 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m46-card h2,.m46-retain h2{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:15px}
 .m46-card h2 img{width:17px;height:17px}.m46-card p,.m46-retain p,.m46-owners{margin:3px 0 6px;font-size:12px;color:#5b6c77}
 .m46-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.m46-photos article{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px;align-items:start;min-height:83px;position:relative;border:1px solid #eedfd2;border-radius:10px;padding:4px;background:#fcf5ed}
-.m46-photos article>img{width:56px;height:53px;border-radius:7px;object-fit:cover}
+.m46-photos article{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:5px;align-items:start;min-height:83px;position:relative;border:1px solid #eedfd2;border-radius:10px;padding:4px;background:#fcf5ed}
+.m46-photos article>img{grid-row:1 / span 2;align-self:center;width:100%;height:auto;aspect-ratio:1 / 1.08;border-radius:8px;background:#f2e8df;object-fit:contain}
 .m46-photos h3{font-size:12px;margin:0;overflow-wrap:anywhere}
 .m46-photos small{display:block;font-size:10px;color:#63757d;overflow-wrap:anywhere}
 .m46-photos .btn{grid-column:2;justify-self:start;min-height:29px;padding:1px 7px}
-.m46-photos .m46-select{float:right;display:grid;place-items:center;width:44px;height:44px;margin:-4px -4px 1px 1px;border-radius:9px;cursor:pointer}
+.m46-photos .m46-select{display:grid;place-items:center;width:44px;height:44px;margin:-4px -4px 1px auto;border-radius:9px;cursor:pointer}
 .m46-select input{width:19px;height:19px;margin:0;accent-color:#3d798e;cursor:pointer}
 .m46-select:has(input:focus-visible){outline:2px solid #255a71;outline-offset:-3px}
 .m46-select:has(input:checked){background:#dfeef0}
@@ -1978,7 +1978,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m46-model strong{font-size:13px;overflow-wrap:anywhere}.m46-model small{display:block;font-size:11px;color:#62727c}
 .m46-cleanup{margin-top:8px;padding:6px;border-radius:9px;background:#ffe7db;color:#85432f}
 .m46-cleanup p{color:#85432f}.m46-cleanup>div{display:grid;grid-template-columns:1fr 1.3fr;gap:5px}
-@media(max-width:345px){.m46-head h1{font-size:19px}.m46-photos article{grid-template-columns:47px minmax(0,1fr)}.m46-photos article>img{width:47px;height:46px}.m46-tabs .chip{font-size:12px}}
+@media(max-width:345px){.m46-head h1{font-size:19px}.m46-tabs .chip{font-size:12px}}
 
 /* M47 · Real task state and retained filters */
 .m47-main{min-height:100dvh;min-width:0;gap:8px;padding:0 10px calc(18px + env(safe-area-inset-bottom));background:#fcf1e7;color:#293e4c}
