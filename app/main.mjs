@@ -1203,6 +1203,13 @@ async function click(e){
    modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>预览用于核对，不会改变或保存照片</figcaption></figure>`);
    break;
   }
+  case 'm21-zoom':{
+   if(context.page?.id!=='M21'||camera.kind!=='books'||camera.slot!==v)return;
+   const flat=camera.pending[v]?.url,src=flat?.startsWith('blob:')?tx(flat):pic(camera.source[v]);
+   const label=captureSlots('books').find(([k])=>k===v)?.[1]||'当前';
+   if(src)modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>只查看这一张，不会上传或保存</figcaption></figure>`);
+   break;
+  }
   case 'capture-save':await draft(v,{},'saved');break;
   case 'book-check-scan':openISBN('check');break;
   case 'capture-slot':
