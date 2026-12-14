@@ -1,8 +1,8 @@
 # 小鲸成长屋 · 试穿女孩三视图重建
 
-**新版可换装工程**　[打开 Blender 工程](turnaround-studio.blend) · [三视图实渲](turnaround-views.png) · [头部细节](turnaround-head.png) · [换装效果](turnaround-fittings.png) · [换装说明与分件导出](turnaround-studio.md)
+**当前可换装工程**　[打开 Blender 工程](atelier-studio.blend) · [三视图实渲](atelier-views.png) · [头部细节](atelier-portrait.png) · [换装效果](atelier-wardrobe.png) · [换装说明与分件导出](atelier.md)
 
-手机版使用的换装底模按 [turnaround.webp](turnaround.webp) 重建头部与原图套装，沿用衣柜的绑定尺寸。
+手机版使用的 `atelier-v3` 从空场景按 [turnaround.webp](turnaround.webp) 建立骨架、身体、头脸、发型和全部服装。上一代 [turnaround-v2](turnaround-studio.md) 仅供历史对照。
 
 ## 早期单体版本
 

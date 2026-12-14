@@ -1,5 +1,7 @@
 # 三视图女孩 · Blender 试穿工程
 
+这是第二版的历史说明。手机版现使用[重新建模的第三版](atelier.md)。后文的手机版接入说明对应第二版发布时的状态。
+
 [打开工程](turnaround-studio.blend) · [原图穿搭 GLB](turnaround-dressed.glb) · [分件清单](../../../public/assets/models/try-on/turnaround-v2/manifest.json) · [原图](turnaround.webp)
 
 ![原图穿搭 GLB 在 Blender 中重新导入后的正面、侧面和背面](turnaround-views.png)

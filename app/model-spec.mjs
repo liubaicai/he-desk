@@ -1,11 +1,10 @@
 // Template IDs describe bundled geometry; version IDs describe reviewed per-item settings.
-const avatar='turnaround-v2';
+const avatar='atelier-v3';
 export const assetDir='/assets/models/try-on/'+avatar+'/';
-export const baseHash='79878c2dccc4a0d8e0c11228273d40636148fc64e8a89768d6fe1e9885cd7608';
+export const baseHash='89405d08328ec953e6104db32bee09cf96dd3396bac2215ccbf21d3a2d6e5618';
 export const baseRevision=avatar+'@'+baseHash.slice(0,8);
-// The previous wardrobe has the same 20 joints and inverse bind matrices.
-// Keep its review records intact, but always mount garments on the current base.
-export const supportsGarmentBase=base=>base===baseRevision||base==='wardrobe-v1@8490fd77';
+// Reuse only the reviewed template ID and colour. Every GLB comes from the new rig.
+export const supportsGarmentBase=base=>[baseRevision,'turnaround-v2@79878c2d','wardrobe-v1@8490fd77'].includes(base);
 export const templateSpec={
  'short-sleeve':{label:'短袖',slot:'top',category:'上装'},
  'long-sleeve':{label:'长袖',slot:'top',category:'上装'},

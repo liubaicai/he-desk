@@ -65,9 +65,9 @@ HE_DESK_MODE=mail HE_DESK_SENDMAIL=/usr/sbin/sendmail HE_DESK_MAIL_FROM=no-reply
 
 ## 3D 试穿
 
-手机版试穿、宝宝形象和衣物验收使用[三视图女孩换装底模](assets/resources/character/turnaround-studio.md)。在试穿页点「打开 3D」即可旋转查看。演示穿搭采用设计图中的蓝色开衫、碎花裙和玛丽珍鞋。
+手机版试穿、宝宝形象和衣物验收使用[三视图女孩换装底模](assets/resources/character/atelier.md)。在试穿页点「打开 3D」即可旋转查看。演示穿搭采用设计图中的蓝色开衫、碎花裙和玛丽珍鞋。
 
-[11 件衣物与配饰](public/assets/models/try-on/turnaround-v2/manifest.json)共用 20 关节骨架。新版保留[原有的 8 件模板](assets/resources/wardrobe/README.md)，增加开衫与内搭、碎花裙和雏菊遮阳帽。可下载 [Blender 工程](assets/resources/character/turnaround-studio.blend)编辑，或查看[三视图](assets/resources/character/turnaround-views.png)和[换装预览](assets/resources/character/turnaround-fittings.png)。
+[11 件新衣物与配饰](public/assets/models/try-on/atelier-v3/manifest.json)共用 37 根骨骼。可下载 [Blender 工程](assets/resources/character/atelier-studio.blend)编辑，或查看[三视图](assets/resources/character/atelier-views.png)、[面部近景](assets/resources/character/atelier-portrait.png)和[换装预览](assets/resources/character/atelier-wardrobe.png)。
 
 ## 设计图
 

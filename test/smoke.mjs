@@ -17,10 +17,12 @@ test('turnaround base and selectable templates match the shipped GLBs',async()=>
  const dir=new URL('../public'+assetDir,import.meta.url);
  const m=JSON.parse(await readFile(new URL('manifest.json',dir),'utf8'));
  assert.equal(createHash('sha256').update(await readFile(new URL(m.base,dir))).digest('hex'),baseHash);
- assert.equal(baseRevision,'turnaround-v2@'+baseHash.slice(0,8));
+ assert.equal(baseRevision,'atelier-v3@'+baseHash.slice(0,8));
+ assert.equal(m.jointCount,37);
  assert.deepEqual(Object.keys(m.templates).sort(),Object.keys(templateSpec).sort());
  for(const [id,item] of Object.entries(m.templates)){
   assert.equal(item.slot,templateSpec[id].slot);
+  assert.equal(new URL(item.file,dir).href.startsWith(dir.href),true);
   await access(new URL(item.file,dir));
  }
  assert.deepEqual(planOutfit(m,m.defaultOutfit).visible,['cardigan','floral-skirt','mary-jane']);
@@ -61,6 +63,7 @@ test('existing wardrobe reviews mount on the new rig without rewriting their sou
  setBase.run(legacy,v.id);
  const garment=(await api('/api/records')).garments[0];
  assert.equal(garment.modelVersion.base,legacy);
+ assert.equal(resolveModel(garment,{...v,base:'turnaround-v2@79878c2d'}).model.base,baseRevision);
  assert.deepEqual(resolveModel(garment).model,{version:v.id,template:v.template,color:v.color,base:baseRevision,garment:target});
  const unknown='wardrobe-v1@00000000';
  setBase.run(unknown,v.id);

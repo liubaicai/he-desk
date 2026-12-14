@@ -57,7 +57,8 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false}={
   const key=new T.DirectionalLight(0xfff6ef,1.08);key.position.set(-2,3,4);scene.add(key);
   const fill=new T.DirectionalLight(0xe6f1ff,.46);fill.position.set(3,1,2);scene.add(fill);
   const back=new T.DirectionalLight(0xfff6ec,.84);back.position.set(1,2,-3);scene.add(back);
-  const camera=new T.PerspectiveCamera(34,1,.03,30);
+  // Preserve the proportions of the orthographic reference at every azimuth.
+  const camera=new T.OrthographicCamera(-.64,.64,.64,-.64,.03,30);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
   controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableZoom=false;controls.enableDamping=false;
   renderer.domElement.style.touchAction='pan-y';
@@ -70,12 +71,18 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false}={
   };
   controls.addEventListener('change',readAngle);
   function angle(a){
-   const r=T.MathUtils.degToRad(a),radius=2.14;camera.position.set(radius*Math.sin(r),.50,radius*Math.cos(r));controls.update();
+   const r=T.MathUtils.degToRad(a),radius=2.14;camera.position.set(radius*Math.sin(r),controls.target.y,radius*Math.cos(r));controls.update();
    el.dataset.angle=String(a);readAngle();
   }
   angle(fixed?0:15);
   // On narrow screens the canvas reserves space for the angle controls.
-  const size=()=>{const {clientWidth:w,clientHeight:h}=renderer.domElement.isConnected?renderer.domElement:el;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  const size=()=>{
+   const {clientWidth:w,clientHeight:h}=renderer.domElement.isConnected?renderer.domElement:el;
+   if(!w||!h)return;
+   renderer.setSize(w,h,false);
+   camera.right=camera.top*w/h;camera.left=-camera.right;
+   camera.updateProjectionMatrix();
+  };
   resize=new ResizeObserver(size);resize.observe(renderer.domElement);size();
   const mixer=new T.AnimationMixer(base.scene);
   const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!fixed&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();

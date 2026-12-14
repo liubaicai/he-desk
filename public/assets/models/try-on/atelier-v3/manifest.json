@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "base": "base.glb",
+  "rig": "Atelier",
+  "jointCount": 37,
+  "clips": [
+    "Idle",
+    "Wave"
+  ],
+  "defaultOutfit": {
+    "top": "cardigan",
+    "bottom": "floral-skirt",
+    "outer": null,
+    "shoes": "mary-jane",
+    "headwear": null
+  },
+  "slots": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "headwear"
+  ],
+  "templates": {
+    "floral-skirt": {
+      "name": "奶油碎花裙",
+      "slot": "bottom",
+      "file": "floral-skirt.glb",
+      "fabric": "Meadow",
+      "hideBase": []
+    },
+    "cardigan": {
+      "name": "麻花开衫与内搭",
+      "slot": "top",
+      "file": "cardigan.glb",
+      "fabric": "Cables",
+      "hideBase": [
+        "Base_Top",
+        "Base_UpperArms",
+        "Base_ForeArms"
+      ],
+      "fabricParts": [
+        "Cable sleeves",
+        "Garter",
+        "Pocket"
+      ]
+    },
+    "mary-jane": {
+      "name": "奶油玛丽珍",
+      "slot": "shoes",
+      "file": "mary-jane.glb",
+      "fabric": "Clover",
+      "hideBase": [
+        "Base_SockedFeet"
+      ]
+    },
+    "daisy-hat": {
+      "name": "雏菊遮阳帽",
+      "slot": "headwear",
+      "file": "daisy-hat.glb",
+      "fabric": "Straw",
+      "hideBase": [
+        "Head_Bow"
+      ]
+    },
+    "skirt": {
+      "name": "百褶裙",
+      "slot": "bottom",
+      "file": "skirt.glb",
+      "fabric": "Clay skirt",
+      "hideBase": []
+    },
+    "knit-beanie": {
+      "name": "针织帽",
+      "slot": "headwear",
+      "file": "knit-beanie.glb",
+      "fabric": "Blue knit",
+      "hideBase": [
+        "Head_Bow"
+      ]
+    },
+    "canvas-sneaker": {
+      "name": "拼色帆布鞋",
+      "slot": "shoes",
+      "file": "canvas-sneaker.glb",
+      "fabric": "Denim",
+      "hideBase": [
+        "Base_SockedFeet"
+      ]
+    },
+    "long-sleeve": {
+      "name": "燕麦长袖",
+      "slot": "top",
+      "file": "long-sleeve.glb",
+      "fabric": "Oat",
+      "hideBase": [
+        "Base_Top",
+        "Base_UpperArms",
+        "Base_ForeArms"
+      ]
+    },
+    "short-sleeve": {
+      "name": "桃色短袖",
+      "slot": "top",
+      "file": "short-sleeve.glb",
+      "fabric": "Peony",
+      "hideBase": [
+        "Base_Top",
+        "Base_UpperArms"
+      ]
+    },
+    "trousers": {
+      "name": "鼠尾草长裤",
+      "slot": "bottom",
+      "file": "trousers.glb",
+      "fabric": "Sage",
+      "hideBase": [
+        "Base_Shorts",
+        "Body_OriginalCalves"
+      ]
+    },
+    "puffer": {
+      "name": "绗缝棉外套",
+      "slot": "outer",
+      "file": "puffer.glb",
+      "fabric": "Dune",
+      "hideBase": [
+        "Base_Top",
+        "Base_UpperArms",
+        "Base_ForeArms"
+      ],
+      "hideSlots": [
+        "top"
+      ]
+    }
+  }
+}
