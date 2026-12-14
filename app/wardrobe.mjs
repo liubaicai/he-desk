@@ -195,7 +195,7 @@ export function tryOnURL(items,avatar,live=false,origin){
 }
 
 // Keep reminder occurrences tied to wardrobe conditions, not every record save.
-const conditionKey=(g,inventory)=>JSON.stringify([g.category||'',g.fit||'',!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用'),inventory?g.care||'':g.fitCheckedAt||'']);
+const conditionKey=(g,inventory)=>JSON.stringify([g.category||'',g.fit||'',!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用'),inventory?(g.fit==='合身'?g.care||'':''):g.fitCheckedAt||'']);
 export function reminderConditionRevision(row,inventory){
  const key=inventory?'_alertInventoryRevision':'_alertFitRevision',rev=Number.isSafeInteger(row?._rev)&&row._rev>0?row._rev:0;
  const value=row?.[key];

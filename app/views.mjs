@@ -1,7 +1,7 @@
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -1084,7 +1084,7 @@ function reading({id,url:u,canEdit=true}){
  const openSource=(!target&&!r)||!source,editing=canEdit&&(!r||q.get('mode')!=='view');
  const changeSource=editing&&!openSource?'<button type="button" data-action="m30-source" aria-expanded="false" aria-controls="m30-source-panel">更换图书或来源</button>':'';
 
- const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
+ const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
  const theme=r?(Object.hasOwn(r,'growthTheme')?r.growthTheme:r.tag||target?.tag):target?.tag;
  const themeLink=hasGrowthTheme(theme)?btn(growthIcon(theme)+tx(theme),growthNode(theme),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
  const meaning=(label,v)=>`<div><dt>${label}</dt><dd>${tx(v||'未记录')}</dd></div>`;
@@ -1101,8 +1101,9 @@ function reading({id,url:u,canEdit=true}){
  const oldEdition=r&&catId&&!editions.some(b=>b.id===catId)?[[catId,(r.name||'未命名')+'（历史书目）']]:[];
  const picker=(label,event,content,open=false)=>`<details class="m30-fold"${open?' open':''}><summary>${event}<b>${label}</b>${icon('chevron-down')}</summary><div class="m30-fold-body">${content}</div></details>`;
  const sourceChoice=select('图书来源','sourceKey',[['','请选择来源'],...Object.entries({owned:'家中藏书',borrowed:'借入',library:'图书馆',other:'其他'})],source);
- const bookChoice=select('家中单册','bookId',[['','请选择'],...books.map(b=>[b.id,b.name+(b.position?' · '+b.position:'')]),...oldPhysical],physical);
- const catalogChoice=select('馆外书目','editionId',[['','登记新书目'],...editions.map(e=>[e.id,e.name+(e.isbn?' · '+e.isbn:'')]),...oldEdition],catId);
+ const bookSelect=(label,field,empty,rows,history,wanted)=>`<label class="field">${label}<select name="${field}"><option value="">${empty}</option>${rows.map(b=>`<option value="${tx(b.id)}" data-edition-key="${tx(readingEditionKey(b))}"${b.id===wanted?' selected':''}>${tx(readingEditionLabel(b)+(b.position?' · '+b.position:''))}</option>`).join('')}${history.map(([id,label])=>`<option value="${tx(id)}" selected>${tx(label)}</option>`).join('')}</select></label>`;
+ const bookChoice=bookSelect('家中单册','bookId','请选择',books,oldPhysical,physical);
+ const catalogChoice=bookSelect('馆外书目','editionId','登记新书目',editions,oldEdition,catId);
  const sourceForm=sourceChoice+
   `<fieldset data-m30-owned${external?' hidden disabled':''}>${bookChoice}</fieldset><fieldset data-m30-outside${external?'':' hidden disabled'}>${catalogChoice}`+
    `<fieldset data-m30-new-edition${catId?' hidden disabled':''}>${field('馆外书名','editionName','','text','maxlength="160"')}${field('ISBN（可留空）','editionIsbn','','text','maxlength="25" inputmode="numeric"')}</fieldset><small>馆外共读只记书目和共读，不会登记为藏书或账目。</small></fieldset>`;
@@ -1122,6 +1123,7 @@ function reading({id,url:u,canEdit=true}){
  return mast+hero+`<form data-form="reading" data-id="${tx(r?.id||'')}" class="m30-editor">
  ${sourcePick}${body}
  <p class="m30-status" data-m30-status role="status" aria-live="polite" hidden></p>
+ <button type="button" class="btn tiny" data-action="m30-accept-edition" hidden>确认所选新版次</button>
  <button type="button" class="btn tiny" data-action="m30-refresh" hidden>重新加载最新记录</button>
  <button class="btn primary m30-save" type="submit">${m30Symbol('save')} 保存共读记录</button>
  </form>`+(r?`<div class="m30-bottom">${control(m30Symbol('trash')+' 删除记录','delete','reading:'+r.id,'m30-delete')}${btn('查看记录',viewed.pathname+viewed.search,'tiny')}</div>`:'')+
@@ -1664,10 +1666,10 @@ function weatherPage({url:u,canEdit=true}){
  ${example?'<p class="m18-caption">M18 · 演示数据，不会用于实际穿搭 · <a href="/weather">返回手填</a></p>':
     `<p class="m18-caption">${place==='缓存'&&!w?'手动天气':place+'条件'} · ${plan?'<a href="/weather">查看今天</a>':'<a href="/weather?plan=1">查看出行计划</a>'}</p>`}
  ${!edit&&!example?note('仅可查看。家庭编辑成员可以生成建议。'):''}`+
- (current?card(`<h2 id="m18-suggestion-title" tabindex="-1">从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
+ (current?card(`<p class="m18-status" data-m18-saved-advice hidden>旧建议 · ${tx(w.city)} · ${tx(storedPeriod)} · ${tx(w.temp)}℃ · ${tx(w.space||'室外')} · ${tx(w.minutes||60)}分钟。条件已改，重新生成后可操作。</p><h2 id="m18-suggestion-title" tabindex="-1">从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny m18-advice-action'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
  <details class="manual-weather" open><summary>为什么这样搭</summary><ul>${current.reasons.map(x=>'<li>'+tx(x)+'</li>').join('')}</ul></details>
- ${ids&&canEdit?`<div class="actions">${btn('收藏为搭配','/outfits/new?ids='+encodeURIComponent(ids)+'&source=weather&weatherId='+(plan?'plan':'home')+'&weatherRev='+(w._rev??1),'tiny primary')}${plan?'':btn('记下实际穿着','/wear-logs/new?ids='+encodeURIComponent(ids),'tiny')}</div>`:''}
- ${stage?btn('打开 3D 模板预览','/try-on?ids='+encodeURIComponent(ids),'tiny'):''}
+ ${ids&&canEdit?`<div class="actions">${btn('收藏为搭配','/outfits/new?ids='+encodeURIComponent(ids)+'&source=weather&weatherId='+(plan?'plan':'home')+'&weatherRev='+(w._rev??1),'tiny primary m18-advice-action')}${plan?'':btn('记下实际穿着','/wear-logs/new?ids='+encodeURIComponent(ids),'tiny m18-advice-action')}</div>`:''}
+ ${stage?btn('打开 3D 模板预览','/try-on?ids='+encodeURIComponent(ids),'tiny m18-advice-action'):''}
  `,'weather-suggestion'):'');
 }
 function remindersPage({url:u,canEdit=true}){

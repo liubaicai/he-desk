@@ -933,6 +933,7 @@ main.m18-main{min-height:100svh;gap:11px;padding:8px 10px calc(15px + env(safe-a
 .m18-hint,.m18-status{font-size:11px;color:#606971;margin:0 12px}.m18-status{color:#873e2f}.m18-status[hidden]{display:none}
 .m18-fields .m18-generate{border-radius:28px;min-height:44px;width:calc(100% - 15px);justify-self:center;font-size:clamp(17px,5.2vw,22px);color:white;font-weight:890;background:linear-gradient(154deg,#5696aa,#2a5b75);box-shadow:0 4px 6px #9f745b47,inset 0 2px 1px #abdeec66}.m18-fields:disabled .m18-generate{opacity:.82;cursor:default}
 .m18-caption{text-align:center;color:#6a6864;font-size:11px;margin-top:-4px}
+.m18-main .m18-advice-action[hidden]{display:none}
 .m18-main .weather-suggestion h2{scroll-margin-top:10px}.m18-main .weather-suggestion h2:focus{outline:none}
 .m18-main .weather-suggestion .item .grow,.m18-main .weather-suggestion details,dialog .btn[data-action=weather-choice]{min-width:0;overflow-wrap:anywhere}
 

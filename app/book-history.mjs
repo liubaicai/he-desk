@@ -53,6 +53,9 @@ export function editionReading(subject,logs,{outside=false,includeUnverified=!ou
  });
 }
 
+export const readingEditionKey=book=>JSON.stringify([isbnKey(book.isbn),typeof book.editionId==='string'?book.editionId:'']);
+export const readingEditionLabel=book=>[book.name,book.edition,isbnKey(book.isbn)||'ISBN 未登记'].filter(Boolean).join(' · ');
+
 export function readingSnapshot(target){
  const result={};
  for(const k of ['name','tag','isbn'])if(Object.hasOwn(target,k))result[k]=target[k];

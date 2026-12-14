@@ -1151,6 +1151,9 @@ async function launchOutfitDetail(link){
 }
 async function click(e){
  const link=e.target.closest('a[href]');
+ if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
+  e.preventDefault();pop('条件已改，重新生成后可操作。');return;
+ }
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
@@ -1491,6 +1494,20 @@ async function click(e){
    const f=b.closest('[data-form=reading]');if(!f||!['mood','progress'].includes(v))return;
    f.querySelectorAll('input[name='+v+']').forEach(x=>x.checked=false);break;
   }
+  case 'm30-accept-edition':{
+   const f=b.closest('[data-form=reading]'),pending=f?.pendingEdition;
+   if(!pending||b.disabled||pending.select.selectedOptions[0]!==pending.option)return;
+   pending.option.dataset.editionKey=pending.key;
+   pending.option.textContent=pending.label;
+   const hero=app.querySelector('.m30-book h2');
+   if(hero)hero.textContent=pending.label;
+   app.querySelector('[data-m30-edition-summary]')?.remove();
+   const art=app.querySelector('.m30-book img.m30-cover');
+   if(art){const placeholder=document.createElement('span');placeholder.className='m30-cover m30-placeholder';placeholder.textContent='📘';placeholder.setAttribute('aria-label','新版次封面未核对');art.replaceWith(placeholder);}
+   f.pendingEdition=null;b.hidden=true;
+   reportReading(f,'已确认新版次。输入仍保留，请点保存共读记录。');
+   break;
+  }
   case 'm30-refresh':{
    const f=b.closest('[data-form=reading]');if(!f||b.disabled||!confirm('重新加载会清除本页未保存的改动，确定继续？'))return;
    const before=context;b.disabled=true;
@@ -1719,6 +1736,7 @@ async function click(e){
    location.open=true;form.elements.city.focus();form.elements.city.select();break;
   }
   case 'weather-pick': {
+   if(hasM18Edits(app.querySelector('.m18-form'))){pop('条件已改，重新生成后可操作。');break;}
    const plan=context.url.searchParams.get('plan')==='1',w=plan?state.weatherPlan:state.weather;
    if(weatherKind(w,day())!==(plan?'plan':'home'))throw Error('请先更新出行条件');
    const pick=Object.fromEntries(context.url.searchParams.getAll('pick').map(x=>x.split(':')));
@@ -1727,6 +1745,7 @@ async function click(e){
    modal('换一件'+tx(v),row.alternatives.map(g=>control(tx(g.name),'weather-choice',v+':'+g.id)).join(''));break;
   }
   case 'weather-choice': {
+   if(hasM18Edits(app.querySelector('.m18-form'))){pop('条件已改，重新生成后可操作。');break;}
    const [category,id]=v.split(':'),g=one('garments',id);
    if(!canWear(g)||g.category!==category)throw Error('这件衣物目前不可选');
    const u=new URL(context.url),old=u.searchParams.getAll('pick').filter(p=>!p.startsWith(category+':'));
@@ -2160,6 +2179,10 @@ document.addEventListener('change',e=>{
  const f=e.target.closest('[data-form=reading]');
  if(f&&e.target.name==='date'){const display=f.querySelector('[data-m30-date]');if(display)display.textContent=readingDateText(e.target.value);return;}
  if(!f||!['sourceKey','bookId','editionId'].includes(e.target.name))return;
+ if(f.pendingEdition){
+  f.pendingEdition=null;f.querySelector('[data-action=m30-accept-edition]').hidden=true;
+  reportReading(f,'已更改关联。输入仍保留，请核对后保存。');
+ }
  const key=f.elements.sourceKey.value,outside=key!=='owned';
  const own=f.querySelector('[data-m30-owned]'),catalog=f.querySelector('[data-m30-outside]'),newEdition=f.querySelector('[data-m30-new-edition]');
  own.hidden=own.disabled=outside;catalog.hidden=catalog.disabled=!outside;
@@ -2979,6 +3002,8 @@ async function submitted(e){
    const readingPage=context,previous=id?one('reading',id):null,key=o.sourceKey;
    const status=f.querySelector('[data-m30-status]');
    let resume;
+   const confirmEdition=f.querySelector('[data-action=m30-accept-edition]');
+   if(f.pendingEdition){reportReading(f,'请先核对所选新版次；共读输入仍保留。');return;}
    reportReading(f,'正在保存共读记录…');
    try{
     if(userFlow.session.account?.role==='viewer'||id&&!previous)throw Error('这条记录已无法编辑');
@@ -2990,9 +3015,13 @@ async function submitted(e){
     if(outside&&!o.editionId&&!o.editionName?.trim())throw Error('请选择馆外书目，或填写新书名');
     if(outside&&!o.editionId&&o.editionIsbn?.trim()&&!isbnKey(o.editionIsbn))throw Error('馆外 ISBN 不正确，可以留空');
     const values=readingInput({...o,minutes:o.minutes===''?null:Number(o.minutes)});
+    const select=outside?f.elements.editionId:f.elements.bookId,option=select.selectedOptions[0];
+    const changed=!previous||(outside?previous.editionId!==o.editionId:!!previous.editionId||previous.bookId!==o.bookId);
+    const viewedEdition=changed?option?.dataset.editionKey:undefined;
     const recordId=id||(f.dataset.requestId||=uid());
     resume=pauseSubmittedInputs(f);
     const r=await save('reading',{...previous,...values,id:recordId,readingEntry:1,source:readingSources[key],growthTheme:o.growthTheme,
+     ...(viewedEdition!==undefined?{viewedEdition}:{}),
      ...(!previous&&state.settings.childId?{childId:state.settings.childId}:{}),
      ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})},{optimistic:true});
     let editionKnown=!!one('editions',r.editionId);
@@ -3006,7 +3035,14 @@ async function submitted(e){
     go(growthNodeReturn(readingPage.url)||growthTimelineReturn(readingPage.url)||history||fromEditor||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){
-    if(context===readingPage&&status?.isConnected)reportReading(f,e.status?e.message:e instanceof TypeError?'未收到保存确认。保留当前内容，再点保存不会重复新增。':e.message,e.status===409);
+    if(context===readingPage&&status?.isConnected){
+     if(e.reason==='reading-edition-changed'&&e.edition){
+      const select=key==='owned'?f.elements.bookId:f.elements.editionId,option=select.selectedOptions[0];
+      f.pendingEdition={select,option,...e.edition};
+      confirmEdition.hidden=false;
+      reportReading(f,e.message+' 当前：'+e.edition.label);
+     }else reportReading(f,e.status?e.message:e instanceof TypeError?'未收到保存确认。保留当前内容，再点保存不会重复新增。':e.message,e.status===409);
+    }
    }finally{resume?.();}
    return;
   }
@@ -3033,7 +3069,7 @@ async function submitted(e){
   }
   else if(m==='weather'){
    const scope=context,status=f.querySelector('[data-m18-status]'),today=day();
-   status.hidden=true;
+   status.hidden=true;delete status.dataset.m18Edited;
    let w,kind,resume;
    try{
     try{
@@ -3083,6 +3119,19 @@ async function submitted(e){
   pop('已保存');
  }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict)button.disabled=false;}}
 }
+function hasM18Edits(f){return !!f?.dataset.m18Initial&&f.dataset.m18Initial!==JSON.stringify([...new FormData(f)]);}
+function syncM18Suggestion(f){
+ if(!f||f.dataset.saving)return;
+ const suggestion=app.querySelector('.weather-suggestion'),status=f.querySelector('[data-m18-status]');
+ if(!suggestion||!status)return;
+ const changed=hasM18Edits(f);
+ if(!changed)suggestion.hidden=false;
+ suggestion.querySelector('[data-m18-saved-advice]').hidden=!changed;
+ for(const el of suggestion.querySelectorAll('.m18-advice-action'))el.hidden=changed;
+ if(changed&&(status.hidden||status.dataset.m18Edited==='yes')){
+  status.dataset.m18Edited='yes';status.textContent='条件已改，重新生成后可操作。';status.hidden=false;
+ }else if(!changed&&status.dataset.m18Edited){status.hidden=true;delete status.dataset.m18Edited;}
+}
 function clearM18Weather(f,reason){
  f.elements.temp.value='';f.elements.rain.value='unknown';
  f.querySelector('.m18-manual').open=true;
@@ -3102,6 +3151,7 @@ document.addEventListener('change',e=>{
  if(forecast?.dataset.form==='weather'&&['date','period'].includes(e.target.name)&&e.target.value!==forecast.dataset[e.target.name]){
   forecast.dataset[e.target.name]=e.target.value;clearM18Weather(forecast,e.target.name==='period'?'目标时段':'出行日期');
  }
+ if(forecast?.dataset.form==='weather')syncM18Suggestion(forecast);
  if(e.target.matches('.m17-main [name=worn]')){
   const f=e.target.form,check=e.target,rows=[...f.querySelectorAll('[name=laundry]')];
   const match=rows.find(el=>el.value===check.value);
@@ -3141,6 +3191,7 @@ document.addEventListener('input',e=>{
  if(input.form?.dataset.form==='weather'&&input.name==='city'&&input.value.trim()!==input.form.dataset.city){
   input.form.dataset.city=input.value.trim();clearM18Weather(input.form,'城市');
  }
+ if(input.form?.dataset.form==='weather')syncM18Suggestion(input.form);
  if(input.matches('[data-m15-search]')){
   const q=input.value.trim().toLowerCase();let matches=0;
   for(const row of sheet.querySelectorAll('[data-m15-match]')){row.hidden=!row.dataset.m15Match.includes(q);if(!row.hidden)matches++;}

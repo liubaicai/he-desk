@@ -59,13 +59,24 @@ export function cleanThresholds(value){
   const v=value?.[k];return v==null||v===''||!Number.isInteger(Number(v))||+v<1||+v>99?[]:[[k,+v]];
  }));
 }
-function sameReminderCondition(value,fingerprint){
+const shortageCondition=entry=>{
+ const bits=entry.split(':');
+ if(bits.length===4&&bits[1]!=='合身')bits[2]='';
+ return bits.join(':');
+};
+function sameReminderCondition(value,fingerprint,shortage){
  if(value===fingerprint)return true;
- if(typeof value!=='string'||!value.startsWith('['))return false;
- // Prior clients prepended the entire settings record revision. Keep only its original condition.
+ if(typeof value!=='string')return false;
+ const v2=value.startsWith('v2:');
+ if(!v2&&!value.startsWith('['))return false;
+ // Older keys included unrelated settings revision and non-fitting pieces' care status.
  try{
-  const prior=JSON.parse(value);
-  return Array.isArray(prior)&&Number.isInteger(prior[0])&&'v2:'+JSON.stringify(prior.slice(1))===fingerprint;
+  const prior=JSON.parse(v2?value.slice(3):value);
+  if(!Array.isArray(prior)||!v2&&!Number.isInteger(prior[0]))return false;
+  const signature=v2?prior:prior.slice(1);
+  if(shortage&&typeof signature[0]==='number'&&signature.slice(1).every(x=>typeof x==='string'))
+   return 'v2:'+JSON.stringify([signature[0],...signature.slice(1).map(shortageCondition).sort()])===fingerprint;
+  return 'v2:'+JSON.stringify(signature)===fingerprint;
  }catch{return false;}
 }
 export function wardrobeAlerts(garments,prefs={},saved=[],today){
@@ -76,7 +87,7 @@ export function wardrobeAlerts(garments,prefs={},saved=[],today){
  function add(a,signature){
   const fingerprint='v2:'+JSON.stringify(signature);
   const ack=previous.get(a.id);
-  const current=sameReminderCondition(ack?.fingerprint,fingerprint)&&(ack.state==='done'||ack.state==='snoozed'&&ack.until>today);
+  const current=sameReminderCondition(ack?.fingerprint,fingerprint,a.type==='shortage')&&(ack.state==='done'||ack.state==='snoozed'&&ack.until>today);
   alerts.push({...a,fingerprint,state:current?ack.state:'pending',until:current&&ack.state==='snoozed'?ack.until:null});
  }
  for(const category of categories){
@@ -94,7 +105,7 @@ export function wardrobeAlerts(garments,prefs={},saved=[],today){
      summary:'合身 '+fit.length+' 件 · 可穿 '+ready.length+' 件 · 最低 '+target+' 件',
      explanation:temporary?(washImpact?'部分合身衣物待洗或晾晒，洗护完成后会重新计算。':'部分合身衣物当前不可穿，请检查洗护或收纳状态。'):'即使合身衣物都洗好，数量还是低于你设置的最低值。先清点衣柜，不会自动购买。',
      action,label:'查看相关衣物',items:affectedRows.map(g=>({id:g.id,name:g.name}))},
-     [target,...rows.map(g=>affected(g,true)).sort()]);
+     [target,...rows.map(g=>affected(g,temporary||g.fit==='合身')).sort()]);
   }
   const due=rows.filter(g=>g.fit==='待复查'||reviewDays>0&&plainDate(g.fitCheckedAt)&&shiftDay(g.fitCheckedAt,reviewDays)<=today);
   if(due.length)add({id:'fit-'+categories.indexOf(category),category,type:'fit',title:category+'尺码待复查',

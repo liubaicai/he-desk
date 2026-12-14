@@ -182,6 +182,51 @@ test('manual weather keeps unwearable clothes out; reminder follows the inventor
  assert.equal(wardrobeAlerts([shirt],p,[held],day)[0].type,'shortage');
 });
 
+test('M19 preserves shortage acknowledgement for non-fitting care and renews real occurrences',async t=>{
+ const {wardrobeAlerts}=await import('../app/advice.mjs');
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>app.close(r)));
+ const base='http://127.0.0.1:'+app.address().port+'/api/records';
+ const save=async(kind,id,x)=>{
+  const r=await fetch(base+'/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json',...(x._rev?{'if-match':'"'+x._rev+'"'}:{})},body:JSON.stringify(x)});
+  assert.equal(r.status,200,await r.clone().text());return r.json();
+ };
+ const prefs={thresholds:{'上装':2},fitReviewDays:14},day='2026-12-14';
+ let a=await save('garments','a',{name:'合身上衣',category:'上装',fit:'合身',care:'可穿',fitCheckedAt:'2026-11-30'});
+ let b=await save('garments','b',{name:'偏小上衣',category:'上装',fit:'偏小',care:'待洗'});
+ const alert=(id,saved=[],date=day)=>wardrobeAlerts([a,b],prefs,saved,date).find(x=>x.id===id);
+ const initial=alert('shortage-0'),due=alert('fit-0');
+ const stored=await save('reminders',initial.id,{state:'done',fingerprint:'v2:'+JSON.stringify([2,'a:合身:可穿:1','b:偏小:待洗:1'])});
+ const oldStored={...stored,fingerprint:JSON.stringify([4,2,'a:合身:可穿:1','b:偏小:待洗:1'])};
+ const sizeAck={...due,state:'done'};
+ b=await save('garments',b.id,{...b,care:'晾晒'});
+ assert.equal(b._rev,2);
+ for(const ack of [stored,oldStored]){
+  const after=alert('shortage-0',[ack]);assert.equal(after.state,'done');
+  assert.deepEqual([after.stats,after.items],[initial.stats,initial.items]);
+ }
+ a=await save('garments',a.id,{...a,care:'待洗'});
+ assert.equal(alert('shortage-0',[stored]).state,'pending');
+ assert.equal(alert('fit-0',[sizeAck]).state,'done');
+ a=await save('garments',a.id,{...a,care:'可穿',fitCheckedAt:day});
+ assert.equal(alert('shortage-0',[stored]).state,'pending');
+ assert.equal(alert('fit-0',[sizeAck]),undefined);
+ assert.equal(alert('fit-0',[sizeAck],'2026-12-28').state,'pending');
+ b=await save('garments',b.id,{...b,fit:'合身'});
+ assert.equal(alert('shortage-0',[stored]),undefined);
+ const laundry=alert('temporary-0');
+ assert.equal(laundry.kind,'laundry');
+ const deferred={...laundry,state:'snoozed',until:'2026-12-15'};
+ assert.equal(alert('temporary-0',[deferred]).state,'snoozed');
+ assert.equal(alert('temporary-0',[deferred],'2026-12-15').state,'pending');
+ b=await save('garments',b.id,{...b,care:'可穿'});
+ assert.equal(alert('temporary-0',[deferred]),undefined);
+ b=await save('garments',b.id,{...b,care:'待洗'});
+ assert.equal(alert('temporary-0',[deferred]).state,'pending');
+ b=await save('garments',b.id,{...b,fit:'偏小'});
+ assert.equal(alert('shortage-0',[stored]).state,'pending');
+});
+
 test('verified email, family boundaries, scoped invitations and account ownership',async t=>{
  const sent=new Map();let clock=Date.parse('2026-12-10T13:00:00Z');
  const app=await createApp({file:':memory:',mode:'mail',now:()=>clock,deliver:(address,code)=>sent.set(address,code)});
@@ -664,6 +709,43 @@ test('M30 creates one outside log on replay, cannot resurrect it, and keeps grow
  assert.equal((await send('reading','fixture',draft,0)).status,409);
  const after=await read();assert.equal(after.reading,undefined);assert.equal(after.editions.length,1);
  assert.deepEqual(node(after).labels,['家长观察']);assert(!after.books&&!after.purchases);
+});
+
+test('M30 rejects a changed selected ISBN without writing, but retains historical edits and replay',async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>app.close(r)));
+ const root='http://127.0.0.1:'+app.address().port+'/api/records';
+ const put=(kind,id,data,rev)=>fetch(root+'/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json',...(rev!=null?{'if-match':'"'+rev+'"'}:{})},body:JSON.stringify(data)});
+ const read=()=>fetch(root).then(r=>r.json());
+ const {readingEditionKey}=await import('../app/book-history.mjs');
+ const old={name:'小鲸去散步',isbn:'9787533204709',format:'single'};
+ const current={...old,isbn:'9787533276812'};
+ const draft={readingEntry:1,date:'2026-12-14',source:'自有',bookId:'copy',editionId:null,notes:'输入仍保留',viewedEdition:readingEditionKey(old)};
+ assert.equal((await put('books','copy',old)).status,200);
+ // Editing the copy's storage position does not change the version that was shown.
+ assert.equal((await put('books','copy',{...old,position:'另一层'},1)).status,200);
+ const historic=await (await put('reading','previous',draft,0)).json();
+ assert.equal(historic.isbn,old.isbn);assert.equal(historic.viewedEdition,undefined);
+ assert.equal((await put('books','copy',current,2)).status,200);
+ const before=await read();
+ const rejected=await put('reading','new',draft,0);assert.equal(rejected.status,409);
+ const conflict=await rejected.json();assert.equal(conflict.reason,'reading-edition-changed');
+ assert.equal(conflict.edition.key,readingEditionKey(current));
+ assert.deepEqual(await read(),before);
+ const confirmed={...draft,viewedEdition:conflict.edition.key};
+ const saved=await (await put('reading','new',confirmed,0)).json();
+ assert.deepEqual([saved.isbn,saved.notes],[current.isbn,draft.notes]);
+ assert.deepEqual(await (await put('reading','new',confirmed,0)).json(),saved);
+ const edited=await (await put('reading','previous',{...historic,readingEntry:1,notes:'只改备注'},1)).json();
+ assert.deepEqual([edited.isbn,edited.notes],[old.isbn,'只改备注']);
+ const cat='edition-'+current.isbn;
+ assert.equal((await put('editions',cat,current)).status,200);
+ const outside={...draft,bookId:null,editionId:cat,source:'图书馆'};
+ assert.equal((await put('reading','new',{...saved,...outside},1)).status,409);
+ const switched=await (await put('reading','new',{...saved,...outside,viewedEdition:readingEditionKey(current)},1)).json();
+ assert.deepEqual([switched.bookId,switched.editionId,switched.source],[null,cat,'图书馆']);
+ const after=await read();assert.deepEqual(after.books,before.books);assert.equal(after.purchases,undefined);
 });
 
 test('M31 scopes evidence, separates statuses and preserves historical opt-out',()=>{
