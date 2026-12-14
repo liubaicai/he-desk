@@ -1595,6 +1595,9 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await open('/help?q=退款','套装图书怎么记账？',familyOrigin);
  assert(await js('document.querySelectorAll(".m50-item").length===1&&document.querySelector("#spending").open'));
+ await open('/help?q='+encodeURIComponent('３Ｄ  换衣服'),'3D 试穿说明',familyOrigin);
+ assert(await js('document.querySelectorAll(".m50-item").length===1&&document.querySelector("#try-on").open'));
+ await click('.m50-clear');await wait('location.search===""&&!!document.querySelector("#photo").open');
  await open('/help?article=privacy','隐私政策',familyOrigin);assert(await js('document.querySelector("#privacy").open'));
  await open('/help?article=feedback','复制诊断摘要',familyOrigin);
  await js('Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:()=>Promise.reject(new Error("clipboard unavailable"))}})');
