@@ -2264,8 +2264,14 @@ try{
   await putShelf('books','shelf-'+n,{name:'书架验收第 '+n+' 本',tag:'认知',status:n===1?'借出':'常读',...(n===2?{photo:unknownPhoto,isbn:'9787533256739'}:{})});
   await nap(3); // Persisted listing sorts by most recent update.
  }
- await putShelf('reading','shelf-log-1',{bookId:'shelf-1',name:'借出的一本',date:'2026-01-08',minutes:5});
- await putShelf('reading','shelf-log-2',{bookId:'shelf-2',name:'目前家里的一本',date:'2026-01-06',minutes:5});
+ await putShelf('reading','shelf-log-1',{bookId:'shelf-1',name:'借出的一本',date:'2026-01-08',minutes:5,mood:'喜欢'});
+ await putShelf('reading','shelf-log-2',{bookId:'shelf-2',name:'目前家里的一本',date:'2026-01-06',minutes:5,mood:'喜欢'});
+ await open('/bookshelf?theme=艺术','没找到匹配的图书',shelfOrigin);
+ assert(await js(`(()=>{
+  const f=document.querySelector('.m03-filters'),chips=[...f.querySelectorAll('a')],active=f.querySelector('[aria-current=true]'),rect=f.getBoundingClientRect(),inside=active.getBoundingClientRect();
+  return chips.every(a=>a.offsetTop===chips[0].offsetTop)&&f.scrollWidth>f.clientWidth&&inside.left>=rect.left&&inside.right<=rect.right&&active.textContent==='艺术';
+ })()`));
+
  await open('/bookshelf?tag=认知&q=书架验收','宝贝书架',shelfOrigin);
  await wait('document.querySelectorAll(".m03-book").length===6');
  await wait('!document.querySelector(`#shelf-book-shelf-2 img[data-shelf-photo]`)');
@@ -2274,6 +2280,7 @@ try{
  assert(await js('!!document.querySelector(".m03-book").querySelector(".loan")'));
  assert.equal(await js('document.querySelector(".m03-reading a").getAttribute("href")'),'/reading-logs/new?bookId=shelf-2');
  assert(await js('document.querySelector(".m03-read-info").textContent.includes("已共读 1 次")'));
+ assert(await js('document.querySelector("#shelf-book-shelf-2 .m03-state.liked").textContent==="喜欢"&&document.querySelector(".m03-reading-like").textContent==="喜欢"'));
  await click('.m03-pager a');await wait('new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');
  assert.equal(await js('document.querySelector(".m03-book").pathname'),'/books/shelf-7');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:560,deviceScaleFactor:1,mobile:true});

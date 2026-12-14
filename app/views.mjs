@@ -430,6 +430,7 @@ function garmentDetail({id,url:u,canEdit}){
 }
 
 const shelfScan='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M3 12h18"/></svg>';
+const shelfHeart='<svg aria-hidden="true" class="m03-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21 3.6 12.7a5.4 5.4 0 1 1 7.6-7.7l.8.8.8-.8a5.4 5.4 0 1 1 7.6 7.7z"/></svg>';
 const shelfCover=(b,caption=false,i=0)=>{
  const src=pic(b.photo);
  return `<span class="m03-cover tone-${i%6}" data-shelf-cover>
@@ -448,25 +449,38 @@ function bookshelf({url:u,canEdit}){
  const clean=new URL(u);clean.searchParams.delete('page');clean.hash='';
  const detail=(b,from='shelf')=>booksURL(bookURL(b),q,{from,batch:'',page:page>1?page:''});
  const management=booksURL('/books',q,{page:''});
- const {ready,latest:top,counts}=homeReadingChoices(all,reading,{childId:state.settings.childId,asOf:day()});
- const picks=ownedPicks(all,reading,{childId:state.settings.childId,archive:list('books',{archive:true}),editions:[...list('editions'),...list('editions',{archive:true})],asOf:day()}).filter(x=>x.book.id!==top?.id&&!x.copies.some(c=>c.id===top?.id));
+ const childId=state.settings.childId,asOf=day();
+ const {ready,latest:top,counts}=homeReadingChoices(all,reading,{childId,asOf});
+ const likes=b=>{
+  const moods=lastBookReaction(physicalCopyReading(b,reading,childId).filter(r=>r.date<=asOf)).moods;
+  return moods.length>0&&moods.every(m=>m==='喜欢'||m==='很喜欢');
+ };
+ const stateBadge=(b)=>{
+  const inventory=bookInventory(b),read=bookReading(b),liked=inventory==='在家'&&likes(b);
+  return {text:inventory==='在家'?(liked?'喜欢':read||'未标记'):inventory,cl:inventory==='借出'?'loan':liked?'liked':read==='常读'?'read':'',mark:liked?shelfHeart:icon(read==='常读'?'book-open':'book-closed')};
+ };
+ const themeChip=k=>'<a class="chip'+(k===tag?' on':'')+'" href="'+tx(booksURL('/bookshelf',q,{theme:k,page:''}))+'"'+(k===tag?' aria-current="true"':'')+'>'+tx(k||'全部')+'</a>';
+ const picks=ownedPicks(all,reading,{childId,archive:list('books',{archive:true}),editions:[...list('editions'),...list('editions',{archive:true})],asOf}).filter(x=>x.book.id!==top?.id&&!x.copies.some(c=>c.id===top?.id));
  const next=(top&&picks.find(x=>x.book.tag&&x.book.tag!==top.tag))||picks[0];
  const urlPage=p=>withQ(clean,'page',p>1?String(p):'');
  const cta=canEdit&&ready.size?btn(icon('book-open')+' 记录共读','/reading-logs/new'+(top?'?bookId='+encodeURIComponent(top.id):''),'primary') : btn('查看共读','/reading-logs'+(top?'?bookId='+encodeURIComponent(top.id):''));
  return `<div class="m03-title"><h1>宝贝书架</h1>${canEdit?btn(icon('camera')+' 录入','/books/new','tiny'):''}</div>
  <form data-form="search" role="search" class="search m03-search">${icon('search')}<input type="search" aria-label="搜索书名 / ISBN" name="q" placeholder="搜书名 / ISBN" value="${tx(bookSearch)}"><button type="button" data-action="book-check-scan" class="m03-scan" aria-label="扫 ISBN 买前查重">${shelfScan}</button></form>
- <div class="m03-filters">${['','语言','认知','情绪','感官','生活','艺术'].map(k=>chip(k||'全部',booksURL('/bookshelf',q,{theme:k,page:''}),k===tag)).join('')}</div>`+
+ <div class="m03-filters" role="group" aria-label="书架主题">${['','语言','认知','情绪','感官','生活','艺术'].map(themeChip).join('')}</div>`+
  (filtered.length?`<div class="m03-scene">
  ${media('decorations/prop-pothos-thumb.webp','m03-plant')}${media('decorations/prop-whale-plush.webp','m03-whale')}${media('decorations/prop-house-lamp-thumb.webp','m03-lamp')}${media('decorations/prop-oak-plank-thumb.webp','m03-wood-prop')}
- <div class="m03-shelf">${shelfWood}<div class="m03-books">${items.map((b,i)=>`<a class="m03-book${u.hash==='#'+shelfBookAnchor(b.id)?' m03-returned':''}" id="${tx(shelfBookAnchor(b.id))}" href="${tx(detail(b))}" aria-label="${tx(b.name+'，'+(bookInventory(b)==='在家'?bookReading(b)||'未标记':bookInventory(b)))}">
- ${shelfCover(b,true,i)}<span class="m03-state ${bookInventory(b)==='借出'?'loan':bookReading(b)==='常读'?'read':''}">${icon(bookReading(b)==='常读'?'book-open':'book-closed')}${tx(bookInventory(b)==='在家'?bookReading(b)||'未标记':bookInventory(b))}</span></a>`).join('')}</div></div>
+ <div class="m03-shelf">${shelfWood}<div class="m03-books">${items.map((b,i)=>{
+  const badge=stateBadge(b);
+  return `<a class="m03-book${u.hash==='#'+shelfBookAnchor(b.id)?' m03-returned':''}" id="${tx(shelfBookAnchor(b.id))}" href="${tx(detail(b))}" aria-label="${tx(b.name+'，'+badge.text)}">
+ ${shelfCover(b,true,i)}<span class="m03-state ${badge.cl}">${badge.mark}${tx(badge.text)}</span></a>`;
+ }).join('')}</div></div>
  </div>`:blank(all.length?'没找到匹配的图书':'书架现在还空着',all.length?btn('清空筛选','/bookshelf','tiny'):canEdit?btn('录入一本书','/books/new','primary'):''))+
  (pages>1?`<div class="m03-pager" aria-label="书架分页">
  ${page>1?btn('‹ 上一架',urlPage(page-1),'tiny'):'<span></span>'}
  <small aria-live="polite">第 ${page} / ${pages} 架 · ${filtered.length} 项藏书</small>
  ${page<pages?btn('下一架 ›',urlPage(page+1),'tiny'):'<span></span>'}</div>`:'')+
  (top?card(`${shelfCover(top)}<div class="m03-read-info"><h2>继续一起读</h2>
- <small>${tx(top.name)} · 已共读 <b>${counts.get(top.id)||0}</b> 次</small></div>${cta}`,'m03-reading'):
+ <small>${tx(top.name)} · 已共读 <b>${counts.get(top.id)||0}</b> 次</small>${likes(top)?'<span class="m03-reading-like">'+shelfHeart+'喜欢</span>':''}</div>${cta}`,'m03-reading'):
   all.length?card(`<div class="m03-read-info"><h2>一起读一本</h2><small>从现有书目选择，或查看共读记录</small></div>${cta}`,'m03-reading m03-first'):'')+
  `<a href="/books/check" class="m03-check"><span aria-hidden="true">⌕</span><b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small>${shelfScan}</a>
  <h2 class="m03-next-title" id="shelf-next">下一本读什么</h2>`+

@@ -313,9 +313,10 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-title .btn{position:absolute;right:0;top:1px;min-height:35px;background:#fffaf4;border-color:#82a5b4;color:#225e7d}
 .m03-title .btn .icon{width:17px;height:17px}
 .m03-search{min-height:38px;margin:0;padding:0 8px 0 12px;border:1px solid #c7b9ad;border-radius:22px;background:#fff9f2}
-.m03-search input{min-width:0}.m03-scan{display:grid;place-items:center;border-left:1px solid #d8c9bd;min-width:44px;align-self:stretch}
-.m03-filters{min-width:0;margin:0 -2px}.m03-filters .chips{padding:0 5px;gap:7px;scrollbar-width:none}
-.m03-filters .chip{min-height:31px;min-width:58px;padding:4px 9px;background:#f5e8d8;border:none;color:#674a35}
+.m03-search input{min-width:0}.m03-scan{display:grid;place-items:center;border:0;border-left:1px solid #d8c9bd;background:transparent;color:#594b42;min-width:44px;align-self:stretch}
+.m03-filters{display:flex;gap:7px;min-width:0;margin:0 -2px;padding:0 5px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+.m03-filters::-webkit-scrollbar{display:none}
+.m03-filters .chip{flex:none;min-height:31px;min-width:clamp(52px,14.9vw,58px);padding:4px 9px;background:#f5e8d8;border:none;color:#674a35}
 .m03-filters .chip.on{background:#4885a0;color:white}.m03-filters .chip:focus-visible{outline-offset:-2px}
 .m03-scene{position:relative;padding-top:22px;margin:0 -6px 0}
 .m03-shelf{position:relative;aspect-ratio:1.55;filter:drop-shadow(0 4px 4px #8a4c3027)}
@@ -334,6 +335,9 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-state{position:absolute;top:-8px;right:3px;display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:9px;color:#604f45;background:#fff9ef;box-shadow:0 1px 2px #6b4c4533;font-size:9px;line-height:1.25;white-space:nowrap}
 .m03-state .icon{width:10px;height:10px}.m03-state.read{color:#17607e;background:#e5f4fc}
 .m03-state.loan{color:#944139;background:#fff0e5}
+.m03-state.liked,.m03-reading-like{color:#a63b37;background:#ffe8e3}
+.m03-heart{width:11px;height:11px;flex:none}
+.m03-reading-like{display:inline-flex;align-items:center;gap:3px;margin-top:4px;padding:1px 6px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.35}
 .m03-pager{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;justify-items:center;margin:-3px 3px}
 .m03-pager .btn{min-height:34px;border-color:#e4caaa;padding:5px 11px}
 .m03-pager small{font-size:11px}
