@@ -2216,5 +2216,12 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m11-photo{width:100%;border:0;padding:0}
 .m11-retake{position:absolute;z-index:2;left:5px;bottom:4px;min-height:31px;display:grid;align-items:center;padding:2px 6px;background:#fff9f0eb;border-radius:12px;font-size:.72rem;font-weight:700;color:#31637b;text-decoration:none}
 
+.m13-sync{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 4px;padding:1px 6px;color:#526f79}
+.m13-sync small{min-width:0;font-size:.75rem}
+.m13-sync .btn{min-height:34px;color:#2c657b;background:#fbfcf6;font-size:.7rem;border-radius:18px}
+
 /* M12: the wide illustration must match the project’s narrow-page gutter. */
 @media(max-width:350px){.m12-brand{margin-inline:-8px}}
+
+/* M13: the full-width banner follows the eight-pixel phone gutter. */
+@media(max-width:350px){.m13-house{margin-inline:-8px}}

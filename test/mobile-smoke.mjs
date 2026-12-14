@@ -1038,10 +1038,26 @@ try{
 
  const modelPath='/wardrobe/items/'+wornId+'/model', tryPath='/try-on?garmentId='+wornId;
  await open('/tasks/'+heldJob,'等待模板验收');
+ await wait('document.querySelector("[data-m13-synced]")?.textContent.includes("最近同步")');
+ const doneBefore13=await fetch(origin+'/api/jobs/'+heldJob).then(r=>r.json());
+ await click('.m13-sync button');
+ await wait('document.querySelector("[data-m13-synced]")?.textContent.includes("最近同步")');
+ const doneAfter13=await fetch(origin+'/api/jobs/'+heldJob).then(r=>r.json());
+ assert.equal(doneAfter13.id,doneBefore13.id);assert.equal(doneAfter13.status,doneBefore13.status);
+
  await wait('[...document.querySelectorAll(".m13-pins img")].length===3&&[...document.querySelectorAll(".m13-pins img")].every(i=>i.complete&&i.naturalWidth>0)');
  assert.equal(await js('document.querySelector(".m13-banner .media-pill").textContent'),'待确认');
  assert(!await js('document.querySelector("main").textContent.includes("%")'));
  await snap('m13-template-390');
+ for(const width of [390,320])if(shouldSnap('m13b-task-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight).every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m13b-task-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
  await click('a[href$="model?mode=configure"]');await wait('document.querySelector("main").textContent.includes("已核对当前两张原图")');
  const getModel=async()=>(await (await fetch(origin+'/api/models/'+wornId)).json());
  const fillVariant=async(color)=>{

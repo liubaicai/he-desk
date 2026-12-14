@@ -122,6 +122,7 @@ function task(j,role,u){
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
  return taskHeader(taskReturn(u)||target||'/tasks')+
+ `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
  <div class="m13-source-body"><h3 class="m13-tag">${taskGlyph('image')}原素材</h3>
  ${j.pins.length?`<div class="m13-inputs"><div class="m13-pins">${pins}</div>${j.base?`<div class="m13-base">${taskGlyph('cube')}<span>固定宝宝底模<strong>${tx(j.base)}</strong></span></div>`:''}</div>`:

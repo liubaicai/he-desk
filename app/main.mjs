@@ -194,7 +194,7 @@ async function fetchMedia(){
   if(context!==current||mediaLoad!==ctl)return;
   mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
   paintMedia(current,x);
-  const sync=app.querySelector('[data-m47-synced]');
+  const sync=app.querySelector('[data-m47-synced],[data-m13-synced]');
   if(sync)sync.textContent='最近同步 '+mediaLastSync;
  }catch(e){
   if(context!==current||mediaLoad!==ctl||e.name==='AbortError')return;
