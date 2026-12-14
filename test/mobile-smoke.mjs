@@ -589,6 +589,21 @@ try{
  await js('chooseTestPhoto(document.querySelector("[data-photo]"),new Blob(["not an image"]),"failed.webp","image/webp")');
  await wait('document.querySelector(".m10-photo-state.is-error")?.textContent.includes("保留上一张")');
  assert.equal(await js('document.querySelector("#photo-frame img").src'),lastFront);
+ const zoomWrites=requests.filter(x=>x.endsWith('/api/media')).length;
+ await click('[data-action=m10-zoom]');
+ await wait('document.querySelector(".m10-zoom-photo img")?.naturalWidth>0');
+ assert.equal(await js('document.querySelector(".m10-zoom-photo img").src'),lastFront);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,zoomWrites);
+ for(const width of [390,320])if(shouldSnap('m10b-zoom-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m10b-zoom-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('#sheet [data-action=close]');
+
  await click('[data-action=capture-save]');
  await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("1 张照片")');await snap('wardrobe-draft');
  const frontDraft=await js(`(()=>{const u=new URL(document.querySelector('[href*="?draftId="]').href);u.searchParams.set("slot","photo");return u.pathname+u.search;})()`);

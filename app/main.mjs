@@ -1170,6 +1170,14 @@ async function click(e){
    catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){render();pop('草稿已变化，没有丢弃。请查看最新内容。');}}else throw e;}
    finally{if(b.isConnected)b.disabled=false;}break;
   }
+  case 'm10-zoom':{
+   if(context.page?.id!=='M10'||camera.kind!=='garments'||camera.slot!==v)return;
+   const flat=camera.pending[v]?.url,src=flat?.startsWith('blob:')?tx(flat):pic(camera.source[v]);
+   const label=captureSlots('garments').find(([k])=>k===v)?.[1]||'当前';
+   if(!src)return;
+   modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>预览用于核对，不会改变或保存照片</figcaption></figure>`);
+   break;
+  }
   case 'capture-save':await draft(v,{},'saved');break;
   case 'book-check-scan':openISBN('check');break;
   case 'capture-slot':
