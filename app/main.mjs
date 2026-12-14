@@ -1935,17 +1935,27 @@ function purchaseEditorSync(f){
  f.querySelector('[data-m35-pick]').textContent=current?'更换 ›':'选择 ›';
  const d=f.elements.date.value;
  f.querySelector('[data-m35-date]').textContent=d?d.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,v)=>y+'年'+Number(m)+'月'+Number(v)+'日'):'日期待补';
- let left=null;
+ let left=null,badAllocation=false;
  try{left=paid?purchaseCents(f.elements.amount.value):null;}catch{}
  for(const row of f.querySelectorAll('[data-m35-allocation]')){
   const input=row.querySelector('input'),active=key.has(row.dataset.m35Allocation);
   row.hidden=!active;input.disabled=!active||!paid;
-  if(active&&paid&&left!=null)try{left-=purchaseCents(input.value)??0;}catch{}
+  if(active&&paid)try{const cents=purchaseCents(input.value);if(left!=null)left-=cents??0;}catch{badAllocation=true;}
  }
  const hint=f.querySelector('[data-m35-unallocated]');
- hint.textContent=!selected.length?'先选择要关联的库存物品。':!paid?'此付款类型不分配金额。':left==null?'填好实付后就能看到待分摊金额。':left<0?'分摊合计不能超过实付。':left===0?'已全部分摊。':'待分摊 ¥'+moneyInput(left);
+ hint.textContent=!selected.length?'先选择要关联的库存物品。':!paid?'此付款类型不分配金额。':badAllocation?'有一项分摊金额格式不正确，请核对后再计算余额。':left==null?'填好实付后就能看到待分摊金额。':left<0?'分摊合计不能超过实付。':left===0?'已全部分摊。':'待分摊 ¥'+moneyInput(left);
 }
-app.addEventListener('input',ev=>{const f=ev.target.closest('#m35-editor');if(f)purchaseEditorSync(f);});
+app.addEventListener('input',ev=>{
+ const f=ev.target.closest('#m35-editor');if(!f)return;
+ if(ev.target.matches('[aria-invalid="true"][aria-describedby="m35-editor-status"]'))try{
+  const value=purchaseCents(ev.target.value);
+  if(ev.target.name!=='amount'||value!=null){
+   ev.target.removeAttribute('aria-invalid');ev.target.removeAttribute('aria-describedby');
+   f.querySelector('[data-m35-status]').hidden=true;
+  }
+ }catch{}
+ purchaseEditorSync(f);
+});
 app.addEventListener('change',ev=>{const f=ev.target.closest('#m35-editor');if(!f)return;
  if(ev.target.name==='linked'&&ev.target.checked&&f.querySelectorAll('[name=linked]:checked').length>purchaseLineLimit){ev.target.checked=false;pop('一笔最多关联 '+purchaseLineLimit+' 件物品');}
  if(ev.target.name==='category'){
@@ -1976,16 +1986,26 @@ app.addEventListener('click',ev=>{
 async function savePurchaseEditor(f,o,id){
  if(f.dataset.saving)return;
  const before=context,status=f.querySelector('[data-m35-status]'),saveButton=f.querySelector('button[type=submit]');
- const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(msg);};
+ const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(invalidField?'请核对标出的金额。':msg);};
+ let invalidField=null;
+ const wrong=(field,msg)=>{invalidField=field;throw Error(msg);};
+ for(const el of f.querySelectorAll('[aria-describedby="m35-editor-status"]')){el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');}
  status.hidden=true;
  try{
   const prev=id&&one('purchases',id);
   if(id&&(!prev||baseRev(prev)!==Number(f.dataset.rev)))throw Error('这笔记录已更新或移除，请先核对最新账目。');
-  const paid=o.source==='购买',gift=o.source==='礼物',amount=paid?purchaseCents(o.amount):null;
-  if(paid&&amount===null)throw Error('请输入实付金额；不知道价格时请选择「价格未知」。');
+  const paid=o.source==='购买',gift=o.source==='礼物';
+  let amount=null;
+  if(paid)try{amount=purchaseCents(o.amount);}catch(err){wrong(f.elements.amount,err.message);}
+  if(paid&&amount===null)wrong(f.elements.amount,'请输入实付金额；不知道价格时请选择「价格未知」。');
   const selected=[...f.querySelectorAll('[data-m35-choice]')].filter(l=>l.querySelector('input').checked);
   const map=new Map([...f.querySelectorAll('[name=lineCents]')].map(v=>[v.dataset.key,v]));
-  const lines=selected.map(l=>{const [kind,item]=l.dataset.key.split(':');return {kind,id:item,amount:paid?purchaseCents(map.get(l.dataset.key)?.value):null};});
+  const lines=selected.map(l=>{
+   const [kind,item]=l.dataset.key.split(':'),input=map.get(l.dataset.key);
+   let share=null;
+   if(paid)try{share=purchaseCents(input?.value);}catch(err){wrong(input,`「${l.dataset.name}」分摊：${err.message}`);}
+   return {kind,id:item,amount:share};
+  });
   const name=o.name.trim()||(selected[0]?.dataset.name??'');
   if(!name)throw Error('请选一个物品，或在渠道与折扣备注里填写购买名称。');
   if(!ledgerCategories.includes(o.category)||selected.some(l=>l.dataset.cat!==o.category))throw Error('同一笔购买请关联同类物品。');
@@ -2010,6 +2030,11 @@ async function savePurchaseEditor(f,o,id){
  }catch(err){
   if(context!==before)return;
   report(err instanceof TypeError?'没收到保存确认。当前内容仍保留，重试不会重复新增。':err.message);
+  if(invalidField){
+   const details=invalidField.closest('details');if(details)details.open=true;
+   invalidField.setAttribute('aria-invalid','true');invalidField.setAttribute('aria-describedby',status.id);
+   invalidField.focus();
+  }
  }finally{delete f.dataset.saving;saveButton.disabled=false;}
 }
 async function refreshRefundPanel(link){

@@ -1445,7 +1445,7 @@ function purchaseEdit({id,url:u,canEdit}){
  ${more('多物品金额分配','box','<p>分摊不产生额外流水。金额留空就先不分给这一件。</p><p data-m35-unallocated role="status"></p><div data-m35-allocations>'+allocations+'</div>')}
  ${refundHistory(e).length?'<p class="m35-refund-note">已有退款 '+yuan(refundedTotal(e))+'，实付不得低于已退金额。</p>':''}
  <aside class="m35-note" aria-label="记账提示">${media('decorations/decoration-little-book.svg')}<ul><li>套装只记一笔，子册不重复计费。</li><li>未知价格可暂不填写。</li></ul></aside>
- <p data-m35-status class="m35-status" role="status" hidden></p>
+ <p id="m35-editor-status" data-m35-status class="m35-status" role="status" hidden></p>
  <button type="submit" class="btn primary m35-save">${m35Glyph('save')} 保存购买记录</button>
  <p class="m35-caption">${demo()?'M35 · 演示数据':'仅保存在当前小屋'}</p></form>`;
 }

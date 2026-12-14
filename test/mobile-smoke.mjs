@@ -2313,7 +2313,16 @@ try{
  assert.equal(await js('document.querySelectorAll("#m35-editor [name=linked]:checked").length'),2);
  assert.equal(await js('[...document.querySelectorAll("[name=lineCents]")].find(x=>x.dataset.key==="books:m35-set").value'),'131');
  await click('[data-m35-close]');
- await fill('[name=lineCents][data-key="books:m35-set"]','181');await submit();
+
+ const badAllocationSelector='[name=lineCents][data-key="books:m35-set"]';
+ const beforeInvalidM35=(await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases;
+ await fill(badAllocationSelector,'12,5');
+ await js(`document.querySelector(${JSON.stringify(badAllocationSelector)}).dispatchEvent(new Event('input',{bubbles:true}))`);
+ assert(await js('document.querySelector("[data-m35-unallocated]").textContent.includes("格式不正确")'));
+ await submit();
+ await wait(`document.activeElement.matches(${JSON.stringify(badAllocationSelector)})&&document.activeElement.getAttribute('aria-invalid')==='true'&&document.activeElement.value==='12,5'&&document.getElementById(document.activeElement.getAttribute('aria-describedby')).textContent.includes('小熊绘本套装')`);
+ assert.deepEqual((await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases,beforeInvalidM35);
+ await fill(badAllocationSelector,'181');await submit();
  await wait('document.querySelector("[data-m35-status]").textContent.includes("超过实付")');
  await fill('[name=lineCents][data-key="books:m35-set"]','130');await fill('[name=lineCents][data-key="books:m35-extra"]','29');
  await submit();await wait('location.pathname.startsWith("/spending/purchases/")&&!location.pathname.endsWith("/new")&&document.querySelector("main").textContent.includes("待分摊")');
