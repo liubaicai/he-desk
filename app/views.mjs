@@ -1985,7 +1985,7 @@ function avatarSettings({url,canEdit}){
  const q=url.searchParams,id=childProfile(one('settings','home')).id,wanted=q.get('versionId');
  const mismatchChild=q.has('childId')&&q.get('childId')!==id;
  const mismatchVersion=wanted&&wanted!==baseRevision;
- const header='<header class="m40-head">'+media('brand/wordmark-zh-light.svg')+'<a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝形象</h1></header>';
+ const header='<header class="m40-head">'+media('brand/wordmark-zh-light.svg','m40-brand')+media('decorations/m40-avatar-shelf-original.webp','m40-shelf-original')+'<a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝形象</h1></header>';
  if(mismatchChild)return header+note('找不到当前小屋的这个孩子。');
  const samples=['cardigan','floral-skirt','mary-jane'].map(template=>({base:baseRevision,template}));
  const status=mismatchVersion?'找不到此版本，当前默认模型没有变化。':'适配检查使用项目内置版型，仅作示意。';
