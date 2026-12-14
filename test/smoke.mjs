@@ -354,6 +354,32 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  assert.equal((await post(api+'delete-account',{code:sent.get(next)},guest)).status,200);
  assert.equal((await (await get(api+'session',guest)).json()).account,null);
  assert.equal((await (await get(record,owner)).json()).garments[0].name,'编辑可改');
+ // A report date selects the associated authorized photos, rather than photos uploaded during that period.
+ const pngTwo=Buffer.concat([png,Buffer.from([0])]);
+ const newPhoto=await fetch(base+'/api/media',{method:'POST',headers:{cookie:owner,origin:base,'content-type':'application/octet-stream'},body:Buffer.concat([header,jpg,pngTwo])});
+ assert.equal(newPhoto.status,200);const m45ExtraAsset=await newPhoto.json();
+ assert.notEqual(m45ExtraAsset.id,asset.id);
+ for(const [name,date,id,refs] of [['所选历史照片','2024-05-01','scope-a',{photo:asset.preview,back:asset.preview,notes:m45ExtraAsset.preview}],['范围外照片','2024-05-02','scope-b',{photo:m45ExtraAsset.preview}]]){
+  assert.equal((await post(record+'/garments/'+id,{...refs,name,date},owner,'PUT')).status,200);
+ }
+ const ranged=await (await post(exportPath+'?assets=list&from=2024-05-01&to=2024-05-01',{},owner)).json();
+ assert.equal(ranged.records.garments.length,1);
+ assert.deepEqual(ranged.assetManifest.map(x=>x.id),[asset.id]);
+ const allPhotos=await (await post(exportPath+'?assets=list',{},owner)).json();
+ assert.deepEqual(allPhotos.assetManifest.map(x=>x.id).sort(),[asset.id,m45ExtraAsset.id].sort());
+ const uploadDay=allPhotos.assetManifest.find(x=>x.id===m45ExtraAsset.id).created.slice(0,10);
+ const empty=await (await post(exportPath+'?assets=list&from='+uploadDay+'&to='+uploadDay,{},owner)).json();
+ assert.equal(empty.count,0);assert.deepEqual(empty.assetManifest,[]);
+ const scopedZip=await post(exportPath+'?assets=media&from=2024-05-01&to=2024-05-01',{},owner);
+ assert.equal(scopedZip.status,200);
+ const scopedNames=Buffer.from(await scopedZip.arrayBuffer());
+ assert(scopedNames.includes(Buffer.from(paths.source))&&scopedNames.includes(Buffer.from(paths.preview)));
+ assert(!scopedNames.includes(Buffer.from('photos/'+m45ExtraAsset.id)));
+ const zeroZip=await post(exportPath+'?assets=media&from='+uploadDay+'&to='+uploadDay,{},owner);
+ assert.equal(zeroZip.status,200);
+ const zeroNames=Buffer.from(await zeroZip.arrayBuffer());
+ assert(!zeroNames.includes(Buffer.from('photos/')));
+
  assert.equal((await post(api+'logout',{},owner)).status,200);
  assert.equal((await get(record,owner)).status,401);
 });

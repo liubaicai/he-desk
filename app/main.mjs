@@ -2333,7 +2333,7 @@ async function saveM37(f){
 function reportScope(o){
  const dates=o.from&&o.to?o.from+' 至 '+o.to:o.from?'从 '+o.from+' 开始':o.to?'截至 '+o.to:'全部时间';
  const kind=o.format==='csv'?'CSV 报表，不含照片':o.assets==='media'?'ZIP 记录和照片':o.assets==='list'?'JSON 记录和图片清单，不含照片':'JSON 记录，不含照片';
- return dates+' · '+kind;
+ return dates+' · '+kind+((o.from||o.to)&&o.format!=='csv'&&['list','media'].includes(o.assets)?' · 只含所选记录关联的照片':'');
 }
 function updateReportScope(f){
  const scope=f.querySelector('[data-m45-scope]');if(!scope)return;

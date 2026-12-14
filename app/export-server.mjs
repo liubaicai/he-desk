@@ -1,4 +1,5 @@
 import {reportZip} from './report-zip.mjs';
+import {bookSlots,garmentSlots} from './capture.mjs';
 import {demoPurchaseRows,purchaseTransactions,todayInHouse,transactionQuery} from './ledger.mjs';
 // Portable reports are deliberately not a restorable backup.
 const groups = ['garments','books','editions','reading','wear','outfits','observations','purchases','wishlist','weather','reminders'];
@@ -12,6 +13,17 @@ function clean(x,depth=0){
  if(Array.isArray(x))return x.map(v=>clean(v,depth+1));
  if(x&&typeof x==='object')return Object.fromEntries(Object.entries(x).filter(([key])=>!omit.has(key)&&!mediaText.test(key)).map(([key,v])=>[key,clean(v,depth+1)]));
  return x;
+}
+const assetSlots=new Set([...garmentSlots,...bookSlots].map(([key])=>key));
+const mediaRef=/^\/api\/media\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/(?:preview|source)$/;
+function collectPhotoRefs(value,ids,depth=0){
+ if(!value||typeof value!=='object'||depth>48)return;
+ if(Array.isArray(value)){for(const item of value)collectPhotoRefs(item,ids,depth+1);return;}
+ for(const [key,item] of Object.entries(value)){
+  if(assetSlots.has(key)&&typeof item==='string'){
+   const id=mediaRef.exec(item)?.[1];if(id)ids.add(id);
+  }else if(!omit.has(key))collectPhotoRefs(item,ids,depth+1);
+ }
 }
 const col = x => {
  let s=x==null?'':typeof x==='object'?JSON.stringify(x):String(x);
@@ -53,17 +65,18 @@ export function exportAPI(db,family,all){
   }
   const scope=a.home?a.home+':':'', filtered=!!(from||to);
   const inRange=d=>dayKey(d)&&(!from||d>=from)&&(!to||d<=to);
-  const records=Object.fromEntries(groups.map(k=>[k,[]]));
+  const records=Object.fromEntries(groups.map(k=>[k,[]])),photoIds=filtered&&extras!=='none'?new Set():null;
   for(const r of all.iterate(scope+'%',scope)){
    const kind=r.kind.slice(scope.length);
    if(!groups.includes(kind))continue;
    const x=JSON.parse(r.data);
    if(filtered&&!inRange([x.date,x.created].find(dayKey)))continue;
+   if(photoIds&&!x.deleted)collectPhotoRefs(x,photoIds);
    records[kind].push(clean(x));
   }
   const exportedAt=new Date().toISOString();
   const count=Object.values(records).reduce((n,g)=>n+g.length,0);
-  const media=extras!=='none'?assets.all(scope).filter(x=>!filtered||inRange(x.created.slice(0,10))):null;
+  const media=extras!=='none'?assets.all(scope).filter(x=>!photoIds||photoIds.has(x.id)):null;
   if(extras==='media'){
    const max=24*1024*1024, ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
    if(media.length>500||media.reduce((n,x)=>n+x.bytes+x.previewBytes,0)>max){json(res,413,{error:'照片包超过 24 MiB 或 500 张，请缩小日期范围后重试。'});return true;}

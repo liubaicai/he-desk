@@ -1492,7 +1492,10 @@ try{
  await wait('document.querySelector("[data-export-status]").textContent.includes("已发起 ZIP 下载")');
  const repeated45=new URL(requests.filter(x=>new URL(x).pathname==='/api/export').at(-1));
  assert.equal(repeated45.searchParams.get('assets'),'media');assert.equal(repeated45.searchParams.get('from'),'');
- await click('[name=format][value=json]');await fill('[name=assets]','media');await fill('[name=from]','');
+ await click('[name=format][value=json]');await fill('[name=assets]','media');
+ await js('document.querySelector("[name=from]").dispatchEvent(new Event("change",{bubbles:true}));void 0');
+ assert(await js('document.querySelector("[data-m45-scope]").textContent.includes("只含所选记录关联的照片")'));
+ await fill('[name=from]','');
  await js('document.querySelector("[name=from]").dispatchEvent(new Event("change",{bubbles:true}));void 0');
  if(shouldSnap('m45-export-390'))await js('document.querySelector(".data-card:last-child details").open=true');
  for(const width of [390,320])if(shouldSnap('m45-export-'+width)){
