@@ -304,9 +304,11 @@ function garmentCapture({url:u,canEdit}){
 const bookSlotPrompt={photo:'拍清书名与封面，保持完整入镜',copyrightPhoto:'拍清版权、版次及 ISBN',tocPhoto:'请拍清目录文字',boxPhoto:'拍清套装外盒名称和册数'};
 export function bookCaptureFrame(slot,src,status='',error=false,demoScene=false){
  const visual=src&&/^blob:/.test(src)?`<img src="${tx(src)}" alt="当前录入照片">`:img(src,'已保存照片');
- return (visual|| (demoScene&&slot==='photo'?img(A+'samples/books/sample-book-capture-scene.webp','封面拍摄示例，不会保存'):`<div class="m21-no-photo">${captureIcon('book')}<strong>${tx(bookSlots.find(([k])=>k===slot)?.[1]||'封面')}</strong><small>拍照或从相册选一张</small></div>`))+
-  `<div class="m21-framing${demoScene&&!src&&slot==='photo'?' already-framed':''}" aria-hidden="true"></div><div class="m21-frame-label">${captureIcon('camera')} ${bookSlotPrompt[slot]||bookSlotPrompt.photo}</div>
-  <span role="status" class="m21-photo-status${error?' is-error':''}"${status?'':' hidden'}>${tx(status)}</span>${visual?control('放大查看','m21-zoom',slot,'tiny m21-zoom'):''}`;
+ const prompt=`<div class="m21-frame-label">${captureIcon('camera')} ${bookSlotPrompt[slot]||bookSlotPrompt.photo}</div>`;
+ const notice=`<span role="status" class="m21-photo-status${error?' is-error':''}"${status?'':' hidden'}>${tx(status)}</span>`;
+ if(visual)return `<div class="m21-selected-media">${visual}</div><div class="m21-selected-tools"><div>${prompt}${notice}</div>${control('放大查看','m21-zoom',slot,'tiny m21-zoom')}</div>`;
+ return (demoScene&&slot==='photo'?img(A+'samples/books/sample-book-capture-scene.webp','封面拍摄示例，不会保存'):`<div class="m21-no-photo">${captureIcon('book')}<strong>${tx(bookSlots.find(([k])=>k===slot)?.[1]||'封面')}</strong><small>拍照或从相册选一张</small></div>`)+
+  `<div class="m21-framing${demoScene&&slot==='photo'?' already-framed':''}" aria-hidden="true"></div>${prompt}${notice}`;
 }
 function bookCapture({url:u,canEdit}){
  const scope=captureTarget(u.searchParams,'books',one),row=scope.row,slot=captureSlot(u.searchParams,'books');
