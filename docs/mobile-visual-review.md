@@ -700,3 +700,7 @@
 ### M42 · 原稿邀请插画
 
 - `bg-invite-outdoor-art.webp` 是仓库原稿 `assets/design/mobile/pages/m42-invite.png`（1024 × 1536）中 x=20–1004、y=95–423 的非文字插画裁切；保留户外木屋、兔子和书本。原稿标题、账号、按钮未入图；有效期、权限、隐私说明和所有操作仍由页面实时渲染。
+
+### M43 · 偏好页原稿书架插画
+
+- `bg-preferences-original-header.webp` 取自仓库 `assets/design/mobile/pages/m43-preferences.png`（1024 × 1536）右上 x=666–1023、y=0–220 的无字装饰。实际标题、返回、分组、表单和保存均保留。
