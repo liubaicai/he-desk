@@ -189,6 +189,15 @@ try{
  await wait('document.querySelector(".m21-photo-status").textContent.includes("待保存")');
  const m21PendingSrc=await js('document.querySelector(".m21-frame img").src');
  const m21BeforePreview=await readM21();
+ const m21BeforeInvalid=requests.filter(x=>x.endsWith('/api/media')).length;
+ await js(`(()=>{const el=document.querySelector('[data-photo]:not([capture])'),f=new DataTransfer();
+  el.files=f.files;el.dispatchEvent(new Event('change',{bubbles:true}));
+  f.items.add(new File(['synthetic unsupported format'],'misleading.jpg',{type:'image/heif'}));
+  el.files=f.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('document.querySelector(".m21-photo-status.is-error")?.textContent.includes("暂不支持 HEIC / HEIF")');
+ assert(await js('document.querySelector(".m21-photo-status").textContent.includes("手动输入")'));
+ assert.equal(await js('document.querySelector(".m21-frame img").src'),m21PendingSrc);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,m21BeforeInvalid);
  await click('[data-action=m21-zoom]');await wait('!!document.querySelector("dialog[open] figure img")');
  assert.equal(await js('document.querySelector("dialog figure img").src'),m21PendingSrc);
  assert.match(m21PendingSrc,/^blob:/);assert.deepEqual(await readM21(),m21BeforePreview);
@@ -815,7 +824,8 @@ try{
  const lastFront=await js('document.querySelector("#photo-frame img").src');
  await js('finishOld()');await wait('window.oldDecoded');
  await js('chooseTestPhoto(document.querySelector("[data-photo]"),new Blob(["not an image"]),"failed.webp","image/webp")');
- await wait('document.querySelector(".m10-photo-state.is-error")?.textContent.includes("保留上一张")');
+ await wait('document.querySelector(".m10-photo-state.is-error")?.textContent.includes("不能打开这张照片")');
+ assert(await js(`(()=>{const text=document.querySelector('.m10-photo-state').textContent;return text.includes('保留上一张')&&text.includes('手动录入')&&!text.includes('decoded');})()`));
  assert.equal(await js('document.querySelector("#photo-frame img").src'),lastFront);
  const zoomWrites=requests.filter(x=>x.endsWith('/api/media')).length;
  await click('[data-action=m10-zoom]');

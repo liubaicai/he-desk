@@ -359,16 +359,26 @@ document.addEventListener('change',async e=>{
  finally{if(f.scanAbort===aborter)f.scanAbort=null;bitmap?.close();}
 });
 async function imageFile(file){
- if(!/\.(?:heic|heif)$/i.test(file?.name||'')&&!['image/jpeg','image/png','image/webp'].includes(file?.type))throw Error('请选择 JPEG、PNG 或 WebP');
- if(/\.(?:heic|heif)$/i.test(file?.name||''))throw Error('此版本尚未支持 HEIC，请在相册中选 JPEG、PNG 或 WebP');
+ if(/\.(?:heic|heif)$/i.test(file?.name||'')||/^image\/(?:heic|heif)(?:-sequence)?$/i.test(file?.type||''))throw Error('暂不支持 HEIC / HEIF，请从相册改选 JPEG、PNG 或 WebP');
+ if(!['image/jpeg','image/png','image/webp'].includes(file?.type))throw Error('请选择 JPEG、PNG 或 WebP');
  if(file.size>20*1024*1024)throw Error('请选 20 MB 以内的照片');
- const map=await createImageBitmap(file);const cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(map.width,map.height));
+ let map;
+ try{map=await createImageBitmap(file);}catch{throw Error('不能打开这张照片，请从相册换一张');}
+ const cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(map.width,map.height));
  cv.width=Math.round(map.width*s);cv.height=Math.round(map.height*s);cv.getContext('2d').drawImage(map,0,0,cv.width,cv.height);map.close();const preview=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));if(!preview)throw Error('图片预览无法生成');return preview;
 }
 function photoStatus(c,key){
  const src=c.pending[key]?.url||c.source[key];
  if(c.uploads[key])return '正在处理照片…';
- if(c.issues[key])return c.issues[key]+(src?'。已保留上一张照片。':'。请重新拍照或从相册选择。');
+ if(c.issues[key]){
+  const state=src?'。已保留上一张照片':'';
+  if(c.kind==='books')return c.issues[key]+state+'。也可以手动输入。';
+  if(c.kind==='garments'){
+   const editing=c.target?.mode==='edit'||c.target?.mode==='draft'&&context.url.searchParams.get('editor')==='1';
+   return c.issues[key]+state+(editing?'。也可返回衣物编辑。':'。也可以手动录入。');
+  }
+  return c.issues[key]+(state?state+'。':'。请重新拍照或从相册选择。');
+ }
  const name=captureSlots(c.kind).find(([k])=>k===key)?.[1]||'照片';
  return c.pending[key]?(c.pending[key].saved?'已上传，等待写入记录':name+'已选 · 待保存'):src?name+'已保存':'';
 }
