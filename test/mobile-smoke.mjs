@@ -708,6 +708,19 @@ try{
  await open('/books?inventoryStatus=曾经持有','晚安小月亮',reminderOrigin);
  assert.equal((await read20('m20-b')).archived,true);
  await open('/settings/preferences','偏好与提醒');await js('document.querySelector("#inventory").open=true');await snap('inventory-preferences');
+ await fill('[name=city]','杭州');await fill('[name=activity]','户外散步');await fill('[name=readingLanguage]','中文');await fill('[name=readingTheme]','认知');
+ await fill('[name=threshold_0]','');
+ await submit();await wait('location.pathname==="/settings"');
+ await open('/settings/preferences?tab=outfit','穿衣与天气');
+ assert(await js('document.querySelector("#weather-profile").open&&!document.querySelector("#inventory").open&&document.querySelector("[name=city]").value==="杭州"&&document.querySelector("[name=threshold_0]").value===""'));
+ for(const width of [390,320])if(shouldSnap('m43-preferences-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m43-preferences-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  // A legacy inventory row can still carry the old draft kind. The edit detour must update that row.
  await putHome('garments',wornId,{...washable,care:'可穿',kind:'garments'});
  await putHome('purchases','m10-linked',{garmentId:wornId,name:'原购买备注',category:'衣物',amount:null,gift:true,date:'2024-04-01'});
@@ -1264,6 +1277,18 @@ try{
  assert(await js('document.querySelector(".m38-house").textContent.includes("查看成员")&&![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")'));
  await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
  assert(await js('document.querySelectorAll(".m41-person").length===1&&!document.querySelector(".m41-invite")'));
+ const viewerRequests43=requests.length;
+ await open('/settings/preferences?tab=display','显示与无障碍',familyOrigin);
+ assert(await js('document.querySelector("#display").open&&!document.querySelector("#weather-profile")'));
+ await fill('[name=displayScale]','large');await js('document.querySelector("[name=displayScale]").dispatchEvent(new Event("change",{bubbles:true}))');
+ assert(await js('document.documentElement.dataset.scale==="large"'));
+ await submit();await wait('location.pathname==="/settings"');
+ await open('/settings/preferences?tab=display','显示与无障碍',familyOrigin);
+ assert(await js('document.querySelector("[name=displayScale]").value==="large"&&document.documentElement.dataset.scale==="large"'));
+ assert(!requests.slice(viewerRequests43).includes(familyOrigin+'/api/records/child/preferences'));
+ await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
+ assert.equal(await js('document.documentElement.dataset.scale'),'large');
+
  for(const p of ['/settings/account','/settings/family',invite]){
   const r=await fetch(familyOrigin+p);assert.equal(r.status,200);
  }

@@ -1,3 +1,4 @@
+import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
 import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText} from './book-history.mjs';
@@ -1532,21 +1533,25 @@ function remindersPage({url:u,canEdit=true}){
  `<details class="m19-types"${type!=='all'?' open':''}><summary>按类型筛选 · ${typeLabel}</summary><div class="chips">${tabs(types,'type',type)}</div></details>`+
  (demo()?'<p class="m19-demo">M19 · 演示数据</p>':'');
 }
-function preferences(){
- const x=state.settings,t=x.thresholds??defaultThresholds;
- const section=(key,title,body,open=false)=>`<details class="preferences-group" id="${key}" ${open?'open':''}><summary>${title}</summary><div class="fields">${body}</div></details>`;
- return heading('偏好与提醒')+
- form('preferences','home',
- section('weather-profile','穿衣与天气',
- select('家庭体感偏好','layerFeeling',['偏冷','适中','偏热'],x.layerFeeling||'适中')+
- field('默认城市','city',x.city,'text','maxlength="40"')+select('默认活动','activity',activeKinds,x.activity||'日常'),true)+
- section('reading-profile','阅读偏好',
- select('阅读语言','readingLanguage',[['','不限'],'中文','英文','双语','其他'],x.readingLanguage)+select('阅读主题','readingTheme',[['','不限'],...themes],x.readingTheme)+field('参考预算（元）','readingBudget',x.readingBudget,'number','min="0" step="0.01"'))+
- section('inventory','库存与尺码提醒',`<p class="muted">留空或 0 不提醒。复查按最后一次手动确认尺码的日期计算。</p><div class="two-cols">${categories.map((g,i)=>field(g+'最低数量','threshold_'+i,t[g]??'','number','min="0" max="99"')).join('')}</div>`+field('尺码复查天数','fitReviewDays',x.fitReviewDays??'','number','min="0" max="365"'))+
- section('notice-profile','通知方式','<p class="muted">目前只显示应用内提醒，不会要求定位或推送权限。</p>')+
- section('display','显示与无障碍',select('字体','displayScale',[['normal','标准'],['large','大字']],x.displayScale||'normal')+select('动态效果','motion',[['normal','标准'],['reduce','减少动态']],x.motion||'normal'))+
- section('data-mode','演示数据',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')),'保存偏好')+
- note('保存后按当前衣柜重新计算推荐和提醒。');
+function preferences({url,canEdit,settingsIdentity,display}){
+ const x=state.settings,t=x.thresholds??defaultThresholds,profile=childProfile(one('settings','home'));
+ const requested=url.searchParams.get('tab'),tab=preferenceTabs.includes(requested)?requested:'outfit',anchor=url.hash.slice(1);
+ const local=settingsIdentity?.mode==='local';
+ const section=(key,mode,title,symbol,body,sub='')=>'<details class="m43-section" id="'+key+'" '+(tab===mode||anchor===key?'open':'')+'><summary>'+icon(symbol)+'<strong>'+title+'</strong>'+(sub?'<small>'+tx(sub)+'</small>':'')+icon('chevron-down')+'</summary><div class="m43-fields">'+body+'</div></details>';
+ const fitting='<fieldset class="m43-feeling"><legend>体感</legend><div>'+feelings.map(v=>'<label><input type="radio" name="layerFeeling" value="'+v+'" '+((x.layerFeeling||'适中')===v?'checked':'')+'><span>'+v+'</span></label>').join('')+'</div></fieldset>';
+ const header='<header class="m43-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>偏好与提醒</h1>'+media('brand/wordmark-zh-light.svg','m43-brand')+media('decorations/prop-oak-plank-thumb.webp','m43-plank')+media('decorations/prop-whale-plush.webp','m43-whale')+media('decorations/prop-pothos-thumb.webp','m43-plant')+'</header>';
+ return header+'<form data-form="preferences" data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'">'+
+ (canEdit?section('weather-profile','outfit','穿衣与天气','nav-wardrobe-outline',fitting+
+ '<label class="field m43-field">城市<input name="city" list="m43-cities" maxlength="40" value="'+tx(x.city||'')+'" placeholder="手动选择或输入"></label><datalist id="m43-cities">'+['北京','上海','广州','深圳','杭州','成都','武汉','南京','天津','重庆','西安','苏州'].map(c=>'<option value="'+c+'"></option>').join('')+'</datalist>'+
+ select('默认活动','activity',activeKinds,x.activity||'日常'))+
+ section('reading-profile','reading','阅读偏好','book-open',
+ select('阅读语言','readingLanguage',[['','不限'],...languages],x.readingLanguage||'')+select('阅读主题','readingTheme',[['','不限'],...themes],x.readingTheme||'')+field('参考预算（元）','readingBudget',x.readingBudget,'number','min="0" max="1000000" step="0.01"'),[x.readingLanguage,x.readingTheme].filter(Boolean).join(' / '))+
+ section('inventory','reminders','库存与尺码提醒','book-set','<p>留空或填 0 不提醒。尺码复查按最后一次手动确认日期计算。</p><div class="two-cols">'+categories.map((g,i)=>field(g+'最低数量','threshold_'+i,t[g]??'','number','min="0" max="99"')).join('')+'</div>'+field('尺码复查天数','fitReviewDays',x.fitReviewDays??'','number','min="0" max="365"')):'<p class="m43-info">当前角色只能在此设备修改字体和动态效果。</p>')+
+ section('notice-profile','notice','通知方式','sun','<p>目前只显示应用内提醒，不会请求定位或外部推送。</p>'+btn('查看或暂缓提醒','/reminders','tiny'),'应用内')+
+ section('display','display','显示与无障碍','settings',select('字体','displayScale',[['normal','标准'],['large','大字']],display?.displayScale||'normal')+
+ select('动态效果','motion',[['normal','标准'],['reduce','减少动态']],display?.motion||'normal')+'<p>即时预览。保存后只影响当前账号在这台设备的显示。</p>','字体 / 减少动态')+
+ (local?section('data-mode','data','演示数据','observation',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')):'')+
+ '<button type="submit" class="btn primary m43-save">保存偏好</button></form><p class="m43-foot">'+(canEdit?'保存后更新推荐与提醒。':'显示偏好仅保存在此设备。')+'</p>';
 }
 const outfitMark=(name)=>{
  const paths={hanger:'<path d="M10 6a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.8v1.2l8.4 5.3a1.5 1.5 0 0 1-.8 2.8H4.4a1.5 1.5 0 0 1-.8-2.8l8.4-5.3"/>',heart:'<path d="M12 20S3 15 3 8.8C3 4.4 8.5 2.7 12 7c3.5-4.3 9-2.6 9 1.8C21 15 12 20 12 20Z"/>',swap:'<path d="M20 8a8 8 0 0 0-14-1L4 10m0 0V4m0 6h6m10 4a8 8 0 0 1-14 3l-2-3m16 0v6m0-6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',bookmark:'<path fill="#fff6e5" stroke="none" d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.5l6.2-.9Z"/>'};

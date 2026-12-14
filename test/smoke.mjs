@@ -215,10 +215,20 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  const unrelated=await post(record+'/settings/home',{...after39.settings[0],city:'苏州',nickname:'旧页面的昵称',measurements:[]},owner,'PUT');
  assert.equal(unrelated.status,200);
  const preserved=await unrelated.json();assert.equal(preserved.city,'苏州');assert.equal(preserved.nickname,'小鲸宝');assert.equal(preserved.measurements.length,1);
+ const prefs=record+'/child/preferences';
+ const prefs43={childId:original.id,revision:preserved._rev,city:'苏州',activity:'户外散步',layerFeeling:'适中',readingLanguage:'中文',readingTheme:'认知',readingBudget:'88.50',threshold_0:'0',fitReviewDays:'7',household:'不允许改名',birth:'2000-01'};
+ assert.equal((await post(prefs,{...prefs43,threshold_0:'-1'},guest)).status,422);
+ const set43=await post(prefs,prefs43,guest);assert.equal(set43.status,200);
+ const result43=await set43.json();
+ assert.equal(result43.household,'测试之家');assert.equal(result43.birth,'2024-05');assert.equal(result43.measurements.length,1);
+ assert.deepEqual([result43.readingBudget,result43.fitReviewDays,result43.thresholds],[88.5,7,{}]);
+ assert.equal((await post(prefs,prefs43,guest)).status,409);
+
  assert.deepEqual((await (await get(child,other)).json()).history,[]);
  assert.equal((await post(api+'member',{id:mine.account.id,role:'viewer'},owner)).status,200);
  assert.deepEqual(await (await get(child,guest)).json(),{id:original.id,nickname:'小鲸宝'});
  assert.equal((await post(child,m39,guest)).status,403);
+ assert.equal((await post(prefs,prefs43,guest)).status,403);
 
  assert.equal((await post(exportPath,{},guest)).status,403);
  assert.equal((await post(api+'member',{id:mine.account.id,role:'remove'},owner)).status,200);

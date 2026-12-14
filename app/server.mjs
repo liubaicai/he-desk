@@ -1,3 +1,4 @@
+import {childPreferences} from './preferences.mjs';
 import {childProfile,currentChildId,profilePatch,measurementInput} from './child-profile.mjs';
 import {priceBatchLimit,recordRevision,priceGap,dateGap,setMembers as registeredSetMembers,backfillKey,backfillId,backfillInput} from './price-backfill.mjs';
 import {readingSnapshot,readingSources,readingInput} from './book-history.mjs';
@@ -106,6 +107,20 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!family.local&&!access?.home)return json(res,access?403:401,{error:access?'请先建立或加入小屋':'请先登录'});
         scope=pref(access?.home);
         if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
+      }
+      if(p==='/api/records/child/preferences'&&req.method==='POST'){
+        const input=await body(req),fields=childPreferences(input,{local:family.local});
+        if(!fields)return json(res,422,{error:'请核对城市、阅读预算和提醒数值。'});
+        if(!family.local){
+          const current=family.session(req);
+          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});
+        }
+        const existing=stored(scope,'settings','home'),profile=childProfile(existing);
+        if(input.childId!==profile.id)return json(res,404,{error:'未找到当前孩子'});
+        if(input.revision!==profile.revision)return json(res,409,{error:'设置已被更新，请刷新核对后再保存。'});
+        const next={...existing,...fields,id:'home',_rev:profile.revision+1};
+        put.run(scope+'settings','home',JSON.stringify(next),new Date().toISOString());
+        return json(res,200,next);
       }
       if(p==='/api/records/child/profile'&&['GET','POST'].includes(req.method)){
         const prior=stored(scope,'settings','home'),profile=childProfile(prior);
@@ -607,7 +622,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       let target, code=200;
       if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
