@@ -949,6 +949,16 @@ try{
  const b=await fillVariant('#b35d84');
  assert.notEqual(a,b);assert.equal((await getModel()).active,a);
  await draw(b,'#b35d84');
+ assert.equal(await js('document.querySelector(".m55-reference").querySelectorAll("figure").length'),2);
+ assert.match(await js('document.querySelector(".m55-check").textContent'),/正面、侧面和背面/);
+ for(const width of [390,320])if(shouldSnap('m55-model-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await js('window.scrollTo(0,0)');await nap(85);await snap('m55-model-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await js('document.querySelector("#tryon-stage").scrollIntoView({block:"center"})');await nap(130);await snap('model-front');
  await click('[data-action=stage-angle][data-value="90"]');await nap(130);await snap('model-side');
  await click('[data-action=stage-angle][data-value="180"]');await nap(130);await snap('model-back');

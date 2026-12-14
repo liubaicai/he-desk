@@ -2097,6 +2097,31 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m54-actions,.m54-more{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
 .m54-actions>*{flex:1 1 70px}.m54-more>*{flex:1 1 115px}
 
+/* M55 · review surface, shared WebGL stage unchanged */
+#app:has(.m55-main){background:linear-gradient(#f8f5ef,#f4faff 72%,#fff7ed)}
+.m55-main{padding:4px 12px 16px}
+.m55-head{display:grid;grid-template-columns:31px minmax(0,1fr) 81px;align-items:center;gap:6px;margin:0 0 8px;color:#23516a;min-height:36px}
+.m55-head>a{border:1px solid #e2e6dd;background:white;display:grid;place-items:center;border-radius:11px;height:31px;font-size:22px;text-decoration:none}
+.m55-head h1{font-size:clamp(16px,5vw,21px);margin:0}.m55-head img{width:100%}
+.m55-content .model-hero,.m55-content .model-version-card{border-radius:12px;background:#e9f3f7}
+.m55-modes{margin:7px 0}.m55-content .model-version-card{padding:7px;margin:6px 0}
+.m55-stage{background:#fffdf8;border:1px solid #f0e4d1;border-radius:16px;overflow:hidden;position:relative}
+.m55-stage .stage{border:0;border-radius:0;min-height:255px;height:clamp(255px,87vw,360px);margin:0}
+.m55-stage .stage+.line{padding:4px 7px;margin:0;gap:6px}
+.m55-stage .stage+.line small{font-size:.72rem}
+.m55-presentation{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px;background:#fff7e7;margin:0;color:#235e7c}
+.m55-presentation span{background:#2f6c89;color:white;border-radius:999px;padding:4px 10px;font-size:.77rem}
+.m55-stage .try-angle-dock{pointer-events:none;bottom:8px}
+.m55-stage .try-angle-dock button{pointer-events:auto;background:#fff9e9}
+.m55-stage #stage-label{bottom:37px}
+.m55-reference,.m55-check{background:#f2f8fb;border:1px solid #e0edf3;border-radius:13px;margin:7px 0;padding:8px}
+.m55-reference{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,63px) minmax(0,63px);gap:5px;align-items:center}
+.m55-reference h2{font-size:.86rem;color:#2c5c74;margin:0}
+.m55-reference p,.m55-reference figcaption{font-size:.66rem;color:#49677a;margin:0;overflow-wrap:anywhere}
+.m55-reference figure{margin:0;text-align:center}.m55-reference figure img{width:100%;height:43px;object-fit:contain}
+.m55-check summary{font-weight:700;font-size:.86rem;color:#2c5c74}.m55-check ul{margin:4px 0 0;padding-left:18px;color:#426475;font-size:.72rem}
+.m55-decision>*{flex:1 1 auto}
+
 #app:has(.m54-head){background:linear-gradient(#fff8f2,#faf5ee 68%,#fff9ee)}
 .m54-mast{text-align:center;margin:5px 0 0}.m54-mast img{width:116px;max-height:26px}
 .m54-head{margin:2px 0 5px;grid-template-columns:36px minmax(0,1fr) auto;color:#263a43;gap:7px}
