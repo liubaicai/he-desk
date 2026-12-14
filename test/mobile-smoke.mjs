@@ -1560,6 +1560,10 @@ try{
  await js('window.m32Write();window.m32Write=null;void 0');
  await wait('location.pathname.startsWith("/growth/nodes/") && document.querySelector("main").textContent.includes("发现叶子变黄")');
  assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过")'));
+ await open('/growth','发现叶子变黄',growthOrigin);
+ assert.equal(await js('document.querySelector(".m04-source").textContent.trim()'),'查看观察');
+ assert.equal(await js('new URL(document.querySelector(".m04-card .actions a").href).searchParams.get("nodeId")'),'感官');
+ await click('.m04-source');await wait('location.pathname.startsWith("/growth/observations/")&&document.querySelector("main").textContent.includes("发现叶子变黄")');
  const edId='edition-growth-library';
  await putGrowth('editions',edId,{name:'小熊的四季',tag:'感官',photo:'/assets/samples/books/sample-book-four-seasons-thumb.webp'});
  for(const [n,d] of [[1,'2026-12-06'],[2,'2026-12-08']]){
@@ -1568,6 +1572,15 @@ try{
  await open('/growth','小熊的四季',growthOrigin);
  assert.equal(await js('document.querySelector("[data-growth-count]").textContent'),'1');
  assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-12-08")'));
+ assert.equal(await js('document.querySelector(".m04-source").pathname'),'/reading-logs/growth-reading-2');
+ for(const width of [390,320])if(shouldSnap('m04b-growth-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m04b-growth-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  await snap('growth-narrow');
  await click('.m04-recent');await wait('location.pathname==="/growth/timeline"');
  const m33Ids='[...document.querySelectorAll("[data-m33-id]")].map(a=>a.dataset.m33Kind==="reading"?a.dataset.m33Id:"observation")';

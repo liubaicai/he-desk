@@ -1063,9 +1063,11 @@ const growthBadges=node=>`<span class="growth-badges">${(node?.labels?.length?no
 function growth({canEdit}){
  const data=growthData(),{events,nodes,readingCount,activeCount,observationCount}=data;
  const last=events[0],featured=events.find(x=>hasGrowthTheme(x.tag))||last,related=nodes.find(x=>x.tag===featured?.tag);
- const b=featured?.bookId?one('books',featured.bookId):featured?.editionId?one('editions',featured.editionId):null;
- const readFast=featured?.kind==='reading'?'/reading-logs?'+new URLSearchParams(featured.editionId?{editionId:featured.editionId}:featured.bookId?{bookId:featured.bookId}:{}):'/reading-logs';
- const featImage=featured?.kind==='observation'?featured.photo:b?.photo;
+ const b=featured?.kind==='reading'?exactGrowthBook(featured):null;
+ const isObservation=featured?.kind==='observation';
+ const featurePath=isObservation?observedLink(featured,new URLSearchParams({returnTo:'/growth'})):featured?readingLink(featured):'/bookshelf';
+ const featureAction=isObservation?' 查看观察':featured?' 查看共读':' 去书架共读';
+ const featImage=isObservation?featured.photo:featured?.photo||b?.book?.photo;
  const info=featured?.kind==='reading'?readingSummary(featured):featured?[observationLabel(featured.evidence), featured.date].filter(Boolean).join(' · '):'';
  const canObserve=canEdit;
  return `<div class="m04-heading">
@@ -1075,6 +1077,7 @@ function growth({canEdit}){
  <span>${icon('book-open')}共读 <b>${readingCount}</b> 次</span><span>${media('decorations/decoration-leaf.svg')}点亮 <b data-growth-count>${activeCount}</b> 类</span>
  ${canObserve?`<span>${icon('search')}观察 <b>${observationCount}</b> 条</span>`:''}</div>
  <div class="m04-tree">${media('illustrations/illustration-growth-tree-mobile.webp','m04-tree-art')}
+ <div class="m04-tree-props" aria-hidden="true">${media('decorations/decoration-little-book.svg','m04-tree-book')}${media('decorations/prop-whale-plush.webp','m04-tree-whale')}${media('decorations/decoration-flower.svg','m04-tree-flower')}</div>
  ${nodes.map((n,i)=>{
    const [key,x,y]=growthItems[i],label=n.labels.join('、')||'尚待探索';
    return `<a data-node="${n.tag}" data-lit="${n.active?'yes':'no'}" class="m04-node${related?.tag===n.tag?' selected':''}" href="${growthNode(n.tag)}" style="--x:${x}%;--y:${y}%" aria-label="${n.tag}：${label}">
@@ -1085,7 +1088,7 @@ function growth({canEdit}){
  <div class="grow"><h2>${featured?tx(featured.name):'一起记录第一个成长瞬间'}</h2>
  <small>${featured?tx(info):'共读或记录一次生活观察，树上就会出现相应的记录。'}</small>
  ${related?growthBadges(related):''}</div></div>
- <div class="actions">${canEdit?btn('⊕ 添加观察','/growth/observations/new'):''}${btn(icon('book-open')+(featured?' 阅读记录':' 去书架共读'),featured?readFast:'/bookshelf','primary')}</div>`,'m04-card')+
+ <div class="actions">${canEdit?btn('⊕ 添加观察','/growth/observations/new'+(related?'?'+nodeQ(related.tag):'')):''}${btn(icon(isObservation?'search':'book-open')+featureAction,featurePath,'primary m04-source')}</div>`,'m04-card')+
  `<a href="/growth/timeline" class="m04-recent">${media('decorations/decoration-leaf.svg')}<b>最近的成长瞬间</b><small>${last?tx([last.date,last.name].filter(Boolean).join(' · ')):'还没有可显示的记录'}</small>${arrow}</a>
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }
