@@ -1643,9 +1643,9 @@ function weatherPage({url:u,canEdit=true}){
   <div class="m18-temp">${valid?'<strong>'+tx(w.temp)+'<sup>°C</sup></strong><b>'+tx(example?'多云':conditions.find(x=>x[0]===w.rain)?.[1]||'降雨待确认')+'</b>':'<b>待填'+(plan?'计划条件':'天气')+'</b>'}</div>
   <p>${info}</p>
  </section>
- ${example?'':`<div class="m18-modes" role="navigation" aria-label="天气查看范围"><a href="/weather" data-m18-mode="today" ${plan?'':'aria-current="page"'}>今天的条件</a><a href="/weather?plan=1" data-m18-mode="plan" ${plan?'aria-current="page"':''}>未来出行计划</a></div>`}
  ${example?`<section class="m18-hours" aria-label="逐时预报演示">${[[10,19],[12,21],[14,22],[16,20]].map(([hour,temp],i)=>`<div><span>${hour}时</span>${sky(i===3?'neutral':'cloudy')}<b>${temp}°</b></div>`).join('')}</section>`:
- `<section class="m18-no-hours"><div><b>逐时预报</b><span>暂不可用</span></div><a href="/weather?example=1">看演示 ›</a></section>`}
+ `<div class="m18-mode-block"><div class="m18-modes" role="navigation" aria-label="天气查看范围"><a href="/weather" data-m18-mode="today" ${plan?'':'aria-current="page"'}>今天的条件</a><a href="/weather?plan=1" data-m18-mode="plan" ${plan?'aria-current="page"':''}>未来出行计划</a></div>
+ <div class="m18-no-hours"><span>逐时预报未接通</span><a href="/weather?example=1" aria-label="看预报演示（非实况）">看演示 ›</a></div></div>`}
  <form class="m18-form" data-form="weather" data-id="${plan?'plan':'home'}" data-home-rev="${state.weather?state.weather._rev??1:0}" data-plan-rev="${state.weatherPlan?state.weatherPlan._rev??1:0}" data-date="${tx(initially)}" data-period="${tx(w?.period||'all')}" data-city="${tx(String(city).trim())}">
   <fieldset class="m18-fields"${edit?'':' disabled'}>
    <section class="m18-outing">
