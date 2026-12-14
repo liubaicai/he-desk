@@ -2119,11 +2119,26 @@ async function saveBookEditor(f,data,mode){
  const scope=context,id=f.dataset.id,fresh=f.dataset.draft==='yes',rev=Number(f.dataset.rev),subject=one(fresh?'drafts':'books',id);
  const box=f.querySelector('.m23-status'),status=box.firstElementChild,reload=box.querySelector('[data-m23-refresh]');
  const report=t=>{box.hidden=false;status.textContent=t;};
+ const isbn=f.elements.isbn;
+ if(isbn.getAttribute('aria-describedby')==='m23-isbn-status'){
+  isbn.removeAttribute('aria-invalid');isbn.removeAttribute('aria-describedby');
+  status.removeAttribute('id');reload.style.removeProperty('display');box.hidden=true;f.insertBefore(box,f.querySelector('.m23-submit'));
+ }
  reload.hidden=true;
  const initial=JSON.parse(f.dataset.initial||JSON.stringify(editorSnapshot(f)));
  const form=Object.fromEntries(data);
  let fields;
- try{fields=readBookEditor(form,{partial:mode==='draft'});}catch(e){report(e.message+'。本页填写仍保留。');return;}
+ try{fields=readBookEditor(form,{partial:mode==='draft'});}catch(e){
+  if(e.field==='isbn'){
+   const label=isbn.closest('.field');
+   label.closest('details').open=true;
+   label.after(box);status.id='m23-isbn-status';reload.style.display='none';
+   isbn.setAttribute('aria-invalid','true');isbn.setAttribute('aria-describedby',status.id);
+  }
+  report(e.message+'。本页填写仍保留。');
+  if(e.field==='isbn')isbn.focus();
+  return;
+ }
  const source=form.purchaseSource||'none',purchase={source,amount:form.purchaseAmount||'',date:source==='none'?'':form.purchaseDate||''};
  if(source!=='none'&&f.elements.purchaseDate.validity.badInput){report('请填写有效的购买日期，或留空待补。');f.elements.purchaseDate.focus();return;}
  const members=fresh&&fields.format==='set'?[...(form.memberNames||'').split(/\n/).map(n=>n.trim()).filter(Boolean).map(name=>({name,summary:subject?.members?.find(m=>!m.bookId&&m.name===name)?.summary||''})),

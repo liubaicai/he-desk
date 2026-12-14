@@ -2,7 +2,7 @@ import {isoDate} from './ledger.mjs';
 import {isbnKey,bookInventory,bookInventoryStates,bookReadingStates,normText} from './books.mjs';
 
 export const bookMediaFields=['photo','copyrightPhoto','tocPhoto','boxPhoto'];
-const invalid=t=>{throw Object.assign(Error(t),{code:422});};
+const invalid=(t,field)=>{throw Object.assign(Error(t),field?{code:422,field}:{code:422});};
 const sizes={name:160,author:160,translator:160,publisher:160,edition:120,isbn:36,language:40,medium:40,format:12,tag:40,readingStatus:20,inventoryStatus:20,position:160,summary:3000,toc:6000,notes:3000};
 export function readBookEditor(x,{partial=false}={}){
  const out={};
@@ -12,7 +12,7 @@ export function readBookEditor(x,{partial=false}={}){
   if(out[k].length>max)invalid('图书信息超出填写长度');
  }
  if(!partial&&!out.name)invalid('请输入书名');
- if(out.isbn&&!isbnKey(out.isbn))invalid('ISBN 格式不正确，可留空后再补');
+ if(out.isbn&&!isbnKey(out.isbn))invalid('ISBN 格式不正确，可留空后再补','isbn');
  out.isbn=isbnKey(out.isbn);
  if(!['single','set'].includes(out.format))invalid('请选择单册或套装');
  if(out.readingStatus&&!bookReadingStates.includes(out.readingStatus))invalid('请选择阅读状态');
