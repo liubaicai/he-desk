@@ -2204,5 +2204,8 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m08-plush{position:absolute;right:-9px;bottom:-8px;width:clamp(28px,11vw,45px);height:auto;object-fit:contain;pointer-events:none;z-index:2}
 .m08-thumb img{filter:brightness(1.08) saturate(1.13) contrast(1.06)}
 
+.m09-row[id^="wardrobe-row-"],.m08-garment[id^="wardrobe-row-"]{scroll-margin-top:12px}
+.m09-row[id^="wardrobe-row-"]:target,.m08-garment[id^="wardrobe-row-"]:target{outline:2px solid #5c92a7;outline-offset:2px}
+
 /* M12: the wide illustration must match the project’s narrow-page gutter. */
 @media(max-width:350px){.m12-brand{margin-inline:-8px}}

@@ -1228,6 +1228,19 @@ try{
  await click('.m08-pager a:last-child');await wait('new URLSearchParams(location.search).get("page")==="2"');
  assert.equal(await js('document.querySelectorAll("main a.item").length'),4);
  await click('main a.item');await wait('!!document.querySelector(".m12-title a:first-child")');
+ await click('.m12-title a:first-child');await wait('location.pathname==="/wardrobe/items"&&new URLSearchParams(location.search).get("page")==="2"');
+ await wait('location.hash.startsWith("#wardrobe-row-")&&!!document.getElementById(location.hash.slice(1))');
+ assert(await js('(()=>{const r=document.getElementById(location.hash.slice(1)).getBoundingClientRect();return r.top<innerHeight&&r.bottom>0})()'));
+ for(const width of [390,320])if(shouldSnap('m09b-return-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m09b-return-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
+ await click('main a.item');await wait('!!document.querySelector(".m12-title a:first-child")');
  await click('a[href*="side=back"]');await wait('new URLSearchParams(location.search).get("side")==="back"');
  await click('a[href*="/edit?"]');await wait('!!document.querySelector("[data-form=garment]")');
  await fill('[name=name]','改名后的衣物');await submit();
@@ -2191,6 +2204,8 @@ try{
  await click('.m48-item-title');await wait('!!document.querySelector(".m48-read-only")');
  assert(await js('document.querySelector(".m12-title a").getAttribute("href").includes("reason=gifted")'));
  await click('.m12-title a');await wait('location.pathname==="/archive"&&!!document.querySelector("[data-action=m48-review]")');
+
+
  await click('[data-action=m48-review]');await putHome('garments','m48-gift',{...gift48,notes:'另一设备更新'});
  await click('dialog [name=reviewed]');await js('document.querySelector("dialog form").requestSubmit()');
  await wait('!document.querySelector("dialog").open&&document.querySelector("#notice").textContent.includes("收藏记录已变化")');

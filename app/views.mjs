@@ -139,6 +139,7 @@ const wardrobeGlyph=(name)=>{
  };
  return `<svg viewBox="0 0 24 24" class="m08-glyph" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${strokes[name]}</svg>`;
 };
+const garmentRowId=id=>'wardrobe-row-'+encodeURIComponent(id);
 export function closetHeader(u){
  return `<header class="apphead m08-head"><a class="m08-logo" href="/today" aria-label="今日小屋">${media('decorations/decoration-whale.svg')}<small>小鲸成长屋</small></a><h1>宝贝的衣柜</h1><a href="${tx(wardrobeURL('/wardrobe/items',u.searchParams))}" class="iconbtn" aria-label="衣物列表">${wardrobeGlyph('list')}</a></header>`;
 }
@@ -161,7 +162,7 @@ function closet({url:u,canEdit}){
   const more=wardrobeURL('/wardrobe/items',p,{bay:b.id});
   return `<section class="m08-bay bay-${b.id}" data-bay="${b.id}" aria-label="${b.name}">
    <a class="m08-bay-label" href="${tx(more)}">${wardrobeGlyph(b.id)}<span>${b.name} <b>${rows.length}</b></span></a>
-   <div class="m08-bay-content">${rows.length?`<div class="m08-rack">${rows.slice(0,b.limit).map(g=>`<a class="m08-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}" href="${tx(wardrobeOriginURL(garmentURL(g),p,{from:'cabinet',page:'',side:''}))}">${shelfPhoto(g)}</a>`).join('')}</div>`:'<p class="m08-empty-bay">这一格还空着</p>'}
+   <div class="m08-bay-content">${rows.length?`<div class="m08-rack">${rows.slice(0,b.limit).map(g=>`<a id="${tx(garmentRowId(g.id))}" class="m08-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}" href="${tx(wardrobeOriginURL(garmentURL(g),p,{from:'cabinet',page:'',side:''}))}">${shelfPhoto(g)}</a>`).join('')}</div>`:'<p class="m08-empty-bay">这一格还空着</p>'}
    ${rows.length>b.limit?`<a class="m08-more" href="${tx(more)}">还有 ${rows.length-b.limit} 件 ›</a>`:''}</div>
   </section>`;
  }).join('');
@@ -198,7 +199,7 @@ function garmentList({url:u,canEdit}){
   const badge=(v,c,i)=>v?`<span class="m09-pill ${c}">${i?`<i aria-hidden="true">${i}</i>`:''}${tx(v)}</span>`:'';
   const shot=shelfPhoto(x),body=`${shot}<div class="grow"><h3>${tx(x.name)}</h3><div class="m09-tags">${badge(x.category,'category','♧')}${badge(x.season,'season','☼')}${badge(x.size&&'尺码 '+x.size,'size')}</div>
   <div class="m09-tags">${badge(x.fit,x.fit==='合身'?'good':'fit','◇')}${badge(x.care,x.care==='待洗'?'wash':'care',x.care==='可穿'?'✓':'○')}</div></div>`;
-  if(!multi)return `<a class="item m09-row" href="${tx(wardrobeOriginURL(garmentURL(x),p,{from:'list',page:page>1?page:'',side:''}))}">${body}${arrow}</a>`;
+  if(!multi)return `<a id="${tx(garmentRowId(x.id))}" class="item m09-row" href="${tx(wardrobeOriginURL(garmentURL(x),p,{from:'list',page:page>1?page:'',side:''}))}">${body}${arrow}</a>`;
   return `<label class="item batch-item m09-row"><input type="checkbox" name="selected" value="${tx(x.id)}" aria-label="选择 ${tx(x.name)}${x.size?'，尺码 '+tx(x.size):''}">${body}</label>`;
  }).join('');
  const filters=`<div class="m09-searchrow">${search(u,'搜索名称、尺码')}<details id="m09-filters"><summary class="btn tiny">♧ 筛选</summary>
@@ -343,7 +344,8 @@ function garmentEdit({id,url:u,canEdit,editor}){
 }
 function garmentDetail({id,url:u,canEdit}){
  const p=u.searchParams,source=p.get('from'),back=p.get('side')==='back',g=one('garments',id);
- const home=source==='archive'?archiveBack(p):wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p);
+ const rowAnchor=g&&['list','cabinet'].includes(source)?'#'+garmentRowId(g.id):'';
+ const home=source==='archive'?archiveBack(p):wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor;
  const glyph=editorGlyph;
  const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
  const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}" aria-label="返回衣柜列表">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
