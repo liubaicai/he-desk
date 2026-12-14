@@ -1924,7 +1924,7 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  const child=profile.nickname||'未设置昵称';
  const role=({admin:'管理员',editor:'编辑成员',viewer:'查看成员'})[account?.role];
  const parent=local?'独立模式 · 本机资料':[account?.nickname||account?.email||'当前家长',role].filter(Boolean).join(' · ');
- const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':'brand/mark-light.svg','m38-avatar');
+ const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':profile.avatarPreset==='whale'?'decorations/prop-whale-plush.webp':'brand/mark-light.svg','m38-avatar');
  const row=([name,href,symbol])=>'<a href="'+href+'">'+settingsMark(symbol)+'<span>'+name+'</span>'+settingsMark('next')+'</a>';
  const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+settingsMark(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
  return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+media('brand/wordmark-zh-light.svg')+'</header>'+
@@ -2072,7 +2072,9 @@ function missingPrices({url:u,canEdit}){
  const open=(kind,id)=>kind==='garments'?'/wardrobe/items/'+encodeURIComponent(id):'/books/'+encodeURIComponent(id);
  const contextQ=new URLSearchParams(q);
  for(const k of ['fromLedger','from','to','q','type'])contextQ.delete(k);
- const back=transactionReturn(u)||'/spending'+(contextQ.size?'?'+contextQ:'');
+ const ledgerBack=transactionReturn(u),ledgerFilter=ledgerBack?transactionQuery(q):null;
+ const widerQueue=ledgerFilter&&!ledgerFilter.invalid&&!!(ledgerFilter.from||ledgerFilter.to||ledgerFilter.q);
+ const back=ledgerBack||'/spending'+(contextQ.size?'?'+contextQ:'');
  const head='<header class="m37-head"><a class="btn m37-back" aria-label="返回账本" href="'+tx(back)+'">'+icon('back')+'</a>'+
   media('brand/wordmark-zh-light.svg','m37-brand')+'<h1>补充价格</h1><div class="m37-shelf" aria-hidden="true">'+
   media('decorations/prop-oak-plank-thumb.webp','m37-plank')+media('decorations/prop-whale-plush.webp','m37-whale')+
@@ -2084,7 +2086,7 @@ function missingPrices({url:u,canEdit}){
   const detail=wholeSet?'/book-sets/'+encodeURIComponent(item.id):item?open(physicalKind,item.id):purchaseUrl(p);
   const set=wholeSet||item?.format==='set',isPrice=!p||priceGap(p),d=!p||dateGap(p);
   const art=img(item?.photo||p?.photo,'','m37-thumb')||'<div class="m37-thumb m37-fallback">'+icon((p?.category||purchaseKinds[physicalKind])==='图书'?(set?'book-set':'book-closed'):'nav-wardrobe-outline')+'</div>';
-  const editor=canEdit?'<input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i?'':' checked')+'>':'';
+  const editor=canEdit?'<input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i||widerQueue?'':' checked')+'>':'';
   const pay=isPrice?'<label class="m37-amount"><span>¥</span><input data-m37-amount inputmode="decimal" maxlength="14" autocomplete="off" aria-label="'+tx(title+' 实付金额')+'" placeholder="请输入实付"></label>'+
     '<div class="m37-choices"><button class="btn" type="button" data-action="m37-gift" aria-pressed="false">'+m35Glyph('gift')+'标记礼物</button>'+
     '<button type="button" class="btn" data-action="m37-skip">'+m35Glyph('pause')+'暂不填写</button></div>':'';
@@ -2098,10 +2100,11 @@ function missingPrices({url:u,canEdit}){
  };
  const group=(title,rows,start)=>rows.length?'<section class="m37-group">'+(title?'<h2 class="m37-group-title">'+title+' <span>'+rows.length+'</span></h2>':'')+rows.map((r,i)=>row(r,i+start)).join('')+'</section>':'';
  const anything=price.length||date.length||missing.length;
- return head+'<p class="m37-info"><b aria-hidden="true">i</b>未知价格不会按 0 元计算。</p>'+
+ const scopeNote=widerQueue?'<br><small data-m37-scope>这里列出'+(cat?'该分类':'全部分类')+'的待补记录，不沿用流水的日期或搜索条件。'+(canEdit?'请勾选要补充的记录。':'')+'</small>':'';
+ return head+'<p class="m37-info"><b aria-hidden="true">i</b>'+(scopeNote?'<span>未知价格不会按 0 元计算。'+scopeNote+'</span>':'未知价格不会按 0 元计算。')+'</p>'+
   '<form data-form="m37" class="m37-form" novalidate>'+group('',price,0)+group('购买日期待补',date,price.length)+group('没有购买记录',missing,1)+
   (!anything?blank('没有待补的价格或购买日期',btn('返回花费账本',back,'tiny')):'')+
-  '<aside class="m37-tail"><span aria-hidden="true">⟳</span> 只更新对应购买记录。'+media('decorations/decoration-little-book.svg')+'</aside>'+
+  '<aside class="m37-tail"><span class="m37-tail-note"><b aria-hidden="true">⟳</b> 只更新对应购买记录。</span>'+media('backgrounds/m37-tail-original.webp','m37-tail-art')+'</aside>'+
   '<p data-m37-status class="m37-status" role="status" hidden></p>'+
   (canEdit&&anything?'<button class="btn primary m37-save" type="submit">保存所选价格</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
   '</form>';
