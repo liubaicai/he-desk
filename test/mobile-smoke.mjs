@@ -2538,7 +2538,8 @@ try{
  assert.equal(await js('document.querySelectorAll(".m48-row").length'),1);
  await click('.m48-item-title');await wait('!!document.querySelector(".m48-read-only")');
  assert(await js('document.querySelector(".m12-title a").getAttribute("href").includes("reason=gifted")'));
- await click('.m12-title a');await wait('location.pathname==="/archive"&&!!document.querySelector("[data-action=m48-review]")');
+ await click('.m12-title a');await wait('location.pathname==="/archive"&&location.hash==="#archive-garments-m48-gift"&&!!document.querySelector(".m48-returned [data-action=m48-review]")');
+ assert(await js('document.querySelector(".m48-returned").getBoundingClientRect().top<innerHeight'));
 
 
  await click('[data-action=m48-review]');await putHome('garments','m48-gift',{...gift48,notes:'另一设备更新'});

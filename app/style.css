@@ -2289,3 +2289,6 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 
 .m47-task[id]{scroll-margin-top:12px}
 .m47-task.m47-returned{outline:2px solid #90ada5;outline-offset:2px}
+
+.m48-row[id]{scroll-margin-top:12px}
+.m48-row.m48-returned{outline:2px solid #9cb4a5;outline-offset:2px}
