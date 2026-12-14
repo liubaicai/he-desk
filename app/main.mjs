@@ -1,3 +1,4 @@
+import {localPhotoAccept,validateLocalPhoto} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay} from './device-display.mjs';
@@ -244,8 +245,8 @@ function openISBN(purpose='capture'){
  modal('扫 ISBN 或手动输入',`<form class="stack m21-isbn" data-form="isbn" data-purpose="${check?'check':'capture'}">
  <p>请对准书背的 ISBN 条码。扫码照片只在设备上读取，不会上传或保存。</p>
  <div class="m21-sources" data-isbn-sources hidden>
-  <label class="btn">拍条码<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-isbn-photo aria-label="拍条码"></label>
-  <label class="btn">从相册扫<input class="visuallyhidden" type="file" accept="image/*" data-isbn-photo aria-label="从相册扫"></label>
+  <label class="btn">拍条码<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" capture="environment" data-isbn-photo aria-label="拍条码"></label>
+  <label class="btn">从相册扫<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" data-isbn-photo aria-label="从相册扫"></label>
  </div>
  <div data-isbn-results aria-label="识别到的 ISBN"></div>
  <label class="field">ISBN<input name="isbn" type="text" maxlength="26" autocomplete="off" required placeholder="也可输入书背条码数字" value="${tx(check?isbnKey(context.url.searchParams.get('q'))||'':camera.target?.row?.isbn||'')}"></label>
@@ -272,8 +273,8 @@ function openCoverCompare(intake){
  const origin=context;
  modal('对比本机已存封面',`<section class="m26-local-cover">
  <p>把封面拍正、拍完整。只在此设备比较已有封面，不上传照片，也不能确认同一 ISBN 或版本。</p>
- <div class="m21-sources"><label class="btn">拍封面<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-cover-file aria-label="拍封面"></label>
- <label class="btn">选相册<input class="visuallyhidden" type="file" accept="image/*" data-cover-file aria-label="从相册选封面"></label></div>
+ <div class="m21-sources"><label class="btn">拍封面<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" capture="environment" data-cover-file aria-label="拍封面"></label>
+ <label class="btn">选相册<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" data-cover-file aria-label="从相册选封面"></label></div>
  <p data-cover-status role="status">可随时返回，改用书名或扫 ISBN。</p><div data-cover-result></div>
  ${/^\/books\/new(?:\?|$)/.test(intake)?btn('转到图书录入',intake,'tiny'):''}</section>`);
  const panel=sheet.querySelector('.m26-local-cover'),line=panel.querySelector('[data-cover-status]'),result=panel.querySelector('[data-cover-result]');
@@ -286,6 +287,7 @@ function openCoverCompare(intake){
   line.textContent='正在此设备比较封面…';result.replaceChildren();
   const timeout=setTimeout(()=>{if(current()){ctrl.abort();line.textContent='封面对比暂未完成，可改用书名或扫 ISBN。';}},8000);
   try{
+   try{await validateLocalPhoto(file);}catch(error){if(current())line.textContent=error.message+'，也可改用书名或扫 ISBN。';return;}
    const r=await compareSavedCovers(file,list('books'),ctrl.signal);if(!current())return;
    const coverage=r.checked?'已比较 '+r.checked+' / '+r.total+' 张可比封面。':'';
    if(!r.candidate){line.textContent=({none:'当前书库没有可比较的封面。',unreadable:'暂时读不到已存的封面。',ambiguous:'仅凭封面无法区分，请核对书名或扫 ISBN。',unclear:'没找到足够相似的清晰封面，不代表没有这本书。'})[r.reason]+' '+coverage;return;}
@@ -314,7 +316,7 @@ document.addEventListener('change',async e=>{
  out.replaceChildren();status.textContent='正在本机扫条码…';
  let bitmap;
  try{
-  if(!file.type.startsWith('image/')||file.size>20*1024*1024)throw Error('请选择 20 MB 以内的图片。');
+  try{await validateLocalPhoto(file);}catch(error){if(active())status.textContent=error.message+'。'+keepManual;return;}
   bitmap=await createImageBitmap(file);
   if(!active())return;
   const values=detectedISBNs(await f.detector.detect(bitmap,{signal:aborter.signal}));

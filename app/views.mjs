@@ -750,7 +750,7 @@ function duplicates({url:u,canEdit=true}){
  const feedback=q.conflict?'输入的 ISBN 与当前号码不同，请核对后重新查。':q.invalid?'ISBN 校验不通过，请更正后重新查。':p.has('draftId')&&!draft?'原草稿已不可用，可独立查询，不会更改原记录。':'';
  const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}">${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a><span class="m26-shelf-decor" aria-hidden="true">${media('decorations/prop-oak-plank-thumb.webp','m26-decor-plank')}${media('decorations/prop-pothos-thumb.webp','m26-decor-pot')}${media('decorations/decoration-little-book.svg','m26-decor-book')}</span><h1>买前查重与重复结果</h1></header>
  <div class="m26-query">
- <form data-form="book-check" role="search">${icon('search')}<input name="q" type="search" maxlength="140" aria-label="搜索书名或 ISBN" placeholder="搜书名或 ISBN" value="${tx(q.input)}"><button type="submit" class="m26-submit" aria-label="查重">${icon('search')}<span>查重</span></button></form>
+ <form data-form="book-check" role="search">${icon('search')}<input name="q" type="search" maxlength="140" aria-label="搜索书名或 ISBN" placeholder="书名 / ISBN" value="${tx(q.input)}"><button type="submit" class="m26-submit" aria-label="查重">${icon('search')}<span>查重</span></button></form>
  ${control(captureIcon('barcode')+' 扫 ISBN','book-check-scan','','m26-capture')}${canEdit?control(captureIcon('camera')+' 拍封面','book-check-cover',hint,'m26-capture m26-photo-link') :''}</div>`;
  const again=draft?toDraft('matches'):q.name&&q.isbn?'/books/check?'+new URLSearchParams({q:q.name}):'/books/check';
  const actions=`<div class="m26-actions">

@@ -640,6 +640,10 @@ try{
  const coverRequests=requests.length,coverRowsBefore=await fetch(origin+'/api/records').then(r=>r.json());
  // Capture the network boundary after the explicit fixture snapshot, before choosing the file.
  const fromCoverSelect=requests.length;
+ await js(`(()=>{const data=new DataTransfer();data.items.add(new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'],'not-raster.jpg',{type:'image/jpeg'}));const file=document.querySelector('[data-cover-file]');file.files=data.files;file.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('document.querySelector("[data-cover-status]").textContent.includes("内容不一致")');
+ assert.equal(requests.length,fromCoverSelect);
+
  await js(injectCover(coverCase,{angle:4}));
  await wait('document.querySelector("[data-cover-result] a")?.textContent.includes("离线封面对照")',10000);
  assert(!requests.slice(fromCoverSelect).some(x=>!x.startsWith(origin)||new URL(x).pathname.startsWith('/api/')));
