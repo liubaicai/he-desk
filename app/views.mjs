@@ -1394,6 +1394,8 @@ function spending({url:u,canEdit,canExport=canEdit}){
   circleText(clothesPercent,0,clothingRatio,'clothes')+circleText(booksPercent,clothingRatio,1-clothingRatio,'books'):'';
 
  const recent=ps.filter(x=>withinPeriod(x.date,period,asof)).sort(comparePurchaseDate).slice(0,3);
+ const addPurchase=canEdit?btn('记一笔购买','/spending/purchases/new','tiny'):'';
+ const noRecent=v.refund>0?card(`<div class="empty m05-refund-only"><h2>这段时间没有购买，但有退款</h2><div class="actions">${btn('查看本期退款',toTransactions(new URLSearchParams([...q,['type','refund']])),'primary tiny')}${addPurchase}</div></div>`):blank('本期没有购买',addPurchase);
  const headingLabel=period==='all'?'累计':period==='year'?(year===now.slice(0,4)?'本年':year+' 年'):(month===now.slice(0,7)?'本月':month.replace('-',' 年 ')+' 月');
  const shortPeriod=period==='all'?'全部日期':period==='year'?year+'年':month.replace('-','年')+'月';
  const legend=(title,amount)=>{const p=title==='衣物'?clothesPercent:booksPercent;return `<div class="m05-legend-row"><i class="${title==='图书'?'book':''}" aria-hidden="true"></i><span>${title}${p===null?'':`<small data-m05-share="${p}">${pctLabel(p)}</small>`}</span><b>${shownYuan(amount)}</b></div>`;};
@@ -1420,7 +1422,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
    ${img(purchaseThumb(x),'','m05-thumb')||icon(x.category==='图书'?'book-closed':'wallet')}
    <div class="grow"><h3>${tx(x.name)}</h3><small>${tx(x.date||'日期待补')}</small></div><div class="m05-row-money"><b>${title}</b>
    ${validRefund(x)?`<small class="m05-refund">已退款 ${yuan(refundedTotal(x))}</small>`:''}</div></a>`;
- }).join('')}</div>`:blank('本期没有购买',canEdit?btn('记一笔购买','/spending/purchases/new','tiny'):''))+
+ }).join('')}</div>`:noRecent)+
  `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(toTransactions(new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
  <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
  (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${pendingAllocation.slice(0,8).map(({x,unallocated})=>`<li><a href="${tx(purchaseUrl(x))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',toTransactions(),'tiny'):''}</details>`:'')+
