@@ -1183,6 +1183,23 @@ try{
   await nap(85);await snap('m39-profile-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/avatar?versionId=unknown-version','找不到此版本',familyOrigin);
+ assert(await js('!document.querySelector("#tryon-stage")'));
+ await open('/avatar','通用卡通角色',familyOrigin);
+ await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
+ await click('[data-action=stage-angle][data-value="90"]');
+ assert(await js('document.querySelector("#tryon-stage").dataset.facing==="90"'));
+ await click('[data-action=stage-angle][data-value="180"]');
+ assert(await js('document.querySelector("#tryon-stage").dataset.facing==="180"'));
+ await click('[data-action=stage-angle][data-value="0"]');
+ for(const width of [390,320])if(shouldSnap('m40-avatar-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m40-avatar-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await open('/settings/family','邀请新成员',familyOrigin);await click('input[name=role][value=viewer]');await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
  const invite=await js('new URL(document.querySelector("#family-share").value).pathname');
  await open('/settings/family','待接受邀请（1）',familyOrigin);await snap('family-members');

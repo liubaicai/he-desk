@@ -1720,6 +1720,24 @@ function childSettings({id,url,canEdit}){
  '<a class="m39-model" href="/avatar">'+icon('stage')+'<span>宝宝形象与 3D 模型<small>测量更新不会覆盖旧模型</small></span>'+icon('chevron-right')+'</a>'+
  (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit">保存资料</button>':'');
 }
+function avatarSettings({url,canEdit}){
+ const q=url.searchParams,id=childProfile(one('settings','home')).id,wanted=q.get('versionId');
+ const mismatchChild=q.has('childId')&&q.get('childId')!==id;
+ const mismatchVersion=wanted&&wanted!==baseRevision;
+ const header='<header class="m40-head">'+media('brand/wordmark-zh-light.svg')+'<a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝形象</h1></header>';
+ if(mismatchChild)return header+note('找不到当前小屋的这个孩子。');
+ const samples=['long-sleeve','trousers','canvas-sneaker'].map(template=>({base:baseRevision,template}));
+ const status=mismatchVersion?'找不到此版本，当前默认模型没有变化。':'适配检查使用项目内置版型，仅作示意。';
+ return header+
+ '<section class="m40-hero"><div class="m40-hero-title"><h2>通用卡通角色</h2><span>当前使用</span></div>'+
+ (mismatchVersion?note(status):stageControls(samples,{mode:'avatar',illustration:true}))+'</section>'+
+ '<section class="m40-versions"><h2>版本选择</h2><a href="/avatar?mode=view&amp;versionId='+encodeURIComponent(baseRevision)+'"><strong>当前通用角色</strong><small>'+tx(baseRevision)+'</small><span>当前</span></a><p>暂无可切换的宝宝历史模型。</p></section>'+
+ '<details class="m40-fold"><summary>'+icon('settings')+'<span>发型与肤色<small>当前内置角色的外观固定</small></span>'+icon('chevron-down')+'</summary><p>暂不提供发型和肤色修改，不会影响现有衣物的模型版本。</p></details>'+
+ '<details class="m40-fold"><summary>'+icon('stage')+'<span>导入预制模型<small>已有衣物继续使用原骨架</small></span>'+icon('chevron-down')+'</summary><p>暂无可导入的兼容宝宝模型，独立候选不进入版本列表。</p></details>'+
+ '<details class="m40-fold"><summary>'+icon('camera')+'<span>参考照片个性化<small>需单独授权</small></span>'+icon('chevron-down')+'</summary><p>这项功能尚未开放，不会读取或上传孩子的照片。</p></details>'+
+ '<div class="m40-status">'+tx(status)+'</div><div class="m40-warning">更新体型后，衣物需重新适配。</div>'+
+ btn('去试穿查看当前版本','/try-on','primary m40-use');
+}
 function archive({canEdit}){
  const x=['garments','books'].flatMap(k=>list(k,{archive:true}).map(r=>card(`<div class="line between"><b>${tx(r.name)}</b>${canEdit?control('恢复','restore',k+':'+r.id,'tiny'):''}</div>`)));
  return heading('成长收藏箱')+(x.length?x.join(''):blank('还没有归档物品'));
@@ -1786,7 +1804,7 @@ export const views={
  M37:missingPrices,
  M38:settings,
  M39:childSettings,
- M40:()=>heading('宝宝形象')+card(`${media('samples/avatars/sample-avatar-toddler-thumb.webp','avatar')}<h2>通用卡通女孩</h2><small>固定版本 ${baseRevision} · 使用仓库可换装模型，不采集孩子人脸。</small>`)+btn('查看试穿舞台','/try-on','primary'),
+ M40:avatarSettings,
  M43:preferences,
  M44:privacySettings,
  M45:dataSettings,
