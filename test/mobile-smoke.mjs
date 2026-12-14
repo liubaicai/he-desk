@@ -2074,6 +2074,28 @@ try{
  await wait('!document.querySelector("[data-action=delete-draft][data-value=m52-shirt]")');
  const m52records=await fetch(origin+'/api/records').then(r=>r.json());
  assert(!m52records.drafts.some(x=>x.id==='m52-shirt')&&!m52records.garments.some(x=>x.id==='m52-shirt'));
+ await putHome('wishlist','m53-want',{name:'声音的小旅行',tag:'语言',status:'想读',notes:'想和宝宝一起听声音。',photo:'/assets/samples/books/sample-book-train-adventure-thumb.webp'});
+ await putHome('wishlist','m53-similar',{name:'森林里的小邻居',tag:'认知',status:'想读',notes:'家里有主题相近的书。',photo:'/assets/samples/books/sample-book-animal-friends-thumb.webp'});
+ await putHome('books','m53-owned',{name:'晚安月亮船',tag:'语言',photo:'/assets/samples/books/sample-book-moon-boat-thumb.webp'});
+ await putHome('wishlist','m53-bought',{name:'晚安月亮船',tag:'语言',status:'已购买',ownedId:'m53-owned',photo:'/assets/samples/books/sample-book-moon-boat-thumb.webp'});
+ await open('/books/wishlist','声音的小旅行');
+ for(const width of [390,320])if(shouldSnap('m53-wishlist-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m53-wishlist-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const before53=await fetch(origin+'/api/records').then(r=>r.json());
+ await open('/books/wishlist?status='+encodeURIComponent('想读')+'&q='+encodeURIComponent('声音'),'声音的小旅行');
+ assert.equal(await js('document.querySelectorAll(".m53-row").length'),1);
+ await click('[data-action=m53-notes][data-value=m53-want]');await fill('dialog [name=notes]','等下次去图书馆');
+ await js('document.querySelector("dialog form").requestSubmit()');await wait('document.querySelector(".m53-note")?.textContent==="等下次去图书馆"');
+ const after53=await fetch(origin+'/api/records').then(r=>r.json());
+ assert.deepEqual(after53.books,before53.books);assert.deepEqual(after53.purchases,before53.purchases);
+ await open('/books/wishlist?status='+encodeURIComponent('已购买'),'晚安月亮船');
+ assert(await js('!document.querySelector("[data-action=wishlist-intake]")&&[...document.querySelectorAll(".m53-row a")].some(a=>a.pathname==="/books/m53-owned")'));
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);

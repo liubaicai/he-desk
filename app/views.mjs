@@ -902,15 +902,34 @@ function recommendations({url:u,canEdit=true}){
   blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?tag=&language=&months=','tiny')))+
   `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
 }
-function wishlist({url:u}){
- const f=u.searchParams.get('status'),query=normText(u.searchParams.get('q'));
+function wishlist({url:u,canEdit}){
+ const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);
  const rows=list('wishlist').filter(x=>(!f||(f==='已购买'?x.status==='已购买':x.status!=='已购买'))&&(!query||normText(x.name).includes(query)));
- return heading('想读清单')+note('先收藏，买之前再看一查。收藏不会入库或记账。')+search(u,'搜索书名')+
- chips(['全部','想读','已购买'],f,u,'status')+
- (rows.length?rows.map(w=>bookCard(w,(w.status||'想读')+' · '+(w.notes||'价格未核实'),
- `<div class="stack">${btn('买前查重','/books/check?q='+encodeURIComponent(w.isbn||w.name),'tiny')}${w.ownedId&&one('books',w.ownedId)?btn('查看藏书',bookPath(one('books',w.ownedId)),'tiny'):control('已买，去录入','wishlist-intake',w.id,'primary tiny')}${control('移除','wishlist-remove',w.id,'tiny danger')}</div>`)).join(''):blank('还没有符合条件的收藏'))+
- form('wishlist-new',null,field('要加入的书名','name',(u.searchParams.get('title')||'').slice(0,140),'text','required maxlength="160"')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn',isbnKey(u.searchParams.get('isbn')))+area('想读理由','notes'),'＋ 手动加入想读')+
- btn('看看家中推荐','/books/recommendations');
+ const tabs=[['','全部'],['想读','想读'],['已购买','已购买']].map(([k,n])=>{
+  const q=new URLSearchParams();if(typed)q.set('q',typed);if(k)q.set('status',k);
+  return '<a href="/books/wishlist'+(q.size?'?'+q:'')+'" '+(f===k?'class="on" aria-current="page"':'')+'>'+n+'</a>';
+ }).join('');
+ const row=w=>{
+  const owned=w.ownedId&&historicalBook(w.ownedId),paid=w.status==='已购买',edition=w.editionId&&one('editions',w.editionId);
+  const cents=Number.isSafeInteger(w.referencePrice)?w.referencePrice:edition?.referencePrice;
+  const photo=img(w.photo||edition?.photo,'','m53-cover')||'<span class="m53-cover">'+icon('book-open')+'</span>';
+  return '<article class="m53-row">'+photo+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
+   (canEdit?control('<span aria-hidden="true">♥</span><span class="m53-sr">移除收藏</span>','wishlist-remove',w.id,'tiny m53-heart'):'')+'</div>'+
+   '<div class="m53-tags"><small>'+tx(w.tag||edition?.tag||'主题待定')+'</small>'+(paid?'<small class="m53-paid">已购买</small>':'')+'</div>'+
+   (w.notes?'<p class="m53-note">'+tx(w.notes)+'</p>':'')+
+   '<p class="m53-price">'+(Number.isSafeInteger(cents)&&cents>=0?'参考价 '+yuan(cents):'价格待核实')+'</p><div class="m53-actions">'+
+   (owned?btn('查看藏书',bookPath(owned),'tiny'):'')+(!paid?btn('买前查重','/books/check?q='+encodeURIComponent(w.isbn||w.name),'tiny'):'')+
+   (!paid&&canEdit?control('已买，去录入','wishlist-intake',w.id,'primary tiny'):'')+
+   (canEdit?control('编辑备注','m53-notes',w.id,'tiny'):'')+'</div></div></article>';
+ };
+ return '<header class="m53-head"><a aria-label="返回书架" href="/bookshelf">'+icon('back')+'</a><h1>想读清单</h1>'+media('brand/wordmark-zh-light.svg','m53-brand')+'</header>'+
+ '<section class="m53-hero">'+media('decorations/decoration-little-book.svg','m53-books')+media('decorations/prop-pothos-thumb.webp','m53-plant')+'<strong>先收藏，买之前再查一查。</strong></section>'+
+ '<form class="m53-search" action="/books/wishlist" method="GET">'+icon('search')+(f?'<input type="hidden" name="status" value="'+tx(f)+'">':'')+'<input name="q" aria-label="搜索书名" placeholder="搜索书名" maxlength="100" value="'+tx(typed)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
+ '<div class="m53-tabs" aria-label="收藏状态">'+tabs+'</div>'+
+ (rows.length?rows.map(row).join(''):blank('还没有符合条件的收藏'))+
+ (canEdit?'<details class="m53-add" '+(u.searchParams.has('title')||u.searchParams.has('isbn')?'open':'')+'><summary>手动加入想读</summary>'+
+ form('wishlist-new',null,field('要加入的书名','name',(u.searchParams.get('title')||'').slice(0,140),'text','required maxlength="160"')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn',isbnKey(u.searchParams.get('isbn')))+area('想读理由','notes'),'＋ 手动加入想读')+'</details>':'')+
+ '<p class="m53-foot">收藏不会计入藏书或花费。'+btn('看看家中推荐','/books/recommendations','tiny')+'</p>';
 }
 export function catalogForm(x={},value=''){
  return form('catalog-add',null,(x.evidenceToken?`<input name="evidenceToken" type="hidden" value="${tx(x.evidenceToken)}"><p data-catalog-proof role="status">Open Library 已匹配 ISBN。修改书名等字段会标为手动。</p><label class="m28-manual-choice"><input type="checkbox" name="manualCatalog"> 不使用查询凭据，手动登记</label>`:'')+field('书名','name',x.name,'text','required maxlength="160"')+field('ISBN（选填）','isbn',x.isbn||value,'text','maxlength="25"')+
