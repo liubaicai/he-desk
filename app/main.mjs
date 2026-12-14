@@ -666,13 +666,14 @@ async function saveStep(f,next){
   f.querySelector('.m07-status').textContent='请填写家庭名称';f.elements.name.focus();return;
  }
  const active=context, status=f.querySelector('.m07-status'), edit={...userFlow.setupEdits};
- const data={...setupDraft(),...edit,finish:next==='done'};
+ const data={...setupDraft(),...edit,finish:next==='done'};let confirmed=false;
  setupBusy=true;setupFinishing=next==='done';updateSetupBusy();status.textContent=next==='done'?'正在建立小屋…':'正在保存草稿…';
  try{
   const d=await familyRequest('setup',data);
   if(next==='done'){
-   userFlow.setupEdits={};await reloadFamily();
+   confirmed=true;userFlow.setupEdits={};
    saveDeviceDisplay(userFlow.session.account?.id,data);
+   await reloadFamily();
    if(context===active){go('/today',{replace:true});pop('小屋已经准备好了');}else render();
   }else{
    userFlow.session.draft=d.draft;
@@ -683,7 +684,17 @@ async function saveStep(f,next){
     else{status.textContent='草稿已保存，下次可继续';pop('已保存，下次可继续');}
    }
   }
- }catch(e){if(f.isConnected)status.textContent=e.message+'，可以重试';}
+ }catch(e){
+  if(confirmed&&context===active){
+   history.replaceState({internal:true},'','/today');
+   startupFallback('offline');
+   const confirmedStatus=document.createElement('p');
+   confirmedStatus.className='family-soft';confirmedStatus.dataset.m07Confirmed='';
+   confirmedStatus.setAttribute('role','status');
+   confirmedStatus.textContent='小屋已建立，暂时没能载入首页。重新加载只会读取资料。';
+   app.querySelector('main').prepend(confirmedStatus);
+  }else if(!confirmed&&f.isConnected)status.textContent=e.message+'，可以重试';
+ }
  finally{setupFinishing=false;setupBusy=false;updateSetupBusy();}
 }
 async function familyAction(a,b,v){

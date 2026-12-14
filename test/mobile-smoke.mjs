@@ -1766,8 +1766,21 @@ try{
  await js('window.finishSetupFailure()');
  await wait('document.querySelector(".m07-status").textContent.includes("可以重试")');
  assert(await js('document.querySelector("[name=city]").value==="杭州"&&!document.querySelector("[name=city]").disabled&&document.querySelector("[name=displayScale]").value==="large"&&document.querySelector("[name=motion]").value==="reduce"'));
- await submit();await wait('location.pathname==="/today"');
- assert(await js('document.querySelector(".today-head a[aria-label=设置] img").src.endsWith("prop-whale-plush.webp")&&document.documentElement.dataset.scale==="large"&&document.documentElement.dataset.motion==="reduce"'));
+ const beforeConfirmedSetup=requests.filter(x=>x===origin+'/api/family/setup').length;
+ await js(`(()=>{const prior=window.fetch;let committed=false;
+ window.fetch=async(input,init)=>{
+  if(String(input)==='/api/family/setup'&&JSON.parse(init.body).finish){const result=await prior(input,init);committed=result.ok;return result;}
+  if(committed&&String(input)==='/api/records'){committed=false;return new Response(JSON.stringify({error:'测试未读到资料'}),{status:503});}
+  return prior(input,init);
+ };})()`);
+ await submit();
+ await wait('location.pathname==="/today"&&document.querySelector("[data-m07-confirmed]")?.textContent.includes("小屋已建立")');
+ assert(!await js('!!document.querySelector("[data-form=family-setup]")'));
+ assert.equal((await fetch(origin+'/api/records').then(r=>r.json())).settings.find(x=>x.id==='home').city,'杭州');
+ await click('[data-action=m51-retry]');
+ await wait('document.querySelector(".today-head a[aria-label=设置] img")?.src.endsWith("prop-whale-plush.webp")');
+ assert.equal(requests.filter(x=>x===origin+'/api/family/setup').length,beforeConfirmedSetup+1);
+ assert(await js('document.documentElement.dataset.scale==="large"&&document.documentElement.dataset.motion==="reduce"'));
  const homeSettings=(await fetch(origin+'/api/records').then(r=>r.json())).settings.find(x=>x.id==='home');
  assert.deepEqual([homeSettings.household,homeSettings.nickname,homeSettings.birth,homeSettings.city,homeSettings.height,homeSettings.weight,homeSettings.avatarPreset],['小鲸的家','小鲸','2024-06','杭州','82.5','','whale']);
  await open('/settings/family','小鲸的家');
