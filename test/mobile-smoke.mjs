@@ -3045,6 +3045,8 @@ try{
   await open('/try-on?ids=viewport-long-coat,viewport-pants&avatarVersionId=unavailable','指定的宝宝形象版本不可用',m37Origin);
   assert(await js(fitViewport+'&&document.querySelector("[data-flat-id=viewport-long-coat] b").textContent==='+JSON.stringify(longGarmentName)));
   await click('[data-action=pick-garment]');
+  const pickerAX=(await c('Accessibility.getFullAXTree')).nodes.filter(n=>n.role?.value==='dialog'&&!n.ignored);
+  assert.deepEqual(pickerAX.map(n=>n.name?.value),['换一件']);
   const swapPickerButton=await js(`(()=>{
    const d=document.querySelector('dialog[open]'),b=d.querySelector('[data-value=viewport-new-coat]');
    b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
@@ -3071,6 +3073,9 @@ try{
   assert.deepEqual(weatherWear.sort(),[weatherReplacement.key.split(':')[1],'viewport-pants'].sort());
   await open('/archive','成长收藏箱',m37Origin);
   await click('[data-action=m48-review][data-value="garments:viewport-archived"]');
+  const reviewAX=(await c('Accessibility.getFullAXTree')).nodes.filter(n=>n.role?.value==='dialog'&&!n.ignored);
+  assert.deepEqual(reviewAX.map(n=>n.name?.value),['恢复 '+longGarmentName]);
+
   assert(await js(`(()=>{
     const d=document.querySelector('dialog[open]'),button=d.querySelector('[type=submit]');
     const r=button.getBoundingClientRect(),box=d.getBoundingClientRect();

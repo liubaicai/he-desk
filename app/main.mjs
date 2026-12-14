@@ -254,7 +254,8 @@ async function fetchMedia(){
 window.addEventListener('popstate',()=>render(true));
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.textContent='封面待补';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.textContent='封面未记录';e.target.replaceWith(span);}if(e.target.matches?.('img.m27-cover')){const span=document.createElement('span');span.className='m27-cover m27-fallback';span.setAttribute('aria-label','暂无封面');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m26-cover')){const span=document.createElement('span');span.className='m26-cover m26-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover')){const span=document.createElement('span');span.className=e.target.className+' m25-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement.querySelector('.m24-empty');if(fallback)fallback.hidden=false;e.target.remove();}if(e.target.matches?.('[data-shelf-photo]'))e.target.remove();if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 function modal(title,body){
- sheet.innerHTML=`<div class="line between"><h2>${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
+ sheet.innerHTML=`<div class="line between"><h2 id="sheet-heading">${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
+ sheet.setAttribute('aria-labelledby','sheet-heading');
  if(!sheet.open)sheet.showModal();
 }
 function openISBN(purpose='capture'){
@@ -925,7 +926,7 @@ async function openOutfitPicker(b,slot){
   await refreshOutfits();if(context!==current||e.busy)return;
   const picker=outfitChooser(e,slot);if(!picker)return;
   e.openSlot=slot;e.pendingChoice=null;
-  modal(picker.title,picker.body);sheet.querySelector('h2')?.setAttribute('id','m15-picker-title');sheet.setAttribute('aria-labelledby','m15-picker-title');
+  modal(picker.title,picker.body);
   sheet.querySelector('[data-m15-search]')?.focus({preventScroll:true});
  }catch(x){if(context===current){e.issue='没能核对当前衣柜，请重试。';placeOutfitNotice(e);}}
  finally{b.disabled=false;}
@@ -941,7 +942,6 @@ function pickOutfitPiece(id,confirmed=false){
   e.pendingChoice=id;
   modal('确认替换衣物',`<p class="m15-picker-note">这次将移除：${change.replaced.map(x=>tx(x.name)).join('、')}。鞋袜、外套和其他不冲突的单品保留。</p>
    <div class="actions">${control('先不替换','m15-cancel-choice',slot)}${control('确认替换','m15-confirm-choice',id,'primary')}</div>`);
-  sheet.querySelector('h2').id='m15-picker-title';
   return;
  }
  if(confirmed&&e.pendingChoice!==id)return;
@@ -1544,7 +1544,6 @@ async function click(e){
    const card=b.closest('[data-alert-card]');
    if(context.page?.id!=='M19'||card?.dataset.alertId!==v||card?.dataset.alertState!=='pending'||userFlow.session.account?.role==='viewer')return;
    modal('暂缓多久？',`<p>同一提醒的依据变化时，会重新提醒。库存和洗护记录不会跟着修改。</p><div class="actions m19-postpone">${[1,3,7].map(n=>control('暂缓 '+n+' 天','alert-snooze-confirm',v+':'+n,n===1?'primary':'')).join('')}</div>`);
-   sheet.querySelector('h2').id='m19-postpone-title';sheet.setAttribute('aria-labelledby','m19-postpone-title');
    break;
   }
   case 'alert-snooze-confirm':case 'alert-handled':case 'alert-clear': {
