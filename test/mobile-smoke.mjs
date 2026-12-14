@@ -889,6 +889,23 @@ try{
  assert.deepEqual(afterRetake.drafts,beforeRetake.drafts);
  assert.deepEqual(afterRetake.purchases,beforeRetake.purchases);
  assert.equal(await js('document.querySelector("[name=material]").value'),'合成纯棉草稿');
+ const m11ZoomWrites=requests.filter(x=>x.endsWith('/api/media')).length;
+ await click('[data-action=m11-zoom][data-value=back]');
+ await wait('document.querySelector(".m10-zoom-photo img")?.naturalWidth>0');
+ assert.equal(await js('document.querySelector(".m10-zoom-photo img").getAttribute("src")'),original.back);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,m11ZoomWrites);
+ for(const width of [390,320])if(shouldSnap('m11b-editor-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m11b-editor-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
+ await click('#sheet [data-action=close]');
+ assert.equal(await js('document.querySelector("[name=material]").value'),'合成纯棉草稿');
+
  await click('button[form=m11-editor][value=draft]');await wait('document.querySelector(".m11-editor-status").textContent.includes("草稿已保存")');
  await open('/wardrobe/items/'+wornId+'/edit?from=list&season=春秋&page=2&side=back','确认这件衣服');
  assert.equal(await js('document.querySelector("[name=material]").value'),'合成纯棉草稿');

@@ -1175,6 +1175,13 @@ async function click(e){
    catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){render();pop('草稿已变化，没有丢弃。请查看最新内容。');}}else throw e;}
    finally{if(b.isConnected)b.disabled=false;}break;
   }
+  case 'm11-zoom':{
+   if(context.page?.id!=='M11'||!['photo','back'].includes(v))return;
+   const kind=context.url.pathname.startsWith('/wardrobe/items/')?'garments':'drafts';
+   const src=pic(one(kind,context.id)?.[v]),title=v==='back'?'背面':'正面';
+   if(src)modal(title+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${title}照片预览"><figcaption>正在查看已保存的照片，不会保存表单</figcaption></figure>`);
+   break;
+  }
   case 'm10-zoom':{
    if(context.page?.id!=='M10'||camera.kind!=='garments'||camera.slot!==v)return;
    const flat=camera.pending[v]?.url,src=flat?.startsWith('blob:')?tx(flat):pic(camera.source[v]);
