@@ -7,7 +7,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates} from './books.mjs';
@@ -1841,7 +1841,8 @@ app.addEventListener('click',ev=>{
  const refresh=ev.target.closest('[data-m36-reload]');
  if(refresh){
   ev.preventDefault();ev.stopImmediatePropagation();
-  if(refresh.dataset.m36Reload==='refund')void refreshRefundPanel(refresh);else location.reload();
+  if(refresh.dataset.m36Reload==='refund')void refreshRefundPanel(refresh);
+  else if(refresh.dataset.m36Reload==='price')void refreshPricePanel(refresh);else location.reload();
   return;
  }
  const b=ev.target.closest('[data-m35-type],[data-m35-pick],[data-m35-close]'),f=b?.closest('#m35-editor');if(!f||f.dataset.saving)return;
@@ -1935,12 +1936,43 @@ async function saveRefundPanel(f,o,id){
   }
  }finally{b.disabled=false;delete f.dataset.saving;}
 }
+async function refreshPricePanel(link){
+ const before=context,f=link.closest('form[data-form=m37]');
+ if(!f||before.page?.id!=='M37'||f.dataset.saving||link.getAttribute('aria-busy')==='true')return;
+ const status=f.querySelector('[data-m37-status]'),active=()=>before===context&&f.isConnected;
+ link.setAttribute('aria-busy','true');
+ try{
+  await refreshPriceBackfill(active);if(!active())return;
+  const snapshot=new Map([...f.querySelectorAll('.m37-row')].map(el=>[el.dataset.m37Key,{
+   rev:el.dataset.m37Rev,picked:el.querySelector('[data-m37-pick]')?.checked,amount:el.querySelector('[data-m37-amount]')?.value,
+   date:el.querySelector('[data-m37-date]')?.value,gift:el.querySelector('[data-action=m37-gift]')?.getAttribute('aria-pressed')==='true'
+  }]));
+  const changed=[...snapshot.values()].filter(x=>x.picked||x.amount||x.date||x.gift).length;
+  let retained=0;render(false);
+  const now=app.querySelector('form[data-form=m37]');
+  for(const el of now.querySelectorAll('.m37-row')){
+   const pick=el.querySelector('[data-m37-pick]'),previous=snapshot.get(el.dataset.m37Key);
+   if(!pick)continue;
+   if(!previous||el.dataset.m37Rev!==previous.rev){pick.checked=false;continue;}
+   const amount=el.querySelector('[data-m37-amount]'),date=el.querySelector('[data-m37-date]'),gift=el.querySelector('[data-action=m37-gift]');
+   pick.checked=!!previous.picked;
+   if(amount){amount.value=previous.amount||'';amount.disabled=previous.gift;}
+   if(date)date.value=previous.date||'';
+   if(gift)gift.setAttribute('aria-pressed',String(previous.gift));
+   if(previous.picked||previous.amount||previous.date||previous.gift)retained++;
+  }
+  const fresh=now.querySelector('[data-m37-status]');fresh.hidden=false;
+  fresh.textContent='已读取最新待补记录，未写入账本。保留 '+retained+' 条未变化的填写。'+(changed>retained?' 另有 '+(changed-retained)+' 条已变化，请重新核对。':'');
+ }catch{
+  if(active()){const retry=link.cloneNode(true);retry.removeAttribute('aria-busy');status.replaceChildren('无法读取最新待补记录，当前输入仍保留。 ',retry);}
+ }finally{if(link.isConnected)link.removeAttribute('aria-busy');}
+}
 async function saveM37(f){
  if(f.dataset.saving||userFlow.session.account?.role==='viewer')return;
  const before=context,status=f.querySelector('[data-m37-status]'),button=f.querySelector('.m37-save');
  const report=(message,conflict=false)=>{
   status.hidden=false;status.textContent=message;
-  if(conflict){const a=document.createElement('a');a.href=before.url.pathname+before.url.search;a.dataset.m36Reload='1';a.textContent='重新读取待补记录';status.append(' ',a);}
+  if(conflict){const a=document.createElement('a');a.href=before.url.pathname+before.url.search;a.dataset.m36Reload='price';a.textContent='重新读取待补记录';status.append(' ',a);}
  };
  status.hidden=true;
  try{

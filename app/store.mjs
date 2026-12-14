@@ -59,6 +59,11 @@ export async function refreshBooks(){
  if(live!==current)throw Error('小屋已切换');
  live.books=records.books||[];
 }
+export async function refreshPriceBackfill(active){
+ const current=live,records=await readRecords();
+ if(live!==current)throw Error('小屋已切换');
+ if(active())for(const k of ['purchases','garments','books'])live[k]=records[k]||[];
+}
 export async function refreshPurchases(active){
  const current=live,records=await readRecords();
  if(live!==current)throw Error('小屋已切换');

@@ -2096,6 +2096,15 @@ try{
   assert(await js('document.documentElement.scrollWidth===innerWidth'));await snap('m37-prices-320');
   await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  }
+ const original37=await fetch(m37Origin+'/api/records').then(r=>r.json());
+ await fill('[data-m37-id=m37-set-price] [data-m37-amount]','12');
+ await fill('[data-m37-id=m37-coat-price] [data-m37-amount]','0');
+ await js('[...document.querySelectorAll("[data-m37-pick]")].forEach(x=>x.checked=true)');
+ await m37put('purchases','m37-set-price',{...original37.purchases.find(p=>p.id==='m37-set-price'),channel:'刚同步的新渠道'});
+ await submit();await wait('!!document.querySelector("[data-m36-reload=price]")');
+ assert((await fetch(m37Origin+'/api/records').then(r=>r.json())).purchases.every(p=>p.amount===null));
+ await click('[data-m36-reload=price]');await wait('document.querySelector("[data-m37-status]").textContent.includes("1 条已变化")');
+ assert(await js('document.querySelector("[data-m37-id=m37-coat-price] [data-m37-pick]").checked&&document.querySelector("[data-m37-id=m37-coat-price] [data-m37-amount]").value==="0"&&!document.querySelector("[data-m37-id=m37-set-price] [data-m37-pick]").checked&&!document.querySelector("[data-m37-id=m37-set-price] [data-m37-amount]").value'));
  await fill('[data-m37-id=m37-coat-price] [data-m37-amount]','0');
  await click('[data-m37-id=m37-coat-price] [data-action=m37-skip]');
  await click('[data-m37-id=m37-coat-price] [data-m37-pick]');
