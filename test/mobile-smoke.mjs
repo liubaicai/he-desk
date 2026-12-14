@@ -911,6 +911,11 @@ try{
   await nap(85);await snap('m18b-weather-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await m18Change('period','afternoon');
+ assert(await js('!document.querySelector("[name=temp]").value&&document.querySelector("[name=rain]").value==="unknown"&&document.querySelector("[data-m18-status]").textContent.includes("时段")&&document.querySelector(".weather-suggestion").hidden'));
+ await js('document.querySelector("[data-form=weather]").requestSubmit()');
+ assert.deepEqual((await m18Rows()).find(x=>x.id==='home'),m18Actual);
+ await snap('m18c-period-reset-390');
  await fill('.m18-form [name=temp]','33');await js('window.m18OriginalConfirm=window.confirm;window.confirm=()=>false;void 0');
  await click('[data-m18-mode=today]');
  assert.equal(await js('document.querySelector(".m18-form [name=temp]").value'),'33');
@@ -920,12 +925,13 @@ try{
  assert.deepEqual((await m18Rows()).find(x=>x.id==='home'),m18Actual);
  await js('window.confirm=()=>true');await click('[data-m18-mode=plan]');await wait('location.search.includes("plan=1")&&document.querySelector("[data-m18-mode=plan][aria-current=page]")');
  await js('window.confirm=window.m18OriginalConfirm;delete window.m18OriginalConfirm;void 0');
- await fill('[name=temp]','24');await fill('[name=rain]','no');await submit();
+ await m18Change('period','evening');await fill('[name=temp]','24');await fill('[name=rain]','no');await submit();
  await wait('location.search.includes("plan=1")&&!!document.querySelector(".weather-suggestion")');
  assert(await js('!document.querySelector(".weather-suggestion a[href*=wear-logs]")'));
  assert.deepEqual((await m18Rows()).find(x=>x.id==='home'),m18Actual);
  const m18Plan=(await m18Rows()).find(x=>x.id==='plan');
- assert.equal(m18Plan.date,m18Date(1));assert.equal(m18Plan.kind,'assumption');
+ assert.equal(m18Plan.date,m18Date(1));assert.equal(m18Plan.kind,'assumption');assert.equal(m18Plan.period,'evening');
+ assert(await js('document.querySelector(".m18-hero").textContent.includes("晚上")'));
  const m18Link=await js('document.querySelector(".weather-suggestion a[href*=source]").getAttribute("href")');
  await putHome('weather','plan',{...m18Plan,temp:26});
  await open(m18Link,'天气推荐来源将在保存时一起记录');

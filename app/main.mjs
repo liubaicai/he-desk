@@ -2632,11 +2632,13 @@ async function submitted(e){
   pop('已保存');
  }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict)button.disabled=false;}}
 }
-function clearM18Weather(f){
+function clearM18Weather(f,reason){
  f.elements.temp.value='';f.elements.rain.value='unknown';
  f.querySelector('.m18-manual').open=true;
  const status=f.querySelector('[data-m18-status]');
- status.hidden=false;status.textContent='日期或城市已更改，请重新填写天气。';
+ status.hidden=false;status.textContent=reason+'已更改，请重新填写天气。';
+ const previous=app.querySelector('.weather-suggestion');
+ if(previous)previous.hidden=true;
 }
 document.addEventListener('toggle',e=>{
  if(!e.target.matches?.('[data-alert-card]'))return;
@@ -2646,8 +2648,8 @@ document.addEventListener('toggle',e=>{
 document.addEventListener('change',e=>{
  const forecast=e.target.form;
  if(forecast?.dataset.form==='book'&&['format','purchaseSource'].includes(e.target.name))updateBookEditor(forecast);
- if(forecast?.dataset.form==='weather'&&e.target.name==='date'&&e.target.value!==forecast.dataset.date){
-  forecast.dataset.date=e.target.value;clearM18Weather(forecast);
+ if(forecast?.dataset.form==='weather'&&['date','period'].includes(e.target.name)&&e.target.value!==forecast.dataset[e.target.name]){
+  forecast.dataset[e.target.name]=e.target.value;clearM18Weather(forecast,e.target.name==='period'?'目标时段':'出行日期');
  }
  if(e.target.matches('.m17-main [name=worn]')){
   const f=e.target.form,check=e.target,rows=[...f.querySelectorAll('[name=laundry]')];
@@ -2685,7 +2687,9 @@ document.addEventListener('input',e=>{
   if(proof)proof.textContent=f.elements.manualCatalog.checked?'将按手动登记保存，不保留查询凭据或来源链接。':
    isbnKey(f.elements.isbn.value)!==f.dataset.lookupISBN?'ISBN 已更改。请重新查询，或勾选手动登记。':'Open Library 已匹配 ISBN。修改书名等字段会标为手动。';
  }
- if(input.form?.dataset.form==='weather'&&input.name==='city')clearM18Weather(input.form);
+ if(input.form?.dataset.form==='weather'&&input.name==='city'&&input.value.trim()!==input.form.dataset.city){
+  input.form.dataset.city=input.value.trim();clearM18Weather(input.form,'城市');
+ }
  if(input.matches('[data-m15-search]')){
   const q=input.value.trim().toLowerCase();let matches=0;
   for(const row of sheet.querySelectorAll('[data-m15-match]')){row.hidden=!row.dataset.m15Match.includes(q);if(!row.hidden)matches++;}

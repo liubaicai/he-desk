@@ -1557,7 +1557,8 @@ function weatherPage({url:u,canEdit=true}){
  const stamp=w?.recordedAt||w?.updated;
  const time=new Date(stamp||'');
  const updated=Number.isFinite(time.valueOf())?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(time):'时间未记录';
- const info=example?'演示天气来源 · 12月08日09:00更新':valid?(plan?'未来计划假设':'手动输入')+' · '+updated+' · 非实时预报':w?
+ const storedPeriod=times.find(([key])=>key===(w?.period||'all'))?.[1]||'时段未记录';
+ const info=example?'演示天气来源 · 12月08日09:00更新':valid?(plan?'未来计划假设':'手动输入')+' · '+storedPeriod+' · '+updated+' · 非实时预报':w?
     '历史／缓存条件 · '+tx(dateKey||'日期不明')+(w.temp!=null&&w.temp!==''?' · '+tx(w.temp)+'°C':'')+'，不会用于新建议':'未接入实时预报，可手动输入';
  const sky=type=>'<span class="m18-sky '+type+'" aria-hidden="true">'+media('decorations/decoration-sun.svg')+media('decorations/decoration-cloud.svg')+'</span>';
  const edit=!example&&canEdit,periods=times.map(([k,l])=>[k,({morning:'08:00—11:00',afternoon:'14:00—16:00',evening:'18:00—21:00'})[k]||l]);
@@ -1575,7 +1576,7 @@ function weatherPage({url:u,canEdit=true}){
  ${example?'':`<div class="m18-modes" role="navigation" aria-label="天气查看范围"><a href="/weather" data-m18-mode="today" ${plan?'':'aria-current="page"'}>今天的条件</a><a href="/weather?plan=1" data-m18-mode="plan" ${plan?'aria-current="page"':''}>未来出行计划</a></div>`}
  ${example?`<section class="m18-hours" aria-label="逐时预报演示">${[[10,19],[12,21],[14,22],[16,20]].map(([hour,temp],i)=>`<div><span>${hour}时</span>${sky(i===3?'neutral':'cloudy')}<b>${temp}°</b></div>`).join('')}</section>`:
  `<section class="m18-no-hours"><div><b>逐时预报</b><span>暂不可用</span></div><a href="/weather?example=1">看演示 ›</a></section>`}
- <form class="m18-form" data-form="weather" data-id="${plan?'plan':'home'}" data-home-rev="${state.weather?state.weather._rev??1:0}" data-plan-rev="${state.weatherPlan?state.weatherPlan._rev??1:0}" data-date="${tx(initially)}">
+ <form class="m18-form" data-form="weather" data-id="${plan?'plan':'home'}" data-home-rev="${state.weather?state.weather._rev??1:0}" data-plan-rev="${state.weatherPlan?state.weatherPlan._rev??1:0}" data-date="${tx(initially)}" data-period="${tx(w?.period||'all')}" data-city="${tx(String(city).trim())}">
   <fieldset class="m18-fields"${edit?'':' disabled'}>
    <section class="m18-outing">
     <h2>🎒 出行条件</h2>
@@ -1587,7 +1588,7 @@ function weatherPage({url:u,canEdit=true}){
    </section>
    ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}<small>不使用定位，也不会把城市发送给天气服务。</small></details>`}
    <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
-   <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期或城市后，请重新填写天气。'}</p>
+   <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期、城市或时段后，请重新填写天气。'}</p>
    <p class="m18-status" data-m18-status role="status" hidden></p>
    <button type="submit" class="btn primary m18-generate">🪄 生成穿搭建议</button>
   </fieldset>
