@@ -1195,7 +1195,7 @@ async function click(e){
    if(f.invalid){status.textContent='请先核对日期范围。';return;}
    b.disabled=true;status.textContent='正在整理当前筛选的流水…';
    try{
-    const q=transactionParams(f);q.set('scope','transactions');q.set('format','csv');
+    const q=transactionParams({...f,overview:undefined});q.set('scope','transactions');q.set('format','csv');
     const r=await fetch('/api/export?'+q,{method:'POST',cache:'no-store'});
     if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'暂时不能导出');
     const csv=await r.blob();if(before!==context)return;

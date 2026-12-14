@@ -835,3 +835,11 @@ test('historical reading returns only to the actual owning book or its verified 
  assert.equal(bookEditReadingReturn(new URLSearchParams({from:'book-edit',editBookId:'https://outside.invalid/'}),'copy',get),'');
  assert.equal(bookEditReadingReturn(new URLSearchParams({from:'book-edit',editBookId:'copy'}),'copy',get),'/books/copy/edit');
 });
+
+test('transaction drill-down preserves only canonical spending overview origin',async()=>{
+ const {overviewTransactionsURL,overviewBackURL,transactionQuery,transactionPath}=await import('../app/ledger.mjs');
+ const u=new URL(overviewTransactionsURL({period:'all',kind:'gift',category:'图书'},{period:'month',month:'2026-12',year:'2026',category:'图书'}),'https://fixture.invalid');
+ const search=new URL(transactionPath({...transactionQuery(u.searchParams),type:'refund'}),u.origin);
+ assert.equal(overviewBackURL(search.searchParams),'/spending?period=month&month=2026-12&year=2026&category=%E5%9B%BE%E4%B9%A6');
+ assert.equal(overviewBackURL(new URLSearchParams({overviewPeriod:'month',overviewMonth:'https://outside.invalid/'})),'/spending');
+});

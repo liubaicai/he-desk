@@ -59,6 +59,23 @@ export const demoPurchaseRows=day=>[
  {id:'demo-purchase-3',name:'保暖外套',category:'衣物',amount:18000,refund:4000,refundDate:day,date:day,demo:true},
 ];
 const oneValue=(p,k)=>{const a=p.getAll(k);return a.length===1?a[0]:'';};
+const spendingOverviewOrigin=p=>{
+ const period=oneValue(p,'overviewPeriod'),month=oneValue(p,'overviewMonth'),year=oneValue(p,'overviewYear'),category=oneValue(p,'overviewCategory');
+ if(!['month','year','all'].includes(period)||period==='month'&&!validMonth(month)||period==='year'&&!validYear(year))return null;
+ return {period,month:validMonth(month)?month:'',year:validYear(year)?year:'',category:ledgerCategories.includes(category)?category:''};
+};
+const addSpendingOverview=(p,o)=>{
+ if(o)for(const k of ['period','month','year','category'])if(o[k])p.set('overview'+k[0].toUpperCase()+k.slice(1),o[k]);
+ return p;
+};
+export function overviewTransactionsURL(target,overview){
+ const p=addSpendingOverview(new URLSearchParams(target),overview);
+ return '/spending/transactions'+(p.size?'?'+p:'');
+}
+export function overviewBackURL(p){
+ const q=spendingOverviewOrigin(p);
+ return q?'/spending?'+new URLSearchParams(Object.entries(q).filter(([,v])=>v)):'/spending';
+}
 const searchKey=s=>String(s||'').normalize('NFKC').trim().toLocaleLowerCase('zh-CN');
 const monthLast=m=>{
  const [y,n]=m.split('-').map(Number);
@@ -76,16 +93,17 @@ export function transactionQuery(p,now=todayInHouse()){
  }
  const category=oneValue(p,'category'),choice=oneValue(p,'type');
  const type=transactionTypes.includes(choice)?choice:oneValue(p,'kind')==='gift'?'gift':'all';
- return {from,to,category:ledgerCategories.includes(category)?category:'',type,q:oneValue(p,'q').trim().slice(0,140),invalid};
+ const overview=spendingOverviewOrigin(p);
+ return {from,to,category:ledgerCategories.includes(category)?category:'',type,q:oneValue(p,'q').trim().slice(0,140),invalid,...(overview?{overview}:{})};
 }
-export const transactionParams=filter=>new URLSearchParams(Object.entries({
+export const transactionParams=filter=>addSpendingOverview(new URLSearchParams(Object.entries({
  from:isoDate(filter.from)?filter.from:'',to:isoDate(filter.to)?filter.to:'',category:filter.category,
  type:filter.type==='all'?'':filter.type,q:filter.q
-}).filter(([,v])=>v));
+}).filter(([,v])=>v)),filter.overview);
 export const transactionPath=filter=>{const p=transactionParams(filter);return '/spending/transactions'+(p.size?'?'+p:'');};
 export function transactionReturn(u){
  if(oneValue(u.searchParams,'fromLedger')!=='1')return '';
- const f=transactionQuery(u.searchParams);return transactionPath(f.invalid?{}:f);
+ const f=transactionQuery(u.searchParams);return transactionPath(f.invalid?{overview:f.overview}:f);
 }
 export function purchaseTransactions(records,filter){
  const rows=[],blank={paid:0,refund:0,net:0,unknown:0};

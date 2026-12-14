@@ -6,7 +6,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -1290,7 +1290,8 @@ const purchaseThumb=x=>x.photo||one('garments',x.garmentId)?.photo||one('books',
 const queryPath=(p,q)=>p+(q.size?'?'+q:'');
 function spending({url:u,canEdit,canExport=canEdit}){
  const now=day(),{period,month,year,category,asof}=ledgerQuery(u.searchParams,now);
- const q=new URLSearchParams({period,month,year,...(category?{category}:{})});
+ const overview={period,month,year,category},q=new URLSearchParams({period,month,year,...(category?{category}:{})});
+ const toTransactions=(p=q)=>overviewTransactionsURL(p,overview);
  const all=list('purchases'),ps=all.filter(x=>ledgerCategories.includes(x.category)&&(!category||x.category===category));
  const v=spend(ps,period,asof),positive=v.net>0&&v.clothes>=0&&v.books>=0,ring=positive&&!category;
  const pendingAllocation=ps.filter(x=>!x.gift&&Array.isArray(x.lines)&&x.lines.length&&withinPeriod(x.date,period,asof)).map(x=>({x,unallocated:purchaseUnallocated(x)})).filter(r=>r.unallocated>0).sort((a,b)=>comparePurchaseDate(a.x,b.x));
@@ -1317,7 +1318,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  ${ring?`<div class="m05-ring" role="img" aria-label="净投入合计 ${shownYuan(v.net)}，衣物 ${shownYuan(v.clothes)} ${pctLabel(clothesPercent)}，图书 ${shownYuan(v.books)} ${pctLabel(booksPercent)}" style="--cloth-share:${v.clothes/v.net*100}%"><b>${shownYuan(v.net)}</b></div>`:
   `<p class="m05-chart-caption">${v.clothes<0||v.books<0?'退款使部分净支出为负，按金额展示。':v.net===0?'本期净投入为零。':'所选分类净投入'}</p>`}
  <div class="m05-legend">${category==='图书'?'':legend('衣物',v.clothes)}${category==='衣物'?'':legend('图书',v.books)}</div></div>`,'m05-chart-card')+
- `<div class="m05-section"><h2>${icon('wallet')} 最近购买</h2><a href="${tx(queryPath('/spending/transactions',q))}">全部流水 ›</a></div>`+
+ `<div class="m05-section"><h2>${icon('wallet')} 最近购买</h2><a href="${tx(toTransactions())}">全部流水 ›</a></div>`+
  (recent.length?`<div class="m05-recent">${recent.map(x=>{
    const title=x.gift?'礼物':yuan(x.amount);
    return `<a class="m05-row" href="${tx(purchaseUrl(x))}">
@@ -1325,11 +1326,11 @@ function spending({url:u,canEdit,canExport=canEdit}){
    <div class="grow"><h3>${tx(x.name)}</h3><small>${tx(x.date||'日期待补')}</small></div><div class="m05-row-money"><b>${title}</b>
    ${validRefund(x)?`<small class="m05-refund">已退款 ${yuan(refundedTotal(x))}</small>`:''}</div></a>`;
  }).join('')}</div>`:blank('本期没有购买',canEdit?btn('记一笔购买','/spending/purchases/new','tiny'):''))+
- `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(queryPath('/spending/transactions',new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
+ `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(toTransactions(new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
  <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
- (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${pendingAllocation.slice(0,8).map(({x,unallocated})=>`<li><a href="${tx(purchaseUrl(x))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',queryPath('/spending/transactions',q),'tiny'):''}</details>`:'')+
+ (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${pendingAllocation.slice(0,8).map(({x,unallocated})=>`<li><a href="${tx(purchaseUrl(x))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',toTransactions(),'tiny'):''}</details>`:'')+
  (v.undated?note(`日期待补 ${yuan(v.undated)}，只计累计。`):'')+
- (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。','/spending/transactions'):'')+
+ (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。',toTransactions()):'')+
  (canEdit&&recent.length?btn('记一笔购买','/spending/purchases/new','primary m05-add'):'');
 }
 const m34Labels={payment:'付款',refund:'退款',gift:'礼物',unknown:'价格待补'};
@@ -1362,7 +1363,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
    ${btn('全部日期',set({from:'',to:''}),'tiny')}
    <small data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>
   </form></details>`;
- const top=`<header class="m34-head"><a href="/spending" aria-label="返回花费账本">${icon('back')}</a><h1>购买与退款</h1>
+ const top=`<header class="m34-head"><a href="${tx(overviewBackURL(u.searchParams))}" aria-label="返回花费账本">${icon('back')}</a><h1>购买与退款</h1>
   <span class="m34-art" aria-hidden="true">${media('decorations/prop-pothos-thumb.webp')}${media('decorations/decoration-little-book.svg')}${media('decorations/decoration-whale.svg')}</span></header>`;
  const total=(label,score,k)=>`<div><b>${label}</b><strong data-m34-${k}="${f.invalid?'':score}">${f.invalid?'·':shownYuan(score)}</strong></div>`;
  const counts=`<section class="m34-total" aria-label="筛选结果合计">${total('实付',stats.paid,'paid')}${total('退款',stats.refund,'refund')}${total('净投入',stats.net,'net')}</section>`;
@@ -1378,7 +1379,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
   ${canExport?control('导出 CSV','m34-export','','m34-export'):''}</footer>`:'';
  return top+range+counts+controls+(index.length?`<section class="m34-list" aria-label="流水明细">${index.map(row).join('')}</section>`:'')+
  (missing.length?`<section class="m34-list m34-missing" aria-label="待补价格"><h2>◇ 价格待补 ${canEdit?btn('批量补充',queryPath('/spending/missing-prices',q),'tiny'):''}</h2>${missing.map(row).join('')}</section>`:'')+
- (!stats.rows.length?`<section class="m34-empty"><h2>${f.invalid?'请核对日期范围':'没有符合条件的购买流水'}</h2>${btn('清空筛选','/spending/transactions','tiny')}</section>`:'')+
+ (!stats.rows.length?`<section class="m34-empty"><h2>${f.invalid?'请核对日期范围':'没有符合条件的购买流水'}</h2>${btn('清空筛选',set({from:'',to:'',category:'',type:'all',q:''}),'tiny')}</section>`:'')+
  `<p data-m34-status role="status" class="m34-status"></p>${canExport?btn('导出家庭记录','/settings/data','tiny m34-full-export'):''}`+footer;
 }
 const m35Glyph=k=>'<svg class="m35-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
