@@ -611,12 +611,23 @@ function checkBack(u){
  const draft=one('drafts',p.get('draftId'));
  return bookEvidenceURL('/books/check',safe,draft?.kind==='books'?draft.id:null);
 }
+const wishlistAnchor=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)?'wishlist-row-'+id:'';
+const wishlistOriginBook=book=>!!book&&!book.archived&&!book.deleted&&book.format!=='set';
+function wishlistBookReturn(p,book){
+ const allowed=['from','wishId','wishStatus','wishQ'],keys=[...p.keys()];
+ if(!wishlistOriginBook(book)||p.get('from')!=='wishlist'||keys.some(k=>!allowed.includes(k))||new Set(keys).size!==keys.length)return '';
+ const id=p.get('wishId'),anchor=wishlistAnchor(id),wish=anchor&&one('wishlist',id);
+ const status=p.get('wishStatus')||'',term=p.get('wishQ')||'';
+ if(!wish||wish.status!=='已购买'||wish.ownedId!==book.id||status&&status!=='已购买'||term!==term.trim().slice(0,100)||!normText(wish.name).includes(normText(term)))return '';
+ const q=new URLSearchParams();if(term)q.set('q',term);if(status)q.set('status',status);
+ return '/books/wishlist'+(q.size?'?'+q:'')+'#'+anchor;
+}
 function bookDetail({id,url:u,canEdit=true}){
  const q=u.searchParams,b=historicalBook(id);
  const originSet=one('books',q.get('setId'));
  const originIndex=originSet?.format==='set'&&originSet.members?.findIndex(m=>m?.bookId===id);
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
- const back=(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const back=wishlistBookReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit});
@@ -1028,12 +1039,13 @@ function wishlist({url:u,canEdit}){
   const exactISBN=isbnKey(w.isbn||edition?.isbn),same=!paid&&exactISBN&&list('books').find(b=>isbnKey(b.isbn)===exactISBN);
   const cents=Number.isSafeInteger(w.referencePrice)?w.referencePrice:edition?.referencePrice;
   const photo=img(w.photo||edition?.photo,'','m53-cover')||'<span class="m53-cover">'+icon('book-open')+'</span>';
-  return '<article class="m53-row">'+photo+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
+  const anchor=wishlistAnchor(w.id),ownedOrigin=wishlistOriginBook(owned)&&paid&&anchor?new URLSearchParams({from:'wishlist',wishId:w.id,...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{})}):null;
+  return '<article class="m53-row"'+(anchor?' id="'+tx(anchor)+'"':'')+'>'+photo+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
    (canEdit?control('<span aria-hidden="true">♥</span><span class="m53-sr">移除收藏</span>','wishlist-remove',w.id,'tiny m53-heart'):'')+'</div>'+
    '<div class="m53-tags"><small>'+tx(w.tag||edition?.tag||'主题待定')+'</small>'+(paid?'<small class="m53-paid">已购买</small>':same?'<small class="m53-paid">已有同 ISBN 藏书</small>':'')+'</div>'+
    (w.notes?'<p class="m53-note">'+tx(w.notes)+'</p>':'')+
    '<p class="m53-price">'+(Number.isSafeInteger(cents)&&cents>=0?'参考价 '+yuan(cents):'价格待核实')+'</p><div class="m53-actions">'+
-   (owned?btn('查看藏书',bookPath(owned),'tiny'):same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+(!paid?btn('买前查重','/books/check?q='+encodeURIComponent(exactISBN||w.name),'tiny'):'')+
+   (owned?btn('查看藏书',bookPath(owned)+(ownedOrigin?'?'+ownedOrigin:''),'tiny'):same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+(!paid?btn('买前查重','/books/check?q='+encodeURIComponent(exactISBN||w.name),'tiny'):'')+
    (!paid&&canEdit?control('已买，去录入','wishlist-intake',w.id,'primary tiny'):'')+
    (canEdit?control('编辑备注','m53-notes',w.id,'tiny'):'')+'</div></div></article>';
  };
