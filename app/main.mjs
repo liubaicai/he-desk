@@ -3186,6 +3186,10 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
  const input=e.target;
+ if(input.form?.id==='m11-editor'&&input.name==='material'){
+  const badge=input.form.querySelector('.m11-unconfirmed');
+  if(badge)badge.hidden=!!input.value.trim();
+ }
  if(input.form?.dataset.form==='catalog-add'&&['isbn','manualCatalog'].includes(input.name)){
   const f=input.form,proof=f.querySelector('[data-catalog-proof]');
   if(proof)proof.textContent=f.elements.manualCatalog.checked?'将按手动登记保存，不保留查询凭据或来源链接。':

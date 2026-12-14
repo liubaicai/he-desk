@@ -380,7 +380,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  line('color',field('颜色','color',row.color,'text','placeholder="可留空"'))+
  line('ruler',field('尺码','size',row.size,'text','placeholder="可留空"'))+
  line('stem',neutral('季节','season',seasons,row.season))+
- line('cloth',field('材质','material',row.material,'text','placeholder="未知，可留空"')+(!row.material?'<span class="m11-unconfirmed">待确认</span>':''),'m11-material')+
+ line('cloth',field('材质','material',row.material,'text','placeholder="未知，可留空"')+`<span class="m11-unconfirmed"${String(row.material||'').trim()?' hidden':''}>待确认</span>`,'m11-material')+
  `<details class="m11-fit"><summary>${captureIcon('shirt')}<span>合身与洗护摘要</span><b data-m11-fit>${tx(fitLabel+' · '+careLabel)}</b>${icon('chevron-down')}</summary><div class="m11-fit-inputs">${neutral('合身','fit',fit,row.fit,'合身待确认')}${neutral('洗护状态','care',care,row.care,'洗护待确认')}${neutral('厚薄','weight',['薄','适中','厚'],row.weight)}</div></details>`,true)}
  ${section('实测尺寸',measurements.some(k=>row[k]!=null&&row[k]!=='')?'已填写':'选填','ruler',measurements.map((k,i)=>field(['衣长（厘米）','胸宽（厘米）','袖长（厘米）'][i],k,row[k]??'','number','min="1" max="200" step="0.1"')).join(''))}
  ${section('购买信息',purchased?linePayment(purchased,'garments',id,yuan):'价格未知','cart',purchasePanel)}
