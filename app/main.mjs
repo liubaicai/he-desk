@@ -60,9 +60,9 @@ function match(u){
  return missing();
 }
 const errorSourceAllowed=u=>{const r=match(u);return !!r.page&&r.page.id!=='M51';};
-function startupFallback(){
+function startupFallback(errorKind='offline'){
  startupBlocked=true;
- app.innerHTML='<main class="m51-main">'+view({page:{id:'M51'},url:new URL(location.href),startup:true,sourceAllowed:errorSourceAllowed})+'</main>';
+ app.innerHTML='<main class="m51-main">'+view({page:{id:'M51'},url:new URL(location.href),startup:true,errorKind,sourceAllowed:errorSourceAllowed})+'</main>';
 }
 function tab(path){return /^(\/wardrobe|\/try-on|\/outfits|\/wear-logs)/.test(path)?'wardrobe':/^(\/book|\/reading|\/catalog)/.test(path)?'bookshelf':path.startsWith('/growth')?'growth':path.startsWith('/spending')?'spending':'today';}
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
@@ -73,6 +73,10 @@ function go(href,{replace=false}={}){
 }
 function brand(today=false){return `<a class="brand" href="/today"><img src="${A}${today?'decorations/decoration-whale.svg':'brand/mark-light.svg'}" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
 function render(scroll=false){
+ if(!manifest){startupFallback();return;}
+ try{renderPage(scroll);startupBlocked=false;}catch{startupFallback('render');}
+}
+function renderPage(scroll=false){
  familyLoad?.abort();mediaLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};

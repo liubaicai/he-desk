@@ -2338,6 +2338,27 @@ try{
  const restored48=rec48.garments.find(x=>x.id==='m48-gift');
  assert.deepEqual([restored48.archived,restored48.fit,restored48.care,restored48.notes],[false,'待复查','收纳','另一设备更新']);
  assert.equal(rec48.purchases.find(x=>x.id==='m48-linked').amount,4100);
+ const syntheticRender=await c('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+  if(location.origin!==${JSON.stringify(origin)}||location.pathname!=='/today')return;
+  const desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');let first=true;
+  Object.defineProperty(Element.prototype,'innerHTML',{...desc,set(value){
+   if(first&&this.id==='app'&&String(value).includes('today-main')){first=false;throw Error('synthetic render check');}
+   return desc.set.call(this,value);
+  }});
+ })()`});
+ await open('/today','小屋已连上，但打开这页时出了问题');
+ assert(!await js('document.querySelector("main").textContent.includes("暂时连不上小屋")'));
+ for(const width of [390,320])if(shouldSnap('m51b-render-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m51b-render-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
+ await c('Page.removeScriptToEvaluateOnNewDocument',{identifier:syntheticRender.identifier});
+ await click('[data-action=m51-retry]');await wait('location.pathname==="/today"&&!!document.querySelector(".today-title")');
  await open('/not-found?returnTo=/help','这个页面暂时找不到了。');
  assert(await js('[...document.querySelectorAll(".m51-actions a")].some(a=>a.pathname==="/help")'));
  for(const width of [390,320])if(shouldSnap('m51-missing-'+width)){
