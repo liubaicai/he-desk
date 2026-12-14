@@ -119,12 +119,29 @@ function today({url:u,canEdit=true}){
  const outfitSource=todayWeather?'按今天手填天气选搭':dated&&dated!==date?'未用旧天气 · 手工搭配':'从可穿衣物选搭';
  const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
  const preview=new URL(u);preview.hash='today-outfit';
+ const complete=todayWeather?todayWeather.ready:rows.some(r=>r.category==='连体衣')||['上装','下装'].every(k=>rows.some(r=>r.category===k));
+ const variants=[];
+ if(complete){
+  // Offer one compatible same-slot replacement per category before a second choice in any slot.
+  for(const rank of [0,1])for(const row of rows){
+   const alt=row.alternatives[rank];
+   if(!alt||variants.length>=2)continue;
+   const pick=new URL(preview);
+   pick.searchParams.delete('pick');
+   for(const current of rows)pick.searchParams.append('pick',current.category+':'+(current===row?alt:current.item).id);
+   variants.push(btn('换'+tx(row.category)+'：'+tx(alt.name),pick.pathname+pick.search+pick.hash,'tiny today-variant-option'));
+  }
+ }
+ const unavailablePick=[...choices].some(([slot,id])=>id&&['上装','下装','连体衣','外套','鞋袜'].includes(slot)&&!rows.some(r=>r.category===slot&&r.item.id===id));
+ const ways=variants.length?'<section class="today-variants" aria-label="备选二维搭配"><h3>同样条件下，还可以这样穿</h3><div>'+variants.join('')+'</div></section>':'';
  const styleBlock=card(`<div class="today-card-label"><h2>${todayIcon('shirt')}今日穿搭</h2>${note(outfitSource,'/weather')}</div>
  ${ids?`<div class="today-strip"><div class="today-items">${styleRows}</div>${btn('看看这套穿搭 ›',preview.pathname+preview.search+preview.hash,'primary tiny today-look')}</div>`:
   `<div class="today-empty"><p>${garments.length?'没有合身可穿的衣物':formerClothes?'目前没有在用衣物':'还没录入衣物'}</p>${btn(garments.length?'查看衣柜':canEdit?'拍照录入':'查看衣柜',!garments.length&&canEdit?'/wardrobe/items/new':'/wardrobe','tiny')}</div>`}
  ${ids?`<details class="today-outfit" id="today-outfit" ${u.hash==='#today-outfit'?'open':''}><summary>二维搭配与操作</summary>
  <p class="muted">${tx(rows.map(({item:g})=>g.name).join(' · '))}</p>
  ${todayWeather?.missing.length?note('还缺：'+tx(todayWeather.missing.join('、')),'/wardrobe/items'):''}
+ ${unavailablePick?note('之前选的单品已不可用，已按当前库存更新搭配。'):''}
+ ${ways}
  ${rows.some(r=>r.alternatives.length)?`<form class="today-replace" data-form="today-pick">${rows.map(({category,item,alternatives})=>select(category,'pick',[item,...alternatives].map(g=>[category+':'+g.id,g.name]),category+':'+item.id)).join('')}
  <button class="btn tiny" type="submit">应用换件</button></form>`:''}
  <div class="today-outfit-actions">${canEdit?btn('记录穿着','/wear-logs/new'+idsQuery,'primary tiny')+btn('收藏为搭配','/outfits/new'+idsQuery,'tiny'):''}${has3d?btn('可选 3D 试穿','/try-on'+idsQuery,'tiny'):''}</div></details>`:''}`,'today-card today-clothes');

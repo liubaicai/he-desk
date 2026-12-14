@@ -2352,3 +2352,5 @@ form[data-form=weather][aria-busy=true] [data-m18-status]{padding:5px 8px;border
 form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;background:#e6f0f4}
 
 .m12-care-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;color:#355f76;font-size:13px}.m12-care-undo .btn{min-height:44px;flex:none}
+
+.today-variants{margin-block:8px}.today-variants h3{font-size:.86em;margin:0 0 6px}.today-variants>div{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.today-variants .today-variant-option{min-height:44px;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left}
