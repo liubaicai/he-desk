@@ -1306,7 +1306,28 @@ try{
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
 
- await open('/settings/account','登录设备',familyOrigin);await snap('family-account');
+ await advance(20*60_000);await api41('code',{email:address});
+ const otherDevice49=(await api41('verify',{email:address,code:codes.get(address)})).headers.get('set-cookie').split(';')[0];
+ await open('/settings/account','登录设备',familyOrigin);
+ await wait('document.querySelectorAll(".m49-device").length===2');
+ assert(await js('document.querySelector(".m49-verified").textContent==="已验证"'));
+ for(const width of [390,320])if(shouldSnap('m49-account-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m49-account-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await js('window.confirm=()=>false');await click('[data-action=family-devices]');
+ assert.equal((await fetch(familyOrigin+'/api/family/session',{headers:{cookie:otherDevice49}}).then(r=>r.json())).account.role,'admin');
+ await js('window.confirm=()=>true');await click('[data-action=family-devices]');
+ await wait('document.querySelectorAll(".m49-device").length===1');
+ assert.equal((await fetch(familyOrigin+'/api/family/session',{headers:{cookie:otherDevice49}}).then(r=>r.json())).account,null);
+ assert.equal((await fetch(familyOrigin+'/api/family/session',{headers:{cookie:adminHeader}}).then(r=>r.json())).account.role,'admin');
+ await click('.m49-delete summary');await click('[data-action=family-security][data-value=delete-account]');
+ await wait('document.querySelector("dialog").open&&document.querySelector("dialog").textContent.includes("注销本人账号")');
+ await click('#sheet [data-action=close]');await snap('family-account');
  const revoked42=await (await api41('new-invite',{role:'editor',days:'1'},adminHeader)).json();
  const pending42=await fetch(familyOrigin+'/api/family/members',{headers:{cookie:adminHeader}}).then(r=>r.json());
  await api41('revoke-invite',{id:pending42.invites.find(v=>v.role==='editor').id},adminHeader);

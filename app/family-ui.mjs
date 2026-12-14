@@ -156,19 +156,30 @@ function invitation(c){
  nav('/auth/login?returnTo='+encodeURIComponent(back),'先登录家长账号','primary family-cta m42-cta')))+nav('/','暂不加入','family-secondary m42-secondary');
 }
 function account(){
- const v=userFlow.page,u=userFlow.session.account,local=userFlow.session.mode==='local';
- return `<section class="family-home">${avatar()}<div class="grow"><h1>${tx(u?.nickname||'家长')}</h1><small>${tx(u?.email||'本机模式 · 无邮箱会话')}</small></div>${whale}</section>`+
- card('账号信息',(!local?form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny')):'')+
- `<div class="family-row">登录邮箱 <span class="grow"></span><small>${tx(u?.email||'未启用')}</small>${!local?button('family-security','更换','tiny','change-email'):''}</div>`+groupLink('所属家庭','/settings/family'))+
- card('登录设备',local?'<p>此设备仅本机使用。</p>':(v?.devices||[]).map(x=>`<div class="family-row"><span class="grow">${tx(x.device)}<small>${date(x.created)}</small></span>${x.current?'<span class="pillcount">当前设备</span>':''}</div>`).join('')+
- button('family-devices','退出其他设备','tiny'))+
- (!local?button('family-logout','退出登录','family-secondary'):'')+
- card('账号注销',`<p>注销本人账号不等于删除全家数据。唯一管理员需先交接家庭管理权。</p><small>${local?'本机模式未创建邮箱账号。':''}</small>${!local?button('family-security','验证并注销本人账号','tiny danger','delete-account'):''}`);
+ const v=userFlow.page,u=userFlow.session.account,local=userFlow.session.mode==='local',admin=u?.role==='admin';
+ const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
+ const art=k=>'<img class="m49-prop" src="/assets/decorations/'+k+'.webp" alt="">';
+ const group=(title,key,body)=>'<section class="m49-card"><h2>'+mark(key)+title+'</h2>'+body+'</section>';
+ const row=(title,value,tail='')=>'<div class="m49-row"><strong>'+title+'</strong><span>'+tx(value)+'</span>'+tail+'</div>';
+ const link=(title,url,key)=>'<a class="m49-link" href="'+url+'">'+mark(key)+title+mark('chevron-right')+'</a>';
+ const device=v||local?'':'<p class="m49-hint">正在读取登录设备…</p>';
+ return '<section class="m49-identity">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+tx(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+art('prop-whale-plush')+'</section>'+
+ group('账号信息','observation',row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny','change-email'):'')+
+ (!local?'<details class="m49-details"><summary>修改家长昵称</summary>'+form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'))+'</details>':'')+
+ link('所属家庭 · '+tx(u?.name||'未加入'),'/settings/family','nav-growth-outline'))+
+ group('登录设备','settings',local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':device+
+ (v?.devices||[]).map(x=>'<div class="m49-device"><div><strong>'+tx(x.device)+'</strong><small>登录于 '+date(x.created)+'</small></div>'+(x.current?'<span>当前设备</span>':'')+'</div>').join('')+
+ (v?.devices?.some(x=>!x.current)?button('family-devices','退出其他设备','tiny'):'<p class="m49-hint">没有其他有效会话。</p>'))+
+ (!local?button('family-logout','退出登录','family-secondary m49-logout'):'')+
+ group('注销账号','close','<details class="m49-details m49-delete"><summary>查看注销说明</summary><p class="m49-hint">注销本人账号不会删除共享家庭数据。唯一管理员需先交接管理权。</p>'+
+ (local?'<p class="m49-hint">本机模式未创建邮箱账号。</p>':button('family-security','验证并注销本人账号','tiny danger','delete-account'))+'</details>')+
+ '<p class="m49-foot">共享资料不会因退出登录而删除。 '+((local||admin)?nav('/settings/data','导出记录','tiny'):'')+'</p>';
 }
 const titles={M06:'小鲸成长屋 · 家长登录',M07:'建立小屋',M41:'家庭成员',M42:'小鲸成长屋',M49:'家长账号'};
 export function familyView(c){
  const id=c.page.id;
  let content=({M06:login,M07:setup,M41:members,M42:invitation,M49:account})[id](c);
+ if(id==='M49')return '<header class="family-header m49-head"><a href="/settings" aria-label="返回设置">‹ 返回</a><b>家长账号</b><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M49" aria-label="家长账号与安全">'+content+'</main>';
  if(id==='M42')return '<header class="family-header m42-head"><a href="/" aria-label="返回">‹ 返回</a><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M42" aria-label="接受家庭邀请">'+content+'</main>';
  if(id==='M41')return '<header class="family-header m41-head"><a href="/settings" aria-label="返回设置"><img src="'+A+'icons/back.svg" alt=""></a><b>家庭成员</b><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M41" aria-label="家庭成员">'+content+'</main>';
  if(id==='M07'){
