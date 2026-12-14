@@ -11,7 +11,23 @@ export const wardrobeBays=[
  {id:'accessory',name:'配饰',categories:['帽子','其他'],limit:3}
 ];
 export const garmentBay=g=>wardrobeBays.find(b=>b.categories.includes(g?.category))||wardrobeBays[3];
-const wardrobeKeys=[...garmentFilters,'bay','wearable','alert'];
+const reminderAlert=/^(temporary|shortage|fit)-[0-6]$/;
+const reminderStates=['open','snoozed','done'],reminderKinds=['laundry','size','stock'];
+const wardrobeKeys=[...garmentFilters,'bay','wearable','alert','remindStatus','remindType'];
+export function reminderWardrobeLink(id,status,type){
+ if(!reminderAlert.test(id||''))return '/wardrobe/items';
+ const p=new URLSearchParams({alert:id});
+ if(reminderStates.includes(status))p.set('remindStatus',status);
+ if(reminderKinds.includes(type))p.set('remindType',type);
+ return '/wardrobe/items?'+p;
+}
+export function reminderWardrobeBack(input){
+ if(input.getAll('alert').length!==1||!reminderAlert.test(input.get('alert')||''))return '/reminders';
+ const p=new URLSearchParams(),status=input.get('remindStatus'),type=input.get('remindType');
+ if(input.getAll('remindStatus').length===1&&reminderStates.includes(status))p.set('status',status);
+ if(input.getAll('remindType').length===1&&reminderKinds.includes(type))p.set('type',type);
+ return '/reminders'+(p.size?'?'+p:'');
+}
 export function wardrobeURL(path,input,overrides={}){
  const p=new URLSearchParams();
  for(const k of [...wardrobeKeys,'page','batch']){
@@ -19,7 +35,9 @@ export function wardrobeURL(path,input,overrides={}){
   if(value)p.set(k,value);
  }
  if(path==='/wardrobe'){p.delete('batch');p.delete('page');p.delete('alert');}
- if(!/^(temporary|shortage|fit)-[0-6]$/.test(p.get('alert')||''))p.delete('alert');
+ if(input.getAll('alert').length>1||!reminderAlert.test(p.get('alert')||''))p.delete('alert');
+ if(!p.has('alert')||input.getAll('remindStatus').length>1||!reminderStates.includes(p.get('remindStatus')))p.delete('remindStatus');
+ if(!p.has('alert')||input.getAll('remindType').length>1||!reminderKinds.includes(p.get('remindType')))p.delete('remindType');
  if(p.get('wearable')!=='1')p.delete('wearable');
  if(!wardrobeBays.some(b=>b.id===p.get('bay')))p.delete('bay');
  const q=p.toString();return path+(q?'?'+q:'');

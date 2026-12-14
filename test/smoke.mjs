@@ -843,3 +843,12 @@ test('transaction drill-down preserves only canonical spending overview origin',
  assert.equal(overviewBackURL(search.searchParams),'/spending?period=month&month=2026-12&year=2026&category=%E5%9B%BE%E4%B9%A6');
  assert.equal(overviewBackURL(new URLSearchParams({overviewPeriod:'month',overviewMonth:'https://outside.invalid/'})),'/spending');
 });
+
+test('reminder inventory round trip retains only its actual local status/type filters',async()=>{
+ const {reminderWardrobeLink,reminderWardrobeBack,wardrobeURL}=await import('../app/wardrobe.mjs');
+ const url=new URL(reminderWardrobeLink('temporary-4','open','laundry'),'https://fixture.invalid');
+ assert.equal(reminderWardrobeBack(url.searchParams),'/reminders?status=open&type=laundry');
+ assert.equal(wardrobeURL('/wardrobe/items',url.searchParams,{batch:'1'}),'/wardrobe/items?alert=temporary-4&remindStatus=open&remindType=laundry&batch=1');
+ assert.equal(reminderWardrobeBack(new URLSearchParams('alert=bogus&remindStatus=open&remindType=laundry&returnTo=https://outside.invalid')),'/reminders');
+ assert.equal(reminderWardrobeBack(new URLSearchParams('alert=fit-0&remindType=size&remindType=laundry')),'/reminders');
+});

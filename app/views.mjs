@@ -12,7 +12,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,tryOnDetailLink,tryOnDetailReturn,garmentDisposition} from './wardrobe.mjs';
+import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,matchCandidates,bookEvidenceURL,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -202,7 +202,7 @@ function garmentList({url:u,canEdit}){
  const {f,bay,matches:gs,wearable,wash}=wardrobeQuery(alertIds?all.filter(g=>alertIds.has(g.id)):all,p);
  const multi=canEdit&&p.get('batch')==='1';
  const {page,last,items}=wardrobePage(gs,p),path='/wardrobe/items';
- const back=alertId?'/reminders':wardrobeURL('/wardrobe',p),clear=path+(multi?'?batch=1':'');
+ const back=alertId?reminderWardrobeBack(p):wardrobeURL('/wardrobe',p),clear=path+(multi?'?batch=1':'');
  const lists=[['类别','category',cats],['季节','season',seasons],['合身','fit',fit],['洗护','care',care],['尺码','size',[...new Set(list('garments').map(x=>x.size).filter(Boolean))].sort()]];
  const active=garmentFilters.filter(k=>f[k]&&k!=='q'&&k!=='sort');
  const toggle=(k,value,label)=>chip(f[k]===value?label+' ×':label,wardrobeURL(path,p,{[k]:f[k]===value?'':value,page:''}),f[k]===value);
@@ -1648,7 +1648,7 @@ function remindersPage({url:u,canEdit=true}){
     <small>${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):x.state==='done'?' · 本次已处理':''}</small>
     </div></div>
     ${x.items.length?`<details class="m19-items"><summary>相关衣物 ${x.items.length} 件</summary><div>${x.items.map(g=>btn(tx(g.name),wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(g.id),related),'tiny')).join('')}</div></details>`:''}
-    <div class="m19-controls">${btn(wardrobeGlyph('hanger')+' '+x.label,x.action,'primary m19-related')}${canEdit?(x.state==='pending'?control('⊜ 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
+    <div class="m19-controls">${btn(wardrobeGlyph('hanger')+' '+x.label,reminderWardrobeLink(x.id,status,type),'primary m19-related')}${canEdit?(x.state==='pending'?control('⊜ 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
    </div>
   </details>`;
  }).join('');
