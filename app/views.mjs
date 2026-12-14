@@ -1685,7 +1685,7 @@ function preferences({url,canEdit,settingsIdentity,display}){
  section('display','display','显示与无障碍','settings',select('字体','displayScale',[['normal','标准'],['large','大字']],display?.displayScale||'normal')+
  select('动态效果','motion',[['normal','标准'],['reduce','减少动态']],display?.motion||'normal')+'<p>即时预览。保存后只影响当前账号在这台设备的显示。</p>','字体 / 减少动态')+
  (local?section('data-mode','data','演示数据','observation',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')):'')+
- '<button type="submit" class="btn primary m43-save">保存偏好</button></form><p class="m43-foot">'+(canEdit?'保存后更新推荐与提醒。':'显示偏好仅保存在此设备。')+'</p>';
+ '<p class="m43-save-status" data-m43-save-status role="status" hidden></p><button type="submit" class="btn primary m43-save">保存偏好</button></form><p class="m43-foot">'+(canEdit?'保存后更新推荐与提醒。':'显示偏好仅保存在此设备。')+'</p>';
 }
 const outfitMark=(name)=>{
  const paths={hanger:'<path d="M10 6a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.8v1.2l8.4 5.3a1.5 1.5 0 0 1-.8 2.8H4.4a1.5 1.5 0 0 1-.8-2.8l8.4-5.3"/>',heart:'<path d="M12 20S3 15 3 8.8C3 4.4 8.5 2.7 12 7c3.5-4.3 9-2.6 9 1.8C21 15 12 20 12 20Z"/>',swap:'<path d="M20 8a8 8 0 0 0-14-1L4 10m0 0V4m0 6h6m10 4a8 8 0 0 1-14 3l-2-3m16 0v6m0-6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',bookmark:'<path fill="#fff6e5" stroke="none" d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.5l6.2-.9Z"/>'};

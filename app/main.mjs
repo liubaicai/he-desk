@@ -2728,14 +2728,22 @@ async function submitted(e){
    }finally{resume?.();}
   }
   else if(m==='preferences'){
-   const expected=context,account=userFlow.session.account,shared=sharedPreferenceFields(data);
-   if(account?.role!=='viewer'&&JSON.stringify(shared)!==f.dataset.m43Shared){
-    const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
-    const data=await r.json();if(!r.ok)throw Error(data.error||'未能保存偏好');await reloadFamily();
-   }
-   if(context!==expected)return;
-   if(!saveDeviceDisplay(account?.id,o))pop('当前浏览器不允许保存本机显示偏好。');
-   go('/settings');return;
+   if(f.dataset.saving)return;
+   const expected=context,account=userFlow.session.account,shared=sharedPreferenceFields(data),status=f.querySelector('[data-m43-save-status]');
+   let resume;
+   try{
+    if(account?.role!=='viewer'&&JSON.stringify(shared)!==f.dataset.m43Shared){
+     f.dataset.saving='yes';resume=pauseSubmittedInputs(f);
+     status.hidden=false;status.textContent='正在保存家庭偏好，请稍等。';
+     const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
+     const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');await reloadFamily();
+    }
+    if(context!==expected)return;
+    if(!saveDeviceDisplay(account?.id,o))pop('当前浏览器不允许保存本机显示偏好。');
+    go('/settings');return;
+   }catch(err){
+    if(context===expected){status.hidden=false;status.textContent=(err instanceof TypeError?'暂未确认家庭偏好已保存':err.message)+'。当前填写仍保留。';}
+   }finally{delete f.dataset.saving;resume?.();}
   }
   pop('已保存');
  }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict)button.disabled=false;}}

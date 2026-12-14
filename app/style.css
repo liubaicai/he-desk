@@ -2347,3 +2347,6 @@ form[data-form=refund][aria-busy=true] [data-m36-panel-status]{color:#315565;bac
 form[data-form=wear][aria-busy=true] [data-m17-status]{color:#315565;background:#e6f0f4}
 
 form[data-form=weather][aria-busy=true] [data-m18-status]{padding:5px 8px;border-radius:7px;color:#315565;background:#e6f0f4}
+
+.m43-save-status{margin:0;background:#fff0e5;color:#8b462e;border-radius:9px;padding:6px 9px;font-size:12px;overflow-wrap:anywhere}
+form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;background:#e6f0f4}

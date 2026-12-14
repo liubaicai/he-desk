@@ -3230,6 +3230,25 @@ try{
   const matches=(await fetch(m37Origin+'/api/records').then(r=>r.json()))[recordKind].filter(x=>x.id===recordId);
   assert.deepEqual(matches.map(x=>x.notes),['这次明确提交的编辑备注']);
  }
+ await open('/settings/preferences?tab=display','显示与无障碍',m37Origin);
+ await fill('[name=city]','重庆');await fill('[name=displayScale]','normal');await fill('[name=motion]','reduce');
+ await js(`(()=>{
+  const real=window.fetch.bind(window);
+  window.fetch=(url,opts)=>url==='/api/records/child/preferences'&&opts?.method==='POST'?
+   new Promise(resolve=>{
+    window.m43Payload=JSON.parse(opts.body);
+    window.m43Fail=()=>{window.fetch=real;resolve(new Response(JSON.stringify({error:'合成共享偏好回执失败'}),{status:503,headers:{'content-type':'application/json'}}));};
+   }):real(url,opts);
+ })()`);
+ await submit();await wait('typeof window.m43Fail==="function"');
+ assert(await js('window.m43Payload.city==="重庆"&&!Object.hasOwn(window.m43Payload,"displayScale")&&!Object.hasOwn(window.m43Payload,"motion")'));
+ assert(await js('document.querySelector("[data-form=preferences]").getAttribute("aria-busy")==="true"&&document.querySelector("[name=displayScale]").disabled'));
+ await js('window.m43Fail();window.m43Fail=null;void 0');
+ await wait('!document.querySelector("[data-form=preferences]").hasAttribute("aria-busy")&&document.querySelector("[data-m43-save-status]").textContent.includes("当前填写仍保留")');
+ assert(await js('document.querySelector("[name=city]").value==="重庆"&&document.querySelector("[name=displayScale]").value==="normal"&&!document.querySelector("[name=displayScale]").disabled'));
+ await submit();
+ await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="normal"&&document.documentElement.dataset.motion==="reduce"');
+ assert.equal((await fetch(m37Origin+'/api/records').then(r=>r.json())).settings.find(x=>x.id==='home').city,'重庆');
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
