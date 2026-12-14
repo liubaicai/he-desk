@@ -1458,7 +1458,7 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m32-event [data-m32-count]{position:absolute;right:9px;bottom:3px;padding:0 2px;color:#725d50;background:#fbf2eb;pointer-events:none;font-size:10px}
 .m32-photo>h2{margin-bottom:5px}.m32-tiles{display:flex;align-items:flex-start;gap:8px;min-height:64px}
 .m32-photo-frame{width:86px;height:63px;border-radius:9px;background:#f1e7d9;display:grid;place-items:center;overflow:hidden;font-size:11px;color:#725747}
-.m32-photo-frame img{width:100%;height:100%;object-fit:cover}.m32-pick{min-width:80px;max-width:100%}
+.m32-photo-frame img{width:100%;height:100%;object-fit:contain}.m32-pick{min-width:80px;max-width:100%}
 .m32-pick>summary{cursor:pointer;list-style:none;min-height:63px;min-width:80px;display:grid;justify-items:center;align-content:center;border:1px dashed #bdad98;border-radius:10px;background:#fffaf4;font-size:11px;padding:3px 7px;text-align:center}
 .m32-pick>summary::-webkit-details-marker,.m32-extra>summary::-webkit-details-marker{display:none}
 .m32-pick>summary i{font-style:normal;font-size:24px;line-height:1.1;color:#7d6b5c}
