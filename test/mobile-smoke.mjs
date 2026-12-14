@@ -383,6 +383,23 @@ try{
  await fill('form[data-form=catalog-add] [name=toc]','认识水果');
  await js('document.querySelector("form[data-form=catalog-add]").requestSubmit()');
  await wait('location.pathname==="/catalog/books/edition-'+isbn+'"');
+
+ assert.match(await js('document.querySelector(".m54-band").textContent'),/未计入家庭库存与账本/);
+ assert.match(await js('document.querySelector(".m54-source").textContent'),/价格未核实/);
+ await click('.m54-summary summary');assert.match(await js('document.querySelector(".m54-summary[open]").textContent'),/认识水果/);
+ await click('.m54-summary summary');
+ if(shouldSnap('m54-catalog-390')||shouldSnap('m54-catalog-320')){
+  await putBook('editions','m54-sound',{name:'声音的小旅行',summary:'一起听雨声、鸟鸣和生活里的声音。',tag:'语言',toc:'探索声音\n一起听雨',photo:'/assets/samples/books/sample-book-forest-music-thumb.webp'});
+  await open('/catalog/books/m54-sound','声音的小旅行');
+ }
+ for(const width of [390,320])if(shouldSnap('m54-catalog-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m54-catalog-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true}); if(shouldSnap('m54-catalog-390')||shouldSnap('m54-catalog-320'))await open('/catalog/books/edition-'+isbn,'好饿的毛毛虫');
  await snap('catalog-detail');
  await click('a[href*="/reading-logs/new?editionId="]');await wait('!!document.querySelector("[data-form=reading]")');
  await js('(()=>{const el=document.querySelector("[name=sourceKey]");el.value="library";el.dispatchEvent(new Event("change",{bubbles:true}))})()');await click('.m30-progress input[value="读了一会儿"]');await snap('catalog-library-reading');await submit();

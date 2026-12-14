@@ -938,21 +938,28 @@ export function catalogForm(x={},value=''){
   `<div class="two-cols">${field('适龄起点（月，可不填）','minMonths',x.minMonths,'number','min="0" max="216"')}${field('适龄上限（月，可不填）','maxMonths',x.maxMonths,'number','min="0" max="216"')}</div>`+
   field('参考价格（元，可不填）','refPrice',Number.isSafeInteger(x.referencePrice)?(x.referencePrice/100).toFixed(2):'','number','min="0" max="9999999.99" step="0.01"')+field('出处备注（可不填）','provenance',x.provenance,'text','maxlength="200"')+area('简介','summary',x.summary)+area('目录（每行一项）','toc',x.toc),'保存为馆外书目');
 }
-function catalogDetail({id}){
- const e=one('editions',id);
- if(!e)return heading('候选书目详情')+blank('没有找到馆外书目',btn('返回发现新书','/books/recommendations?mode=discover','primary'));
- const hits=related(e).filter(x=>x.rank>=2), ref=e.isbn||e.name,tag=e.tag;
+function catalogDetail({id,canEdit}){
+ const e=one('editions',id),back='/books/recommendations?mode=discover';
+ const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+back+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
+ if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
+ const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const proof=e.catalogEvidence,manualFields=proof?.manualFields?.map(k=>({name:'书名',author:'作者',publisher:'出版社',edition:'版本'})[k]).filter(Boolean)||[];
- const src=proof?.isbn===isbnKey(e.isbn)&&/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(e.sourceUrl||'')? ` · <a href="${tx(e.sourceUrl)}" rel="noreferrer" target="_blank">查看原书目</a>`:'';
- return heading('候选书目详情')+card(bookCard(e,'来源：'+catalogSourceLabel(e))+
-   `<p class="muted">ISBN：${tx(e.isbn||'未填写')} · ${tx(e.publisher||'出版社待核实')}${src}</p>${manualFields.length?`<p class="muted">手动编辑：${tx(manualFields.join('、'))}。匹配仅核验 ISBN。</p>`:''}${e.provenance?`<p class="muted">来源备注：${tx(e.provenance)}</p>`:''}<small>${Number.isSafeInteger(e.referencePrice)?'录入参考价 '+yuan(e.referencePrice):'价格未核实'} · 未计入家庭库存与账本</small>`,'catalog-hero')+
- card(`<h2>推荐参考</h2><p>${tag?'已登记主题：'+tx(tag)+'。':'暂无可信主题建议。'} ${e.minMonths!=null||e.maxMonths!=null?'已录适龄：'+tx(e.minMonths??'未定')+'–'+tx(e.maxMonths??'未定')+' 月。':'适龄资料待核实。'}</p>`)+
- card(`<h2>简介与目录</h2><p>${tx(e.summary||'未核实简介')}</p><div class="catalog-toc">${tx(e.toc||'暂无可核实的目录')}</div></div>`)+
- card(`<h2>与家中藏书的重叠</h2><p>${hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。'}</p>`)+
- `<div class="actions">${control('加入想读','catalog-wish',id,'primary')}${btn('买前查重','/books/check?q='+encodeURIComponent(ref))}</div>
- <div class="actions">${btn('比较内容','/books/compare?left='+encodeURIComponent(compareBookRef('catalog',id)))}${control('购买后录入','catalog-intake',id)}</div>`+
- btn('记录图书馆或借阅共读','/reading-logs/new?editionId='+id,'primary')+
- (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+id,'tiny'):'');
+ const src=proof?.isbn===isbnKey(e.isbn)&&/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(e.sourceUrl||'')?'<a href="'+tx(e.sourceUrl)+'" rel="noreferrer" target="_blank">查看原书目</a>':'';
+ const age=e.minMonths!=null||e.maxMonths!=null?tx(e.minMonths??'未定')+'–'+tx(e.maxMonths??'未定')+' 月':'适龄待核实';
+ const saveWish=canEdit?control('加入想读','catalog-wish',id,'primary'):'';
+ const cover=img(e.photo,'','m54-cover')||'<span class="m54-cover">'+icon('book-open')+'</span>';
+ return head+'<div class="m54-display">'+media('decorations/decoration-cloud.svg','m54-cloud')+cover+media('decorations/prop-whale-plush.webp','m54-whale')+media('decorations/prop-oak-plank-thumb.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
+ '<small>ISBN：'+tx(e.isbn||'未填写')+'</small><span>'+tx(tag||'主题待定')+' · '+age+'</span></div></section>'+
+ '<section class="m54-band"><strong>馆外书目</strong> · 未计入家庭库存与账本</section>'+
+ '<section class="m54-card m54-decision"><h2>为什么推荐</h2><p>'+(tag?'已登记主题：'+tx(tag)+'。':'暂无可核实的主题资料。')+' '+age+'。</p></section>'+
+ '<details class="m54-card m54-summary"><summary>简介与目录</summary><p>'+tx(e.summary||'未核实简介')+'</p><div class="catalog-toc">'+tx(e.toc||'暂无可核实的目录')+'</div></details>'+
+ '<section class="m54-card m54-source"><h2>来源与参考价格</h2><p>'+tx(catalogSourceLabel(e))+' '+src+'</p>'+
+ '<p>'+(Number.isSafeInteger(e.referencePrice)&&e.referencePrice>=0?'录入参考价 '+yuan(e.referencePrice):'价格未核实')+'，不代表实际成交价。</p>'+
+ (manualFields.length?'<small>手动编辑：'+tx(manualFields.join('、'))+'。匹配仅核验 ISBN。</small>':'')+(e.provenance?'<p>来源备注：'+tx(e.provenance)+'</p>':'')+'</section>'+
+ '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p></section>'+
+ '<div class="m54-actions">'+btn('买前查重','/books/check?q='+encodeURIComponent(ref),'tiny')+btn('比较内容','/books/compare?left='+encodeURIComponent(compareBookRef('catalog',id)),'tiny')+saveWish+'</div>'+
+ (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?editionId='+encodeURIComponent(id),'primary')+'</div>':'')+
+ (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'');
 }
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
 const m30Art={heart:'decoration-heart.svg',star:'decoration-star.svg',cloud:'decoration-cloud.svg',bubble:'decoration-bubble.svg'};
