@@ -108,17 +108,32 @@ function setup(c){
  ${button('family-paste','我有家庭邀请 ›','m07-invite')}`);
 }
 function members(){
- const v=userFlow.page, u=userFlow.session.account;
+ const v=userFlow.page,u=userFlow.session.account;
  if(!v)return '<p class="family-soft">正在加载家庭成员…</p>';
- return `<section class="family-home">${whale}<h1>${tx(v.name||'本机小屋')}</h1>${v.managed?'<span class="pillcount">'+role(v.role)+'</span>':nav(u?.home?'编辑小屋资料':'设置小屋',u?.home?'/settings/children/home':'/onboarding','tiny')}</section>`+
- (v.managed&&v.role==='admin'?card('小屋名称',form('rename',field('name','小屋名称',v.name,'required maxlength="40"')+submit('保存名称','tiny'))):'')+
- card('已加入（'+v.members.length+'）',v.members.map(m=>`<div class="family-row">${avatar()}<span class="grow"><b>${tx(m.nickname)}${m.id===u.id?'（我）':''}</b><small>${role(m.role)}</small></span>${v.managed&&v.role==='admin'?button('family-role','管理','tiny',m.id):''}</div>`).join('')||'<p>还没有加入家庭。</p>')+
-  (!v.managed?'<p class="family-soft">目前只供此设备使用。家庭邀请需要启用邮箱登录。</p>':v.role!=='admin'?'<p class="family-soft">仅家庭管理员可查看完整成员及管理邀请。</p>':
-  card('待接受邀请（'+v.invites.length+'）',v.invites.map(x=>`<div class="family-row"><span class="grow">${role(x.role)}邀请<small>${date(x.expires)} 到期</small></span>${button('family-revoke','撤销','tiny',x.id)}</div>`).join('')||'<p>还没有待接受邀请。</p>')+
-  card('邀请新成员',form('invite',`<div class="spread family-roles"><label><input type="radio" name="role" value="editor" checked> 编辑<small>可新增与更新记录</small></label><label><input type="radio" name="role" value="viewer"> 只读<small>只查看可分享内容</small></label></div>
-  ${field('email','指定接收邮箱（选填）','','maxlength="254" placeholder="不填写则任何持有链接的人都可申请加入"','email')}<label class="field">有效期<select name="days"><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option></select></label>${submit('生成邀请链接','primary family-cta')}<small>不会自动发送。请只发给要邀请的家人。</small>`)+
-  (userFlow.inviteLink?`<div class="family-soft"><label class="field">邀请链接<input id="family-share" readonly value="${tx(userFlow.inviteLink)}"></label>${button('family-copy','复制链接','tiny')}</div>`:'')))+
- (v.managed?button('family-leave','退出此家庭','family-secondary'):'');
+ const admin=v.managed&&v.role==='admin',isLocal=!v.managed;
+ const mark=(kind)=>'<img src="'+A+'icons/'+kind+'.svg" alt="">';
+ const prop=(kind,c)=>'<img class="'+c+'" src="'+A+'decorations/'+kind+'.webp" alt="">';
+ const why={admin:'可管理家庭、成员与邀请',editor:'可查看、添加与编辑家庭内容',viewer:'仅可查看共享内容，不能编辑'};
+ const rename=admin||isLocal&&u?.home?'<details class="m41-rename"><summary>编辑</summary>'+form('rename',field('name','小屋名称',v.name,'required maxlength="40"')+submit('保存名称','tiny'))+'</details>':'';
+ return '<section class="m41-home">'+prop('prop-pothos-thumb','m41-plant')+prop('prop-oak-plank-thumb','m41-plank')+prop('prop-whale-plush','m41-whale')+
+ '<div class="m41-home-name"><h1>'+tx(v.name||'本机小屋')+'</h1>'+rename+
+ (isLocal&&!u?.home?nav('/onboarding','设置小屋','tiny'):'')+'</div></section>'+
+ '<section class="m41-box"><h2>'+mark('nav-growth-outline')+'已加入（'+v.members.length+'）</h2>'+
+ v.members.map(m=>'<div class="m41-person">'+avatar()+'<span class="grow"><strong>'+tx(m.nickname)+(m.id===u?.id?'（我）':'')+'</strong><span class="m41-role is-'+m.role+'">'+role(m.role)+'</span><small>'+why[m.role]+'</small></span>'+
+ (admin?button('family-role',mark('chevron-right')+'<span class="m41-visually-hidden">管理 '+tx(m.nickname)+'</span>','tiny m41-member',m.id):'')+'</div>').join('')+'</section>'+
+ (isLocal?'<p class="family-soft">目前只供此设备使用。家庭邀请需要启用邮箱登录。</p>':!admin?'<p class="family-soft">仅家庭管理员可查看完整成员及管理邀请。</p>':
+ '<section class="m41-box"><h2>'+mark('bookmark')+'待接受邀请（'+v.invites.length+'）</h2>'+
+ (v.invites.map(x=>'<div class="m41-person">'+mark('bookmark')+'<span class="grow"><strong>家庭成员邀请</strong><small>'+role(x.role)+'邀请 · 有效至 '+date(x.expires)+'</small></span>'+button('family-revoke','撤销','tiny',x.id)+'</div>').join('')||'<p>还没有待接受邀请。</p>')+'</section>'+
+ '<section class="m41-box m41-invite"><h2>邀请新成员</h2>'+
+ form('invite','<fieldset><legend>选择成员角色</legend><div class="m41-role-picks">'+
+ [['editor','可查看、添加与编辑'],['viewer','仅可查看共享内容']].map(([r,label])=>'<label><input type="radio" name="role" value="'+r+'"'+(r==='editor'?' checked':'')+'><strong>'+role(r)+'</strong><small>'+label+'</small></label>').join('')+'</div></fieldset>'+
+ '<details class="m41-invite-extra"><summary>有效期与指定邮箱</summary>'+field('email','指定接收邮箱（选填）','','maxlength="254"','email')+
+ '<label class="field">有效期<select name="days"><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option></select></label></details>'+
+ submit('生成邀请链接','primary family-cta')+'<small class="m41-share-note">链接需手动分享，不会自动发送。</small>')+
+ (userFlow.inviteLink?'<div class="m41-share-result"><label class="field">邀请链接<input id="family-share" readonly value="'+tx(userFlow.inviteLink)+'"></label>'+
+ (userFlow.inviteExpires?'<small>有效至 '+date(userFlow.inviteExpires)+'</small>':'')+button('family-copy','复制链接','tiny')+'</div>':'')+
+ '<p class="m41-admin-note">至少保留一位管理员。</p></section>')+
+ (v.managed?button('family-leave','退出此家庭','family-secondary m41-leave'):'');
 }
 const inviteErrors={missing:'找不到邀请链接',revoked:'这份邀请已经撤销',expired:'这份邀请已经过期',used:'这份邀请已经被使用',other:'你已加入另一个家庭，请先处理原家庭归属',mismatch:'这个邀请与当前登录邮箱不匹配'};
 function invitation(c){
@@ -145,6 +160,7 @@ const titles={M06:'小鲸成长屋 · 家长登录',M07:'建立小屋',M41:'家�
 export function familyView(c){
  const id=c.page.id;
  let content=({M06:login,M07:setup,M41:members,M42:invitation,M49:account})[id](c);
+ if(id==='M41')return '<header class="family-header m41-head"><a href="/settings" aria-label="返回设置"><img src="'+A+'icons/back.svg" alt=""></a><b>家庭成员</b><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M41" aria-label="家庭成员">'+content+'</main>';
  if(id==='M07'){
   const previous=setupSteps[setupSteps.indexOf(setupStep(c))-1];
   return `<header class="family-header m07-header"><div>${previous?button('family-back','‹ 返回','m07-back',previous):'<a href="/help" class="m07-back" aria-label="返回帮助">‹</a>'}<b>${titles.M07}</b></div>${button('family-draft','☑ 保存草稿','m07-save')}</header>

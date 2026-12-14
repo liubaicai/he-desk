@@ -200,8 +200,9 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
    return reply({path:'/invite/'+raw,expires});
   }
   if(path==='rename'){
-   requireAdmin(u);const name=txt(d.name,40);if(!name)throw pass(400,'请填写小屋名称');
-   atomic(()=>{run('UPDATE homes SET name=? WHERE id=?',name,u.home);setHome(u.home,{household:name});});
+   if(local){if(!u?.name)throw pass(409,'请先设置小屋');}else requireAdmin(u);
+   const name=txt(d.name,40);if(!name)throw pass(400,'请填写小屋名称');
+   atomic(()=>{run('UPDATE homes SET name=? WHERE id=?',name,local?LOCAL:u.home);setHome(local?'':u.home,{household:name});});
    return reply();
   }
   if(path==='revoke-invite'){

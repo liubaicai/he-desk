@@ -1855,7 +1855,7 @@ async function submitted(e){
   }
   if(m==='family-setup'){await saveStep(f,({family:'child',child:'preferences',preferences:'done'})[o.step]);return;}
   if(m==='family-invite'){
-   const x=await familyRequest('new-invite',o);userFlow.inviteLink=new URL(x.path,location.origin).href;render();return;
+   const x=await familyRequest('new-invite',o);userFlow.inviteLink=new URL(x.path,location.origin).href;userFlow.inviteExpires=x.expires;render();return;
   }
   if(m==='family-role'){
    if(o.role==='remove'&&!confirm('移除后，此家长将立即失去对小屋的访问权限。继续？'))return;

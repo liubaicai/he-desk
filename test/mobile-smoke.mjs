@@ -1109,6 +1109,10 @@ try{
  const homeSettings=(await fetch(origin+'/api/records').then(r=>r.json())).settings.find(x=>x.id==='home');
  assert.deepEqual([homeSettings.household,homeSettings.nickname,homeSettings.birth,homeSettings.city,homeSettings.height,homeSettings.weight,homeSettings.avatarPreset],['小鲸的家','小鲸','2024-06','杭州','82.5','','whale']);
  await open('/settings/family','小鲸的家');
+ await click('.m41-rename summary');await fill('.m41-rename input[name=name]','本机小鲸之家');
+ await js('document.querySelector(".m41-rename form").requestSubmit()');await wait('document.querySelector(".m41-home h1").textContent==="本机小鲸之家"');
+ await open('/settings','本机小鲸之家',origin);
+
  await open('/auth/login','欢迎回到小鲸成长屋',familyOrigin);
  assert.equal(codes.size,0);assert(!requests.includes(familyOrigin+'/api/records'));
  await snap('family-login');
@@ -1200,9 +1204,34 @@ try{
   await nap(85);await snap('m40-avatar-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- await open('/settings/family','邀请新成员',familyOrigin);await click('input[name=role][value=viewer]');await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
+ const adminCookie=(await c('Network.getCookies',{urls:[familyOrigin]})).cookies.find(x=>x.name==='he_session');
+ const api41=async(path,payload,cookie)=>{
+  const r=await fetch(familyOrigin+'/api/family/'+path,{method:'POST',headers:{'content-type':'application/json',origin:familyOrigin,...(cookie?{cookie}:{})},body:JSON.stringify(payload)});
+  assert.equal(r.status,200,await r.clone().text());return r;
+ };
+ const adminHeader=adminCookie.name+'='+adminCookie.value;
+ await api41('nickname',{nickname:'妈妈'},adminHeader);
+ for(const [memberRole,memberName,email] of [['editor','爸爸','m41-editor@example.test'],['viewer','奶奶','m41-viewer@example.test']]){
+  const d=await (await api41('new-invite',{role:memberRole,days:'1'},adminHeader)).json();
+  await api41('code',{email});const signed=await api41('verify',{email,code:codes.get(email)});
+  const cookie=signed.headers.get('set-cookie').split(';')[0];
+  await api41('nickname',{nickname:memberName},cookie);await api41('accept',{token:d.path.split('/').pop()},cookie);
+ }
+ await open('/settings/family','邀请新成员',familyOrigin);await click('input[name=role][value=viewer]');await fill('select[name=days]','1');await js('document.querySelector("[data-form=family-invite]").requestSubmit()');await wait('!!document.querySelector("#family-share")');
  const invite=await js('new URL(document.querySelector("#family-share").value).pathname');
+ await wait('document.querySelector(".m41-share-result").textContent.includes("有效至")');
+
  await open('/settings/family','待接受邀请（1）',familyOrigin);await snap('family-members');
+ assert(await js('document.querySelectorAll(".m41-role").length===3&&document.querySelector(".m41-role.is-admin").textContent==="管理员"&&document.querySelector(".m41-role.is-editor").textContent==="编辑"&&document.querySelector(".m41-role.is-viewer").textContent==="只读"'));
+ for(const width of [390,320])if(shouldSnap('m41-members-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m41-members-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
  await open('/settings/account','登录设备',familyOrigin);await snap('family-account');
  await c('Network.clearBrowserCookies');
  await open(invite,'先登录家长账号',familyOrigin);await click('a[href^="/auth/login?returnTo="]');await wait('location.pathname==="/auth/login"');
@@ -1212,6 +1241,8 @@ try{
  await click('[data-action=family-accept]');await wait('location.pathname==="/today"');
  await open('/settings','数据管理',familyOrigin);
  assert(await js('document.querySelector(".m38-house").textContent.includes("查看成员")&&![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")'));
+ await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
+ assert(await js('document.querySelectorAll(".m41-person").length===1&&!document.querySelector(".m41-invite")'));
  for(const p of ['/settings/account','/settings/family',invite]){
   const r=await fetch(familyOrigin+p);assert.equal(r.status,200);
  }
