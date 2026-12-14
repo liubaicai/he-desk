@@ -1225,15 +1225,24 @@ async function click(e){
   case 'select-edition':case 'reject-edition': {
    const page=context,d=one('drafts',page.id);
    if(b.disabled||page.page?.id!=='M22'||d?.kind!=='books'||userFlow.session.account?.role==='viewer')return;
-   let value=rejectEdition(d);
-   if(a==='select-edition'){
-    const q=bookMatchQuery(page.url.searchParams,d);
-    const hit=matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q).find(x=>x.selectable&&x.key===v);
-    if(!hit)throw Error('书目候选已经不可用，请返回重新选择');
-    value=editionPatch(d,hit.book,q.isbn,hit.source);
-   }
    const controls=[...app.querySelectorAll('[data-action=select-edition],[data-action=reject-edition]')];controls.forEach(c=>c.disabled=true);
    try{
+    let value=rejectEdition(d);
+    if(a==='select-edition'){
+     const q=bookMatchQuery(page.url.searchParams,d);
+     const selected=()=>matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q).find(x=>x.selectable&&x.key===v);
+     const hit=selected();
+     if(!hit)throw Error('书目候选已经不可用，请返回重新选择');
+     await refreshBookComparison();if(page!==context)return;
+     const latest=selected();
+     // Never copy newly changed bibliographic fields until the fresh choice is visible.
+     if(!latest||latest.book._rev!==hit.book._rev){
+      render(false);
+      pop(latest?'候选书目已更新，请核对新版资料后再选。':'候选书目已不可用，草稿未改。请重新选择或手动录入。');
+      return;
+     }
+     value=editionPatch(d,latest.book,q.isbn,latest.source);
+    }
     if(a==='select-edition'||d.chosenFrom||d.editionSelection)await save('drafts',value,{optimistic:true});
     if(page===context)go('/books/drafts/'+encodeURIComponent(d.id)+'/review');
    }catch(x){if(page===context)pop(x.status===409||x.status===412?'草稿有更新，请重新打开并核对后再选。':x.message);}

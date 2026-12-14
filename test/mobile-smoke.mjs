@@ -317,7 +317,16 @@ try{
  // Inherited cover is intentionally not called a captured photo.
  const review22='/books/drafts/'+draft22+'/matches?q='+encodeURIComponent(name22);
  const pick22=id=>review22+'&pick='+encodeURIComponent('owned~'+id);
- const read22=async()=>{const r=await (await fetch(origin+'/api/records')).json();return {d:r.drafts.find(x=>x.id===draft22),created:r.books.some(b=>b.id===draft22),spent:r.purchases.some(b=>b.bookId===draft22)};};
+ const read22=async()=>{const r=await (await fetch(origin+'/api/records')).json();return {d:r.drafts.find(x=>x.id===draft22),created:r.books.some(b=>b.id===draft22),spent:(r.purchases||[]).some(b=>b.bookId===draft22)};};
+ await open(pick22(a22),'确认书目版本');
+ const beforeISBN22=await read22();
+ const physicalA22=(await (await fetch(origin+'/api/records')).json()).books.find(x=>x.id===a22);
+ await putHome('books',a22,{...physicalA22,isbn:'9787533276812'});
+ await click('[data-action=select-edition]');
+ await wait('location.pathname.endsWith("/matches")&&document.querySelector("#notice").textContent.includes("候选书目已不可用")&&!document.querySelector("[data-action=select-edition]")');
+ assert.deepEqual(await read22(),beforeISBN22);
+ assert.equal((await read22()).d.isbn,v22);
+ await putHome('books',a22,physicalA22);
  await open(pick22(a22),'确认书目版本');await click('[data-action=select-edition]');
  await wait('location.pathname==="/books/drafts/m22-review/review"');assert.equal((await read22()).d.translator,'旧版译者');
  await open(pick22(a22),'候选版本封面');await wait('document.querySelector(".m22-draft-cover>img")?.naturalWidth>0');
@@ -332,8 +341,14 @@ try{
  await click('a[href^="/books/check?"]');await wait('location.pathname==="/books/check"');
  await click('a[href^="/books/drafts/m22-review/matches"]');await wait('location.pathname==="/books/drafts/m22-review/matches"');
  assert.equal(await js('new URLSearchParams(location.search).get("pick")'),'owned~m22-copy-b');
+ const beforeStale22=await read22();
+ const physical22=(await (await fetch(origin+'/api/records')).json()).books.find(x=>x.id===b22);
+ await putHome('books',b22,{...physical22,edition:'已更正 · 简体平装'});
+ await click('[data-action=select-edition]');
+ await wait('location.pathname.endsWith("/matches")&&document.querySelector("#notice").textContent.includes("候选书目已更新")&&document.querySelector(".selected").textContent.includes("已更正")');
+ assert.deepEqual(await read22(),beforeStale22);
  await click('[data-action=select-edition]');await wait('location.pathname==="/books/drafts/m22-review/review"');
- let ver22=await read22();assert.equal(ver22.d.chosenFrom,b22);assert(!ver22.d.translator&&!ver22.d.publisher&&!ver22.d.toc&&!ver22.d.photo);
+ let ver22=await read22();assert.equal(ver22.d.chosenFrom,b22);assert.equal(ver22.d.edition,'已更正 · 简体平装');assert(!ver22.d.translator&&!ver22.d.publisher&&!ver22.d.toc&&!ver22.d.photo);
  assert.deepEqual([ver22.d.author,ver22.d.notes,ver22.d.copyrightPhoto],['家长已手填','家长备注',cover22]);
  await open(pick22(b22),'确认书目版本');await click('[data-action=reject-edition]');
  await wait('location.pathname==="/books/drafts/m22-review/review"');
