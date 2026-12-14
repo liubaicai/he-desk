@@ -1021,6 +1021,14 @@ try{
  assert.deepEqual((await m18Rows())[0],m18Old);
  await submit();
  await wait('document.querySelector("main").textContent.includes("从衣柜选这套")&&document.querySelector("main").textContent.includes("手动输入")');await snap('weather-suggestion');await js('document.querySelector(".weather-suggestion").scrollIntoView({block:"start"})');await snap('weather-choices');
+ await click('.m18-outing [name=space][value="室内"]');
+ assert(await js(`(()=>{const f=document.querySelector('.m18-form'),s=document.querySelector('.weather-suggestion');
+  return !s.hidden&&s.querySelector('[data-m18-saved-advice]').textContent.includes('旧建议')&&!s.querySelector('[data-m18-saved-advice]').hidden&&
+   [...s.querySelectorAll('.m18-advice-action')].every(n=>!n.getClientRects().length)&&f.elements.temp.value==='16'&&f.elements.rain.value==='light';})()`));
+ await click('.weather-suggestion a[href*=source]');
+ assert.equal(await js('location.pathname'),'/weather');
+ await click('.m18-outing [name=space][value="室外"]');
+ assert(await js("document.querySelector('[data-m18-saved-advice]').hidden&&!document.querySelector('.weather-suggestion a[href*=source]').hidden"));
  await click('[data-action=weather-pick][data-value="上装"]');await wait('document.querySelector("dialog").open');
  await click('[data-action=weather-choice]');await wait('location.search.includes("pick=")&&!document.querySelector("dialog").open');
  await click('a[href*="source=weather"]');await wait('!!document.querySelector("form[data-form=outfit]")');await fill('[name=name]','手填天气试搭');await submit();

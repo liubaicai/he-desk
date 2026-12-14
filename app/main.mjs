@@ -1151,6 +1151,9 @@ async function launchOutfitDetail(link){
 }
 async function click(e){
  const link=e.target.closest('a[href]');
+ if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
+  e.preventDefault();pop('条件已改，重新生成后可操作。');return;
+ }
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
@@ -1719,6 +1722,7 @@ async function click(e){
    location.open=true;form.elements.city.focus();form.elements.city.select();break;
   }
   case 'weather-pick': {
+   if(hasM18Edits(app.querySelector('.m18-form'))){pop('条件已改，重新生成后可操作。');break;}
    const plan=context.url.searchParams.get('plan')==='1',w=plan?state.weatherPlan:state.weather;
    if(weatherKind(w,day())!==(plan?'plan':'home'))throw Error('请先更新出行条件');
    const pick=Object.fromEntries(context.url.searchParams.getAll('pick').map(x=>x.split(':')));
@@ -1727,6 +1731,7 @@ async function click(e){
    modal('换一件'+tx(v),row.alternatives.map(g=>control(tx(g.name),'weather-choice',v+':'+g.id)).join(''));break;
   }
   case 'weather-choice': {
+   if(hasM18Edits(app.querySelector('.m18-form'))){pop('条件已改，重新生成后可操作。');break;}
    const [category,id]=v.split(':'),g=one('garments',id);
    if(!canWear(g)||g.category!==category)throw Error('这件衣物目前不可选');
    const u=new URL(context.url),old=u.searchParams.getAll('pick').filter(p=>!p.startsWith(category+':'));
@@ -3033,7 +3038,7 @@ async function submitted(e){
   }
   else if(m==='weather'){
    const scope=context,status=f.querySelector('[data-m18-status]'),today=day();
-   status.hidden=true;
+   status.hidden=true;delete status.dataset.m18Edited;
    let w,kind,resume;
    try{
     try{
@@ -3083,6 +3088,19 @@ async function submitted(e){
   pop('已保存');
  }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict)button.disabled=false;}}
 }
+function hasM18Edits(f){return !!f?.dataset.m18Initial&&f.dataset.m18Initial!==JSON.stringify([...new FormData(f)]);}
+function syncM18Suggestion(f){
+ if(!f||f.dataset.saving)return;
+ const suggestion=app.querySelector('.weather-suggestion'),status=f.querySelector('[data-m18-status]');
+ if(!suggestion||!status)return;
+ const changed=hasM18Edits(f);
+ if(!changed)suggestion.hidden=false;
+ suggestion.querySelector('[data-m18-saved-advice]').hidden=!changed;
+ for(const el of suggestion.querySelectorAll('.m18-advice-action'))el.hidden=changed;
+ if(changed&&(status.hidden||status.dataset.m18Edited==='yes')){
+  status.dataset.m18Edited='yes';status.textContent='条件已改，重新生成后可操作。';status.hidden=false;
+ }else if(!changed&&status.dataset.m18Edited){status.hidden=true;delete status.dataset.m18Edited;}
+}
 function clearM18Weather(f,reason){
  f.elements.temp.value='';f.elements.rain.value='unknown';
  f.querySelector('.m18-manual').open=true;
@@ -3102,6 +3120,7 @@ document.addEventListener('change',e=>{
  if(forecast?.dataset.form==='weather'&&['date','period'].includes(e.target.name)&&e.target.value!==forecast.dataset[e.target.name]){
   forecast.dataset[e.target.name]=e.target.value;clearM18Weather(forecast,e.target.name==='period'?'目标时段':'出行日期');
  }
+ if(forecast?.dataset.form==='weather')syncM18Suggestion(forecast);
  if(e.target.matches('.m17-main [name=worn]')){
   const f=e.target.form,check=e.target,rows=[...f.querySelectorAll('[name=laundry]')];
   const match=rows.find(el=>el.value===check.value);
@@ -3141,6 +3160,7 @@ document.addEventListener('input',e=>{
  if(input.form?.dataset.form==='weather'&&input.name==='city'&&input.value.trim()!==input.form.dataset.city){
   input.form.dataset.city=input.value.trim();clearM18Weather(input.form,'城市');
  }
+ if(input.form?.dataset.form==='weather')syncM18Suggestion(input.form);
  if(input.matches('[data-m15-search]')){
   const q=input.value.trim().toLowerCase();let matches=0;
   for(const row of sheet.querySelectorAll('[data-m15-match]')){row.hidden=!row.dataset.m15Match.includes(q);if(!row.hidden)matches++;}

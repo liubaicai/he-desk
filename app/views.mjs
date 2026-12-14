@@ -1664,10 +1664,10 @@ function weatherPage({url:u,canEdit=true}){
  ${example?'<p class="m18-caption">M18 · 演示数据，不会用于实际穿搭 · <a href="/weather">返回手填</a></p>':
     `<p class="m18-caption">${place==='缓存'&&!w?'手动天气':place+'条件'} · ${plan?'<a href="/weather">查看今天</a>':'<a href="/weather?plan=1">查看出行计划</a>'}</p>`}
  ${!edit&&!example?note('仅可查看。家庭编辑成员可以生成建议。'):''}`+
- (current?card(`<h2 id="m18-suggestion-title" tabindex="-1">从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
+ (current?card(`<p class="m18-status" data-m18-saved-advice hidden>旧建议 · ${tx(w.city)} · ${tx(storedPeriod)} · ${tx(w.temp)}℃ · ${tx(w.space||'室外')} · ${tx(w.minutes||60)}分钟。条件已改，重新生成后可操作。</p><h2 id="m18-suggestion-title" tabindex="-1">从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny m18-advice-action'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
  <details class="manual-weather" open><summary>为什么这样搭</summary><ul>${current.reasons.map(x=>'<li>'+tx(x)+'</li>').join('')}</ul></details>
- ${ids&&canEdit?`<div class="actions">${btn('收藏为搭配','/outfits/new?ids='+encodeURIComponent(ids)+'&source=weather&weatherId='+(plan?'plan':'home')+'&weatherRev='+(w._rev??1),'tiny primary')}${plan?'':btn('记下实际穿着','/wear-logs/new?ids='+encodeURIComponent(ids),'tiny')}</div>`:''}
- ${stage?btn('打开 3D 模板预览','/try-on?ids='+encodeURIComponent(ids),'tiny'):''}
+ ${ids&&canEdit?`<div class="actions">${btn('收藏为搭配','/outfits/new?ids='+encodeURIComponent(ids)+'&source=weather&weatherId='+(plan?'plan':'home')+'&weatherRev='+(w._rev??1),'tiny primary m18-advice-action')}${plan?'':btn('记下实际穿着','/wear-logs/new?ids='+encodeURIComponent(ids),'tiny m18-advice-action')}</div>`:''}
+ ${stage?btn('打开 3D 模板预览','/try-on?ids='+encodeURIComponent(ids),'tiny m18-advice-action'):''}
  `,'weather-suggestion'):'');
 }
 function remindersPage({url:u,canEdit=true}){
