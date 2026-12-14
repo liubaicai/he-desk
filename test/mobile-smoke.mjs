@@ -3085,6 +3085,23 @@ try{
  }
  const archiveReviewAfter=await fetch(m37Origin+'/api/records').then(r=>r.json());
  assert.deepEqual(archiveReviewAfter,archiveReviewBefore);
+ // Same-day growth evidence with long imported labels must fit in true app large-text mode.
+ await m37put('editions','edition-viewport-growth',{name:longBookTitle,tag:'感官'});
+ await m37put('reading','viewport-reading',{editionId:'edition-viewport-growth',source:'图书馆',date:beijingDay,minutes:7,notes:'合成共读'});
+ await m37put('observations','viewport-observation',{name:'LONGOBSERVATION'.repeat(5),tag:'感官',date:beijingDay,notes:'合成观察'});
+ await open('/settings/preferences?tab=display#display','显示与无障碍',m37Origin);
+ await fill('[name=displayScale]','large');await submit();
+ await wait('location.pathname==="/settings"&&document.documentElement.dataset.scale==="large"');
+ for(const width of [320,390]){
+  await c('Emulation.setDeviceMetricsOverride',{width,height:width===320?720:844,deviceScaleFactor:1,mobile:true});
+  await open('/growth','宝贝的成长树',m37Origin);
+  const links=await js(`[...document.querySelectorAll('.m04-source,.m04-companion')].map(a=>[a.pathname,a.getBoundingClientRect().right])`);
+  assert(await js('document.documentElement.dataset.scale==="large"&&innerWidth==='+width+'&&document.documentElement.scrollWidth==='+width));
+  assert.equal(links.length,2);
+  assert(links.every(x=>x[1]<=width));
+  assert.deepEqual(new Set(links.map(x=>x[0])),new Set(['/reading-logs/viewport-reading','/growth/observations/viewport-observation']));
+ }
+
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
