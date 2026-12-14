@@ -1057,7 +1057,7 @@ function catalogDetail({id,canEdit}){
  (manualFields.length?'<small>手动编辑：'+tx(manualFields.join('、'))+'。匹配仅核验 ISBN。</small>':'')+(e.provenance?'<p>来源备注：'+tx(e.provenance)+'</p>':'')+'</section>'+
  '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(same?'本机已有同 ISBN 版次记录，可先核对藏书。':hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p>'+(same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+'</section>'+
  '<div class="m54-actions">'+btn('买前查重','/books/check?q='+encodeURIComponent(ref),'tiny')+btn('比较内容','/books/compare?left='+encodeURIComponent(compareBookRef('catalog',id)),'tiny')+saveWish+'</div>'+
- (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?editionId='+encodeURIComponent(id),'primary')+'</div>':'')+
+ (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?'+new URLSearchParams({editionId:id,fromCatalog:id}),'primary')+'</div>':'')+
  (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'');
 }
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
@@ -1073,7 +1073,10 @@ function reading({id,url:u,canEdit=true}){
  const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
  const prior=readingListReturn(q.get('history'));
  const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&(bookEditReadingReturn(q,originBook,key=>one('books',key))||localBookReturn(q.get('returnTo'),originBook));
- const back=growthNodeReturn(u)||growthTimelineReturn(u)||prior||fromBook||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const catalogOrigin=q.getAll('fromCatalog'),catalogRow=selected.catalog;
+ const fromCatalog=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&!selected.book&&catalogRow&&!catalogRow.archived&&
+  catalogOrigin.length===1&&catalogOrigin[0]===catalogRow.id?'/catalog/books/'+encodeURIComponent(catalogRow.id):'';
+ const back=growthNodeReturn(u)||growthTimelineReturn(u)||prior||fromBook||fromCatalog||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
