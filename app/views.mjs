@@ -625,6 +625,9 @@ function bookDetail({id,url:u,canEdit=true}){
  const history=isbn?'/reading-logs?'+new URLSearchParams({editionId:'edition-'+isbn,returnTo:u.pathname+u.search}):copyHistory;
  const reading=versionReads(b),reaction=lastBookReaction(reading);
  const unverified=isbn?reading.filter(r=>!isbnKey(r.isbn)).length:0;
+ const otherCopies=isbn?reading.filter(r=>!r.editionId&&r.bookId&&r.bookId!==id).length:0;
+ const outsideReads=isbn?reading.filter(r=>r.editionId).length:0;
+ const readingScope=[otherCopies?'其他副本 '+otherCopies+' 次':'',outsideReads?'馆外 '+outsideReads+' 次':''].filter(Boolean).join('、');
  const parent=reading.find(x=>typeof x.parentReview==='string'&&x.parentReview.trim());
  const books=[...list('books'),...list('books',{archive:true})];
  const {purchase,parent:setPurchase}=linkedBookPurchase(list('purchases'),books,id);
@@ -650,6 +653,7 @@ function bookDetail({id,url:u,canEdit=true}){
  <div class="m24-stock"><p><span aria-hidden="true">⌂</span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
  ${purchase?`<a href="/spending/purchases/${encodeURIComponent(purchase.id)}"><span aria-hidden="true">◇</span><strong>${tx(price)}</strong></a>`:set.length?`<a href="/book-sets/${encodeURIComponent(set[0].id)}">整套购买 · 到套装主记录补充</a>`:`<p><span aria-hidden="true">◇</span>${price}</p>`}</div></div></section>
  <section class="m24-reading"><h2>${media('decorations/decoration-little-book.svg')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
+ ${readingScope?`<p class="m24-reading-scope" data-m24-reading-scope>同版共读汇总 · 含${tx(readingScope)}。</p>`:''}
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
  <div class="m24-reactions"><p><i aria-hidden="true">♡</i><span>孩子最近喜好</span><b>${reaction.date?tx(reaction.moods.join('、')+' · '+reaction.date.slice(5).replace('-','月')+'日'):reading.length?'暂未记录喜好':'未读'}</b></p>
  <p><i aria-hidden="true">⋯</i><span>家长评价</span><strong>${parent?tx(parent.parentReview):'暂未记录'}</strong></p></div></section>
