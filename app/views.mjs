@@ -1798,8 +1798,28 @@ function archive({canEdit,url}){
  (items||blank('这个筛选下还没有归档物品'))+
  '<p class="m48-foot">归档不是删除。偏小但未归档的衣物仍在衣柜。'+btn('查看偏小衣物','/wardrobe/items?fit=偏小','tiny')+'</p>';
 }
+function unavailable({url,startup=false,errorKind,settingsIdentity,sourceAllowed}){
+ const kind=errorKind||(startup||url?.pathname==='/offline'?'offline':url?.pathname==='/forbidden'?'forbidden':'missing');
+ const requested=url?.searchParams.get('returnTo')||'';
+ let source='';
+ if(requested.startsWith('/')&&!requested.startsWith('//')&&!/[\\\u0000-\u001f]/.test(requested))try{
+  const to=new URL(requested,url.origin);
+  if(to.origin===url.origin&&sourceAllowed?.(to))source=to.pathname+to.search+to.hash;
+ }catch{}
+ const data={
+  missing:['这个页面暂时找不到了。','内容可能已移走，或链接已经失效。','404'],
+  forbidden:['现在无法访问','此页面仅向家庭管理员开放。你可以请家庭管理员核对权限，或换一个家长账号。','ui-state-empty-tasks.svg'],
+  offline:['暂时连不上小屋','先检查网络。重试会留在原页面；已经保存在小屋里的草稿不会因此被清空。','ui-state-empty-tasks.svg']
+ }[kind];
+ return '<header class="m51-head"><a href="/today" aria-label="回到今日小屋">'+icon('back')+'</a>'+media('brand/wordmark-zh-light.svg','m51-brand')+'</header>'+
+ '<section class="m51-hero"><div class="m51-art" aria-hidden="true">'+media('decorations/prop-whale-plush.webp','m51-whale')+media('decorations/prop-pothos-thumb.webp','m51-plant')+'<div class="m51-door"><b>'+(kind==='missing'?'404':kind==='forbidden'?'403':'离线')+'</b></div></div><h1>'+data[0]+'</h1><p>'+data[1]+'</p></section>'+
+ '<div class="m51-actions">'+(kind==='offline'?(source?'<a class="btn primary" data-native href="'+tx(source)+'">返回原页面重试</a>':control('重新加载','m51-retry','','primary')):
+ kind==='forbidden'?(settingsIdentity?.mode==='mail'&&settingsIdentity.account?control('切换家长账号','family-switch',source,'primary'):btn('登录家长账号','/auth/login'+(source?'?returnTo='+encodeURIComponent(source):''),'primary')):
+ btn('回到今日小屋','/today','primary'))+(source&&kind!=='offline'?btn('返回上一页',source,''):'')+
+ (kind!=='missing'?btn('回到今日小屋','/today',''):'')+'</div>'+btn(icon('book-open')+'需要帮助？查看使用说明','/help','m51-help');
+}
 function fallback({page}){
- if(!page||page.id==='M51')return heading('没有找到页面')+blank('这个页面暂时无法打开',btn('回今日小屋','/today','primary'));
+ if(!page||page.id==='M51')return unavailable({url:new URL('/not-found',location.origin)});
  return heading(tx(page.name))+note('此页面已按规格登记，功能尚未接入。')+
  card(`<h2>待实现功能</h2><ul>${page.features.map(f=>`<li>${tx(f)}</li>`).join('')}</ul></div>`)+btn('回今日小屋','/today','primary');
 }
@@ -1894,7 +1914,7 @@ export const views={
  M45:dataSettings,
  M48:archive,
  M50:helpPage,
- M51:fallback,
+ M51:unavailable,
  M53:wishlist,M54:catalogDetail,
  M52:()=>heading('录入草稿箱')+note('草稿保存在本机，未确认不会进入库存。')+
  (list('drafts').map(d=>card(`<div class="line">${img(d.photo,'','cover')}<div class="grow"><h2>${tx(d.name||'未命名草稿')}</h2><small>${d.kind==='garmentedit'?'已有衣物的编辑草稿':d.kind==='garments'?'衣物':'图书'} · ${tx(d.updated||d.created||'本机保存')} · ${(d.kind==='books'?bookSlots.map(([key])=>d[key]):[d.photo,d.back,d.label]).filter(Boolean).length} 张照片</small></div></div>

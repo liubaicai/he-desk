@@ -2031,6 +2031,25 @@ try{
  const restored48=rec48.garments.find(x=>x.id==='m48-gift');
  assert.deepEqual([restored48.archived,restored48.fit,restored48.care,restored48.notes],[false,'待复查','收纳','另一设备更新']);
  assert.equal(rec48.purchases.find(x=>x.id==='m48-linked').amount,4100);
+ await open('/not-found?returnTo=/help','这个页面暂时找不到了。');
+ assert(await js('[...document.querySelectorAll(".m51-actions a")].some(a=>a.pathname==="/help")'));
+ for(const width of [390,320])if(shouldSnap('m51-missing-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m51-missing-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/offline?returnTo='+encodeURIComponent('//outside.example'), '暂时连不上小屋');
+ assert(await js('!document.querySelector("[data-native]")&&!!document.querySelector("[data-action=m51-retry]")'));
+ await open('/forbidden','此页面仅向家庭管理员开放。');
+ assert(await js('document.querySelector(".m51-hero h1").textContent==="现在无法访问"'));
+ await c('Network.setBlockedURLs',{urls:[origin+'/api/pages']});
+ await c('Page.navigate',{url:origin+'/settings'});
+ await wait('location.pathname==="/settings"&&document.querySelector(".m51-hero h1")?.textContent==="暂时连不上小屋"');
+ await c('Network.setBlockedURLs',{urls:[]});
+ await click('[data-action=m51-retry]');await wait('location.pathname==="/settings"&&!!document.querySelector(".m38-family")');
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
