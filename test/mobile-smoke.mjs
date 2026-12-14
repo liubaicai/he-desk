@@ -922,6 +922,23 @@ try{
  assert.deepEqual(m12After.wear,m12Before.wear);assert.deepEqual(m12After.outfits,m12Before.outfits);
  const restoredM12=m12After.garments.find(g=>g.id==='m12-smoke');
  assert.equal(restoredM12.archived,false);assert.equal(restoredM12.back,rearM12);assert.equal(restoredM12.lifecycle,'已退货');
+ await putHome('garments','m12-paid',{...leafM12,name:'合成付费衣物'});
+ await putHome('purchases','m12-real-pay',{garmentId:'m12-paid',name:'合成实付',category:'衣物',amount:9888,gift:false,date:'2024-11-06'});
+ await open('/wardrobe/items/m12-paid','合成付费衣物');
+ assert.match(await js('document.querySelector(".m12-payment").textContent'),/实付 ¥98.88/);
+ for(const width of [390,320])if(shouldSnap('m12hot-paid-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight&&i.getBoundingClientRect().bottom>0).every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m12hot-paid-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+
+ await putHome('garments','m12-unpriced',{...leafM12,name:'合成未知价格衣物'});
+ await putHome('purchases','m12-unknown-pay',{garmentId:'m12-unpriced',name:'合成价格未知',category:'衣物',amount:null,gift:false,date:'2024-11-06'});
+ await open('/wardrobe/items/m12-unpriced','价格待补');
+ assert(!await js('document.querySelector(".m12-payment").textContent.includes("实付")'));
  // Cancelling local processing never deletes the same-ID garment draft.
  const cancelDraft='m13-cancel-draft',draftPath='/api/records/drafts/'+cancelDraft;
  await putHome('drafts',cancelDraft,{name:'保留草稿的合成衣物',kind:'garments',photo:firstPhoto});

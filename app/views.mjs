@@ -367,8 +367,9 @@ function garmentDetail({id,url:u,canEdit}){
  const metrics=`<div class="m12-metrics"><span>${glyph('ruler')}尺码 ${tx(g.size||'待补')}</span><i>·</i>${canEdit?control(captureIcon('shirt')+tx(g.fit||'待复查'),'fit-check',id,'m12-fit-btn'):`<span>${captureIcon('shirt')}${tx(g.fit||'待复查')}</span>`}<i>·</i><span>${glyph('stem')}${tx(g.season||'待确认')}</span></div>`;
  const nextCare=g.care==='可穿'?'待洗':g.care==='待洗'?'晾晒':g.care==='晾晒'?'可穿':'可穿';
  const linked=purchase?'/spending/purchases/'+encodeURIComponent(purchase.id):'/spending/purchases/new?garmentId='+encoded;
+ const itemAmount=purchase?purchaseItemAmount(purchase,'garments',id):null;
  const payment=purchase?linePayment(purchase,'garments',id,yuan):g.price!=null?yuan(g.price)+' · 未计账':'未记账';
- const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&itemAmount!=null?'实付 ':''}<strong>${tx(payment)}</strong>${purchase?.date?` · <time>${tx(purchase.date)}</time>`:''}</span>`;
+ const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&isCents(itemAmount)?'实付 ':''}<strong>${tx(payment)}</strong>${purchase?.date?` · <time>${tx(purchase.date)}</time>`:''}</span>`;
  const purchaseRow=purchase||canEdit?`<a class="m12-row m12-purchase" href="${tx(linked)}">${glyph('cart')}<b>购买摘要</b>${cost}</a>`:`<div class="m12-row m12-purchase">${glyph('cart')}<b>购买摘要</b>${cost}</div>`;
  const row=(art,name,href,num)=>`<a class="m12-row" href="${tx(href)}">${art}<b>${name}</b><span class="m12-num">${num}</span>${arrow}</a>`;
  return title+
