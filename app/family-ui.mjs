@@ -138,13 +138,22 @@ function members(){
 const inviteErrors={missing:'找不到邀请链接',revoked:'这份邀请已经撤销',expired:'这份邀请已经过期',used:'这份邀请已经被使用',other:'你已加入另一个家庭，请先处理原家庭归属',mismatch:'这个邀请与当前登录邮箱不匹配'};
 function invitation(c){
  const x=userFlow.page,s=userFlow.session,back=c.url.pathname;
- return hero('一起记录成长')+(!x?'<p class="family-soft">正在核对邀请…</p>':x.status==='valid'||x.status==='member'?
-   card(`${tx(x.name)}邀请你加入`,`<div class="family-row">邀请者：${tx(x.inviter)}</div><div class="family-row">授予角色：<span class="pillcount">${role(x.role)}</span></div><small>有效期至 ${date(x.expires)}。加入前不会读取小屋资料。</small>`)+
-   (x.status==='member'?nav('/today','进入我的小屋','primary family-cta'):s.mode==='local'?'<p class="family-soft">本机模式不能加入其他家庭。</p>':
-    s.account?card('当前登录家长',`<div class="family-row">${avatar()}<span class="grow">${tx(s.account.nickname)}<small>${tx(s.account.email)}</small></span>${button('family-switch','切换账号','tiny',back)}</div>`)+button('family-accept','确认加入家庭','primary family-cta',c.id):
-    nav('/auth/login?returnTo='+encodeURIComponent(back),'先登录家长账号','primary family-cta'))+
-   nav('/','暂不加入','family-secondary'):
-   card('无法加入家庭',`<p>${inviteErrors[x.status]||'暂时无法读取邀请'}</p>`)+(['mismatch','other'].includes(x.status)?button('family-switch','切换账号','primary family-cta',back):'')+nav('/','返回小屋','family-secondary'));
+ const art='<section class="m42-art"><img src="'+A+'backgrounds/bg-login-house-art.webp" width="760" height="280" alt=""><h1>一起记录成长</h1></section>';
+ if(!x)return art+'<p class="family-soft" role="status">正在核对邀请…</p>';
+ if(!['valid','member'].includes(x.status)){
+  const canSwitch=['mismatch','other'].includes(x.status);
+  return art+'<section class="m42-card m42-invalid"><h2>无法加入家庭</h2><p>'+tx(inviteErrors[x.status]||'暂时无法读取邀请')+'</p>'+
+  (canSwitch?'<small>仅在改用另一个家长账号时切换；不会退出原来的家庭。</small>':'<small>如仍需加入，请让家庭管理员重新分享有效链接。</small>')+'</section>'+
+  (canSwitch?button('family-switch','切换账号','primary family-cta m42-cta',back):'')+nav('/','返回小屋','family-secondary m42-secondary');
+ }
+ const limits=x.role==='viewer'?'加入后可查看共享家庭记录，不能修改。':'加入后可查看、添加和编辑共享内容。';
+ return art+'<section class="m42-card"><header><h2>'+tx(x.name)+'邀请你加入</h2><span>邀请有效</span></header>'+
+ '<div class="m42-info"><div><span>邀请者：</span><strong>'+tx(x.inviter)+'</strong></div><div><span>授予角色：</span><b>'+role(x.role)+'</b></div>'+
+ '<p>'+limits+'</p><small>邀请有效至 '+date(x.expires)+'。加入前不会读取小屋资料。</small></div></section>'+
+ (x.status==='member'?nav('/today','进入我的小屋','primary family-cta m42-cta'):s.mode==='local'?'<p class="family-soft">本机模式不能加入其他家庭。</p>':
+ (s.account?'<div class="m42-account">'+avatar()+'<strong>'+tx(s.account.nickname||'当前家长')+'</strong><span>已登录</span>'+button('family-switch','切换账号','tiny',back)+'</div>'+
+ button('family-accept','确认加入家庭','primary family-cta m42-cta',c.id):
+ nav('/auth/login?returnTo='+encodeURIComponent(back),'先登录家长账号','primary family-cta m42-cta')))+nav('/','暂不加入','family-secondary m42-secondary');
 }
 function account(){
  const v=userFlow.page,u=userFlow.session.account,local=userFlow.session.mode==='local';
@@ -160,6 +169,7 @@ const titles={M06:'小鲸成长屋 · 家长登录',M07:'建立小屋',M41:'家�
 export function familyView(c){
  const id=c.page.id;
  let content=({M06:login,M07:setup,M41:members,M42:invitation,M49:account})[id](c);
+ if(id==='M42')return '<header class="family-header m42-head"><a href="/" aria-label="返回">‹ 返回</a><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M42" aria-label="接受家庭邀请">'+content+'</main>';
  if(id==='M41')return '<header class="family-header m41-head"><a href="/settings" aria-label="返回设置"><img src="'+A+'icons/back.svg" alt=""></a><b>家庭成员</b><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M41" aria-label="家庭成员">'+content+'</main>';
  if(id==='M07'){
   const previous=setupSteps[setupSteps.indexOf(setupStep(c))-1];

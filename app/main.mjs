@@ -85,7 +85,7 @@ function render(scroll=false){
   if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
   if(current.page.id==='M07')updateSetupBusy();
   if(['M41','M42','M49'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
-    if(context===current){userFlow.page=data;app.innerHTML=familyView(current);}
+    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}userFlow.page=data;app.innerHTML=familyView(current);}
   }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
   return;
  }
@@ -578,7 +578,14 @@ async function familyAction(a,b,v){
   b.disabled=true;try{await familyRequest('code',{purpose:v,email:email?.value});pop('验证码已发送');}
   finally{b.disabled=false;}return;
  }
- case 'family-accept':await familyRequest('accept',{token:v});await reloadFamily();go('/today',{replace:true});pop('已加入家庭');return;
+ case 'family-accept':{
+  const expected=context;b.disabled=true;
+  try{
+   await familyRequest('accept',{token:v});await reloadFamily();
+   if(context===expected){go('/today',{replace:true});pop('已加入家庭');}
+  }catch(error){if(context===expected)render(false);throw error;}
+  finally{if(b.isConnected)b.disabled=false;}return;
+ }
  case 'family-devices':if(confirm('退出其他设备，当前设备继续使用？')){await familyRequest('revoke-devices',{});render();pop('其他设备已退出');}return;
  case 'family-logout':case 'family-switch':
   if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;

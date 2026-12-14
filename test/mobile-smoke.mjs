@@ -1233,12 +1233,33 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
 
  await open('/settings/account','登录设备',familyOrigin);await snap('family-account');
+ const revoked42=await (await api41('new-invite',{role:'editor',days:'1'},adminHeader)).json();
+ const pending42=await fetch(familyOrigin+'/api/family/members',{headers:{cookie:adminHeader}}).then(r=>r.json());
+ await api41('revoke-invite',{id:pending42.invites.find(v=>v.role==='editor').id},adminHeader);
  await c('Network.clearBrowserCookies');
- await open(invite,'先登录家长账号',familyOrigin);await click('a[href^="/auth/login?returnTo="]');await wait('location.pathname==="/auth/login"');
+ const beforeInvite42=requests.length;await open(invite,'先登录家长账号',familyOrigin);assert(!requests.slice(beforeInvite42).includes(familyOrigin+'/api/records'));await click('a[href^="/auth/login?returnTo="]');await wait('location.pathname==="/auth/login"');
  const guest='viewer@example.test';await fill('[name=email]',guest);await click('[data-action=family-code]');await wait('document.querySelector(".family-code-status").textContent.includes("验证码已发送")');
  await fill('[name=code]',codes.get(guest));await click('[name=consent]');await submit();
  await wait('!!document.querySelector("[data-action=family-accept]")');await snap('family-invite');
+ const inviteGuest42=(await c('Network.getCookies',{urls:[familyOrigin]})).cookies.find(x=>x.name==='he_session');
+ await api41('nickname',{nickname:'奶奶'},inviteGuest42.name+'='+inviteGuest42.value);
+ const beforeSigned42=requests.length;
+ await open(invite,'确认加入家庭',familyOrigin);
+ assert(!requests.slice(beforeSigned42).includes(familyOrigin+'/api/records'));
+ assert(await js('document.querySelector(".m42-account strong").textContent==="奶奶" && document.querySelector(".m42-info b").textContent==="只读"'));
+ for(const width of [390,320])if(shouldSnap('m42-invite-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m42-invite-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('[data-action=family-accept]');await wait('location.pathname==="/today"');
+ await c('Page.navigate',{url:familyOrigin+invite});await wait('location.pathname==="/today"&&!!document.querySelector("main")');
+ await open(revoked42.path,'这份邀请已经撤销',familyOrigin);
+ assert(await js('!document.querySelector("[data-action=family-accept]")'));
+
  await open('/settings','数据管理',familyOrigin);
  assert(await js('document.querySelector(".m38-house").textContent.includes("查看成员")&&![...document.querySelectorAll(".m38-rows a")].some(a=>a.pathname==="/settings/data")'));
  await open('/settings/family','仅家庭管理员可查看完整成员及管理邀请。',familyOrigin);
