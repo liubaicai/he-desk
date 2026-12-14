@@ -2379,13 +2379,25 @@ try{
  await fill('[name=refund]','10');await fill('[name=refundDate]','2027-01-02');await fill('[name=reason]','退差价');
  const staleRefund36=(await (await fetch(growthOrigin+'/api/records')).json()).purchases.find(x=>x.id==='m36-order');
  await putGrowth('purchases','m36-order',{...staleRefund36,channel:'并发补齐渠道'});
- await submit();await wait('!!document.querySelector("[data-m36-reload=refund]")');
+ await js(`(()=>{
+  const real=window.fetch.bind(window);
+  window.fetch=(url,opts)=>typeof url==='string'&&url.startsWith('/api/records/purchases/m36-order/refunds/')&&opts?.method==='PUT'?
+   new Promise(resolve=>{window.m36ReleaseConflict=()=>{window.fetch=real;resolve(real(url,opts));};}):real(url,opts);
+ })()`);
+ await submit();await wait('typeof window.m36ReleaseConflict==="function"');
+ assert(await js(`(()=>{const f=document.querySelector('[data-form=refund]');return f.getAttribute('aria-busy')==='true'&&[...f.elements].every(c=>!('disabled' in c)||c.disabled)&&f.querySelector('[data-m36-panel-status]').textContent.includes('正在保存');})()`));
+ await js('window.m36ReleaseConflict();window.m36ReleaseConflict=null;void 0');
+ await wait('!!document.querySelector("[data-m36-reload=refund]")');
+ assert(await js('!document.querySelector("[data-form=refund]").hasAttribute("aria-busy")&&!document.querySelector("[name=refund]").disabled&&document.querySelector("[name=refund]").value==="10"'));
+
  await click('[data-m36-reload=refund]');
  await wait('document.querySelector("[data-m36-panel-status]").textContent.includes("已更新可退金额")');
  assert.deepEqual(await js('["refund","refundDate","reason"].map(k=>document.querySelector("[data-form=refund]").elements[k].value)'),['10','2027-01-02','退差价']);
  assert.equal((await (await fetch(growthOrigin+'/api/records')).json()).purchases.find(x=>x.id==='m36-order').refund,4000);
  await submit();
  await wait('document.querySelector("[data-m36-net]").dataset.m36Net==="13000"&&document.querySelector(".m34-refund-focus time").dateTime==="2027-01-02"');
+ assert.deepEqual((await fetch(growthOrigin+'/api/records').then(x=>x.json())).purchases.find(x=>x.id==='m36-order').refunds.map(r=>r.amount),[4000,1000]);
+
  await click('.m34-refund-focus .m36-correct');await wait('location.search.includes("panel=refund")');
  await fill('[name=refund]','15');await submit();await wait('document.querySelector("[data-m36-net]").dataset.m36Net==="12500"');
  const m36Read=async()=> (await fetch(growthOrigin+'/api/records').then(r=>r.json())).purchases.find(x=>x.id==='m36-order');

@@ -2066,7 +2066,7 @@ async function refreshRefundPanel(link){
 }
 async function saveRefundPanel(f,o,id){
  if(f.dataset.saving)return;
- const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),b=f.querySelector('button[type=submit]');
+ const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),locked=[];
  if(!current||baseRev(current)!==Number(f.dataset.rev)||userFlow.session.account?.role==='viewer')return pop('这笔购买已发生变化，请核对后重试。');
  status.hidden=true;
  try{
@@ -2076,7 +2076,9 @@ async function saveRefundPanel(f,o,id){
   if(!amount||!isoDate(o.refundDate))throw Error('请输入大于零的退款金额和实际退款日期。');
   const option=refundBudget(current,prior).find(v=>v.id===lineId);
   if(!option||option.limit==null||amount>option.limit)throw Error('退款金额不能超过这笔购买或该物品剩余可退金额。');
-  b.disabled=true;f.dataset.saving='yes';
+  f.dataset.saving='yes';f.setAttribute('aria-busy','true');
+  status.hidden=false;status.textContent='正在保存这笔退款，请稍等。';
+  for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
   const row=await changePurchaseRefund(id,key,Number(f.dataset.rev),{intent:editing?'edit':'new',amount,date:o.refundDate,reason:o.reason.trim(),lineId});
   if(before!==context)return;
   go(purchaseDetailURL(row.id,before.url,{refundId:refundEventId(row.id,key)}),{replace:true});pop(editing?'退款已更正':'退款已记录');
@@ -2086,7 +2088,10 @@ async function saveRefundPanel(f,o,id){
    status.textContent=err instanceof TypeError?'没收到保存确认。保留本页内容，重试不会重复记退款。':err.message;
    if(err.status===409){const link=document.createElement('a');link.textContent='重新读取这笔购买';link.href=before.url.pathname+before.url.search;link.dataset.m36Reload='refund';status.append(' ',link);}
   }
- }finally{b.disabled=false;delete f.dataset.saving;}
+ }finally{
+  delete f.dataset.saving;f.removeAttribute('aria-busy');
+  for(const field of locked)field.disabled=false;
+ }
 }
 function snapshotPriceForm(f){
  return new Map([...f.querySelectorAll('.m37-row')].map(el=>[el.dataset.m37Key,{
