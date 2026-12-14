@@ -20,7 +20,7 @@ import {modelPage} from './model-ui.mjs';
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 const manifest=await fetch('/api/pages').then(r=>r.json());
 
-let setupBusy=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaBusy=false;
+let setupBusy=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer;
 let camera={pending:{}},editorMemory,outfitMemory;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
@@ -101,23 +101,23 @@ function render(scroll=false){
  const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19',m20=context.page?.id==='M20';
  const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
  const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
- const m46=context.page?.id==='M46',m45=context.page?.id==='M45',m44=context.page?.id==='M44',m43=context.page?.id==='M43',m40=context.page?.id==='M40',m39=context.page?.id==='M39',m38=context.page?.id==='M38',m37=context.page?.id==='M37',m36=context.page?.id==='M36',m35=context.page?.id==='M35',m34=context.page?.id==='M34',m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
+ const m47=context.page?.id==='M47',m46=context.page?.id==='M46',m45=context.page?.id==='M45',m44=context.page?.id==='M44',m43=context.page?.id==='M43',m40=context.page?.id==='M40',m39=context.page?.id==='M39',m38=context.page?.id==='M38',m37=context.page?.id==='M37',m36=context.page?.id==='M36',m35=context.page?.id==='M35',m34=context.page?.id==='M34',m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ app.innerHTML=`${tryPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,settingsIdentity:m38||m43||m44?userFlow.session:null,display:m43?display:null,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,settingsIdentity:m38||m43||m44?userFlow.session:null,display:m43?display:null,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(m35)purchaseEditorSync(app.querySelector('#m35-editor'));
  if(m36){const panel=app.querySelector('#m36-panel');if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});}
  if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
 
  if(isMedia(context)){
-  mediaRows=null;mediaBusy=false;
+  mediaRows=null;mediaLastSync=null;mediaBusy=false;
   if(['M13','M47'].includes(context.page.id))mediaTimer=setInterval(fetchMedia,2500);
   void fetchMedia();
  }
@@ -149,7 +149,10 @@ async function fetchMedia(){
  try{
   const x=await loadMedia(current,ctl.signal);
   if(context!==current||mediaLoad!==ctl)return;
+  mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
   paintMedia(current,x);
+  const sync=app.querySelector('[data-m47-synced]');
+  if(sync)sync.textContent='最近同步 '+mediaLastSync;
  }catch(e){
   if(context!==current||mediaLoad!==ctl||e.name==='AbortError')return;
   const main=app.querySelector('main'),msg='暂未同步：'+tx(e.message)+' '+control('重新加载','media-refresh','','tiny');
@@ -157,7 +160,7 @@ async function fetchMedia(){
    mediaRows=null;
    main.innerHTML=taskLoading(msg);
   }else{
-   if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留上次更新时间。</p>');
+   if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留 '+tx(mediaLastSync||'上次')+' 的任务状态。</p>');
    if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
   }
  }finally{if(context===current&&mediaLoad===ctl)mediaBusy=false;}

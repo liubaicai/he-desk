@@ -546,7 +546,23 @@ try{
  assert.deepEqual(dims,[1080,1618]);
  await click('[data-action=capture-review]');await wait('location.pathname.startsWith("/tasks/")&&document.querySelector("main").textContent.includes("待确认")',7000);
  const task=await js('location.pathname');await snap('media-task');
- await open('/tasks?status=needs_review','照片核对');await snap('media-tasks');
+ await open('/tasks?status=needs_review&type=photo-check','照片核对');
+ await wait('document.querySelector("[data-m47-synced]").textContent.includes("最近同步")');
+ assert(await js('document.querySelector(".m47-filters [aria-current=page]").textContent.includes("待确认")'));
+ for(const width of [390,320])if(shouldSnap('m47-tasks-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m47-tasks-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m47-task');await wait('location.pathname.startsWith("/tasks/")&&!!document.querySelector(".m13-source")');
+ assert.equal(await js('document.querySelector(".m13-back").getAttribute("href")'),'/tasks?status=needs_review&type=photo-check');
+ await click('.m13-back');await wait('location.pathname==="/tasks"&&location.search.includes("photo-check")&&!!document.querySelector(".m47-task")');
+ await snap('media-tasks');
+ await open('/tasks?status=failed&type=photo-check','这里没有对应的任务');
+ assert(await js('!document.querySelector(".m47-task")'));
  await open('/settings/assets','原图与预览分开保存');await click('[data-action=media-asset]');await wait('document.querySelector("dialog").textContent.includes("删除会影响")');await snap('media-assets');
  await open('/settings/assets?type=all&manage=1','查看清理范围');
  assert(await js('document.querySelector(".m46-tabs [aria-current=page]").textContent==="全部"'));
@@ -859,8 +875,8 @@ try{
  await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="已取消"');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m13-cancelled-320');
- await click('.m13-title .m13-all');await wait('location.pathname==="/tasks"&&!!document.querySelector('+JSON.stringify('main a[href="'+cancelPath+'"]')+')');
- await click('main a[href="'+cancelPath+'"]');await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="已取消"');
+ await click('.m13-title .m13-all');await wait('location.pathname==="/tasks"&&!!document.querySelector('+JSON.stringify('main a[href^="'+cancelPath+'?"]')+')');
+ await click('main a[href^="'+cancelPath+'?"]');await wait('document.querySelector(".m13-banner .media-pill")?.textContent==="已取消"');
  await click('.m13-primary');await wait('location.pathname==="/wardrobe/drafts/m13-cancel-draft/review"');
  assert.equal(await js('document.querySelector(".m11-photo img").getAttribute("src")'),firstPhoto);
  await open(cancelPath,'已取消');

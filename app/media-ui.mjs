@@ -47,12 +47,37 @@ function assets(list,u){
  (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?mode=view','tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+
  '<section class="m46-retain"><h2>清理与备份</h2><p>清理会解除素材引用，停止依赖旧原图的未完成任务，不会删除仓库内置模板。自动备份尚未配置；已有手工备份由部署方单独清理。</p>'+link('查看素材任务','/tasks','tiny')+'</section>';
 }
+const taskStatusFilters=['','active','queued','running','needs_review','failed','done','succeeded','cancelled','cancel_requested'];
+const taskTypeFilters=['','photo-check','template-input'];
+const taskStatus=(j,x)=>!x||x===j.status||x==='active'&&['queued','running','cancel_requested'].includes(j.status)||x==='done'&&['cancelled','succeeded'].includes(j.status);
+const safeChoice=(all,s)=>all.includes(s)?s:'';
+function taskListURL(u){
+ const q=new URLSearchParams(),status=safeChoice(taskStatusFilters,u.searchParams.get('status')),type=safeChoice(taskTypeFilters,u.searchParams.get('type'));
+ if(status)q.set('status',status);if(type)q.set('type',type);
+ return '/tasks'+(q.size?'?'+q:'');
+}
+function taskReturn(u){
+ const from=u.searchParams.get('taskList');
+ if(!from||!/^\/tasks(?:[?][^#]*)?$/.test(from))return '';
+ return taskListURL(new URL(from,u.origin));
+}
 function tasks(rows,u){
- const x=u.searchParams.get('status')||'',t=u.searchParams.get('type')||'';
- const show=j=>(!t||j.type===t)&&(!x||x===j.status||x==='active'&&['queued','running','cancel_requested'].includes(j.status)||x==='done'&&['cancelled','succeeded'].includes(j.status));
- return title('后台任务',button('刷新','media-refresh','','tiny'))+tabs(u,'status',groups)+tabs(u,'type',[['','全部类型'],['photo-check','照片核对'],['template-input','3D 衣物素材']])+
- (rows.filter(show).map(j=>`<a class="item media-task" href="/tasks/${tx(j.id)}"><div class="grow"><h3>${titles[j.type]} · ${tx(taskName(j))}</h3><small>${tx(j.step)}</small><small>${stamp(j.updated)}</small></div>${statePill(j)}<span class="arrow">›</span></a>`).join('')||
-  `<section class="card empty"><img width="90" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>${link('拍照录入','/wardrobe/items/new','tiny')}</section>`);
+ const x=safeChoice(taskStatusFilters,u.searchParams.get('status')),t=safeChoice(taskTypeFilters,u.searchParams.get('type'));
+ const source=new URL(taskListURL(u),u.origin),scope=rows.filter(j=>!t||j.type===t);
+ const result=scope.filter(j=>taskStatus(j,x));
+ const go=j=>'/tasks/'+encodeURIComponent(j.id)+'?taskList='+encodeURIComponent(taskListURL(source));
+ const art=k=>'<img src="/assets/decorations/'+k+'.webp" alt="">';
+ const marks=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
+ return '<div class="m47-brand"><img src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋">'+art('prop-pothos-thumb')+art('prop-house-lamp-thumb')+art('prop-oak-plank-thumb')+'</div>'+
+ '<header class="m47-head"><a class="m47-back" href="/settings" aria-label="返回设置">'+marks('back')+'</a><h1>任务中心</h1>'+button('刷新','media-refresh','','tiny')+'</header><small data-m47-synced></small>'+
+ '<div class="m47-filters" aria-label="任务状态">'+groups.map(([k,n])=>'<a class="'+(x===k?'on':'')+'" '+(x===k?'aria-current="page"':'')+' href="'+tx(filterURL(source,'status',k))+'">'+n+' <span>'+scope.filter(j=>taskStatus(j,k)).length+'</span></a>').join('')+'</div>'+
+ '<div class="m47-types">'+tabs(source,'type',[['','全部类型'],['photo-check','照片核对'],['template-input','3D 衣物素材']])+'</div>'+
+ (result.map(j=>{
+  const target=one(j.kind,j.target),intent=j.status==='needs_review'?'去确认':j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
+  return '<a class="m47-task" href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p><time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></div><span class="m47-status">'+statePill(j)+'<span>'+intent+' '+marks('chevron-right')+'</span></span></a>';
+ }).join('')||
+ '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+link('拍照录入','/wardrobe/items/new','tiny')+'</section>')+
+ '<p class="m47-note">离开页面后，任务仍会继续。仅家庭成员可查看允许的任务；直接下载不进入队列。</p>';
 }
 const taskGlyph=(n)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${{
  list:'<path d="M7 6h13M7 12h13M7 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
@@ -96,7 +121,7 @@ function task(j,role,u){
  const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
- return taskHeader(target||'/tasks')+
+ return taskHeader(taskReturn(u)||target||'/tasks')+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
  <div class="m13-source-body"><h3 class="m13-tag">${taskGlyph('image')}原素材</h3>
  ${j.pins.length?`<div class="m13-inputs"><div class="m13-pins">${pins}</div>${j.base?`<div class="m13-base">${taskGlyph('cube')}<span>固定宝宝底模<strong>${tx(j.base)}</strong></span></div>`:''}</div>`:
@@ -112,7 +137,7 @@ function task(j,role,u){
  ${edit&&processing?button('请求取消','media-cancel',j.id,'danger m13-secondary'):''}
  ${edit&&j.status==='failed'&&j.inputsCurrent?button('重试','media-retry',j.id,'m13-secondary'):''}
  ${edit&&review?button('确认素材核对完成','media-confirm',j.id,'m13-secondary'):''}
- ${link(taskGlyph('timer')+'稍后处理','/tasks','m13-secondary')}
+ ${link(taskGlyph('timer')+'稍后处理',taskReturn(u)||'/tasks','m13-secondary')}
  <p class="m13-note">离开页面后仍可返回查看</p></div>`;
 }
 export function mediaView(c,data,role){
