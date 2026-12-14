@@ -214,18 +214,19 @@ function modal(title,body){
  sheet.innerHTML=`<div class="line between"><h2>${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
  if(!sheet.open)sheet.showModal();
 }
-function openISBN(){
- if(camera.kind!=='books'||camera.busy||camera.target?.mode==='missing')return;
- modal('扫 ISBN 或手动输入',`<form class="stack m21-isbn" data-form="isbn">
+function openISBN(purpose='capture'){
+ const check=purpose==='check';
+ if(check?!['M03','M26'].includes(context.page?.id):camera.kind!=='books'||camera.busy||camera.target?.mode==='missing')return;
+ modal('扫 ISBN 或手动输入',`<form class="stack m21-isbn" data-form="isbn" data-purpose="${check?'check':'capture'}">
  <p>请对准书背的 ISBN 条码。扫码照片只在设备上读取，不会上传或保存。</p>
  <div class="m21-sources" data-isbn-sources hidden>
   <label class="btn">拍条码<input class="visuallyhidden" type="file" accept="image/*" capture="environment" data-isbn-photo aria-label="拍条码"></label>
   <label class="btn">从相册扫<input class="visuallyhidden" type="file" accept="image/*" data-isbn-photo aria-label="从相册扫"></label>
  </div>
  <div data-isbn-results aria-label="识别到的 ISBN"></div>
- <label class="field">ISBN<input name="isbn" type="text" maxlength="26" autocomplete="off" required placeholder="也可输入书背条码数字" value="${tx(camera.target.row?.isbn||'')}"></label>
+ <label class="field">ISBN<input name="isbn" type="text" maxlength="26" autocomplete="off" required placeholder="也可输入书背条码数字" value="${tx(check?isbnKey(context.url.searchParams.get('q'))||'':camera.target?.row?.isbn||'')}"></label>
  <p data-isbn-status aria-live="polite">正在检查本机扫码支持…</p>
- <button type="submit" class="btn primary">使用 ISBN</button></form>`);
+ <button type="submit" class="btn primary">${check?'查家中藏书':'使用 ISBN'}</button></form>`);
  const f=sheet.querySelector('[data-form=isbn]'),origin=context,active=()=>context===origin&&f.isConnected&&sheet.open;
  const status=f.querySelector('[data-isbn-status]');
  Promise.resolve().then(async()=>{
@@ -1164,6 +1165,7 @@ async function click(e){
    finally{if(b.isConnected)b.disabled=false;}break;
   }
   case 'capture-save':await draft(v,{},'saved');break;
+  case 'book-check-scan':openISBN('check');break;
   case 'capture-slot':
    if(v==='isbn'){openISBN();break;}
    if(!camera.busy&&captureSlots(camera.kind).some(([k])=>k===v)){camera.slot=v;showPhoto();}break;
@@ -2095,6 +2097,12 @@ async function submitted(e){
   if(m==='isbn'){
    const x=isbnKey(o.isbn),status=f.querySelector('[data-isbn-status]');f.scanPick=null;
    if(!x){status.textContent='ISBN 校验不通过，请检查位数和末位。';f.elements.isbn.focus();return;}
+   if(f.dataset.purpose==='check'){
+    if(!['M03','M26'].includes(context.page?.id)||!sheet.open)return;
+    const q=context.page.id==='M26'?new URLSearchParams(context.url.searchParams):new URLSearchParams();
+    q.delete('candidateId');q.set('q',x);
+    go('/books/check?'+q);return;
+   }
    status.textContent='正在保存草稿并查找本机书目…';await draft('books',{isbn:x},'matches');return;
   }
   if(m==='catalog-lookup'){

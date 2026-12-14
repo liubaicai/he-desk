@@ -89,10 +89,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
     res.setHeader('Referrer-Policy','no-referrer');
     try{
       const u=new URL(req.url,'http://localhost');
-      let p;
+      let p,malformedBrowser=false;
       try{p=decodeURIComponent(u.pathname);}catch{
         if(!['GET','HEAD'].includes(req.method)||/^\/(?:api|assets|app|vendor)(?:\/|$)/.test(u.pathname))return json(res,400,{error:'路径格式不正确'});
-        p='/not-found';
+        p='/not-found';malformedBrowser=true;
       }
       if(p==='/api/pages' && req.method==='GET')return json(res,200,catalog);
       if(p.startsWith('/api/')&&!['GET','HEAD'].includes(req.method)){
@@ -631,7 +631,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
-        target=join(root,'app/index.html');if(p!=='/' && !routes.some(r=>r.rx.test(p)))code=404;
+        target=join(root,'app/index.html');if(malformedBrowser||p!=='/'&&!routes.some(r=>r.rx.test(p)))code=404;
       }
       const st=await stat(target);if(!st.isFile())return json(res,404,{error:'文件不存在'});
       const canCacheTestCode=staticCacheSeconds>0&&(pre==='/app/'||pre==='/vendor/three/');

@@ -434,6 +434,31 @@ try{
   putHome('drafts','m26-draft',{kind:'books',...match26,isbn:isbn26})
  ]);
  const before26=await fetch(origin+'/api/records').then(r=>r.json());
+ const scan26Before=requests.filter(x=>x.endsWith('/api/media')).length;
+ await open('/bookshelf','宝贝书架');
+ await js(`window.BarcodeDetector=class {static async getSupportedFormats(){return ['ean_13']}async detect(){return [{format:'ean_13',rawValue:${JSON.stringify(isbn26)}}]}}; 0`);
+ await click('[data-action=book-check-scan]');await wait('!document.querySelector("[data-isbn-sources]").hidden');
+ await pickM21('[data-isbn-photo]','#f5d9c0');
+ await wait('document.querySelector(".m21-isbn [name=isbn]").value==='+JSON.stringify(isbn26));
+ for(const width of [390,320])if(shouldSnap('m03b-isbn-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height);
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m03b-isbn-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await click('.m21-isbn button[type=submit]');
+ await wait('location.pathname==="/books/check"&&document.querySelector(".m26-stock")?.textContent.includes("已有 1 册")');
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,scan26Before);
+ const scan26After=await fetch(origin+'/api/records').then(r=>r.json());
+ assert.deepEqual(scan26After.drafts,before26.drafts);assert.deepEqual(scan26After.books,before26.books);assert.deepEqual(scan26After.purchases,before26.purchases);
+ await open('/books/check?draftId=m26-draft&q='+encodeURIComponent(match26.name),'同版已有');
+ await js('window.BarcodeDetector=undefined');await click('[data-action=book-check-scan]');
+ await wait('document.querySelector("[data-isbn-status]").textContent.includes("不支持扫码")');
+ await fill('.m21-isbn [name=isbn]','9780140328721');await click('.m21-isbn button[type=submit]');
+ await wait('document.querySelector(".m26-warning")?.textContent.includes("与当前号码不同")');
+
  const query26='/books/check?draftId=m26-draft&q='+encodeURIComponent(match26.name);
  await open(query26,'同版已有');
  assert.match(await js('document.querySelector(".m26-stock").textContent'),/已有 1 册.*含借出/);
@@ -1037,6 +1062,8 @@ try{
  const homeJobsBefore=await fetch(origin+'/api/jobs').then(r=>r.json());
  const homeTask=await fetch(origin+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'photo-check',kind:'drafts',target:'home-task-link'})});
  assert.ok(homeTask.ok);
+ assert.equal((await fetch(origin+'/bad%E0%A4%')).status,404);
+ assert.equal((await fetch(origin+'/api/bad%E0%A4%')).status,400);
  await open('/bad%E0%A4%','这个页面暂时找不到了');
  await open('/books/%2F','这个页面暂时找不到了');
  await open('/today','按今天手填天气选搭');

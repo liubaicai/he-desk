@@ -411,7 +411,7 @@ function bookshelf({url:u,canEdit}){
  const urlPage=p=>withQ(clean,'page',p>1?String(p):'');
  const cta=canEdit&&ready.size?btn(icon('book-open')+' 记录共读','/reading-logs/new'+(top?'?bookId='+encodeURIComponent(top.id):''),'primary') : btn('查看共读','/reading-logs'+(top?'?bookId='+encodeURIComponent(top.id):''));
  return `<div class="m03-title"><h1>宝贝书架</h1>${canEdit?btn(icon('camera')+' 录入','/books/new','tiny'):''}</div>
- <form data-form="search" role="search" class="search m03-search">${icon('search')}<input type="search" aria-label="搜索书名 / ISBN" name="q" placeholder="搜书名 / ISBN" value="${tx(bookSearch)}"><a href="/books/check" class="m03-scan" aria-label="买前查重">${shelfScan}</a></form>
+ <form data-form="search" role="search" class="search m03-search">${icon('search')}<input type="search" aria-label="搜索书名 / ISBN" name="q" placeholder="搜书名 / ISBN" value="${tx(bookSearch)}"><button type="button" data-action="book-check-scan" class="m03-scan" aria-label="扫 ISBN 买前查重">${shelfScan}</button></form>
  <div class="m03-filters">${['','语言','认知','情绪','感官','生活','艺术'].map(k=>chip(k||'全部',booksURL('/bookshelf',q,{theme:k,page:''}),k===tag)).join('')}</div>`+
  (filtered.length?`<div class="m03-scene">
  ${media('decorations/prop-pothos-thumb.webp','m03-plant')}${media('decorations/prop-whale-plush.webp','m03-whale')}${media('decorations/prop-house-lamp-thumb.webp','m03-lamp')}${media('decorations/prop-oak-plank-thumb.webp','m03-wood-prop')}
@@ -726,7 +726,7 @@ function duplicates({url:u,canEdit=true}){
  const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}">${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/decoration-little-book.svg','m26-shelf-decor')}<h1>买前查重与重复结果</h1></header>
  <div class="m26-query">
  <form data-form="book-check" role="search">${icon('search')}<input name="q" type="search" maxlength="140" aria-label="搜索书名或 ISBN" placeholder="搜书名或 ISBN" value="${tx(q.input)}"><button type="submit" class="m26-submit" aria-label="查重">查重</button></form>
- ${canEdit?btn(captureIcon('scan')+' 拍封面',hint,'m26-capture') :''}</div>`;
+ ${control(captureIcon('barcode')+' 扫 ISBN','book-check-scan','','m26-capture')}${canEdit?btn(captureIcon('camera')+' 拍封面',hint,'m26-capture m26-photo-link') :''}</div>`;
  const again=draft?toDraft('matches'):q.name&&q.isbn?'/books/check?'+new URLSearchParams({q:q.name}):'/books/check';
  const actions=`<div class="m26-actions">
  ${canEdit&&!q.invalid&&!q.conflict?(draft?btn(exact.length?'＋ 仍要添加副本':'继续确认草稿',toDraft('review'),'primary m26-primary'):

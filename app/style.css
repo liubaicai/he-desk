@@ -2168,3 +2168,8 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .try-flat-items a{display:grid;grid-template-rows:clamp(38px,15vw,60px) auto;place-items:center;min-height:56px;text-align:center;border-radius:9px;background:#f2e5d5;padding:3px;text-decoration:none;color:#5d4b3a}
 .try-flat-items img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
 .try-flat-items b{font-size:.69rem;overflow-wrap:anywhere}.try-flat-icon .icon{width:26px;height:26px}
+
+/* M03/M26 · an ISBN barcode search is separate from photo intake. */
+.m03-scan{cursor:pointer;color:#5c4937;min-width:42px;background:transparent}
+.m26-query:has(.m26-photo-link){grid-template-columns:minmax(0,1fr) auto}
+.m26-photo-link{grid-column:2;justify-self:end}
