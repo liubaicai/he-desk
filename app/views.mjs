@@ -547,7 +547,9 @@ function checkBack(u){
 function bookDetail({id,url:u,canEdit=true}){
  const q=u.searchParams,b=historicalBook(id);
  const originSet=one('books',q.get('setId'));
- const back=(q.get('from')==='archive'?archiveBack(q):checkBack(u))||(originSet?.format==='set'&&originSet.members?.some(m=>m?.bookId===id)?setOrigin(u,originSet.id):q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):'/bookshelf');
+ const originIndex=originSet?.format==='set'&&originSet.members?.findIndex(m=>m?.bookId===id);
+ const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
+ const back=(q.get('from')==='archive'?archiveBack(q):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):'/bookshelf'));
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit});
@@ -756,6 +758,7 @@ function duplicates({url:u,canEdit=true}){
  (unknown?`<p class="m26-warning">ⓘ 有 ${unknown} 个套装的册目不全或未核实，查重可能不完整。${media('decorations/decoration-little-book.svg')}</p>`:''):'')+
  actions+(demo()?'<small class="m26-demo">M26 · 演示数据</small>':'');
 }
+const setMemberRowId=id=>'set-book-'+encodeURIComponent(id);
 function setOrigin(u,id,mode='',slot=''){
  const src=u.searchParams;
  const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:src.get('from')==='books'}),u.origin);
@@ -781,7 +784,7 @@ function bookSet({id,url:u,canEdit=true}){
  const selected=slot>=0&&members[slot]&&!members[slot].bookId?members[slot]:null;
  const addAllowed=members.length<99&&(total==null||members.length<total);
  const siblings=list('books').filter(x=>x.format!=='set'&&(!x.demo||b.demo)&&!members.some(m=>m?.bookId===x.id));
- const bookLink=x=>{const route=new URL(booksURL('/books/'+encodeURIComponent(x.id),q,{from:q.get('from')==='books',batch:''}),u.origin);route.searchParams.set('setId',id);return route.pathname+route.search;};
+ const bookLink=x=>{const route=new URL(booksURL('/books/'+encodeURIComponent(x.id),q,{from:q.get('from')==='books',batch:''}),u.origin);route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');return route.pathname+route.search;};
  const detailLink=i=>href('edit',String(i))+'#m25-manage';
  const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback">${icon('book-closed')}</span>`;
  const countReads=x=>versionReads(x).length;
@@ -798,7 +801,9 @@ function bookSet({id,url:u,canEdit=true}){
   const source=edit&&x&&!historical?btn('补录共读','/reading-logs/new?'+new URLSearchParams({bookId:x.id,setId:id}),'tiny'):'';
   const cardTop=`${art(x?.photo,named)}<span><b>${tx(named)}</b><span class="m25-badges"><small class="${state==='常读'||state==='读过'?'is-read':''}">${tx(state)}</small>${hits.length?'<small class="is-dup">重复候选</small>':''}${x&&!historical?`<small>${readCount} 次共读</small>`:''}</span></span>${arrow}`;
   const supporting=[m?.summary,x&&x.name!==named?'关联藏书：'+x.name:null].filter(Boolean);
-  return `<article class="m25-member" data-member-index="${i}">
+  const rowId=x&&members.findIndex(r=>r?.bookId===x.id)===i?setMemberRowId(x.id):'';
+  const returned=!!rowId&&u.hash==='#'+rowId;
+  return `<article class="m25-member${returned?' m25-returned':''}"${rowId?` id="${tx(rowId)}"`:''} data-member-index="${i}">
    ${x?`<a class="m25-row" href="${tx(bookLink(x))}">${cardTop}</a>`:`<details><summary class="m25-row">${cardTop}</summary><div class="m25-member-details"><p>${tx(m?.summary||'暂无册目简介。未核实子册版本或持有状态。')}</p>${!edit?duplicateLink:''}</div></details>`}
    ${(x&&supporting.length||source||edit&&duplicateLink)?`<div class="m25-member-extra">${x?supporting.map(t=>`<p>${tx(t)}</p>`).join(''):''}${edit?duplicateLink:''}${source}</div>`:''}${ops}
   </article>`;

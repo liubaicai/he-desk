@@ -388,11 +388,15 @@ try{
  assert(await js('document.documentElement.scrollWidth<=innerWidth'));await snap('m25-set-320');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('.m25-row[href*="m25-bear"]');await wait('location.pathname==="/books/m25-bear"');
- await click('.m24-head a[aria-label="返回"]');await wait('location.pathname==="/book-sets/m25-proof"&&location.search.includes("page=2")');
+ await click('.m24-head a[aria-label="返回"]');await wait('location.pathname==="/book-sets/m25-proof"&&location.search.includes("page=2")&&location.hash==="#set-book-m25-bear"&&!!document.querySelector(".m25-member.m25-returned .m25-row[href*=m25-bear]")');
+ await wait('document.querySelector(".m25-member.m25-returned").getBoundingClientRect().top < innerHeight');
  const initial25=set25([{bookId:a25,name:'小熊的早晨'},{name:'小兔去旅行',summary:'应在第二册'}],2);
  await putHome('books',op25,initial25);
  const opURL='/book-sets/'+op25+'?from=books&theme=认知&mode=edit';
  await open(opURL,'套装册目已满');
+ await click('.m25-row[href*="m25-bear"]');await wait('location.pathname==="/books/m25-bear"&&new URLSearchParams(location.search).get("setMode")==="edit"');
+ await click('.m24-head a[aria-label="返回"]');await wait('location.pathname==="/book-sets/m25-position"&&location.hash==="#set-book-m25-bear"&&new URLSearchParams(location.search).get("mode")==="edit"&&!!document.querySelector(".m25-member.m25-returned .m25-row")');
+
  await click('[data-member-index="1"] a[href*="slot=1"]');
  await wait('!!document.querySelector("form[data-form=set-member]")');
  await fill('select[name=bookId]',b25);await submit();
