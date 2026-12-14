@@ -52,6 +52,12 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
   const updateFavorite=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=?');
   db.exec('CREATE TABLE IF NOT EXISTS wear_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id))');
+  db.exec('CREATE TABLE IF NOT EXISTS outfit_creations (scope TEXT NOT NULL,id TEXT NOT NULL,owner TEXT NOT NULL,token TEXT NOT NULL,signature TEXT NOT NULL,snapshot TEXT NOT NULL,PRIMARY KEY(scope,id))');
+  const getOutfitCreation=db.prepare('SELECT owner,token,signature,snapshot FROM outfit_creations WHERE scope=? AND id=?');
+  const addOutfitCreation=db.prepare('INSERT INTO outfit_creations(scope,id,owner,token,signature,snapshot) VALUES(?,?,?,?,?,?)');
+  const outfitDigest=value=>createHash('sha256').update(value).digest('hex');
+  const outfitIntent=req=>{const token=req.headers['x-he-outfit-intent'];return typeof token==='string'&&/^[a-f0-9-]{36}$/.test(token)?outfitDigest(token):null;};
+  const liveOutfitReceipt=(receipt,row)=>receipt&&row&&outfitDigest(row.data)===receipt.snapshot;
   const getWearCreation=db.prepare('SELECT signature FROM wear_creations WHERE scope=? AND id=?');
   const addWearCreation=db.prepare('INSERT INTO wear_creations(scope,id,signature) VALUES(?,?,?)');
   const getReadingCreation=db.prepare('SELECT signature FROM reading_creations WHERE scope=? AND id=?');
@@ -364,6 +370,18 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       }
       const m=/^\/api\/records\/([a-z]+)\/([a-zA-Z0-9_-]{1,100})$/.exec(p);
       if(m && kinds.has(m[1])){
+        if(req.method==='GET'&&m[1]==='outfits'){
+          const expected=JSON.stringify([mode,access?.id,family.local?null:access?.home]);
+          if(req.headers['x-he-outfit-scope']!==expected||!['admin','editor'].includes(access?.role))
+            return json(res,403,{error:'小屋会话或编辑权限已变更'});
+          const token=outfitIntent(req);
+          if(!token)return json(res,400,{error:'缺少本次搭配保存凭据'});
+          const row=get.get(scope+'outfits',m[2]),receipt=getOutfitCreation.get(scope,m[2]);
+          if(!row&&!receipt)return json(res,200,{outfit:null});
+          if(receipt?.owner!==access.id||receipt?.token!==token||!liveOutfitReceipt(receipt,row))
+            return json(res,409,{error:'这次保存无法核对，搭配可能已更改或删除，不会重新创建。请查看搭配收藏'});
+          return json(res,200,{outfit:JSON.parse(row.data)});
+        }
         if(req.method==='GET'&&['drafts','observations','garments'].includes(m[1])){
           const expected=JSON.stringify([mode,access?.id,family.local?null:access?.home]);
           if(req.headers['x-he-capture-scope']!==expected||!['admin','editor'].includes(access?.role))
@@ -390,6 +408,24 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           }
           const previous=get.get(scope+m[1],m[2]);
           const revision=previous?(JSON.parse(previous.data)._rev||1):0;
+          const outfitForm=m[1]==='outfits'&&x.composer===1&&req.headers['if-match']==='"0"';
+          const trackedOutfit=outfitForm&&x.outfitCreation===1;
+          let outfitSignature,outfitToken;
+          if(m[1]==='outfits'&&(trackedOutfit||!previous)){
+            const receipt=getOutfitCreation.get(scope,m[2]);
+            if(trackedOutfit){
+              const expected=JSON.stringify([mode,access?.id,family.local?null:access?.home]);
+              if(req.headers['x-he-outfit-scope']!==expected||!['admin','editor'].includes(access?.role))
+                return json(res,403,{error:'小屋会话或编辑权限已变更'});
+              outfitToken=outfitIntent(req);
+              if(!outfitToken)return json(res,400,{error:'缺少本次搭配保存凭据'});
+              const submitted=Object.keys(x).filter(k=>k!=='id'&&k!=='_rev').sort().map(k=>[k,x[k]]);
+              outfitSignature=outfitDigest(JSON.stringify(submitted));
+              if(receipt?.owner===access.id&&receipt.token===outfitToken&&receipt.signature===outfitSignature&&liveOutfitReceipt(receipt,previous))
+                return json(res,200,JSON.parse(previous.data));
+            }
+            if(receipt)return json(res,409,{error:'这次保存已处理过，不会重新创建。请查看搭配收藏'});
+          }
           const readingForm=m[1]==='reading'&&x.readingEntry===1;
           let readingValues, readingSignature, editionToCreate;
           if(readingForm){
@@ -476,8 +512,15 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               return row&&!row.deleted?row:!row&&demo?demoGarment(id):null;
             },weather);
             if(!result.row)return json(res,result.status,{error:result.error});
-            const next={...result.row,id:m[2],_rev:revision+1};
-            put.run(scope+m[1],m[2],JSON.stringify(next),new Date().toISOString());
+            const next={...result.row,id:m[2],_rev:revision+1},serialized=JSON.stringify(next);
+            if(trackedOutfit){
+              db.exec('BEGIN');
+              try{
+                put.run(scope+m[1],m[2],serialized,new Date().toISOString());
+                addOutfitCreation.run(scope,m[2],access.id,outfitToken,outfitSignature,outfitDigest(serialized));
+                db.exec('COMMIT');
+              }catch(e){db.exec('ROLLBACK');throw e;}
+            }else put.run(scope+m[1],m[2],serialized,new Date().toISOString());
             return json(res,200,next);
           }
           if(m[1]==='settings'&&m[2]==='home'){

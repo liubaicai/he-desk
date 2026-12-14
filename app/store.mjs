@@ -106,9 +106,9 @@ export async function refreshPurchases(active){
 }
 export async function refreshGarments(active=()=>true){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');if(active())live.garments=records.garments||[];}
 export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];}
-export async function refreshOutfits(){
+export async function refreshOutfits(active=()=>true){
  const current=live,records=await readRecords();
- if(live!==current)throw Error('小屋已切换');
+ if(live!==current||!active())throw Error('小屋已切换');
  for(const k of ['outfits','garments'])live[k]=records[k]||[];
 }
 export async function setOutfitFavorite(row,favorite){
@@ -138,6 +138,21 @@ export async function save(kind,x,{optimistic=false}={}){
  if(live!==current)throw Error('小屋已切换');
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
  return record;
+}
+export async function outfitCreationReceipt(attempt,active,{readback=false}={}){
+ const current=live,prior=current.outfits;
+ const r=await fetch('/api/records/outfits/'+encodeURIComponent(attempt.id),{
+  cache:'no-store',headers:{'x-he-outfit-scope':attempt.scope,'x-he-outfit-intent':attempt.token,...(readback?{}:{'content-type':'application/json','if-match':'"0"'})},
+  ...(readback?{}:{method:'PUT',body:JSON.stringify({...attempt.payload,id:attempt.id,_rev:0,outfitCreation:1})})
+ });
+ const data=await r.json().catch(()=>null);
+ if(!active()||live!==current||current.outfits!==prior)throw Error('小屋或搭配已变化，请查看搭配收藏');
+ if(!r.ok)throw Object.assign(Error(data?.error||'没能核对保存状态，请重试'),{status:r.status});
+ const row=readback?data?.outfit:data;
+ if(readback&&row===null)return null;
+ if(!row||row.id!==attempt.id||row._rev!==1||row.archived||row.deleted)throw Error('没收到有效的保存确认，请重试');
+ current.outfits=[row,...(prior||[]).filter(o=>o.id!==row.id)];
+ return row;
 }
 export async function captureDraftReadback({before,attempt,scope},active,matches){
  const current=live, prior=current.drafts;

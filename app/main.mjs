@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,outfitCreationReceipt,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1128,6 +1128,7 @@ async function reloadOutfitEdit(b){
  }catch(x){if(context===current){e.issue=x.message+'；本页输入仍保留。';placeOutfitNotice(e);}}
  finally{b.disabled=false;}
 }
+const outfitWriteScope=session=>JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
 async function saveOutfitEdit(f,intent){
  const current=context,e=current.outfitEditor;
  if(!e||e.busy||userFlow.session.account?.role==='viewer')return;
@@ -1136,15 +1137,28 @@ async function saveOutfitEdit(f,intent){
  if(!e.fields.name.trim()||!e.ids.length&&(!e.prior||e.initial.length)){e.issue=!e.fields.name.trim()?'请填写搭配名称':'至少选择一件衣物';placeOutfitNotice(e);return;}
  e.issue='';e.detachWeather=false;e.busy=true;e.undo=null;
  const controls=f.querySelectorAll('[type=submit],fieldset');controls.forEach(x=>x.disabled=true);placeOutfitNotice(e);
+ const payload={composer:1,...e.fields,garmentIds:[...e.ids],weatherRev:e.weatherRev,weatherId:e.weatherId};
+ const scope=outfitWriteScope(userFlow.session),active=()=>context===current&&outfitWriteScope(userFlow.session)===scope;
  try{
-  const saved=await save('outfits',{composer:1,id:current.id,_rev:outfitRevision(e.prior),...e.fields,garmentIds:e.ids,weatherRev:e.weatherRev,weatherId:e.weatherId},{optimistic:true});
-  if(context!==current)return;
+  let saved;
+  if(current.id)saved=await save('outfits',{...payload,id:current.id,_rev:outfitRevision(e.prior)},{optimistic:true});
+  else {
+   const previous=e.creationAttempt;
+   if(previous&&(previous.scope!==scope||JSON.stringify(previous.payload)!==JSON.stringify(payload))){
+    e.issue='上次保存尚未确认。请恢复上次提交的内容后重试，或先在搭配收藏核对，不会另建搭配。';placeOutfitNotice(e);return;
+   }
+   const attempt=previous||(e.creationAttempt={id:uid(),token:uid(),scope,payload});
+   if(previous)saved=await outfitCreationReceipt(attempt,active,{readback:true});
+   if(!active())return;
+   if(!saved)saved=await outfitCreationReceipt(attempt,active);
+  }
+  if(!active())return;
   outfitMemory=null;
   const id=encodeURIComponent(saved.id),detail='/outfits/'+id+outfitSource(current.url);
   if(intent==='try'){
-   try{await refreshOutfits();}
-   catch{if(context===current){go(detail);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
-   if(context!==current)return;
+   try{await refreshOutfits(active);}
+   catch{if(active()){go(detail);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
+   if(!active())return;
    const latest=one('outfits',saved.id);
    if(!latest){go('/outfits');pop('保存后，这套搭配已不在列表。');return;}
    const select=tryOnSelection(new URLSearchParams({outfitId:saved.id}),key=>one('garments',key),()=>latest,false);
@@ -1152,14 +1166,15 @@ async function saveOutfitEdit(f,intent){
   }else go(detail);
   pop('搭配已保存');
  }catch(x){
-  if(context!==current)return;
-  e.issue=x.message+'；本页输入仍保留。';
-  if([404,409].includes(x.status))e.stale=true;
+  if(!active())return;
+  if(!current.id&&[400,415,422,428].includes(x.status))e.creationAttempt=null;
+  e.issue=(!current.id&&e.creationAttempt&&!x.status?'没收到保存确认。再次保存会先核对同一套搭配，不会重复创建':x.message)+'；本页输入仍保留。';
+  if(current.id&&[404,409].includes(x.status))e.stale=true;
   if(x.status===422){
    e.detachWeather=x.message.includes('天气条件');
-   try{await refreshOutfits();if(context===current){e.busy=false;repaintOutfit();return;}}catch{}
+   try{await refreshOutfits(active);if(active()){e.busy=false;repaintOutfit();return;}}catch{}
   }
-  if(context===current)placeOutfitNotice(e);
+  if(active())placeOutfitNotice(e);
  }finally{e.busy=false;if(f.isConnected)controls.forEach(x=>x.disabled=false);}
 }
 
