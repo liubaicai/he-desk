@@ -3099,6 +3099,30 @@ try{
  await wait('!document.querySelector("[data-action=delete-draft][data-value=m52-shirt]")');
  const m52records=await fetch(origin+'/api/records').then(r=>r.json());
  assert(!m52records.drafts.some(x=>x.id==='m52-shirt')&&!m52records.garments.some(x=>x.id==='m52-shirt'));
+ // A stale wishlist page must not turn a subsequently purchased item back into a wish.
+ const sameWishTitle='旧页不能覆盖收藏',sameWishIsbn='9780306406157';
+ const sameWishId='wish-'+Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sameWishIsbn))).toString('hex').slice(0,24);
+ await putHome('books','m53-saved-copy',{name:sameWishTitle,isbn:sameWishIsbn});
+ await open('/books/wishlist','想读清单');
+ const submitSameWish=async notes=>{
+  await click('.m53-add summary');await fill('[data-form=wishlist-new] [name=name]',sameWishTitle);
+  await fill('[data-form=wishlist-new] [name=isbn]',sameWishIsbn);await fill('[data-form=wishlist-new] [name=notes]',notes);
+  await click('[data-form=wishlist-new] button[type=submit]');
+ };
+ await submitSameWish('旧备注');await wait('document.querySelector("#notice").textContent==="已加入想读"');
+ const wishCounts=await fetch(origin+'/api/records').then(r=>r.json());
+ assert.deepEqual(wishCounts.wishlist.filter(w=>w.id===sameWishId).map(x=>[x.status,x.notes,x._rev]),[['想读','旧备注',1]]);
+ await submitSameWish('同页重复输入');await wait('document.querySelector("#notice").textContent.includes("原记录保留")');
+ const repeatedWish=await fetch(origin+'/api/records').then(r=>r.json());
+ assert.deepEqual(repeatedWish.wishlist.filter(w=>w.id===sameWishId).map(x=>[x.status,x.notes,x._rev]),[['想读','旧备注',1]]);
+ await putHome('wishlist',sameWishId,{name:sameWishTitle,isbn:sameWishIsbn,notes:'另一页保存的新备注',status:'已购买',ownedId:'m53-saved-copy'});
+ await submitSameWish('旧页又提交');
+ await wait('[...document.querySelectorAll(".m53-row")].some(row=>row.querySelector("h2").textContent==="旧页不能覆盖收藏"&&row.querySelector(".m53-paid")?.textContent==="已购买"&&row.querySelector(".m53-note")?.textContent==="另一页保存的新备注"&&[...row.querySelectorAll("a")].some(a=>a.pathname==="/books/m53-saved-copy"))');
+ await wait('document.querySelector("#notice").textContent.includes("原记录保留")');
+ const wishVerified=await fetch(origin+'/api/records').then(r=>r.json());
+ const sameWishRows=wishVerified.wishlist.filter(w=>w.id===sameWishId);
+ assert.deepEqual(sameWishRows.map(x=>[x.status,x.ownedId,x.notes,x._rev]),[['已购买','m53-saved-copy','另一页保存的新备注',2]]);
+ assert.deepEqual([wishVerified.books.length,wishVerified.purchases?.length??0],[wishCounts.books.length,wishCounts.purchases?.length??0]);
  await putHome('wishlist','m53-want',{name:'声音的小旅行',tag:'语言',status:'想读',isbn:'0-14-032872-6',notes:'想和宝宝一起听声音。',photo:'/assets/samples/books/sample-book-train-adventure-thumb.webp'});
  await putHome('books','m53-existing-isbn',{name:'已有声音的小旅行',isbn:'9780140328721'});
  await putHome('wishlist','m53-similar',{name:'森林里的小邻居',tag:'认知',status:'想读',notes:'家里有主题相近的书。',photo:'/assets/samples/books/sample-book-animal-friends-thumb.webp'});

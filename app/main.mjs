@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1482,11 +1482,11 @@ async function click(e){
   case 'm27-archive-wish':{
    const vBook=list('books',{archive:true}).find(r=>r.id===v);
    if(!vBook)throw Error('未找到历史书目');
-   await addWish(vBook);pop('已加入想读，不影响库存');break;
+   const scope=context,wish=await addWish(vBook,scope);if(context===scope&&wish)pop(wish.created?'已加入想读，不影响库存':'已在想读清单，原记录保留');break;
   }
   case 'catalog-wish':{
    const e=one('editions',v);if(!e)throw Error('没有找到这条馆外书目');
-   await addWish(e);pop('已加入想读，不会入库');return;
+   const scope=context,wish=await addWish(e,scope);if(context===scope&&wish)pop(wish.created?'已加入想读，不会入库':'已在想读清单，原记录保留');return;
   }
   case 'catalog-intake':{
    const e=one('editions',v);if(!e)throw Error('没有找到这条馆外书目');
@@ -1497,7 +1497,7 @@ async function click(e){
   }
   case 'wishlist-book':{
    const b=one('books',v);if(!b)return;
-   await addWish(b);pop('已加入想读，不影响库存');break;
+   const scope=context,wish=await addWish(b,scope);if(context===scope&&wish)pop(wish.created?'已加入想读，不影响库存':'已在想读清单，原记录保留');break;
   }
   case 'wishlist-intake':{
    const w=one('wishlist',v);if(!w)return;
@@ -1721,14 +1721,22 @@ async function draft(kind,extra={},step='review'){
    c.busy=false;if(current===context){showPhoto();captureBusy(c);}
  }
 }
-async function addWish(x){
+async function addWish(x,scope){
  const identity=isbnKey(x.isbn)||[normText(x.name),normText(x.author)].filter(Boolean).join(':');
  if(!identity)throw Error('请先填写书名');
  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity)));
+ if(context!==scope)return null;
  const id='wish-'+Array.from(digest.slice(0,12),v=>v.toString(16).padStart(2,'0')).join('');
- const old=one('wishlist',id);
  const fields=Object.fromEntries(['name','isbn','author','tag','photo','edition','notes'].filter(k=>x[k]).map(k=>[k,x[k]]));
- return save('wishlist',{...fields,...old,id,status:old?.status||'想读'});
+ try{return {created:true,record:await save('wishlist',{...fields,id,status:'想读',_rev:0},{optimistic:true})};}
+ catch(e){
+  if(e.status!==409)throw e;
+  if(context!==scope)return null;
+  await refreshWishlist();
+  const record=one('wishlist',id);
+  if(!record)throw Error('想读记录已在另一页变更，请核对后再试');
+  return {created:false,record};
+ }
 }
 async function saveEditor(f,values,intent){
  const current=context,editor=current.editor;
@@ -2623,7 +2631,15 @@ async function submitted(e){
   if(m==='wishlist-new'){
    if(!o.name.trim())throw Error('请输入书名');
    if(o.isbn&&!isbnKey(o.isbn))throw Error('ISBN 格式不正确，可以留空');
-   await addWish({...o,name:o.name.trim(),isbn:isbnKey(o.isbn)});go('/books/wishlist',{replace:true});pop('已加入想读');return;
+   if(f.dataset.saving)return;
+   const scope=context;f.dataset.saving='yes';const original=[...f.elements].filter(el=>!el.disabled);
+   for(const el of original)el.disabled=true;
+   try{
+    const wish=await addWish({...o,name:o.name.trim(),isbn:isbnKey(o.isbn)},scope);
+    if(scope===context&&wish){go('/books/wishlist',{replace:true});pop(wish.created?'已加入想读':'已在想读清单，原记录保留');}
+   }catch(e){if(scope===context)pop(e.message);}
+   finally{delete f.dataset.saving;for(const el of original)el.disabled=false;}
+   return;
   }
   if(m==='set-member'){
    const set=one('books',context.id),copy=one('books',o.bookId),button=f.querySelector('button[type=submit]');

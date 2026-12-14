@@ -114,6 +114,11 @@ export async function refreshBookCheck(active){
  if(!active())return;
  for(const k of ['books','drafts','editions'])live[k]=rows[k]||[];
 }
+export async function refreshWishlist(){
+ const current=live,rows=await readRecords();
+ if(live!==current)throw Error('小屋已切换');
+ live.wishlist=rows.wishlist||[];
+}
 export async function refreshBookComparison(){
  const current=live,rows=await readRecords();
  if(live!==current)throw Error('小屋已切换');
