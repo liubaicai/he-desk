@@ -31,7 +31,7 @@ const firstReadTimer=setTimeout(()=>firstRead.abort(),11000);
 const manifest=await fetch('/api/pages',{signal:firstRead.signal}).then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
 
 let startupBlocked=false;
-let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,mediaBusy=false;
+let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer;
 let camera={pending:{}},editorMemory,outfitMemory;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
@@ -102,7 +102,7 @@ function render(scroll=false){
  try{renderPage(scroll);startupBlocked=false;}catch{startupFallback('render');}
 }
 function renderPage(scroll=false){
- familyLoad?.abort();mediaLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
+ familyLoad?.abort();mediaLoad?.abort();homeJobsLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
@@ -179,29 +179,7 @@ function renderPage(scroll=false){
   if(['M13','M47'].includes(context.page.id))mediaTimer=setInterval(fetchMedia,2500);
   void fetchMedia();
  }
- if(today&&userFlow.session.account?.role!=='viewer'){
-  const current=context,node=app.querySelector('[data-home-pending]');
-  const valid=new Set(['queued','running','needs_review','cancel_requested','failed']);
-  info('jobs').then(rows=>{
-   if(context!==current||!node)return;
-   const drafts=new Set(list('drafts').map(x=>x.id)),unlinked=new Set(),covered=new Set();
-   for(const j of rows){
-    if(!valid.has(j.status))continue;
-    if(j.kind==='drafts'&&drafts.has(j.target)){covered.add(j.target);continue;}
-    unlinked.add(j.id);
-   }
-   const total=drafts.size+unlinked.size;
-   node.hidden=!total;
-   node.querySelector('[data-home-count]').textContent=total?'录入待办 '+total+' 项':'';
-   node.querySelector('[data-home-drafts]').textContent='草稿 '+drafts.size+' 份';
-   node.querySelector('[data-home-jobs]').textContent='素材任务 '+(unlinked.size+covered.size)+' 项';
-   node.dataset.synced='yes';
-  }).catch(()=>{
-   if(context!==current||!node)return;
-   node.querySelector('[data-home-jobs]').textContent='查看素材任务';
-   node.dataset.synced='unavailable';
-  });
- }
+ if(today&&userFlow.session.account?.role!=='viewer')void loadHomePending(context,app.querySelector('[data-home-pending]'));
  if(m52&&userFlow.session.account?.role!=='viewer'){
   const current=context;
   info('jobs').then(rows=>{
@@ -223,6 +201,47 @@ function renderPage(scroll=false){
  if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}}
 
 }
+function loadHomePending(current,node){
+ if(!node)return;
+ const ctl=new AbortController();homeJobsLoad=ctl;
+ let timedOut=false;
+ const timer=setTimeout(()=>{timedOut=true;ctl.abort();},10000);
+ const active=()=>context===current&&homeJobsLoad===ctl;
+ const valid=new Set(['queued','running','needs_review','cancel_requested','failed']);
+ return info('jobs',undefined,ctl.signal).then(rows=>{
+  if(!active())return;
+  if(timedOut)throw Error('读取任务列表超时');
+  const drafts=new Set(list('drafts').map(x=>x.id)),unlinked=new Set(),covered=new Set();
+  for(const j of rows){
+   if(!valid.has(j.status))continue;
+   if(j.kind==='drafts'&&drafts.has(j.target)){covered.add(j.target);continue;}
+   unlinked.add(j.id);
+  }
+  const total=drafts.size+unlinked.size;
+  node.hidden=!total;
+  node.querySelector('[data-home-count]').textContent=total?'录入待办 '+total+' 项':'';
+  node.querySelector('[data-home-drafts]').textContent='草稿 '+drafts.size+' 份';
+  node.querySelector('[data-home-jobs]').textContent='素材任务 '+(unlinked.size+covered.size)+' 项';
+  node.dataset.synced='yes';
+ }).catch(e=>{
+  if(!active()||ctl.signal.aborted&&!timedOut)return;
+  const count=list('drafts').length,restricted=!timedOut&&[401,403].includes(e.status);
+  const drafts=node.querySelector('[data-home-drafts]'),jobs=node.querySelector('[data-home-jobs]');
+  node.hidden=restricted&&!count;
+  node.querySelector('[data-home-count]').textContent=count?'草稿 '+count+' 份'+(restricted?'':' · 任务暂未同步'):restricted?'':'任务暂未同步';
+  if(count)drafts.textContent='草稿 '+count+' 份';
+  else drafts.remove();
+  if(restricted)jobs.remove();
+  else{
+   jobs.textContent='查看任务中心';
+   if(!count)node.open=true;
+  }
+  node.dataset.synced=restricted?'restricted':'unavailable';
+ }).finally(()=>{
+  clearTimeout(timer);
+  if(homeJobsLoad===ctl)homeJobsLoad=null;
+ });
+}
 function paintMedia(current,x){
  const main=app.querySelector('main'),initial=mediaRows===null;
  if(JSON.stringify(mediaRows)!==JSON.stringify(x)||main.querySelector('[data-media-error]')){
@@ -242,16 +261,19 @@ function paintMedia(current,x){
 async function fetchMedia(){
  if(!isMedia(context)||mediaBusy)return;
  const current=context,ctl=new AbortController();mediaLoad=ctl;mediaBusy=true;
+ let timedOut=false;
+ const timeout=current.page.id==='M47'?setTimeout(()=>{timedOut=true;ctl.abort();},10000):null;
  try{
   const x=await loadMedia(current,ctl.signal);
+  if(timedOut)throw Error('读取任务列表超时');
   if(context!==current||mediaLoad!==ctl)return;
   mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
   paintMedia(current,x);
   const sync=app.querySelector('[data-m47-synced],[data-m13-synced]');
   if(sync)sync.textContent='最近同步 '+mediaLastSync;
  }catch(e){
-  if(context!==current||mediaLoad!==ctl||e.name==='AbortError')return;
-  const main=app.querySelector('main'),msg='暂未同步：'+tx(e.message)+' '+control('重新加载','media-refresh','','tiny');
+  if(context!==current||mediaLoad!==ctl||e.name==='AbortError'&&!timedOut)return;
+  const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?'读取任务列表超时':e.message)+' '+control('重新加载','media-refresh','','tiny');
   if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
    mediaRows=null;
    main.innerHTML=taskLoading(msg);
@@ -259,7 +281,7 @@ async function fetchMedia(){
    if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留 '+tx(mediaLastSync||'上次')+' 的任务状态。</p>');
    if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
   }
- }finally{if(context===current&&mediaLoad===ctl)mediaBusy=false;}
+ }finally{if(timeout!==null)clearTimeout(timeout);if(context===current&&mediaLoad===ctl)mediaBusy=false;}
 }
 window.addEventListener('popstate',()=>render(true));
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.textContent='封面待补';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.textContent='封面未记录';e.target.replaceWith(span);}if(e.target.matches?.('img.m27-cover')){const span=document.createElement('span');span.className='m27-cover m27-fallback';span.setAttribute('aria-label','暂无封面');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m26-cover')){const span=document.createElement('span');span.className='m26-cover m26-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover')){const span=document.createElement('span');span.className=e.target.className+' m25-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement.querySelector('.m24-empty');if(fallback)fallback.hidden=false;e.target.remove();}if(e.target.matches?.('[data-shelf-photo]'))e.target.remove();if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
