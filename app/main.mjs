@@ -414,6 +414,7 @@ function captureBusy(c){
 }
 document.addEventListener('change',async e=>{
  if(e.target.matches('input[name=selected]'))updateSelection();
+ if(e.target.matches('input[name=selectedBook]'))updateBookSelection(e.target.form);
  const cleanup=e.target.closest('form[data-form=media-cleanup-review]');
  if(cleanup&&e.target.name==='asset'&&context.page?.id==='M46'){
   const selected=cleanup.querySelectorAll('[name=asset]:checked').length,limited=selected>12;
@@ -554,6 +555,19 @@ app.addEventListener('input',e=>{
  const f=e.target.closest('[data-form=observation]');
  if(f&&['notes','date'].includes(e.target.name))observationFormDisplay(f);
 });
+function updateBookSelection(form){
+ if(!form)return;
+ const count=form.querySelectorAll('[name=selectedBook]:checked:enabled').length;
+ form.querySelector('[data-book-selection]').textContent='已选 '+count+' 项';
+ form.querySelector('button[type=submit]').disabled=!count||!!form.dataset.busy;
+}
+function bookBatchIssue(book,op){
+ if(!book||book.archived)return '这项已不在当前书架';
+ if(op==='archive'&&bookInventory(book)==='借出')return '请先归还借出的图书';
+ if(op!=='archive'&&book.format==='set')return '请修改套装内的具体副本';
+ if(['store','home'].includes(op)&&bookInventory(book)==='借出')return '请在详情登记归还';
+ return '';
+}
 function updateSelection(){
  const fields=[...document.querySelectorAll('input[name=selected]')],tag=document.querySelector('[data-count]');
  const n=fields.filter(x=>x.checked).length;
@@ -2339,25 +2353,33 @@ async function submitted(e){
   if(!chosen.length)throw Error('请先选择图书');
   if(!['read','unread','store','home','archive'].includes(op))throw Error('请选择有效操作');
   if(op==='archive'&&!confirm('归档所选图书？借出的副本会保留，套装归档不影响关联单册或历史。'))return;
-  f.dataset.busy='yes';const button=f.querySelector('button[type=submit]');button.disabled=true;
+  f.dataset.busy='yes';for(const ctl of f.elements)ctl.disabled=true;
   const updates=await Promise.allSettled(chosen.map(async el=>{
-   const book=one('books',el.value);
-   if(!book)throw Error('这本书已不在当前书架');
-   if(op==='archive'&&bookInventory(book)==='借出')throw Error('请先归还借出的图书');
-   if(op!=='archive'&&book.format==='set')throw Error('请修改套装内的具体副本');
-   if(['store','home'].includes(op)&&bookInventory(book)==='借出')throw Error('请在详情登记归还');
+   const book=one('books',el.value),issue=bookBatchIssue(book,op);
+   if(issue)throw Object.assign(Error(issue),{status:422});
    const patch=op==='archive'?{archived:true}:bookStates(book,op==='read'?{readingStatus:'常读'}:op==='unread'?{readingStatus:'未读'}:{inventoryStatus:op==='store'?'暂收起':'在家'});
    return save('books',{...book,...patch,_rev:Number(el.dataset.rev)},{optimistic:true});
   }));
   if(context!==scope)return;
-  const failures=updates.flatMap((r,i)=>r.status==='rejected'?[{name:chosen[i].getAttribute('aria-label').slice(3),why:r.reason.message}]:[]);
-  let refreshFailed=false;
-  if(failures.length)try{await refreshBooks();}catch{refreshFailed=true;}
-  if(context===scope){
-   render();
-   if(failures.length)modal('图书批量操作结果',`<p>成功 ${chosen.length-failures.length} 本，${failures.length} 本未更新。${refreshFailed?'刷新列表后再试。':''}</p><ul>${failures.map(x=>'<li>'+tx(x.name)+'：'+tx(x.why)+'</li>').join('')}</ul>`);
-   else pop('已更新 '+chosen.length+' 本图书');
+  const failures=updates.flatMap((r,i)=>r.status==='rejected'?[{i,id:chosen[i].value,name:chosen[i].getAttribute('aria-label').slice(3),reason:r.reason}]:[]);
+  let refreshed=false;
+  if(failures.length)try{await refreshBooks();refreshed=true;}catch{}
+  if(context!==scope)return;
+  render();
+  if(!failures.length){pop('已更新 '+chosen.length+' 项图书');return;}
+  const next=app.querySelector('[data-form=book-batch]');
+  const conflicts=new Set(failures.filter(x=>[409,412].includes(x.reason?.status)&&!bookBatchIssue(one('books',x.id),op)).map(x=>x.id));
+  if(next&&refreshed){
+   next.elements.bookOperation.value=op;
+   for(const input of next.querySelectorAll('[name=selectedBook]:enabled'))input.checked=conflicts.has(input.value);
+   updateBookSelection(next);
   }
+  const retry=next?.querySelectorAll('[name=selectedBook]:checked:enabled').length||0;
+  modal('图书批量操作结果',`<p>成功 ${chosen.length-failures.length} 项，${failures.length} 本未更新或待核对。</p><ol>${failures.map(x=>{
+   const status=x.reason?.status;
+   const message=!status||status>=500?'未收到保存确认，请核对当前状态再决定是否重试。':x.reason.message;
+   return '<li>已选第 '+(x.i+1)+' 项 · '+tx(x.name)+'：'+tx(message)+'</li>';
+  }).join('')}</ol><p>${retry?'只勾选当前页需复查的 '+retry+' 项，核对后再应用。':refreshed?'已刷新，未自动重试。请核对后选择。':'无法刷新，请重新打开列表核对。'}</p>`);
   return;
  }
  if(m==='book-custody'){

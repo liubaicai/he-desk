@@ -481,7 +481,7 @@ function bookList({url:u,canEdit=true}){
  ${select('主题','theme',[['','全部'],...themes],results.theme)}${select('类型','format',[['','全部'],['single','单册'],['set','套装']],results.format)}
  ${select('库存','inventoryStatus',[['','全部'],...bookInventoryStates,'曾经持有'],results.inventory)}${select('排序','sort',[['latest','最近更新'],['name','书名'],['author','作者']],results.sort)}
  <button type="submit" class="btn tiny primary">应用筛选</button></form></details>`;
- const batchBar=`<div class="m20-batchbar">${select('批量操作','bookOperation',[['read','设为常读'],['unread','设为未读'],['store','移到暂收起'],['home','放回在家'],['archive','归档']],'read')}<button class="btn primary" type="submit">应用于已选</button></div>`;
+ const batchBar=`<div class="m20-batchbar">${select('批量操作','bookOperation',[['read','设为常读'],['unread','设为未读'],['store','移到暂收起'],['home','放回在家'],['archive','归档']],'read')}<output data-book-selection aria-live="polite">已选 0 项</output><button class="btn primary" type="submit" disabled>应用于已选</button></div>`;
  return head+search(u,'书名、作者或 ISBN')+`<div class="m20-tabs">${tabs.map(([l,o])=>chip(l,href({readingStatus:'',inventoryStatus:'',...o,page:''}),l===selected)).join('')}</div>`+
  (items.length?(multi?`<form data-form="book-batch" class="m20-shelf-form"><div class="m20-shelf">${cards}</div>${pager}${batchBar}</form>`:`<div class="m20-shelf">${cards}</div>${pager}`):blank('没有匹配的图书',btn('清空筛选','/books','tiny')))+
  `<p class="m20-help">ⓘ 阅读和库存状态分别管理 · ${singles} 册已登记 · ${results.matches.length-singles} 套装</p>`+
