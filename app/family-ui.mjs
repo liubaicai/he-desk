@@ -146,7 +146,7 @@ function members(){
 const inviteErrors={missing:'找不到邀请链接',revoked:'这份邀请已经撤销',expired:'这份邀请已经过期',used:'这份邀请已经被使用',other:'你已加入另一个家庭，请先处理原家庭归属',mismatch:'这个邀请与当前登录邮箱不匹配'};
 function invitation(c){
  const x=userFlow.page,s=userFlow.session,back=c.url.pathname;
- const art='<section class="m42-art"><img src="'+A+'backgrounds/bg-login-house-art.webp" width="760" height="280" alt=""><h1>一起记录成长</h1></section>';
+ const art='<section class="m42-art"><img src="'+A+'backgrounds/bg-invite-outdoor-art.webp" width="985" height="329" alt=""><h1>一起记录成长</h1></section>';
  if(!x)return art+'<p class="family-soft" role="status">正在核对邀请…</p>';
  if(!['valid','member'].includes(x.status)){
   const canSwitch=['mismatch','other'].includes(x.status);
