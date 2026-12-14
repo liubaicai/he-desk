@@ -1,17 +1,25 @@
 // Optional operator rehearsal. Uses only temporary synthetic data, never HE_DESK_DB.
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import {constants} from 'node:fs';
+import {copyFile,mkdtemp,readFile,rm,stat} from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { createApp } from '../app/server.mjs';
-import { createSnapshot, inspectSnapshot } from '../scripts/database-snapshot.mjs';
+import {createSnapshot,inspectSnapshot,preflightSnapshot} from '../scripts/database-snapshot.mjs';
+if(process.argv.length!==2)throw Error('合成演练不接收数据库路径；所有文件由脚本在临时目录新建。');
 const folder=await mkdtemp(join(tmpdir(),'he-desk-snapshot-check-'));
 const active=join(folder,'active.sqlite'),snapshot=join(folder,'verified.sqlite');
-const app=await createApp({file:active});
+const current=join(folder,'current-protection.sqlite'),restored=join(folder,'only-isolated.sqlite');
+const hash=async file=>createHash('sha256').update(await readFile(file)).digest('hex');
+const json=async (base,path)=>{const r=await fetch(base+path);assert.equal(r.status,200);return r.json();};
+const close=server=>new Promise((resolve,reject)=>server.close(error=>error&&error.code!=='ERR_SERVER_NOT_RUNNING'?reject(error):resolve()));
+let app;
 try{
- await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ app=await createApp({file:active,mode:'local',deliver:null,catalogLookup:null});
+ await once(app.listen(0,'127.0.0.1'),'listening');
  const base='http://127.0.0.1:'+app.address().port;
  // Repository artwork, not a household photo.
  const original=await readFile(new URL('../public/assets/models/try-on/wardrobe-v1/swatch-floral.png',import.meta.url));
@@ -37,8 +45,46 @@ try{
   assert.deepEqual(Buffer.from(img.original),original);
   assert.deepEqual(Buffer.from(img.preview),preview);
  }finally{reader.close();}
- console.log('PASS: live WAL snapshot, read-only inspection, identical source and preview bytes, original association, no overwrite.');
+
+ // Advance only the pretend source after making the old snapshot; confirm preflight notices both differences.
+ for(const [id,body] of [['wal-fixture',{name:'合成资料后来的修改',photo:asset.preview}],['after-snapshot',{name:'快照之后新录入的合成衣物'}]]){
+  const changed=await fetch(base+'/api/records/garments/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  assert.equal(changed.status,200);
+ }
+ const currentRecords=await json(base,'/api/records');
+ assert.equal(currentRecords.garments.length,2);
+ await createSnapshot(active,current);
+ const protectedHash=await hash(current),candidateHash=await hash(snapshot);
+ const plan=await preflightSnapshot(current,snapshot);
+ assert.equal(plan.readOnly,true);
+ assert.equal(plan.reviewRequired,true);
+ assert.equal(plan.counts.currentRecordsMissingInCandidate,1);
+ assert.equal(plan.counts.sharedRecordsChanged,1);
+ assert.equal(plan.linkChecks.candidate.recordsWithMissingMedia,0);
+ assert.equal(await hash(current),protectedHash);assert.equal(await hash(snapshot),candidateHash);
+
+ // No destination argument or environment variable is accepted. Open the exclusive copy only.
+ await copyFile(snapshot,restored,constants.COPYFILE_EXCL);
+ await assert.rejects(copyFile(snapshot,restored,constants.COPYFILE_EXCL),{code:'EEXIST'});
+ const isolated=await createApp({file:restored,mode:'local',deliver:null,catalogLookup:null});
+ try{
+  await once(isolated.listen(0,'127.0.0.1'),'listening');
+  const sandbox='http://127.0.0.1:'+isolated.address().port;
+  const restoredRows=await json(sandbox,'/api/records');
+  assert.equal(restoredRows.garments.length,1);
+  assert.deepEqual([restoredRows.garments[0].id,restoredRows.garments[0].name,restoredRows.garments[0].photo],['wal-fixture','仅测试快照',asset.preview]);
+  for(const [path,bytes] of [[asset.preview,preview],[asset.preview.replace('/preview','/source'),original]]){
+   const response=await fetch(sandbox+path);
+   assert.equal(response.status,200);assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+  }
+  const stageWrite=await fetch(sandbox+'/api/records/garments/isolation-marker',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({name:'只有隔离副本有此行'})});
+  assert.equal(stageWrite.status,200);
+  assert.equal((await json(sandbox,'/api/records')).garments.length,2);
+  assert.deepEqual(await json(base,'/api/records'),currentRecords);
+ }finally{await close(isolated);}
+ assert.equal(await hash(current),protectedHash);assert.equal(await hash(snapshot),candidateHash);
+ console.log('PASS: synthetic WAL backup → read-only differences → exclusive app recovery copy; linked original and preview bytes match, protected snapshots and source unchanged.');
+
 }finally{
- await new Promise(r=>app.close(r));
- await rm(folder,{recursive:true,force:true});
+ try{if(app)await close(app);}finally{await rm(folder,{recursive:true,force:true});}
 }
