@@ -2617,6 +2617,7 @@ try{
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await open('/drafts?type=book','动物朋友');
+ assert(await js('document.querySelector(".m52-count").textContent.startsWith("图书 ")'));
  assert(await js('!document.querySelector("main").textContent.includes("蓝色开衫")&&[...document.querySelectorAll(".m52-row a")].some(a=>a.pathname.endsWith("/matches"))'));
  await open('/drafts?type=garment','蓝色开衫');
  await putHome('drafts','m52-shirt',{...d52,name:'另一页刚改的蓝色开衫'});

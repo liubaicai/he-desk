@@ -1996,7 +1996,7 @@ function draftBox({url,canEdit,settingsIdentity}){
   const steps=book?bookSlots:garmentSlots,ready=steps.filter(([key])=>!!d[key]),first=ready.find(([key])=>key==='photo')||ready[0];
   const match=book&&(d.editionNeedsReview||d.isbn&&!d.editionId),missingBack=!book&&!edit&&d.photo&&!d.back;
   const details=edit?garmentEditorURL(true,d.garmentId,new URLSearchParams()):(book?'/books/drafts/':'/wardrobe/drafts/')+id+(match?'/matches':'/review');
-  const capture=edit?'/wardrobe/items/new?update='+encodeURIComponent(d.garmentId):(book?'/books/new':'/wardrobe/items/new')+'?draftId='+id;
+  const capture=edit?captureURL(new URLSearchParams(),{update:d.garmentId,slot:'photo',editor:true}):(book?'/books/new':'/wardrobe/items/new')+'?draftId='+id;
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
   return '<article class="m52-row"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
    (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon('camera')+'未补背面</span>')+'</span>')+'</div><div><h2>'+tx(d.name||'未命名草稿')+'</h2>'+
@@ -2004,7 +2004,7 @@ function draftBox({url,canEdit,settingsIdentity}){
    '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small><span data-m52-draft="'+tx(d.id)+'">'+(match?'待选择版本':missingBack?'待补背面':'未提交')+'</span>'+
    (canEdit?'<div class="m52-actions">'+btn(match?'查看候选':'继续录入',details,'tiny primary')+btn(missingBack?'补拍背面':'补拍',missingBack?capture+'&slot=back':capture,'tiny')+control('丢弃','delete-draft',d.id,'tiny danger')+'</div>':'')+'</div></article>';
  };
- return head+'<section class="m52-hero">'+media('decorations/prop-whale-plush.webp','m52-whale')+media('decorations/prop-oak-plank-thumb.webp','m52-plank')+'<h2>未确认的草稿，还不会入库。</h2><p>'+all.length+' 份已保存草稿</p></section>'+
+ return head+'<section class="m52-hero">'+media('decorations/prop-whale-plush.webp','m52-whale')+media('decorations/prop-oak-plank-thumb.webp','m52-plank')+'<h2>未确认的草稿，还不会入库。</h2><p class="m52-count">'+(type?(type==='book'?'图书':'衣物')+' '+visible.length+' 份 · 全部 '+all.length+' 份':all.length+' 份已保存草稿')+'</p></section>'+
  '<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+
  (visible.length?visible.map(row).join(''):blank('这里还没有可查看的草稿',canEdit?btn(type==='book'?'录入图书':'录入衣物',type==='book'?'/books/new':'/wardrobe/items/new','tiny primary'):''))+
  '<p class="m52-foot">'+(settingsIdentity?.mode==='local'?'草稿保存在本机的小屋数据库。':'草稿保存在当前小屋服务。')+' 未提供离线自动保存或自动到期；丢弃草稿不会删除已入库物品。未引用的照片可在资产管理核对后清理。</p>'+(canEdit?'<div class="m52-new">'+btn('拍照录入衣物','/wardrobe/items/new','primary')+btn('录入图书','/books/new','')+'</div>':'');
