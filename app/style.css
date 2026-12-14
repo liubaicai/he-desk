@@ -1866,3 +1866,14 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m44-actions a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:38px;border-radius:10px;border:1px solid #e9d7c9;background:#fff8f0;color:#254859;text-decoration:none;font-size:12px;font-weight:750}
 .m44-actions a .icon{width:14px;height:14px}.m44-privacy-link{border-radius:17px;min-height:41px}
 @media(max-width:345px){.m44-head h1{font-size:19px}.m44-banner h2{font-size:15px}.m44-actions a{gap:2px}}
+
+/* M45 · Report export and truthful backup status */
+.m45-head{display:flex;align-items:center;gap:9px;min-height:67px;padding:18px 5px 0;isolation:isolate;position:relative}
+.m45-head h1{font-size:21px;line-height:1.2;margin:0;color:#503222}
+.m45-head a{display:grid;place-items:center;width:38px;height:35px;flex:none;border:1px solid #dbc2ae;border-radius:23px;background:#fff0e4}
+.m45-head img:not(.icon){position:absolute;z-index:-1;object-fit:contain;pointer-events:none}
+.m45-brand{left:50%;top:-2px;transform:translateX(-50%);width:135px;height:28px}
+.m45-plank{right:-4px;bottom:0;width:36%;height:13px;object-fit:fill!important}
+.m45-book{right:8px;bottom:8px;width:40px}
+.m45-repeat[hidden]{display:none!important}
+.data-card .m45-repeat{margin-top:4px}

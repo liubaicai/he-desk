@@ -47,18 +47,18 @@ const linkRows=(rows)=>rows.map(r=>item(...r)).join('');
 
 function dataSettings(){
  const band=(mark,title,subtitle,cls='')=>`<div class="data-band ${cls}"><i aria-hidden="true">${mark}</i><div><h2>${title}</h2><small>${subtitle}</small></div></div>`;
- return heading('数据导出与备份',media('decorations/decoration-little-book.svg','data-title-art'))+
+ return '<header class="m45-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>数据导出与备份</h1>'+media('brand/wordmark-zh-light.svg','m45-brand')+media('decorations/prop-oak-plank-thumb.webp','m45-plank')+media('decorations/decoration-little-book.svg','m45-book')+'</header>'+
  card(band('↓','导出家庭数据','将小屋记录保存为本地文件')+
  `<form class="data-form" data-form="export-records">
  <fieldset class="data-options"><legend class="visuallyhidden">导出格式</legend><span aria-hidden="true">导出格式</span><label><input type="radio" name="format" value="json" checked> JSON</label><label><input type="radio" name="format" value="csv"> CSV</label></fieldset>
- ${select('附加内容','assets',[['none','不附加'],['list','图片清单（仅 JSON）']],'none')}
+ ${select('附加内容','assets',[['none','不附加'],['list','图片清单（JSON）'],['media','照片和记录（ZIP）']],'none')}
  <details class="data-range"><summary>日期范围 <small>不填则导出全部时间</small></summary><div class="spread">${field('开始日期','from','','date')}${field('结束日期','to','','date')}</div><small>限定日期时，不含没有日期的记录。</small></details>
- <button type="submit" class="btn primary">↓ 下载导出文件</button>
- <small>不含原图、预览或模型，也不包含账号和草稿。仅供查阅，不能用于整库恢复。</small>
+ <button type="submit" class="btn primary">↓ 生成并下载</button>
+ <small>照片包含当前范围的原图与预览（最多 24 MiB、500 张）。文件含私密资料；不包含模型和账号，不能用于恢复整库。</small>
  </form>`,'data-card')+
  card(band('◷','最近导出','下载仅向当前小屋管理员提供','warm')+
- '<p data-export-status role="status" aria-live="polite">本次打开页面后还没有导出。文件直接下载，不会在服务器生成共享链接。</p>','data-card')+
- card(band('▤','备份与恢复','自动备份尚未配置','pink')+
+ '<p data-export-status role="status" aria-live="polite">本次打开页面后还没有导出。不会在服务器生成共享链接。</p><button type="button" data-action="m45-repeat" class="btn tiny m45-repeat" hidden>重新下载上次选项</button>','data-card')+
+ card(band('▤','最近备份与恢复','自动备份尚未配置','pink')+
  '<details class="data-range"><summary>查看恢复流程</summary><ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境核对版本、家庭范围与原图完整性，不直接覆盖正在使用的小屋。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></details>','data-card');
 }
 function privacySettings({settingsIdentity}){

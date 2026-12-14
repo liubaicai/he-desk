@@ -936,6 +936,22 @@ try{
  assert(exported.assetManifest.length>0);
  assert(!JSON.stringify(exported).includes('/api/media/'));
  await snap('data-export');
+ await fill('[name=assets]','media');await submit();
+ await wait('document.querySelector("[data-export-status]").textContent.includes("已发起 ZIP 下载")');
+ const filename45='小鲸成长屋-照片与记录-'+new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())+'.zip';
+ let zip45;
+ for(let i=0;i<40&&!zip45;i++){try{zip45=await readFile(join(downloads,filename45));}catch{await nap(70);}}
+ assert(zip45?.readUInt32LE(0)===0x04034b50);
+ assert(await js('!document.querySelector("[data-action=m45-repeat]").hidden'));
+ if(shouldSnap('m45-export-390'))await js('document.querySelector(".data-card:last-child details").open=true');
+ for(const width of [390,320])if(shouldSnap('m45-export-'+width)){
+  const height=width===390?844:720;
+  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+  assert(await js('document.documentElement.scrollWidth===innerWidth'));
+  await nap(85);await snap('m45-export-'+width);
+ }
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('[name=format][value=csv]');
  assert(await js("document.querySelector('[name=assets]').disabled"));
 

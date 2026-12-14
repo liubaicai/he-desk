@@ -167,6 +167,26 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  assert.equal(report.assetManifest.length,1);
  assert.equal(report.assetManifest[0].id,asset.preview.split('/')[3]);
  for(const secret of ['base64','/api/media','家庭二号',ownerAddress,'he_session','宝宝'])assert(!exportText.includes(secret),secret);
+ const zipReply=await post(exportPath+'?assets=media',{},owner);
+ assert.equal(zipReply.status,200);assert.equal(zipReply.headers.get('content-type'),'application/zip');
+ assert.equal(zipReply.headers.get('cache-control'),'private, no-store');
+ const zip=Buffer.from(await zipReply.arrayBuffer()), membersZip=new Map();
+ let z=0;
+ while(zip.readUInt32LE(z)===0x04034b50){
+  const bytes=zip.readUInt32LE(z+18),name=zip.readUInt16LE(z+26),extra=zip.readUInt16LE(z+28);
+  const off=z+30+name+extra;
+  membersZip.set(zip.toString('utf8',z+30,z+30+name),zip.subarray(off,off+bytes));z=off+bytes;
+ }
+ assert.equal(zip.readUInt32LE(z),0x02014b50);
+ assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);
+ const packageReport=JSON.parse(membersZip.get('records.json'));assert.equal(packageReport.restorable,false);
+ assert.equal(packageReport.assetManifest.length,1);assert.equal(packageReport.assetManifest[0].id,asset.preview.split('/')[3]);
+ const paths=packageReport.assetManifest[0].files;
+ assert.deepEqual(membersZip.get(paths.source),Buffer.from(await (await get(asset.preview.replace('preview','source'),owner)).arrayBuffer()));
+ assert.deepEqual(membersZip.get(paths.preview),Buffer.from(await (await get(asset.preview,owner)).arrayBuffer()));
+ assert.equal(membersZip.size,4);
+ const unrelatedZip=Buffer.from(await (await post(exportPath+'?assets=media',{},other)).arrayBuffer());
+ assert(!unrelatedZip.includes(Buffer.from(paths.source)));
  const isolated=await (await post(exportPath+'?assets=list',{},other)).json();
  assert.equal(isolated.records.garments[0].name,'家庭二号');
  assert.deepEqual(isolated.assetManifest,[]);
@@ -190,6 +210,7 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  assert.equal((await get(asset.preview.replace('preview','source'),guest)).status,404);
  assert.equal((await get('/api/media',guest)).status,403);
  assert.equal((await post(exportPath,{},guest)).status,403);
+ assert.equal((await post(exportPath+'?assets=media',{},guest)).status,403);
  assert.equal((await post(exportPath+'?scope=transactions&format=csv',{},guest)).status,403);
  assert.equal((await post(record+'/garments/same',{name:'不能改'},guest,'PUT')).status,403);
  const mine=await (await get(api+'session',guest)).json(), members=await (await get(api+'members',guest)).json();
