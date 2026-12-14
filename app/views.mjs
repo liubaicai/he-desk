@@ -513,6 +513,8 @@ function bookList({url:u,canEdit=true}){
  const href=(o={})=>booksURL('/books',q,o),detail=b=>booksURL(bookURL(b),q,{from:true,batch:'',page:page===1?'':page});
  const tabs=[['全部',{}],['未读',{readingStatus:'未读'}],['常读',{readingStatus:'常读'}],['借出',{inventoryStatus:'借出'}],['暂收起',{inventoryStatus:'暂收起'}]];
  const selected=results.reading||results.inventory||'全部';
+ const hiddenStock=results.inventory&&(results.reading||!tabs.some(([label])=>label===results.inventory));
+ const activeScope=hiddenStock?'<div class="m20-active-scope"><p>'+(results.reading?'阅读：'+tx(results.reading)+' · ':'')+'库存：'+tx(results.inventory)+'</p>'+btn('清除库存筛选',href({inventoryStatus:'',page:''}),'tiny')+'</div>':'';
  const head=`<div class="m20-brand">${media('decorations/prop-pothos-thumb.webp','m20-plant')}<a href="/today">${media('decorations/decoration-whale.svg')}<b>小鲸成长屋</b></a>${media('decorations/prop-house-lamp-thumb.webp','m20-house')}</div>
  <div class="m20-head">${btn(icon('back')+'<span class="visuallyhidden">回书架</span>',booksURL('/bookshelf',q),'m20-back')}<h1>图书管理</h1>${canEdit?btn(multi?'完成':'多选',href({batch:multi?'':'1'}),'primary m20-toggle'):'<span></span>'}</div>`;
  const stat=(state,mode)=>`<span class="m20-stat">${mode==='read'?icon('book-open'):'<span aria-hidden="true">⌂</span>'}${mode==='read'?'阅读':'库存'}：<b data-state="${tx(state||'未标记')}">${tx(state||'未标记')}</b></span>`;
@@ -535,7 +537,7 @@ function bookList({url:u,canEdit=true}){
  ${select('库存','inventoryStatus',[['','全部'],...bookInventoryStates,'曾经持有'],results.inventory)}${select('排序','sort',[['latest','最近更新'],['name','书名'],['author','作者']],results.sort)}
  <button type="submit" class="btn tiny primary">应用筛选</button></form></details>`;
  const batchBar=`<div class="m20-batchbar">${select('批量操作','bookOperation',[['read','设为常读'],['unread','设为未读'],['store','移到暂收起'],['home','放回在家'],['archive','归档']],'read')}<output data-book-selection aria-live="polite">已选 0 项</output><button class="btn primary" type="submit" disabled>应用于已选</button></div>`;
- return head+search(u,'书名、作者或 ISBN')+`<div class="m20-tabs">${tabs.map(([l,o])=>chip(l,href({readingStatus:'',inventoryStatus:'',...o,page:''}),l===selected)).join('')}</div>`+
+ return head+search(u,'书名、作者或 ISBN')+`<div class="m20-tabs">${tabs.map(([l,o])=>chip(l,href({readingStatus:'',inventoryStatus:'',...o,page:''}),l===selected)).join('')}</div>`+activeScope+
  (items.length?(multi?`<form data-form="book-batch" class="m20-shelf-form"><div class="m20-shelf">${cards}</div>${pager}${batchBar}</form>`:`<div class="m20-shelf">${cards}</div>${pager}`):blank('没有匹配的图书',btn('清空筛选','/books','tiny')))+
  `<p class="m20-help">ⓘ 阅读和库存状态分别管理 · ${singles} 册已登记 · ${results.matches.length-singles} 套装</p>`+
  (canEdit?`<div class="m20-actions">${btn(icon('camera')+' 拍照录入图书','/books/new','primary')}${btn(multi?'退出批量':'批量管理',href({batch:multi?'':'1'}),'m20-batch-link')}</div>`:'')+filters+
