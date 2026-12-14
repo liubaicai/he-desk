@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1776,40 +1776,63 @@ async function draft(kind,extra={},step='review'){
  if(Object.keys(c.uploads).length){pop('照片还在处理，请等一下再保存');return;}
  const snapshot=Object.entries(c.pending),prepared={...c.source};
  const {mode,row}=c.target,origin=current.url.searchParams;
+ const session=userFlow.session,scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+ const active=()=>current===context&&c===camera&&userFlow.session===session;
+ const matches=prior=>JSON.stringify(extra)===prior.extra&&snapshot.length===prior.snapshot.length&&
+  snapshot.every(([k,p],i)=>k===prior.snapshot[i][0]&&p===prior.snapshot[i][1]);
  c.busy=true;c.saveError='';captureBusy(c);
  try{
-   for(const [key,p] of snapshot){
-    try{
-     const saved=p.saved||await storeImage(p.source,p.preview);
+   let d;
+   if(c.uncertainDraft){
+    const prior=c.uncertainDraft;
+    if(prior.scope!==scope)throw Error('小屋会话已变更，未保存当前内容。');
+    d=await captureDraftReadback(prior,active,()=>matches(prior));
+    delete c.uncertainDraft;
+    if(d)step=prior.step;
+   }
+   if(!d){
+    for(const [key,p] of snapshot){
+     try{
+      const saved=p.saved||await storeImage(p.source,p.preview);
+      if(current!==context)return;
+      p.saved=prepared[key]=saved;
+     }catch(e){
+      if(current!==context)return;
+      c.slot=key;c.issues[key]='上传失败：'+e.message;showPhoto();
+      throw Error('未保存记录；可直接重试，已上传的照片不用重选。');
+     }
+    }
+    if(mode==='edit'){
+     if(snapshot.length){const saved=await save('garments',{...row,...Object.fromEntries(snapshot.map(([k])=>[k,prepared[k]]))},{optimistic:true});if(current===context)updateEditorPhotoRevision(mode,row,saved);}
      if(current!==context)return;
-     p.saved=prepared[key]=saved;
-    }catch(e){
-     if(current!==context)return;
-     c.slot=key;c.issues[key]='上传失败：'+e.message;showPhoto();
-     throw Error('未保存记录；可直接重试，已上传的照片不用重选。');
+     go(wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(row.id)+'/edit',origin),{replace:true});
+     if(snapshot.length)pop('照片已更新');return;
+    }
+    c.draftId ||= row?.id||uid();
+    let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),...row,...prepared,updated:day(),id:c.draftId};
+    if(kind==='books'&&value.editionSelection?.cover&&Object.hasOwn(c.pending,'photo')){
+     const {cover,...selection}=value.editionSelection;value={...value,editionSelection:selection};
+    }
+    if(kind==='books'&&Object.hasOwn(extra,'isbn')){
+     value=bookISBNChange({...value,...(extra.name?{name:extra.name}:{})},extra.isbn,{newCover:Object.hasOwn(c.pending,'photo')});
+     const exact=list('books').filter(b=>isbnKey(b.isbn)===value.isbn);
+     if(value.isbn&&exact.length===1&&!value.editionNeedsReview&&origin.get('from')!=='check'){
+      value=editionPatch(value,exact[0],value.isbn);
+      step='review';
+     }
+    }else value={...value,...extra};
+    const prior={before:row,attempt:value,scope,snapshot,extra:JSON.stringify(extra),step};
+    try{d=await save('drafts',value,{optimistic:true});}
+    catch(e){
+     if(!active())return;
+     if(e.status&&e.status<500)throw e;
+     c.uncertainDraft=prior;
+     d=await captureDraftReadback(prior,active,()=>matches(prior));
+     if(!d)throw Error('未收到保存确认，照片仍在本页；可以直接重试。');
+     delete c.uncertainDraft;
     }
    }
-   if(mode==='edit'){
-    if(snapshot.length){const saved=await save('garments',{...row,...Object.fromEntries(snapshot.map(([k])=>[k,prepared[k]]))},{optimistic:true});if(current===context)updateEditorPhotoRevision(mode,row,saved);}
-    if(current!==context)return;
-    go(wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(row.id)+'/edit',origin),{replace:true});
-    if(snapshot.length)pop('照片已更新');return;
-   }
-   c.draftId ||= row?.id||uid();
-   let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),...row,...prepared,updated:day(),id:c.draftId};
-   if(kind==='books'&&value.editionSelection?.cover&&Object.hasOwn(c.pending,'photo')){
-    const {cover,...selection}=value.editionSelection;value={...value,editionSelection:selection};
-   }
-   if(kind==='books'&&Object.hasOwn(extra,'isbn')){
-    value=bookISBNChange({...value,...(extra.name?{name:extra.name}:{})},extra.isbn,{newCover:Object.hasOwn(c.pending,'photo')});
-    const exact=list('books').filter(b=>isbnKey(b.isbn)===value.isbn);
-    if(value.isbn&&exact.length===1&&!value.editionNeedsReview&&origin.get('from')!=='check'){
-     value=editionPatch(value,exact[0],value.isbn);
-     step='review';
-    }
-   }else value={...value,...extra};
-   const d=await save('drafts',value,{optimistic:true});
-   if(current!==context)return;
+   if(!active())return;
    c.target={mode:'draft',row:d};
    const path=(kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+encodeURIComponent(d.id)+'/';
    if(kind==='garments'&&mode==='draft'&&origin.get('editor')==='1'){
@@ -1819,7 +1842,7 @@ async function draft(kind,extra={},step='review'){
    }
    if(step==='check'){
     const to=wardrobeOriginURL(path+'review',origin);
-    if(!Object.values(prepared).some(x=>x.startsWith('/api/media/'))){go(to);pop('没有可核对的原图，请手动填写');return;}
+    if(!captureSlots(kind).some(([key])=>String(d[key]||'').startsWith('/api/media/'))){go(to);pop('没有可核对的原图，请手动填写');return;}
     try{
      const j=await info('jobs',{type:'photo-check',kind:'drafts',target:d.id});
      if(current===context)go(wardrobeOriginURL('/tasks/'+encodeURIComponent(j.id),current.url.searchParams));

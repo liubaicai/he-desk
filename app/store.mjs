@@ -104,6 +104,21 @@ export async function save(kind,x,{optimistic=false}={}){
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
  return record;
 }
+export async function captureDraftReadback({before,attempt,scope},active,matches){
+ const current=live, prior=current.drafts;
+ const r=await fetch('/api/records/drafts/'+encodeURIComponent(attempt.id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});
+ if(!r.ok)throw Error('未能核对保存状态，请检查当前小屋连接后再试。');
+ const {draft}=await r.json();
+ if(live!==current||!active()||live.drafts!==prior)throw Error('小屋或草稿已变化，请重新核对。');
+ const fields=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='_rev').sort().map(k=>[k,row[k]]));
+ const expected=before?before._rev??1:0;
+ if(!draft&&!before)throw Error('没有读回刚提交的草稿，当前选图保留。请从草稿箱核对，不会自动重建。');
+ if(draft&&before&&(draft._rev??1)===expected&&fields(draft)===fields(before))return null;
+ if(!draft||draft.deleted||draft.archived||draft._rev!==expected+1||fields(draft)!==fields(attempt)||!matches())
+   throw Error('草稿或所选照片已变化，未覆盖。请从草稿箱核对已保存内容。');
+ current.drafts=[draft,...(prior||[]).filter(row=>row.id!==draft.id)];
+ return draft;
+}
 export async function remove(kind,x,{optimistic=false}={}){if(x.demo)return save(kind,{...x,deleted:true},{optimistic});const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',headers:optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}});if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'删除失败'),{status:r.status});}live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
 export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});

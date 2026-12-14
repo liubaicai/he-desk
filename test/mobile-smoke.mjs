@@ -193,8 +193,19 @@ try{
  assert.equal(await js('document.querySelector("dialog figure img").src'),m21PendingSrc);
  assert.match(m21PendingSrc,/^blob:/);assert.deepEqual(await readM21(),m21BeforePreview);
  await js('document.querySelector("dialog").close()');
- await click('[data-action=capture-save]');
- await wait('location.pathname==="/drafts"');m21=await readM21();assert(m21.copyrightPhoto?.startsWith('/api/media/')&&m21.tocPhoto?.startsWith('/api/media/'));assert.notEqual(m21.copyrightPhoto,m21.tocPhoto);assert(!m21.photo);
+ const lostCaptureReceipt=(id='')=>js(`(()=>{const real=window.fetch;window.fetch=async (url,options={})=>{
+  if(options.method==='PUT'&&String(url).startsWith('/api/records/drafts/'+${JSON.stringify(id)})){
+   window.fetch=real;const res=await real(url,options);if(res.ok){window.lostCaptureDraft=await res.json();throw new TypeError('synthetic lost capture receipt');}return res;
+  }return real(url,options);
+ };})()`);
+ const mediaBeforeAck21=requests.filter(x=>x.endsWith('/api/media')).length;
+ await lostCaptureReceipt('m21-resume');await click('[data-action=capture-save]');
+ await wait('location.pathname==="/drafts"');m21=await readM21();
+ assert.deepEqual(m21,await js('window.lostCaptureDraft'));
+ assert.equal(m21._rev,m21BeforePreview._rev+1);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,mediaBeforeAck21+2);
+ assert.deepEqual([m21.isbn,m21.author,m21.notes],['9787533256739','我手填的作者','我的备注']);
+ assert(m21.copyrightPhoto?.startsWith('/api/media/')&&m21.tocPhoto?.startsWith('/api/media/'));assert.notEqual(m21.copyrightPhoto,m21.tocPhoto);assert(!m21.photo);
  await open('/books/new?draftId=m21-resume&slot=tocPhoto','补充资料');
  await wait('document.querySelector(".m21-frame img")?.naturalWidth>0');
  await click('[data-action=m21-zoom]');await wait('!!document.querySelector("dialog[open] figure img")');
@@ -821,8 +832,15 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await click('#sheet [data-action=close]');
 
- await click('[data-action=capture-save]');
+ const m10MediaBeforeAck=requests.filter(x=>x.endsWith('/api/media')).length;
+ await lostCaptureReceipt();await click('[data-action=capture-save]');
  await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("1 张照片")');await snap('wardrobe-draft');
+ const m10Commit=await js('window.lostCaptureDraft');
+ const m10AfterAck=await fetch(origin+'/api/records').then(r=>r.json());
+ assert.deepEqual(m10AfterAck.drafts.filter(x=>x.id===m10Commit.id),[m10Commit]);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,m10MediaBeforeAck+1);
+ assert.equal((await fetch(origin+'/api/records/drafts/'+m10Commit.id)).status,403);
+ assert.equal((await fetch(origin+'/api/records/drafts/'+m10Commit.id,{headers:{'x-he-capture-scope':JSON.stringify(['local','other-account',null])}})).status,403);
  const frontDraft=await js(`(()=>{const u=new URL(document.querySelector('[href*="?draftId="]').href);u.searchParams.set("slot","photo");return u.pathname+u.search;})()`);
  await open(frontDraft,'录入一件衣服');await wait('document.querySelector("#photo-frame img")?.complete');await snap('wardrobe-resume');await snap('m10-front');
  const firstPhoto=await js('document.querySelector("#photo-frame img").getAttribute("src")');
@@ -833,7 +851,26 @@ try{
  await click('[data-action=capture-slot][data-value=label]');
  await js(`(async()=>{const cv=document.createElement('canvas');cv.width=1618;cv.height=1400;const g=cv.getContext('2d');g.fillStyle='#fbdfaa';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#3c302a';g.font='104px sans-serif';g.fillText('SYNTHETIC TAG 90cm',70,610);const b=await new Promise(r=>cv.toBlob(r,'image/png'));const dt=new DataTransfer();dt.items.add(new File([b],'tag.png',{type:b.type}));const el=document.querySelector('[data-photo]');el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await wait('document.querySelector("#photo-frame img")?.src.startsWith("blob:")');
- await click('[data-action=capture-save]');await wait('location.pathname==="/drafts"&&document.querySelector("main").textContent.includes("2 张照片")');
+ await js(`(()=>{const real=window.fetch;window.fetch=async (url,options={})=>{
+  if(options.method==='PUT'&&String(url).startsWith('/api/records/drafts/')){
+   window.fetch=real;const res=await real(url,options);if(res.ok){
+    window.lostCaptureDraft=await res.json();await new Promise(resolve=>{window.finishDroppedCapture=resolve;});
+    throw new TypeError('synthetic lost capture receipt with subsequent independent edit');
+   }return res;
+  }return real(url,options);
+ };})()`);
+ await click('[data-action=capture-save]');await wait('typeof window.finishDroppedCapture==="function"');
+ const m10Prior=await js('window.lostCaptureDraft');assert.equal(m10Prior.id,m10Commit.id);
+ await putHome('drafts',m10Prior.id,{...m10Prior,notes:'另一页已补备注'});
+ await js('window.finishDroppedCapture();void 0');await wait('document.querySelector("[data-m10-status]").textContent.includes("未覆盖")');
+ const m10UploadsAfterConflict=requests.filter(x=>x.endsWith('/api/media')).length;
+ assert.match(await js('document.querySelector("#photo-frame img").src'),/^blob:/);
+ await click('[data-action=capture-save]');await wait('document.querySelector("[data-m10-status]").textContent.includes("未覆盖")');
+ assert.equal(await js('location.pathname'),'/wardrobe/items/new');
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,m10UploadsAfterConflict);
+ const m10Later=(await fetch(origin+'/api/records').then(r=>r.json())).drafts.find(x=>x.id===m10Prior.id);
+ assert.deepEqual(m10Later,{...m10Prior,_rev:m10Prior._rev+1,notes:'另一页已补备注'});
+ await open('/drafts','2 张照片');
  const draftLink=await js(`(()=>{const u=new URL(document.querySelector('[href*="?draftId="]').href);u.searchParams.set("slot","label");return u.pathname+u.search;})()`);
  await open(draftLink,'录入一件衣服');
  const dims=await js(`(async()=>{const x=document.querySelector("#photo-frame img").getAttribute("src");return await Promise.all([x,x.replace('/preview','/source')].map(async p=>{const f=await fetch(p);return (await createImageBitmap(await f.blob())).width}))})()`);
