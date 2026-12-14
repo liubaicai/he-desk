@@ -1753,8 +1753,20 @@ try{
  assert.equal(await js('document.querySelector("[name=height]").value'),'82.5');
  await js('history.forward()');await wait('location.search.includes("preferences")');
  assert.equal(await js('document.querySelector("[name=city]").value'),'杭州');
- await fill('[name=displayScale]','large');await fill('[name=motion]','reduce');await submit();
- await wait('location.pathname==="/today"');
+ await fill('[name=displayScale]','large');await fill('[name=motion]','reduce');
+ await js(`(()=>{const prior=window.fetch;window.fetch=(input,init)=>{
+  if(String(input)==='/api/family/setup'&&JSON.parse(init.body).finish)return new Promise(resolve=>{
+   window.finishSetupFailure=()=>{window.fetch=prior;resolve(new Response(JSON.stringify({error:'测试未写入'}),{status:503}));};
+  });
+  return prior(input,init);
+ };document.querySelector('[name=city]').focus();})()`);
+ await submit();await wait('!!window.finishSetupFailure');
+ assert(await js('[...document.querySelectorAll(".family-M07 input:not([type=hidden]),.family-M07 select")].every(el=>el.disabled)'));
+ await c('Input.insertText',{text:'错'});assert.equal(await js('document.querySelector("[name=city]").value'),'杭州');
+ await js('window.finishSetupFailure()');
+ await wait('document.querySelector(".m07-status").textContent.includes("可以重试")');
+ assert(await js('document.querySelector("[name=city]").value==="杭州"&&!document.querySelector("[name=city]").disabled&&document.querySelector("[name=displayScale]").value==="large"&&document.querySelector("[name=motion]").value==="reduce"'));
+ await submit();await wait('location.pathname==="/today"');
  assert(await js('document.querySelector(".today-head a[aria-label=设置] img").src.endsWith("prop-whale-plush.webp")&&document.documentElement.dataset.scale==="large"&&document.documentElement.dataset.motion==="reduce"'));
  const homeSettings=(await fetch(origin+'/api/records').then(r=>r.json())).settings.find(x=>x.id==='home');
  assert.deepEqual([homeSettings.household,homeSettings.nickname,homeSettings.birth,homeSettings.city,homeSettings.height,homeSettings.weight,homeSettings.avatarPreset],['小鲸的家','小鲸','2024-06','杭州','82.5','','whale']);

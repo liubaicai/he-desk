@@ -28,7 +28,7 @@ installMobileKeyboard();
 const manifest=await fetch('/api/pages').then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
 
 let startupBlocked=false;
-let setupBusy=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,mediaBusy=false;
+let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer;
 let camera={pending:{}},editorMemory,outfitMemory;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
@@ -654,6 +654,10 @@ function rememberSetup(f){
 }
 function updateSetupBusy(){
  for(const b of app.querySelectorAll('.m07-header button,.family-M07 button'))b.disabled=setupBusy;
+ for(const ctl of app.querySelectorAll('.family-M07 form :is(input:not([type=hidden]),select,textarea)')){
+  if(setupFinishing&&!ctl.disabled){ctl.disabled=true;ctl.dataset.setupFinishing='true';}
+  else if(!setupFinishing&&ctl.dataset.setupFinishing){ctl.disabled=false;delete ctl.dataset.setupFinishing;}
+ }
 }
 async function saveStep(f,next){
  if(!f||setupBusy)return;
@@ -663,7 +667,7 @@ async function saveStep(f,next){
  }
  const active=context, status=f.querySelector('.m07-status'), edit={...userFlow.setupEdits};
  const data={...setupDraft(),...edit,finish:next==='done'};
- setupBusy=true;updateSetupBusy();status.textContent=next==='done'?'正在建立小屋…':'正在保存草稿…';
+ setupBusy=true;setupFinishing=next==='done';updateSetupBusy();status.textContent=next==='done'?'正在建立小屋…':'正在保存草稿…';
  try{
   const d=await familyRequest('setup',data);
   if(next==='done'){
@@ -680,7 +684,7 @@ async function saveStep(f,next){
    }
   }
  }catch(e){if(f.isConnected)status.textContent=e.message+'，可以重试';}
- finally{setupBusy=false;updateSetupBusy();}
+ finally{setupFinishing=false;setupBusy=false;updateSetupBusy();}
 }
 async function familyAction(a,b,v){
  switch(a){
