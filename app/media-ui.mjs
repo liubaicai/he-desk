@@ -122,7 +122,7 @@ function task(j,role,u){
  const modelURL=new URL(wardrobeOriginURL('/wardrobe/items/'+id+'/model',u.searchParams),u.origin);
  modelURL.searchParams.set('mode','configure');
  const pins=j.pins.map(x=>`<figure>${cover(x.preview,x.slot==='photo'?'正面':x.label)}<figcaption>${tx(x.slot==='photo'?'正面':x.label)}</figcaption>${role==='admin'?'<a download class="m13-original" href="'+tx(x.preview.replace('/preview','/source'))+'">下载原图</a>':''}</figure>`).join('');
- const fallback=j.status==='cancelled'?'已停止，不会继续处理或发布结果。':j.status==='cancel_requested'?'已请求取消，需等任务显示「已取消」。':j.status==='failed'?'本次没有得到可确认的结果。':'任务在本地运行，完成后可回来查看。';
+ const fallback=j.status==='cancelled'?'已停止，不会继续处理或发布结果。':j.status==='cancel_requested'?'已请求取消，需等任务显示「已取消」。':j.status==='failed'?'本次没有得到可确认的结果。':j.status==='succeeded'?'这是已完成的历史核对，不需要等待。':'任务在本地运行，完成后可回来查看。';
  const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
