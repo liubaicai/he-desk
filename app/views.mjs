@@ -1239,14 +1239,16 @@ function spending({url:u,canEdit,canExport=canEdit}){
  const q=new URLSearchParams({period,month,year,...(category?{category}:{})});
  const all=list('purchases'),ps=all.filter(x=>ledgerCategories.includes(x.category)&&(!category||x.category===category));
  const v=spend(ps,period,asof),positive=v.net>0&&v.clothes>=0&&v.books>=0,ring=positive&&!category;
+ const clothesPercent=ring?Math.round(v.clothes/v.net*100):null,booksPercent=ring?100-clothesPercent:null;
+ const pctLabel=p=>p===0?'0%':p===100?'100%':p+'%';
  const recent=ps.filter(x=>withinPeriod(x.date,period,asof)).sort(comparePurchaseDate).slice(0,3);
  const headingLabel=period==='all'?'累计':period==='year'?(year===now.slice(0,4)?'本年':year+' 年'):(month===now.slice(0,7)?'本月':month.replace('-',' 年 ')+' 月');
  const shortPeriod=period==='all'?'全部日期':period==='year'?year+'年':month.replace('-','年')+'月';
- const legend=(title,amount)=>`<div class="m05-legend-row"><i class="${title==='图书'?'book':''}" aria-hidden="true"></i><span>${title}</span><b>${shownYuan(amount)}</b></div>`;
+ const legend=(title,amount)=>{const p=title==='衣物'?clothesPercent:booksPercent;return `<div class="m05-legend-row"><i class="${title==='图书'?'book':''}" aria-hidden="true"></i><span>${title}${p===null?'':`<small data-m05-share="${p}">${pctLabel(p)}</small>`}</span><b>${shownYuan(amount)}</b></div>`;};
  const exportMark='<svg viewBox="0 0 22 22" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 14V3m-4 4 4-4 4 4M4 12v7h14v-7"/></svg>';
  const hero=`<aside class="m05-hero"><div class="m05-hero-copy"><h2>${headingLabel}净投入</h2><strong data-net="${v.net}">${shownYuan(v.net)}</strong><small>实付 ${yuan(v.paid)} <span>−</span> 退款 ${yuan(v.refund)}</small></div>
  ${media('decorations/prop-whale-plush.webp','m05-whale')}<svg class="m05-waves" aria-hidden="true" viewBox="0 0 400 44" preserveAspectRatio="none"><path fill="#c6e1e3" d="M0 34q30-22 63-11T133 28Q182 42 223 20T304 19Q360 29 400 6v38H0z"/><path fill="#79bbcb" d="M0 39q44 0 61-5t49 1q34 9 84-5t90 4q34 5 55-7t61-1v18H0z"/></svg></aside>`;
- return `<div class="m05-title"><h1>花费账本</h1>${canExport?btn(exportMark+' 导出','/settings/data','tiny'):''}</div>
+ return `<div class="m05-title"><a href="/today" class="m05-brand" aria-label="回到今日小屋">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a><h1>花费账本</h1>${canExport?btn(exportMark+' 导出','/settings/data','tiny'):'<span></span>'}</div>
  <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${icon('nav-today-outline')}${shortPeriod} ▾</summary>
  <form data-form="spending-period" class="m05-period-fields">
  ${select('查看范围','period',Object.entries(spendPeriods),period)}
@@ -1256,7 +1258,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  <div class="m05-cats" aria-label="花费分类">${['全部',...ledgerCategories].map((label,i)=>{const p=new URLSearchParams(q);if(i)p.set('category',label);else p.delete('category');const on=i?label===category:!category;return `<a class="chip${on?' on':''}" href="${tx(queryPath('/spending',p))}"${on?' aria-current="true"':''}>${label}</a>`;}).join('')}</div></div>`+
  hero+
  card(`<div class="m05-chart ${ring?'with-ring':'with-amounts'}" data-ledger-chart="${ring?'ring':v.clothes<0||v.books<0?'signed':v.net===0?'zero':'single'}">
- ${ring?`<div class="m05-ring" role="img" aria-label="净投入合计 ${shownYuan(v.net)}，衣物 ${shownYuan(v.clothes)}，图书 ${shownYuan(v.books)}" style="--cloth-share:${v.clothes/v.net*100}%"><b>${shownYuan(v.net)}</b></div>`:
+ ${ring?`<div class="m05-ring" role="img" aria-label="净投入合计 ${shownYuan(v.net)}，衣物 ${shownYuan(v.clothes)} ${pctLabel(clothesPercent)}，图书 ${shownYuan(v.books)} ${pctLabel(booksPercent)}" style="--cloth-share:${v.clothes/v.net*100}%"><b>${shownYuan(v.net)}</b></div>`:
   `<p class="m05-chart-caption">${v.clothes<0||v.books<0?'退款使部分净支出为负，按金额展示。':v.net===0?'本期净投入为零。':'所选分类净投入'}</p>`}
  <div class="m05-legend">${category==='图书'?'':legend('衣物',v.clothes)}${category==='衣物'?'':legend('图书',v.books)}</div></div>`,'m05-chart-card')+
  `<div class="m05-section"><h2>${icon('wallet')} 最近购买</h2><a href="${tx(queryPath('/spending/transactions',q))}">全部流水 ›</a></div>`+

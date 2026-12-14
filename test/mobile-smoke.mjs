@@ -78,7 +78,18 @@ try{
   await nap(85);await snap('m01b-home-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);await snap(n);}
+ if(shouldSnap('m05b-ledger-390')||shouldSnap('m05b-ledger-320')){
+  for(const width of [390,320])if(shouldSnap('m05b-ledger-'+width)){
+   const height=width===390?844:720;
+   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+   await open('/spending','花费账本');
+   await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
+   assert(await js('document.documentElement.scrollWidth===innerWidth'));
+   await nap(85);await snap('m05b-ledger-'+width);
+  }
+  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ }
+ for(const [p,x,n] of pages){await open(p,x);await wait('document.images.length>1');await nap(120);assert(await js('document.documentElement.scrollWidth<=innerWidth'),'horizontal overflow: '+p);if(n==='spending')assert.equal(await js('[...document.querySelectorAll("[data-m05-share]")].reduce((s,e)=>s+Number(e.dataset.m05Share),0)'),100);await snap(n);}
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));
  await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
@@ -1684,6 +1695,7 @@ try{
  await open('/spending?month=2026-01','花费账本',growthOrigin);
  assert.equal(await js('document.querySelector("[data-net]").dataset.net'),'8500');
  assert.equal(await js('document.querySelector("[data-ledger-chart]").dataset.ledgerChart'),'signed');
+ assert.equal(await js('document.querySelectorAll("[data-m05-share]").length'),0);
  assert(await js('document.querySelector(".m05-recent .m05-row h3").textContent==="当月新书"'));
  assert(await js('document.documentElement.scrollWidth===innerWidth'));
  await snap('spending-signed');
