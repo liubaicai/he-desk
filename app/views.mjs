@@ -53,7 +53,7 @@ function dataSettings(){
  <fieldset class="data-options"><legend class="visuallyhidden">导出格式</legend><span aria-hidden="true">导出格式</span><label><input type="radio" name="format" value="json" checked> JSON</label><label><input type="radio" name="format" value="csv"> CSV</label></fieldset>
  ${select('附加内容','assets',[['none','不附加'],['list','图片清单（JSON）'],['media','照片和记录（ZIP）']],'none')}
  <details class="data-range"><summary>日期范围 <small>不填则导出全部时间</small></summary><div class="spread">${field('开始日期','from','','date')}${field('结束日期','to','','date')}</div><small>限定日期时，不含没有日期的记录。</small></details>
- <button type="submit" class="btn primary">↓ 生成并下载</button>
+ <p class="m45-scope" data-m45-scope>当前选项：全部时间 · JSON 记录，不含照片。</p><button type="submit" class="btn primary">↓ 生成并下载</button>
  <small>照片包含当前范围的原图与预览（最多 24 MiB、500 张）。文件含私密资料；不包含模型和账号，不能用于恢复整库。</small>
  </form>`,'data-card')+
  card(band('◷','最近导出','下载仅向当前小屋管理员提供','warm')+

@@ -2031,6 +2031,15 @@ async function saveM37(f){
   if(before===context)report(e instanceof TypeError?'没收到保存确认，所填内容已保留。原样重试不会重复建账。':e.message,e.status===409);
  }finally{delete f.dataset.saving;button.disabled=false;}
 }
+function reportScope(o){
+ const dates=o.from&&o.to?o.from+' 至 '+o.to:o.from?'从 '+o.from+' 开始':o.to?'截至 '+o.to:'全部时间';
+ const kind=o.format==='csv'?'CSV 报表，不含照片':o.assets==='media'?'ZIP 记录和照片':o.assets==='list'?'JSON 记录和图片清单，不含照片':'JSON 记录，不含照片';
+ return dates+' · '+kind;
+}
+function updateReportScope(f){
+ const scope=f.querySelector('[data-m45-scope]');if(!scope)return;
+ scope.textContent='当前选项：'+reportScope(Object.fromEntries(new FormData(f)))+'。';
+}
 async function downloadReport(f,o){
  const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]');
  if(!f||!status||f.dataset.exportBusy)return;
@@ -2046,7 +2055,7 @@ async function downloadReport(f,o){
   a.href=url;a.download='小鲸成长屋-'+(format==='zip'?'照片与记录':'记录')+'-'+day()+'.'+format;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   status.classList.add('ready');status.textContent='已发起 '+format.toUpperCase()+' 下载 · '+r.headers.get('X-He-Desk-Records')+' 条记录。请在浏览器的下载中查看。';
-  f.dataset.lastExport=JSON.stringify(o);if(repeat)repeat.hidden=false;
+  f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='重新下载上次 '+format.toUpperCase()+' · '+(o.from||o.to?'所选日期':'全部时间');repeat.setAttribute('aria-label','重新下载上次选项：'+reportScope(o));}
  }catch(e){if(f.isConnected)status.textContent=e.message+' 可重新下载。';}
  finally{delete f.dataset.exportBusy;if(repeat)repeat.disabled=false;}
 }
@@ -2562,10 +2571,13 @@ document.addEventListener('change',e=>{
  const editor=e.target.closest('#m11-editor'),summary=editor?.querySelector('[data-m11-fit]');
  if(summary&&['fit','care'].includes(e.target.name))summary.textContent=(editor.elements.fit.value||'待复查')+' · '+(editor.elements.care.value||'洗护待确认');
  const f=e.target.closest('form[data-form=export-records]');
- if(!f||e.target.name!=='format')return;
- const assets=f.elements.assets;
- assets.disabled=f.elements.format.value==='csv';
- if(assets.disabled)assets.value='none';
+ if(!f||!['format','assets','from','to'].includes(e.target.name))return;
+ if(e.target.name==='format'){
+  const assets=f.elements.assets;
+  assets.disabled=f.elements.format.value==='csv';
+  if(assets.disabled)assets.value='none';
+ }
+ updateReportScope(f);
 });
 document.addEventListener('input',e=>{
  const input=e.target;

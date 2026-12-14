@@ -1282,7 +1282,18 @@ try{
  let zip45;
  for(let i=0;i<40&&!zip45;i++){try{zip45=await readFile(join(downloads,filename45));}catch{await nap(70);}}
  assert(zip45?.readUInt32LE(0)===0x04034b50);
- assert(await js('!document.querySelector("[data-action=m45-repeat]").hidden'));
+ assert(await js('!document.querySelector("[data-action=m45-repeat]").hidden&&document.querySelector("[data-action=m45-repeat]").textContent.includes("ZIP")'));
+ const priorExport45=requests.filter(x=>new URL(x).pathname==='/api/export').length;
+ await click('[name=format][value=csv]');await fill('[name=from]','2026-01-02');
+ await js('document.querySelector("[name=from]").dispatchEvent(new Event("change",{bubbles:true}));void 0');
+ assert(await js('document.querySelector("[data-m45-scope]").textContent.includes("2026-01-02")&&document.querySelector("[data-m45-scope]").textContent.includes("CSV 报表，不含照片")'));
+ assert.equal(requests.filter(x=>new URL(x).pathname==='/api/export').length,priorExport45);
+ await click('[data-action=m45-repeat]');
+ await wait('document.querySelector("[data-export-status]").textContent.includes("已发起 ZIP 下载")');
+ const repeated45=new URL(requests.filter(x=>new URL(x).pathname==='/api/export').at(-1));
+ assert.equal(repeated45.searchParams.get('assets'),'media');assert.equal(repeated45.searchParams.get('from'),'');
+ await click('[name=format][value=json]');await fill('[name=assets]','media');await fill('[name=from]','');
+ await js('document.querySelector("[name=from]").dispatchEvent(new Event("change",{bubbles:true}));void 0');
  if(shouldSnap('m45-export-390'))await js('document.querySelector(".data-card:last-child details").open=true');
  for(const width of [390,320])if(shouldSnap('m45-export-'+width)){
   const height=width===390?844:720;
