@@ -1108,6 +1108,10 @@ function growth({canEdit}){
  const featImage=isObservation?featured.photo:featured?.photo||b?.book?.photo;
  const info=featured?.kind==='reading'?readingSummary(featured):featured?[observationLabel(featured.evidence), featured.date].filter(Boolean).join(' · '):'';
  const canObserve=canEdit;
+ const companion=isObservation?related?.read[0]:(canObserve?related?.observed[0]:null);
+ const companionObservation=companion?.kind==='observation';
+ const companionURL=companion?(companionObservation?observedLink(companion,new URLSearchParams({returnTo:'/growth'})):readingLink(companion)):'';
+ const companionRow=companion?`<a class="m04-companion" href="${tx(companionURL)}">${icon(companionObservation?'observation':'book-open')}<span><small>${companionObservation?'同类家长观察':'同类共读'}</small><b>${tx(companion.name||'未命名记录')}</b></span>${isoDate(companion.date)?`<time datetime="${tx(companion.date)}">${tx(companion.date)}</time>`:''}${arrow}</a>`:'';
  const preset=state.settings.avatarPreset;
  const avatar=preset==='whale'?'decorations/prop-whale-plush.webp':
    preset==='toddler'||demo()?'samples/avatars/sample-avatar-toddler-thumb.webp':'decorations/decoration-sprout.svg';
@@ -1129,7 +1133,7 @@ function growth({canEdit}){
  <div class="grow"><h2>${featured?tx(featured.name):'一起记录第一个成长瞬间'}</h2>
  <small>${featured?tx(info):'共读或记录一次生活观察，树上就会出现相应的记录。'}</small>
  ${related?growthBadges(related):''}</div></div>
- <div class="actions">${canEdit?btn('⊕ 添加观察','/growth/observations/new'+(related?'?'+nodeQ(related.tag):'')):''}${btn(icon(isObservation?'search':'book-open')+featureAction,featurePath,'primary m04-source')}</div>`,'m04-card')+
+ ${companionRow}<div class="actions">${canEdit?btn('⊕ 添加观察','/growth/observations/new'+(related?'?'+nodeQ(related.tag):'')):''}${btn(icon(isObservation?'search':'book-open')+featureAction,featurePath,'primary m04-source')}</div>`,'m04-card')+
  `<a href="/growth/timeline" class="m04-recent">${media('decorations/decoration-leaf.svg')}<b>最近的成长瞬间</b><small>${last?tx([last.date,last.name].filter(Boolean).join(' · ')):'还没有可显示的记录'}</small>${arrow}</a>
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }

@@ -2121,14 +2121,19 @@ try{
  assert.equal(await js('document.querySelector("[data-growth-count]").textContent'),'1');
  assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-12-08")'));
  assert.equal(await js('document.querySelector(".m04-source").pathname'),'/reading-logs/growth-reading-2');
- for(const width of [390,320])if(shouldSnap('m04c-growth-'+width)){
+ assert(await js('document.querySelector(".m04-companion").textContent.includes("同类家长观察")&&document.querySelector(".m04-companion").textContent.includes("发现叶子变黄")'));
+ assert(await js('document.querySelector(".m04-companion").pathname.startsWith("/growth/observations/")&&new URL(document.querySelector(".m04-companion").href).searchParams.get("returnTo")==="/growth"'));
+ for(const width of [390,320])if(shouldSnap('m04d-growth-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
   await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
   assert(await js('document.documentElement.scrollWidth===innerWidth'));
   assert(await js('(()=>{const nodes=[...document.querySelectorAll(".m04-node")],boxes=nodes.map(x=>x.getBoundingClientRect());return nodes.length===6&&boxes.every((a,i)=>a.height>=44&&a.left>=0&&a.right<=innerWidth&&boxes.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));})()'));
-  await nap(85);await snap('m04c-growth-'+width);
+  await nap(85);await snap('m04d-growth-'+width);
  }
+ await click('.m04-companion');
+ await wait('location.pathname.startsWith("/growth/observations/")&&!!document.querySelector(".m32-read")&&document.querySelector("main").textContent.includes("发现叶子变黄")');
+ await open('/growth','小熊的四季',growthOrigin);
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  await snap('growth-narrow');
  await click('.m04-recent');await wait('location.pathname==="/growth/timeline"');
