@@ -1838,7 +1838,12 @@ app.addEventListener('change',ev=>{const f=ev.target.closest('#m35-editor');if(!
  purchaseEditorSync(f);
 });
 app.addEventListener('click',ev=>{
- if(ev.target.closest('[data-m36-reload]')){ev.preventDefault();ev.stopImmediatePropagation();location.reload();return;}
+ const refresh=ev.target.closest('[data-m36-reload]');
+ if(refresh){
+  ev.preventDefault();ev.stopImmediatePropagation();
+  if(refresh.dataset.m36Reload==='refund')void refreshRefundPanel(refresh);else location.reload();
+  return;
+ }
  const b=ev.target.closest('[data-m35-type],[data-m35-pick],[data-m35-close]'),f=b?.closest('#m35-editor');if(!f||f.dataset.saving)return;
  if(b.dataset.m35Type){f.elements.source.value=b.dataset.m35Type;purchaseEditorSync(f);return;}
  const panel=f.querySelector('[data-m35-picker]'),open=b.hasAttribute('data-m35-pick')&&panel.hidden;
@@ -1884,6 +1889,28 @@ async function savePurchaseEditor(f,o,id){
   report(err instanceof TypeError?'没收到保存确认。当前内容仍保留，重试不会重复新增。':err.message);
  }finally{delete f.dataset.saving;saveButton.disabled=false;}
 }
+async function refreshRefundPanel(link){
+ const f=link.closest('form[data-form=refund]'),before=context;
+ if(!f||before.page?.id!=='M36'||f.dataset.saving||link.getAttribute('aria-busy')==='true')return;
+ const status=f.querySelector('[data-m36-panel-status]'),active=()=>before===context&&f.isConnected;
+ link.setAttribute('aria-busy','true');
+ try{
+  await refreshPurchases(active);if(!active())return;
+  const raw=Object.fromEntries(new FormData(f)),oldId=f.dataset.id,oldKey=f.dataset.key,intent=f.dataset.intent;
+  render(false);
+  const now=app.querySelector('form[data-form=refund]');
+  if(!now||now.dataset.id!==oldId||now.dataset.key!==oldKey){pop('这笔退款已无法编辑，未重复登记。');return;}
+  for(const k of ['refund','refundDate','reason'])now.elements[k].value=raw[k];
+  if(intent)now.dataset.intent=intent;
+  const valid=[...now.elements.lineId.options].some(o=>o.value===raw.lineId&&!o.disabled);
+  if(valid)now.elements.lineId.value=raw.lineId;else now.elements.lineId.selectedIndex=-1;
+  const freshStatus=now.querySelector('[data-m36-panel-status]');
+  freshStatus.hidden=false;
+  freshStatus.textContent=valid?'已更新可退金额，填好的日期、金额与原因仍在，请核对后再保存。':'原退款对象已不可用，输入仍在，请重新选择退款对象。';
+ }catch{
+  if(active()){status.hidden=false;const retry=link.cloneNode(true);retry.removeAttribute('aria-busy');status.replaceChildren('没能读取最新购买，输入仍保留。 ',retry);}
+ }finally{if(link.isConnected)link.removeAttribute('aria-busy');}
+}
 async function saveRefundPanel(f,o,id){
  if(f.dataset.saving)return;
  const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),b=f.querySelector('button[type=submit]');
@@ -1904,7 +1931,7 @@ async function saveRefundPanel(f,o,id){
   if(before===context){
    status.hidden=false;
    status.textContent=err instanceof TypeError?'没收到保存确认。保留本页内容，重试不会重复记退款。':err.message;
-   if(err.status===409){const link=document.createElement('a');link.textContent='重新读取这笔购买';link.href=before.url.pathname+before.url.search;link.dataset.m36Reload='1';status.append(' ',link);}
+   if(err.status===409){const link=document.createElement('a');link.textContent='重新读取这笔购买';link.href=before.url.pathname+before.url.search;link.dataset.m36Reload='refund';status.append(' ',link);}
   }
  }finally{b.disabled=false;delete f.dataset.saving;}
 }

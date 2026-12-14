@@ -2054,7 +2054,15 @@ try{
  }
  await click('.m36-add');await wait('location.search.includes("refund-new")&&!!document.querySelector("[data-form=refund]")');
  assert.equal(await js('document.querySelector("[name=refundDate]").value'),'');
- await fill('[name=refund]','10');await fill('[name=refundDate]','2027-01-02');await fill('[name=reason]','退差价');await submit();
+ await fill('[name=refund]','10');await fill('[name=refundDate]','2027-01-02');await fill('[name=reason]','退差价');
+ const staleRefund36=(await (await fetch(growthOrigin+'/api/records')).json()).purchases.find(x=>x.id==='m36-order');
+ await putGrowth('purchases','m36-order',{...staleRefund36,channel:'并发补齐渠道'});
+ await submit();await wait('!!document.querySelector("[data-m36-reload=refund]")');
+ await click('[data-m36-reload=refund]');
+ await wait('document.querySelector("[data-m36-panel-status]").textContent.includes("已更新可退金额")');
+ assert.deepEqual(await js('["refund","refundDate","reason"].map(k=>document.querySelector("[data-form=refund]").elements[k].value)'),['10','2027-01-02','退差价']);
+ assert.equal((await (await fetch(growthOrigin+'/api/records')).json()).purchases.find(x=>x.id==='m36-order').refund,4000);
+ await submit();
  await wait('document.querySelector("[data-m36-net]").dataset.m36Net==="13000"&&document.querySelector(".m34-refund-focus time").dateTime==="2027-01-02"');
  await click('.m34-refund-focus .m36-correct');await wait('location.search.includes("panel=refund")');
  await fill('[name=refund]','15');await submit();await wait('document.querySelector("[data-m36-net]").dataset.m36Net==="12500"');
