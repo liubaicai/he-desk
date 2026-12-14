@@ -175,6 +175,14 @@ try{
  await wait('document.querySelector("[data-isbn-status]").textContent.includes("校验不通过")');
  assert.equal((await readM21()).isbn,'9787533256739');
  await open('/books/new','录入一本书');await click('[data-action=capture-manual]');await wait('document.querySelector("form[data-form=book]")');
+ const placeholderDraft=await js('document.querySelector("form[data-form=book]").dataset.id');
+ assert(await js('document.querySelector("form[data-form=book] [name=name]").validity.valueMissing'));
+ await submit();
+ assert((await js('location.pathname')).includes('/drafts/'+placeholderDraft+'/review'));
+ assert(!((await (await fetch(origin+'/api/records')).json()).books||[]).some(x=>x.id===placeholderDraft));
+ await fill('[name=name]','新图书');await click('.m23-draft');
+ await wait('document.querySelector(".m23-status").textContent.includes("草稿已保存")');
+ assert.equal(await js('document.querySelector("form[data-form=book] [name=name]").value'),'新图书');
  await fill('[name=name]','测试绘本');await submit();await wait('location.pathname.startsWith("/books/")&&!!document.querySelector("a[href*=reading-logs]")');
  const bookId=await js('location.pathname.split("/").pop()');await open('/reading-logs/new?bookId='+bookId,'记录这次共读');await submit();
  await wait('location.pathname==="/reading-logs"&&document.querySelector("main").textContent.includes("测试绘本")');

@@ -509,7 +509,7 @@ function bookEdit({id,url:u,canEdit=true}){
  <section class="m23-cover-hero">${img(b.photo,b.name,'m23-cover')||`<div class="m23-cover m23-cover-empty">${icon('book-closed')}<small>暂无封面</small></div>`}<div class="m23-hero-name"><span>${tx(viaMatch)}</span><h2>${tx(title)}</h2></div>${media('decorations/prop-whale-plush.webp','m23-plush')}</section>
  <form id="m23-editor" class="m23-form" data-form="book" data-id="${tx(id)}" data-draft="${fresh?'yes':'no'}" data-rev="${b._rev??(b.demo?0:1)}">
  <section class="m23-basics"><h2>${icon('book-open')} 基本信息</h2><div class="m23-basics-fields">
- ${field('书名','name',b.name,'text','required maxlength="160"')}${field('作者','author',b.author,'text','maxlength="160" placeholder="未知"')}
+ ${field('书名','name',fresh&&b.name==='新图书'&&!b.editionSelection&&!b.editorNameEntered?'':b.name,'text','required maxlength="160" placeholder="请输入书名"')}${field('作者','author',b.author,'text','maxlength="160" placeholder="未知"')}
  ${select('语言','language',values(b.language,['中文','英文','双语','其他']),b.language||'')}${select('形式','medium',values(b.medium,['精装绘本','平装','纸板书','翻翻书','其他']),b.medium||'')}
  <fieldset class="m23-type"><legend>类型</legend>${choices('format',[['single','单册'],['set','套装']],format)}</fieldset>
  <div class="m23-set" ${format==='set'?'':'hidden'}>${field('套装总册数','setCount',b.setCount,'number','min="1" max="999" placeholder="未知"')}${setInputs}</div></div></section>
