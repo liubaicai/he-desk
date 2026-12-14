@@ -1397,8 +1397,14 @@ try{
  await putHome('wear','m12-wear',{garmentIds:['m12-smoke'],date:'2024-11-06'});
  await putHome('outfits','m12-outfit',{garmentIds:['m12-smoke'],name:'试验搭配'});
  await open(detailM12+originM12,'雾蓝针织开衫');
- const detailReadable=()=>wait('[...document.querySelectorAll(".m12-product>img")].some(i=>i.complete&&i.naturalWidth>0)');
+ const detailReadable=()=>wait('[...document.querySelectorAll(".m12-product .m12-photo-zoom:not(:disabled)>img")].some(i=>i.complete&&i.naturalWidth>0)');
  await detailReadable();await snap('m12-front-390');
+ await js('document.querySelector("[data-action=m12-zoom]").focus()');
+ await click('[data-action=m12-zoom]');
+ await wait('document.querySelector("#sheet").open&&!!document.querySelector("#sheet .m10-zoom-photo img")');
+ assert.equal(await js('document.querySelector("#sheet .m10-zoom-photo img").getAttribute("src")'),frontM12);
+ await click('#sheet [data-action=close]');
+ await wait('!document.querySelector("#sheet").open&&document.activeElement.matches("[data-action=m12-zoom]")');
  await click('.m12-toggle a:last-child');await wait('!!document.querySelector(".m12-no-photo a[href*=slot]")');
  assert.equal(await js('new URLSearchParams(location.search).get("page")'),'2');
  assert.equal(await js('document.querySelector(".m12-purchase strong").textContent'),'礼物');
