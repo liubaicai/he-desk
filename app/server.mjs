@@ -345,6 +345,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         return json(res,200,result);
       }
       if(p==='/api/records' && req.method==='GET'){
+        const cleanupScope=req.headers['x-he-cleanup-scope'];
+        if(cleanupScope!=null&&(access?.role!=='admin'||cleanupScope!==JSON.stringify([access?.id,family.local?null:access?.home])))
+          return json(res,403,{error:'小屋会话或管理员权限已变更'});
         const records=all.all(scope+'%',scope).reduce((o,row)=>{(o[row.kind.slice(scope.length)]??=[]).push(JSON.parse(row.data));return o;},{});
         if(records.garments)records.garments=records.garments.map(g=>model.project(scope,g));
         if(access?.role==='viewer')for(const k of ['drafts','purchases','settings','observations'])delete records[k];

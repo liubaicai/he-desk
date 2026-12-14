@@ -153,6 +153,8 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   }
   if(p==='/api/media'&&read){
    if(a.role!=='admin')throw error(403,'只有管理员可以管理原图');
+   const token=req.headers['x-he-cleanup-scope'];
+   if(token!=null&&token!==JSON.stringify([a.actor,family.local?null:s.slice(0,-1)]))throw error(403,'小屋会话已变更');
    return reply(q('SELECT id,creator,mime,length(original) AS bytes,length(preview) AS previewBytes,sha,created FROM media WHERE scope=? ORDER BY created DESC').all(s).map(x=>{
     const refs=references(s,assetURL(x.id));
     return {...x,preview:assetURL(x.id),version:refVersion(refs),owners:refs.map(({kind,id,name})=>({kind,id,name}))};

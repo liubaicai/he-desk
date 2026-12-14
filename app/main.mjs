@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,captureDraftReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2486,12 +2486,39 @@ async function submitted(e){
  }
  if(m==='media-cleanup-confirm'){
   if(context.page?.id!=='M46'||o.confirmed!=='on'||f.dataset.saving)return;
-  f.dataset.saving='yes';const before=context;
+  f.dataset.saving='yes';const before=context,session=userFlow.session,photos=JSON.parse(o.photos);
+  const active=()=>before===context&&session===userFlow.session;
+  const scope=JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
+  const closeCurrent=()=>{if(f.isConnected&&sheet.open)sheet.close();};
+  let result;
   try{
-   const result=await info('media/batch-remove',{photos:JSON.parse(o.photos)});
-   if(context===before){sheet.close();await reloadFamily();await fetchMedia();pop('已清理 '+result.removed+' 张照片，关联记录保留');}
-  }catch(e){
-   if(context===before){sheet.close();await fetchMedia();pop(e.message);}
+   try{result=await info('media/batch-remove',{photos});}
+   catch(e){
+    if(!active())return;
+    if(e.status&&e.status<500){closeCurrent();await fetchMedia();if(active())pop(e.message);return;}
+   }
+   if(!active())return;
+   closeCurrent();
+   let rows;
+   try{
+    const response=await fetch('/api/media',{cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
+    if(!response.ok)throw Error('未能核对素材列表');
+    rows=await response.json();
+    if(!Array.isArray(rows))throw Error('未能核对素材列表');
+   }catch{
+    if(active())pop(result?'已收到清理确认，暂未刷新关联记录。请重新加载。':'未收到清理回执，暂无法核对列表；没有再次提交。');
+    return;
+   }
+   if(!active())return;
+   const missing=photos.filter(p=>!rows.some(r=>r.id===p.id)).length;
+   let recordsSynced=true;
+   if(result||missing)try{await refreshCleanupRecords(scope,active);}catch{recordsSynced=false;}
+   if(!active())return;
+   paintMedia(before,rows);
+   const msg=result?'已清理 '+result.removed+' 张照片，关联记录保留':
+    missing===photos.length?'所选照片已不在列表，未再次提交清理。':
+    missing?'有 '+missing+' 张所选照片已不在列表，其余请重新核对。':'所选照片仍在列表，未再次提交清理。';
+   pop(msg+(recordsSynced?'':' 关联记录暂未刷新，请重新加载。'));
   }finally{delete f.dataset.saving;}
   return;
  }

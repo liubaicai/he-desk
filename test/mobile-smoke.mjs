@@ -918,6 +918,35 @@ try{
  assert(await js('!!document.querySelector("dialog form input[name=confirmed][required]")'));
  await click('#sheet [data-action=close]');
 
+ // A synthetic image has a real, explicitly confirmed cleanup while its response is lost.
+ const cleanupJpeg=Buffer.from((await js(`(()=>{const c=document.createElement('canvas');c.width=47;c.height=35;const x=c.getContext('2d');x.fillStyle='#558899';x.fillRect(0,0,47,35);return c.toDataURL('image/jpeg');})()`)).split(',')[1],'base64');
+ const cleanupHeader=Buffer.alloc(4);cleanupHeader.writeUInt32BE(cleanupJpeg.length);
+ const cleanupUpload=await fetch(origin+'/api/media',{method:'POST',headers:{'content-type':'application/octet-stream'},body:Buffer.concat([cleanupHeader,cleanupJpeg,cleanupJpeg])});
+ assert.equal(cleanupUpload.status,200);
+ const cleanupPhoto=await cleanupUpload.json(),cleanupRecord=origin+'/api/records/garments/cleanup-photo-fixture';
+ const cleanupRow={name:'合成清理验证',category:'上装',fit:'合身',care:'可穿',photo:cleanupPhoto.preview};
+ assert.equal((await fetch(cleanupRecord,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(cleanupRow)})).status,200);
+ for(const path of ['/api/media','/api/records'])assert.equal((await fetch(origin+path,{headers:{'x-he-cleanup-scope':JSON.stringify(['unrelated-account','unrelated-household'])}})).status,403);
+ await open('/settings/assets?manage=1','合成清理验证');
+ const cleanupCheckbox='.m46-photos input[value="'+cleanupPhoto.id+'"]';
+ await click(cleanupCheckbox);await click('[data-form=media-cleanup-review] [type=submit]');
+ await wait('document.querySelector("dialog").open&&!!document.querySelector("dialog [name=confirmed]")');
+ assert(await js('document.querySelector("dialog").textContent.includes("合成清理验证")'));
+ await js(`(()=>{const real=window.fetch.bind(window);window.m46Calls=0;window.fetch=async(url,opts)=>{
+  if(url==='/api/media/batch-remove'&&opts?.method==='POST'){
+   window.m46Calls++;const response=await real(url,opts);window.m46Receipt={status:response.status,result:await response.json()};throw new TypeError('synthetic lost cleanup receipt');
+  }return real(url,opts);
+ };})()`);
+ await click('dialog [name=confirmed]');await click('dialog [type=submit]');
+ await wait('document.querySelector("#notice").textContent.includes("所选照片已不在列表，未再次提交清理")');
+ assert.equal(await js('window.m46Calls'),1);
+ assert.deepEqual(await js('window.m46Receipt'),{status:200,result:{removed:1}});
+ assert(await js('!document.querySelector('+JSON.stringify(cleanupCheckbox)+')'));
+ const checked=await js('import("/app/store.mjs").then(s=>s.one("garments","cleanup-photo-fixture"))');
+ assert.deepEqual([checked.name,checked.photo,checked._rev],['合成清理验证',null,2]);
+ for(const url of [cleanupPhoto.preview,cleanupPhoto.preview.replace('/preview','/source')])assert.equal((await fetch(origin+url)).status,404);
+ assert.equal((await fetch(cleanupRecord,{method:'DELETE',headers:{'if-match':'"2"'}})).status,200);
+
  await open(task,'请手动确认');await click('a[href*="/wardrobe/drafts/"]');await wait('!!document.querySelector("[data-form=garment]")');
  await fill('[name=name]','续拍卫衣');await fill('[name=category]','上装');await fill('[name=season]','春秋');
  await fill('[name=fit]','合身');await fill('[name=care]','可穿');await js('document.querySelector("[data-form=garment]").requestSubmit()');
