@@ -103,8 +103,8 @@ function renderPage(scroll=false){
   if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
   if(current.page.id==='M07')updateSetupBusy();
   if(['M41','M42','M49'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
-    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();userFlow.page=data;app.innerHTML=familyView(current);}
-  }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
+    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();userFlow.page=data;current.devicesError=false;app.innerHTML=familyView(current);}
+  }).catch(e=>{if(e.name!=='AbortError'&&context===current){if(current.page.id==='M49'){current.devicesError=true;app.innerHTML=familyView(current);return;}document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
   return;
  }
  if(userFlow.session.mode==='mail'&&userFlow.session.account?.role!=='admin'&&['M45','M46'].includes(context.page?.id)){

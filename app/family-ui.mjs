@@ -159,24 +159,24 @@ function invitation(c){
  button('family-accept','确认加入家庭','primary family-cta m42-cta',c.id):
  nav('/auth/login?returnTo='+encodeURIComponent(back),'先登录家长账号','primary family-cta m42-cta')))+nav('/','暂不加入','family-secondary m42-secondary');
 }
-function account(){
+function account(c){
  const v=userFlow.page,u=userFlow.session.account,local=userFlow.session.mode==='local',admin=u?.role==='admin';
  const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  const art=k=>'<img class="m49-prop" src="/assets/decorations/'+k+'.webp" alt="">';
  const group=(title,key,body)=>'<section class="m49-card"><h2>'+mark(key)+title+'</h2>'+body+'</section>';
  const row=(title,value,tail='')=>'<div class="m49-row"><strong>'+title+'</strong><span>'+tx(value)+'</span>'+tail+'</div>';
  const link=(title,url,key)=>'<a class="m49-link" href="'+url+'">'+mark(key)+title+mark('chevron-right')+'</a>';
- const device=v||local?'':'<p class="m49-hint">正在读取登录设备…</p>';
+ const device=c.devicesError?'<p class="m49-hint" role="status">暂时读不到登录设备，并不表示没有其他会话。'+nav('/settings/account','重试读取','tiny')+'</p>':v?'':'<p class="m49-hint" role="status">正在读取登录设备…</p>';
  return '<section class="m49-identity">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+tx(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+art('prop-whale-plush')+'</section>'+
  group('账号信息','observation',row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny','change-email'):'')+
  (!local?'<details class="m49-details"><summary>修改家长昵称</summary>'+form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'))+'</details>':'')+
  link('所属家庭 · '+tx(u?.name||'未加入'),'/settings/family','nav-growth-outline'))+
  group('登录设备','settings',local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':device+
  (v?.devices||[]).map(x=>'<div class="m49-device"><div><strong>'+tx(x.device)+'</strong><small>登录于 '+date(x.created)+'</small></div>'+(x.current?'<span>当前设备</span>':'')+'</div>').join('')+
- (v?.devices?.some(x=>!x.current)?button('family-devices','退出其他设备','tiny'):'<p class="m49-hint">没有其他有效会话。</p>'))+
+ (v?.devices?.some(x=>!x.current)?button('family-devices','退出其他设备','tiny'):v?'<p class="m49-hint">没有其他有效会话。</p>':''))+
  (!local?button('family-logout','退出登录','family-secondary m49-logout'):'')+
  group('注销账号','close','<details class="m49-details m49-delete"><summary>查看注销说明</summary><p class="m49-hint">注销本人账号不会删除共享家庭数据。唯一管理员需先交接管理权。</p>'+
- (local?'<p class="m49-hint">本机模式未创建邮箱账号。</p>':button('family-security','验证并注销本人账号','tiny danger','delete-account'))+'</details>')+
+ (local?'<p class="m49-hint">本机模式未创建邮箱账号。</p>':(admin?link('先查看家庭成员与管理权','/settings/family','nav-growth-outline'):'')+button('family-security','验证并注销本人账号','tiny danger','delete-account'))+'</details>')+
  '<p class="m49-foot">共享资料不会因退出登录而删除。 '+((local||admin)?nav('/settings/data','导出记录','tiny'):'')+'</p>';
 }
 const titles={M06:'小鲸成长屋 · 家长登录',M07:'建立小屋',M41:'家庭成员',M42:'小鲸成长屋',M49:'家长账号'};

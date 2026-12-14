@@ -1744,6 +1744,12 @@ try{
  const otherDevice49=(await api41('verify',{email:address,code:codes.get(address)})).headers.get('set-cookie').split(';')[0];
  await open('/settings/account','登录设备',familyOrigin);
  await wait('document.querySelectorAll(".m49-device").length===2');
+ await js(`(()=>{const real=window.fetch.bind(window);let fail=true;window.fetch=(u,...o)=>u==='/api/family/devices'&&fail?(fail=false,Promise.resolve(new Response('{"error":"fixture temporary outage"}',{status:503}))):real(u,...o);})()`);
+ await click('.m49-head a');await wait('location.pathname==="/settings"');
+ await click('.m38-house');await wait('!!document.querySelector(".m49-identity")&&[...document.querySelectorAll(".m49-hint")].some(e=>e.textContent.includes("并不表示没有其他会话"))');
+ assert(await js('!document.body.textContent.includes("没有其他有效会话")&&!document.querySelector("[data-action=family-devices]")'));
+ await click('.m49-hint a[href="/settings/account"]');await wait('document.querySelectorAll(".m49-device").length===2');
+
  assert(await js('document.querySelector(".m49-verified").textContent==="已验证"'));
  for(const width of [390,320])if(shouldSnap('m49-account-'+width)){
   const height=width===390?844:720;
@@ -1759,7 +1765,7 @@ try{
  await wait('document.querySelectorAll(".m49-device").length===1');
  assert.equal((await fetch(familyOrigin+'/api/family/session',{headers:{cookie:otherDevice49}}).then(r=>r.json())).account,null);
  assert.equal((await fetch(familyOrigin+'/api/family/session',{headers:{cookie:adminHeader}}).then(r=>r.json())).account.role,'admin');
- await click('.m49-delete summary');await click('[data-action=family-security][data-value=delete-account]');
+ await click('.m49-delete summary');assert(await js('document.querySelector(".m49-delete a.m49-link")?.textContent.includes("家庭成员与管理权")'));await click('[data-action=family-security][data-value=delete-account]');
  await wait('document.querySelector("dialog").open&&document.querySelector("dialog").textContent.includes("注销本人账号")');
  await click('#sheet [data-action=close]');await snap('family-account');
  const revoked42=await (await api41('new-invite',{role:'editor',days:'1'},adminHeader)).json();
