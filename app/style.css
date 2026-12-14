@@ -368,10 +368,15 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-count img{width:16px;height:16px;object-fit:contain;margin-right:1px}.m04-count b{color:#255e7b;font-size:16px}
 .m04-tree{position:relative;isolation:isolate;aspect-ratio:12/11;margin:-11px -9px -26px;min-width:0}
 .m04-tree-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.m04-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-48%);display:grid;grid-template-columns:23px 1fr;column-gap:4px;min-height:44px;min-width:78px;padding:3px 7px;border:1px solid #e5c49d;border-radius:17px;background:#fff5dfe8;color:#745138;box-shadow:0 2px 6px #65432433;align-content:center;justify-items:center;font-weight:800;line-height:1.04;white-space:normal;text-align:center}
-.m04-node-art{grid-row:span 2;width:23px;height:26px;object-fit:contain;align-self:center}.m04-node small{font-size:9px;color:#705a49;white-space:normal;max-width:84px;line-height:1.12;margin-top:3px}
-.m04-node[data-lit=yes]{background:linear-gradient(#fff4d0,#f7d99e);color:#64391f;border-color:#d4a663}
-.m04-node.selected{box-shadow:0 0 0 2px #ffec9e,0 2px 9px #61341775;z-index:1}
+.m04-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-38%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;width:88px;padding:8px 1px 0;border-radius:18px;color:#583722;font-weight:800;line-height:1.08;text-align:center}
+.m04-node-art{position:absolute;left:50%;top:-19px;transform:translateX(-50%) rotate(-6deg);height:37px;width:37px;object-fit:contain;filter:drop-shadow(0 2px 2px #49391761);pointer-events:none}
+.m04-node:nth-of-type(even) .m04-node-art{transform:translateX(-50%) rotate(7deg)}
+.m04-node-name{position:relative;min-width:65px;padding:4px 8px;border:1px solid #a97441;border-radius:15px;background:linear-gradient(#fff1ca,#f2c68a);box-shadow:0 2px 4px #61441857,inset 0 1px #fff8de;font-size:14px}
+.m04-node small{position:relative;font-size:9px;color:#4e392f;background:#fffbefd9;max-width:84px;border-radius:8px;padding:1px 4px;line-height:1.15;text-wrap:balance}
+.m04-node[data-lit=yes] .m04-node-art{filter:drop-shadow(0 0 4px #ffde65) drop-shadow(0 2px 2px #49391761)}
+.m04-node[data-lit=yes] .m04-node-name{border-color:#b17929;background:linear-gradient(#fff7bf,#ffd57d)}
+.m04-node[data-lit=yes] small{background:#eef4db;color:#354f33;box-shadow:0 0 0 1px #879b594d}
+.m04-node.selected .m04-node-name{box-shadow:0 0 0 2px #fff1a7,0 2px 9px #61341775}
 .m04-node:focus-visible{outline:3px solid #225f7a;outline-offset:3px;z-index:2}
 .m04-card{background:#fff9f2;border-color:#ead5ba;box-shadow:0 3px 7px #8a5c3e22;padding:9px}
 .m04-feature{display:flex;align-items:center;gap:10px;margin-bottom:5px}
@@ -388,7 +393,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-note{text-align:center;color:#846f60;font-size:11px}.m04-observation-photo{max-height:310px;width:100%;object-fit:contain;margin-top:8px;border-radius:12px}
 .m04-observation-notes{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
 .m04-photo-frame{min-height:110px;max-height:200px}.m04-photo-frame img{height:100%;max-height:180px}
-@media(max-width:350px){.m04-count span{font-size:10px}.m04-node{min-width:68px;grid-template-columns:16px 1fr;gap:2px;padding:3px 5px}.m04-node-art{width:16px;height:19px}.m04-node small{max-width:76px}}
+@media(max-width:350px){.m04-count span{font-size:10px}.m04-node{width:77px;min-height:44px}.m04-node-name{min-width:56px;padding:3px 6px}.m04-node-art{width:31px;height:31px;top:-14px}.m04-node small{max-width:75px}}
 
 /* M05, keeping the illustrated overview and signed cash flows independent. */
 .m05-head{min-height:39px;padding:3px 13px 2px;background:#fff7ef}
@@ -2312,3 +2317,6 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 dialog{bottom:var(--keyboard-dock-gap,0px);max-height:min(82dvh,calc(var(--keyboard-visible-height,100dvh) * .82))}
 
 .m03-book.m03-returned{scroll-margin-top:12px;outline:2px solid #548497;outline-offset:2px}#shelf-next{scroll-margin-top:12px}
+
+.m04-tree-spark{width:9%;height:10%;left:52%;top:11%;opacity:.85;transform:rotate(-13deg)}
+.m04-tree-leaf{width:9%;height:10%;left:43%;top:20%;transform:rotate(17deg);opacity:.9}

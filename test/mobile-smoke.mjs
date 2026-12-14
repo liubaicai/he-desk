@@ -2044,9 +2044,11 @@ try{
   const r=await fetch(growthOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
   assert.equal(r.status,200,await r.text());
  };
- await putGrowth('settings','home',{demo:false,nickname:'合成数据'});
+ await putGrowth('settings','home',{demo:false,nickname:'合成数据',avatarPreset:'whale'});
  await open('/growth','一起记录第一个成长瞬间',growthOrigin);
  assert.equal(await js('document.querySelectorAll(".m04-node[data-lit=yes]").length'),0);
+ assert(await js('document.querySelector(".m04-avatar").src.endsWith("prop-whale-plush.webp")'));
+ assert.equal(await js('document.querySelector(".m04-tree-spark")'),null);
  assert(await js('document.documentElement.scrollWidth===innerWidth && [...document.querySelectorAll(".m04-node")].every(n=>n.getBoundingClientRect().height>=44)'));
  await open('/growth/observations/new?nodeId=bad','记下一点小成长',growthOrigin);
  assert.equal(await js('document.querySelector("[name=tag]").value'),'');
@@ -2093,12 +2095,13 @@ try{
  assert.equal(await js('document.querySelector("[data-growth-count]").textContent'),'1');
  assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-12-08")'));
  assert.equal(await js('document.querySelector(".m04-source").pathname'),'/reading-logs/growth-reading-2');
- for(const width of [390,320])if(shouldSnap('m04b-growth-'+width)){
+ for(const width of [390,320])if(shouldSnap('m04c-growth-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
   await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
   assert(await js('document.documentElement.scrollWidth===innerWidth'));
-  await nap(85);await snap('m04b-growth-'+width);
+  assert(await js('(()=>{const nodes=[...document.querySelectorAll(".m04-node")],boxes=nodes.map(x=>x.getBoundingClientRect());return nodes.length===6&&boxes.every((a,i)=>a.height>=44&&a.left>=0&&a.right<=innerWidth&&boxes.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top));})()'));
+  await nap(85);await snap('m04c-growth-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  await snap('growth-narrow');

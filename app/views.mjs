@@ -1105,18 +1105,21 @@ function growth({canEdit}){
  const featImage=isObservation?featured.photo:featured?.photo||b?.book?.photo;
  const info=featured?.kind==='reading'?readingSummary(featured):featured?[observationLabel(featured.evidence), featured.date].filter(Boolean).join(' · '):'';
  const canObserve=canEdit;
+ const preset=state.settings.avatarPreset;
+ const avatar=preset==='whale'?'decorations/prop-whale-plush.webp':
+   preset==='toddler'||demo()?'samples/avatars/sample-avatar-toddler-thumb.webp':'decorations/decoration-sprout.svg';
  return `<div class="m04-heading">
- ${demo()?media('samples/avatars/sample-avatar-toddler-thumb.webp','m04-avatar'):media('decorations/decoration-sprout.svg','m04-avatar')}
+ ${media(avatar,'m04-avatar')}
  <div class="grow"><h1>宝贝的成长树</h1><p>每一次共读，都长出新叶子</p></div></div>
  <div class="m04-count" aria-label="成长记录概览">
  <span>${icon('book-open')}共读 <b>${readingCount}</b> 次</span><span>${media('decorations/decoration-leaf.svg')}点亮 <b data-growth-count>${activeCount}</b> 类</span>
  ${canObserve?`<span>${icon('search')}观察 <b>${observationCount}</b> 条</span>`:''}</div>
  <div class="m04-tree">${media('illustrations/illustration-growth-tree-mobile.webp','m04-tree-art')}
- <div class="m04-tree-props" aria-hidden="true">${media('decorations/decoration-little-book.svg','m04-tree-book')}${media('decorations/prop-whale-plush.webp','m04-tree-whale')}${media('decorations/decoration-flower.svg','m04-tree-flower')}</div>
+ <div class="m04-tree-props" aria-hidden="true">${activeCount?media('decorations/decoration-sparkle.svg','m04-tree-spark'):''}${media('decorations/decoration-leaf.svg','m04-tree-leaf')}${media('decorations/decoration-little-book.svg','m04-tree-book')}${media('decorations/prop-whale-plush.webp','m04-tree-whale')}${media('decorations/decoration-flower.svg','m04-tree-flower')}</div>
  ${nodes.map((n,i)=>{
    const [key,x,y]=growthItems[i],label=n.labels.join('、')||'尚待探索';
    return `<a data-node="${n.tag}" data-lit="${n.active?'yes':'no'}" class="m04-node${related?.tag===n.tag?' selected':''}" href="${growthNode(n.tag)}" style="--x:${x}%;--y:${y}%" aria-label="${n.tag}：${label}">
-    ${media('decorations/decoration-growth-'+key+'.svg','m04-node-art')}<span>${n.tag}</span><small>${label}</small></a>`;
+    ${media('decorations/decoration-growth-'+key+'.svg','m04-node-art')}<span class="m04-node-name">${n.tag}</span><small>${label}</small></a>`;
  }).join('')}</div>`+
  card(`<div class="m04-feature">
  ${featImage?img(featImage,'','m04-feature-art'):growthIcon(featured?.tag,'m04-feature-art')}
