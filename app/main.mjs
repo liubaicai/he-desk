@@ -1469,7 +1469,8 @@ async function saveOutfitEdit(f,intent){
  if(!e.fields.name.trim()||!e.ids.length&&(!e.prior||e.initial.length)){e.issue=!e.fields.name.trim()?'请填写搭配名称':'至少选择一件衣物';placeOutfitNotice(e);return;}
  e.issue='';e.detachWeather=false;e.busy=true;e.undo=null;
  const controls=f.querySelectorAll('[type=submit],fieldset');controls.forEach(x=>x.disabled=true);placeOutfitNotice(e);
- const payload={composer:1,...e.fields,garmentIds:[...e.ids],weatherRev:e.weatherRev,weatherId:e.weatherId};
+ const payload={composer:1,...e.fields,garmentIds:[...e.ids],weatherRev:e.weatherRev,weatherId:e.weatherId,
+  ...(!current.id?{childId:state.settings.childId||'home'}:{})};
  const scope=outfitWriteScope(userFlow.session),active=()=>context===current&&outfitWriteScope(userFlow.session)===scope;
  try{
   let saved;

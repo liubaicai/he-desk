@@ -573,7 +573,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(prior?.archived||prior?.deleted)return json(res,404,{error:'这套搭配已不在列表，不会覆盖旧记录'});
             if(req.headers['if-match']==null)return json(res,428,{error:'请刷新搭配后重试'});
             const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
-            const demo=family.local&&record('settings','home')?.demo!==false;
+            const settings=record('settings','home'),demo=family.local&&settings?.demo!==false;
+            const child=prior?.childId??(!prior?childForNewRecord(settings,x):null);
+            if(!prior&&!child)return json(res,409,{error:'宝宝资料已变化，请重新打开搭配后再保存。'});
             let weather;
             if(!prior&&x.weatherRev!=null){
               const weatherId=x.weatherId??'home';
@@ -583,10 +585,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }
             const result=composeOutfit(prior,x,id=>{
               const row=record('garments',id);
-              return row&&!row.deleted?row:!row&&demo?demoGarment(id):null;
+              const offScope=row?.assignedChildId&&child&&row.assignedChildId!==child;
+              return row&&!row.deleted&&!offScope?row:!row&&demo?demoGarment(id):null;
             },weather);
             if(!result.row)return json(res,result.status,{error:result.error});
-            const next={...result.row,id:m[2],_rev:revision+1},serialized=JSON.stringify(next);
+            const next={...result.row,...(!prior?{childId:child}:{}),id:m[2],_rev:revision+1},serialized=JSON.stringify(next);
             if(trackedOutfit){
               db.exec('BEGIN');
               try{
@@ -824,6 +827,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(typeof x.name!=='string'||!x.name.trim()||x.name.trim().length>100||!hasGrowthTheme(x.tag)||!date||!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==x.date||(x.evidence!=null&&(typeof x.evidence!=='string'||!Object.hasOwn(observationTypes,x.evidence))))
               return json(res,400,{error:'请确认观察的名称、日期、成长主题和类型'});
             x.name=x.name.trim();
+          }
+          if(m[1]==='outfits'&&previous){
+            const old=JSON.parse(previous.data);
+            if(Object.hasOwn(old,'childId'))x.childId=old.childId;else delete x.childId;
           }
           media.checkPhotos(scope,x);
           x.id=m[2];x._rev=revision+1;
