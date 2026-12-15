@@ -1077,3 +1077,8 @@
 
 - 把书架页面的主题筛选、录入和右上设置触区从 31／35／34 像素提高到 44 像素；搜索字号不低于 16 像素，扫码仍在同一处。
 - 320／390 宽度实点主题筛选后输入书名，验证原筛选仍有效、空结果说明正确；从同一个书架进入录入，没有写入新藏书或改变共读记录。
+
+### M04 / M05 primary actions and ledger touch targets
+
+- M04 at 320/390 CSS px: the observation, timeline and settings hit areas increased from 42/43/34 px to 44 px. Chromium pointer clicks near the bottom of each control reached the corresponding destination. The scoped run did not modify records.
+- M05 at 320/390 CSS px: category, period, date fields, export and purchase actions are at least 44 px high. The scoped Chromium run checked 25.00 in clothing against an 89.00 total and 13.00 for the previous month, without changing stored records or submitting a payment/refund.

@@ -2723,3 +2723,12 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m03-head .iconbtn{width:44px;height:44px;min-height:44px;flex:none}
 .m03-title,.m03-title .btn,.m03-search,.m03-filters .chip,.m03-pager .btn,.m03-reading .btn{min-height:44px}
 .m03-search input{font-size:16px}
+
+/* M05: dates and categories remain easy to operate without changing accounting. */
+.m05-period summary,.m05-period-fields .btn,.m05-period-fields :is(input,select),.m05-cats .chip,.m05-title .btn,.m05-add{min-height:44px}
+.m05-cats .chip{min-width:44px}
+.m05-period-fields :is(input,select){font-size:16px}
+
+/* M04: keep the tree artwork while making the page shortcuts easier to reach. */
+.m04-head .iconbtn{width:44px;height:44px;min-height:44px;flex:none}
+.m04-card .actions .btn,.m04-recent{min-height:44px}
