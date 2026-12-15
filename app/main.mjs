@@ -1900,10 +1900,14 @@ async function click(e){
    await launchOutfitDetail(link);return;
   }
   if(link.hasAttribute('data-m14-try')&&context.page?.id==='M14'){
-   if(link.getAttribute('aria-busy')==='true')return;
-   const current=context,id=link.dataset.m14Try;link.setAttribute('aria-busy','true');
+   const current=context,id=link.dataset.m14Try,label=link.querySelector('[data-m14-try-label]');
+   if(current.outfitLaunching)return;
+   current.outfitLaunching=true;link.setAttribute('aria-busy','true');
+   const caption=label?.textContent;
+   const active=()=>current===context;
+   const showWait=setTimeout(()=>{if(active()&&label?.isConnected)label.textContent='核对中…';},450);
    try{
-    await refreshOutfits();if(current!==context)return;
+    await refreshOutfits(active,AbortSignal.timeout(8000));if(!active())return;
     const row=one('outfits',id);
     if(!row){patchOutfitList();pop('这套搭配已不在列表');return;}
     const target=new URL('/try-on',location.href);target.searchParams.set('outfitId',id);
@@ -1912,8 +1916,11 @@ async function click(e){
     const result=tryOnSelection(target.searchParams,key=>one('garments',key),()=>row,false);
     if(result.issue||!result.selection.length)target.searchParams.set('replace','1');
     go(target.href);
-   }catch(e){if(current===context)pop('没能核对当前可穿衣物，请重试');}
-   finally{link.removeAttribute('aria-busy');}
+   }catch{if(active())pop('没能核对当前可穿衣物，请重试');}
+   finally{
+    clearTimeout(showWait);current.outfitLaunching=false;
+    if(link.isConnected){link.removeAttribute('aria-busy');if(label)label.textContent=caption;}
+   }
    return;
   }
   const weatherHelp=link.hasAttribute('data-m18-weather-help');

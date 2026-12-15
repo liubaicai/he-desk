@@ -2182,7 +2182,7 @@ function outfitCollection({url:u,canEdit=true}){
     <div class="m14-card-top"><h2><a href="/outfits/${id}${returnParam}">${tx(x.name||'未命名搭配')}</a></h2>${heartControl}</div>
     <span class="m14-badge">${media('decorations/'+(fromWeather?'decoration-sun.svg':'decoration-leaf.svg'))}${tx(tag)}</span>
     ${needs?`<p class="m14-warning"><i aria-hidden="true">!</i><span>${tx(alerts.length?alerts.join(' · ')+' · 暂不可整套穿':pick.incompatible?'衣物槽位冲突':'没有可试穿的单品')}</span></p>`:(parkArt?media('decorations/m14-park-original.webp','m14-park-art'):'')}
-    <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}&amp;outfitList=${encodeURIComponent(original.pathname+original.search)}">${outfitMark(needs?'swap':'hanger')}${needs?'查看替代':'去试穿'}</a>
+    <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}&amp;outfitList=${encodeURIComponent(original.pathname+original.search)}">${outfitMark(needs?'swap':'hanger')}<span data-m14-try-label>${needs?'查看替代':'去试穿'}</span></a>
    </div></article>`;
  };
  const modes=tab('全部','',!source&&!favorite)+tab('自建','manual',source==='manual'&&!favorite)+tab('收藏','favorite',favorite)+tab('天气推荐','weather',source==='weather'&&!favorite);
