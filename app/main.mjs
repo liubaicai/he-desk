@@ -110,6 +110,8 @@ function editorChildProfileScope(session=userFlow.session){
  return JSON.stringify([session.mode,session.account.id,session.account.home,childProfile(state.settings).id]);
 }
 function renderPage(scroll=false,m46Selection){
+ const priorTaskList=context?.page?.id==='M47'&&context.taskSession===userFlow.session&&
+  Array.isArray(mediaRows)&&mediaLastSync?{rows:mediaRows,stamp:mediaLastSync,session:context.taskSession}:null;
  familyLoad?.abort();mediaLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
@@ -220,6 +222,13 @@ function renderPage(scroll=false,m46Selection){
 
  if(isMedia(context)){
   mediaRows=null;mediaLastSync=null;mediaBusy=false;
+  if(context.page.id==='M47'&&priorTaskList&&priorTaskList.session===userFlow.session){
+   context.taskSession=priorTaskList.session;
+   mediaLastSync=priorTaskList.stamp;
+   paintMedia(context,priorTaskList.rows);
+   const sync=app.querySelector('[data-m47-synced]');
+   if(sync)sync.textContent='上次同步 '+mediaLastSync;
+  }
   if(['M13','M47'].includes(context.page.id)){
    mediaTimer=setInterval(()=>{if(!document.hidden)void fetchMedia();},2500);
    if(!document.hidden)void fetchMedia();
@@ -346,7 +355,7 @@ function paintMedia(current,x){
 }
 async function fetchMedia(){
  if(!isMedia(context)||mediaBusy)return;
- const current=context,ctl=new AbortController();mediaLoad=ctl;mediaBusy=true;
+ const current=context,session=userFlow.session,ctl=new AbortController();mediaLoad=ctl;mediaBusy=true;
  let timedOut=false;
  const timeoutMessage={M13:'读取任务详情超时',M46:'读取照片列表超时',M47:'读取任务列表超时'}[current.page.id];
  const timeout=timeoutMessage?setTimeout(()=>{timedOut=true;ctl.abort();},10000):null;
@@ -358,17 +367,18 @@ async function fetchMedia(){
    return rows;
   }):await loadMedia(current,ctl.signal);
   if(timedOut)throw Error(timeoutMessage);
-  if(context!==current||mediaLoad!==ctl)return;
+  if(context!==current||mediaLoad!==ctl||userFlow.session!==session)return;
+  if(current.page.id==='M47')current.taskSession=session;
   mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
   paintMedia(current,x);
   const sync=app.querySelector('[data-m47-synced],[data-m13-synced]');
   if(sync)sync.textContent='最近同步 '+mediaLastSync;
  }catch(e){
-  if(context!==current||mediaLoad!==ctl||e.name==='AbortError'&&!timedOut)return;
+  if(context!==current||mediaLoad!==ctl||userFlow.session!==session||e.name==='AbortError'&&!timedOut)return;
   delete current.m46Selection;
   const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?timeoutMessage:e.message)+' '+control('重新加载','media-refresh','','tiny');
   if(['M46','M47'].includes(current.page.id)&&[401,403].includes(e.status)){
-   mediaRows=null;mediaLastSync='';
+   mediaRows=null;mediaLastSync='';delete current.taskSession;
    const photos=current.page.id==='M46';
    if(photos){if(sheet.open)sheet.close();sheet.replaceChildren();}
    main.innerHTML='<p data-media-error class="notice" role="status">暂不能查看'+(photos?'照片':'任务')+'：登录状态或权限已变化。'+control('重新读取','media-refresh','','tiny')+'</p>';
