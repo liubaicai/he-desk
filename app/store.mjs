@@ -342,6 +342,16 @@ export async function refreshReminderInputs(signal,active=()=>true){
  if(live!==current||!active()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('小屋或提醒已变化');
  for(const k of kinds)live[k]=records[k]||[];
 }
+export async function refreshBookBatchFailures(ids,stillHere,captureScope){
+ const current=live,scope=recordScope,prior=current.books,keys=[...new Set(ids)];
+ if(!keys.length||keys.length>24)throw Error('无法核对所选图书');
+ const signal=AbortSignal.timeout(8000);
+ const snapshots=await Promise.all(keys.map(async id=>[id,await exactScopedReceipt('books','book',id,captureScope,signal)]));
+ if(!stillHere()||current!==live||recordScope!==scope||current.books!==prior)throw Error('小屋或图书已变化');
+ const fresh=new Map(snapshots),known=new Set((prior||[]).map(row=>row.id));
+ current.books=[...(prior||[]).flatMap(row=>fresh.has(row.id)?(fresh.get(row.id)?[fresh.get(row.id)]:[]):[row]),
+  ...snapshots.flatMap(([id,row])=>row&&!known.has(id)?[row]:[])];
+}
 export async function refreshBooks(signal,active=()=>true){
  const current=live,records=await readRecords(signal);
  if(live!==current||!active())throw Error('小屋已切换');
