@@ -115,6 +115,27 @@ async function rejectJournals(path){
   throw Error('快照旁存在 SQLite 日志或共享文件；请使用已独立封存的快照副本，不要直接检查活动数据库');
  }
 }
+function reportFindings(identity,counts,links){
+ const findings=[];
+ const add=(code,message)=>findings.push({code,message});
+ if(identity==='different-family-id-sets')add('family-identity-mismatch','两个快照的家庭集合不同。先核对来源，不要直接替换当前数据库。');
+ if(identity==='standalone-identity-unverified')add('standalone-unverified','独立模式不能通过家庭编号核实来源，须分别核对两个文件。');
+ if(counts.accountOnlyCurrent||counts.accountOnlyCandidate||counts.memberOnlyCurrent||counts.memberOnlyCandidate||counts.memberRolesDifferent)
+  add('account-membership-differences','账号、家庭成员或角色有差异。先核对当前权限，不把候选中的旧权限带回。');
+ if(counts.currentRecordsMissingInCandidate||counts.candidateRecordsAbsentFromCurrent||counts.sharedRecordsChanged)
+  add('record-differences','记录有增减或内容差异。保留当前保护快照，逐项核对不能丢失或恢复的记录。');
+ if(counts.candidateMediaAbsentFromCurrent)
+  add('candidate-only-media','候选含当前不在库的照片，可能包括已清理的内容。先核对清理清单，不要直接恢复这些原图。');
+ if(counts.currentMediaMissingInCandidate||counts.sharedMediaBytesDiffer)
+  add('media-differences','有当前照片缺失或照片字节不同。需要核对原图与预览，不把候选当成完整备份。');
+ if(Object.values(links).some(Boolean))
+  add('candidate-links-incomplete','候选有无法匹配的照片引用、模型版本或任务输入。先在隔离副本核对关联。');
+ if(counts.activeCandidateSessionsAbsentFromCurrent||counts.pendingCandidateInvitesAbsentFromCurrent)
+  add('candidate-only-access','候选含当前不再有效的会话或邀请。不能把这些旧入口恢复为可用。');
+ if(counts.candidateJobsNeedingReview)
+  add('candidate-jobs','候选中有未完成任务。先核对状态，不自动重新运行。');
+ return findings;
+}
 export async function preflightSnapshot(current,candidate,{at=Date.now()}={}){
  const [currentFile,candidateFile]=await Promise.all([realpath(required(current)),realpath(required(candidate))]);
  if(!Number.isSafeInteger(at)||at<0)throw Error('恢复预检时间无效');
@@ -145,7 +166,7 @@ export async function preflightSnapshot(current,candidate,{at=Date.now()}={}){
   };
   const familyIDs=!before.homes.size&&!old.homes.size?'standalone-identity-unverified':
    counts.familyOnlyCurrent||counts.familyOnlyCandidate?'different-family-id-sets':'matching-ids-not-approval';
-  return {readOnly:true,reviewRequired:true,familyIDs,counts,linkChecks:{current:before.links,candidate:old.links}};
+  return {readOnly:true,reviewRequired:true,familyIDs,counts,linkChecks:{current:before.links,candidate:old.links},findings:reportFindings(familyIDs,counts,old.links)};
  }finally{second?.close();first.close();}
 }
 

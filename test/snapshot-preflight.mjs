@@ -58,6 +58,9 @@ try{
  const report=await preflightSnapshot(active,old,{at});
  assert.equal(report.familyIDs,'different-family-id-sets');
  assert.equal(report.reviewRequired,true);assert.equal(report.readOnly,true);
+ assert.deepEqual(report.findings.map(x=>x.code),['family-identity-mismatch','account-membership-differences','record-differences','candidate-only-media','media-differences','candidate-links-incomplete','candidate-only-access','candidate-jobs']);
+ assert.match(report.findings.find(x=>x.code==='candidate-only-media').message,/可能包括已清理/);
+
  assert.deepEqual(report.counts,{
   currentRecords:2,candidateRecords:2,currentMedia:2,candidateMedia:3,
   familyOnlyCurrent:1,familyOnlyCandidate:1,accountOnlyCurrent:1,accountOnlyCandidate:1,
@@ -95,8 +98,11 @@ try{
  await assert.rejects(preflightSnapshot(active,incompatible,{at}),/结构或版本不同/);
  const isolated=join(folder,'local-only.sqlite'),same=join(folder,'another-local-only.sqlite');
  await fresh(isolated);await copyFile(isolated,same);
- assert.equal((await preflightSnapshot(isolated,same,{at})).familyIDs,'standalone-identity-unverified');
- console.log('PASS: snapshot-only preflight detects potentially restored photos, changed scope, old access/jobs, and schema mismatch; reports counts only and cannot change either file.');
+ const standalone=await preflightSnapshot(isolated,same,{at});
+ assert.equal(standalone.familyIDs,'standalone-identity-unverified');
+ assert.equal(standalone.reviewRequired,true);
+ assert.deepEqual(standalone.findings.map(x=>x.code),['standalone-unverified']);
+ console.log('PASS: snapshot-only preflight detects potentially restored photos, changed scope, old access/jobs, and schema mismatch; reports counts and static guidance only and cannot change either file.');
 }finally{
  await rm(folder,{recursive:true,force:true});
 }
