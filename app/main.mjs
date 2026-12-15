@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -812,7 +812,10 @@ function observationDisplayed(row){
 function observationStatus(message,reload=false){
  const status=app.querySelector('[data-m32-status]'),retry=app.querySelector('[data-action=m32-refresh]');
  if(status){status.textContent=message;status.hidden=!message;}
- if(retry)retry.hidden=!reload;
+ if(retry){
+  retry.hidden=!reload;
+  retry.textContent=camera.observationDeleteCheck?'核对删除结果':'载入最新记录';
+ }
 }
 function observationFormDisplay(f){
  f.querySelector('[data-m32-date]').textContent=readingDateText(f.elements.date.value);
@@ -839,7 +842,7 @@ async function saveObservation(f){
  const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
  const active=()=>before===context&&c===camera&&session===userFlow.session;
  let attempted;
- if(c.busy||f.dataset.conflict==='yes'||userFlow.session.account?.role==='viewer')return;
+ if(c.busy||c.observationDeleteCheck||f.dataset.conflict==='yes'||userFlow.session.account?.role==='viewer')return;
  if(editing&&!prev){observationStatus('这条观察已不存在。');return;}
  const input=observationDraft(f),notes=input.notes.trim(),theme=observationTheme(input.tag);
  const name=input.name.trim()||notes.split(/\n/)[0].slice(0,100).replace(/[\uD800-\uDBFF]$/,'');
@@ -882,10 +885,40 @@ async function saveObservation(f){
  }
 }
 function validObservation(o,theme){return !!theme&&Object.hasOwn(observationTypes,o.evidence)&&/^\d{4}-\d{2}-\d{2}$/.test(o.date);}
+function finishObservationDeletion(before,verified=false){
+ go(growthBack(before.url).split('#')[0]);
+ pop(verified?'已核对：原观察已不在记录中，成长来源已更新':'观察已删除，成长来源已更新');
+}
+async function checkObservationDeletion(before,c,check,active){
+ observationStatus('正在核对原观察，不会重复删除…');
+ let found;
+ try{found=await probeObservationDeletion(check.id,check.scope,active);}
+ catch{if(active())observationStatus('暂不能确认删除结果。请先核对，不会重复提交。',true);return;}
+ if(!active())return;
+ delete c.observationDeleteCheck;
+ if(!found){finishObservationDeletion(before,true);return;}
+ const f=app.querySelector('[data-form=observation]');
+ const del=app.querySelector('[data-action=m32-delete]');
+ const same=(found._rev??1)===check.revision&&!found.archived&&!found.deleted;
+ if(del)del.disabled=!same;
+ if(f){
+  if(!same)f.dataset.conflict='yes';
+  f.querySelector('[type=submit]').disabled=f.dataset.conflict==='yes';
+ }
+ observationStatus(same?'原观察仍在，可以重新确认删除。':'原观察已有变化，请载入最新记录后再决定。',!same);
+}
 async function loadObservation(button){
  const before=context,c=camera,f=app.querySelector('[data-form=observation]'),id=before.id||f?.dataset.requestId;
  if(!id||c.busy||button.disabled)return;
  button.disabled=true;
+ const check=c.observationDeleteCheck;
+ if(check){
+  const active=()=>before===context&&c===camera&&check.session===userFlow.session;
+  c.busy=true;
+  try{if(active())await checkObservationDeletion(before,c,check,active);}
+  finally{c.busy=false;if(button.isConnected)button.disabled=false;}
+  return;
+ }
  try{
   const uncertain=f?.m32Uncertain;
   if(uncertain){
@@ -941,6 +974,8 @@ async function loadObservation(button){
   c.source.photo=fresh.photo||'';
   if((c.pending.photo||snap.removePhoto==='yes')&&(prev?.photo||'')!==c.source.photo)changed.push('photo');
   f.dataset.revision=fresh._rev||1;delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;
+  const deleteButton=app.querySelector('[data-action=m32-delete]');
+  if(deleteButton)deleteButton.disabled=false;
   observationFormDisplay(f);showPhoto();
   observationStatus(changed.length?'已保留你改过的内容，部分字段也被另一页面修改，请核对再保存。':'已载入最新版本，保留本页修改，请核对再保存。');
  }catch{if(before===context)observationStatus('未能载入最新版，当前输入仍保留。请重试。',true);}
@@ -2180,12 +2215,34 @@ async function click(e){
   }
   case 'm32-refresh': await loadObservation(b);break;
   case 'm32-delete':{
-   const before=context,c=camera,r=one('observations',v),rev=app.querySelector('[data-m32-revision]')?.dataset.m32Revision||app.querySelector('[data-form=observation]')?.dataset.revision;
-   if(!r||c.busy||b.disabled||userFlow.session.account?.role==='viewer'||!confirm('删除这条家长观察？会重新计算成长来源，不会删除共读或其他观察。'))return;
-   c.busy=true;b.disabled=true;
-   try{await remove('observations',{...r,_rev:Number(rev)||1},{optimistic:true});if(before===context){go(growthBack(before.url).split('#')[0]);pop('观察已删除，成长来源已更新');}}
-   catch(e){if(before===context)observationStatus(e.status===409?'记录已更新，未删除。请先载入最新版。':'未能确认删除，请重试。',e.status===409);}
-   finally{c.busy=false;if(b.isConnected)b.disabled=false;}
+   const before=context,c=camera,r=one('observations',v),session=userFlow.session;
+   const f=app.querySelector('[data-form=observation]'),submit=f?.querySelector('[type=submit]');
+   const revision=Number(app.querySelector('[data-m32-revision]')?.dataset.m32Revision||f?.dataset.revision)||1;
+   if(!r||c.busy||c.observationDeleteCheck||f?.dataset.conflict==='yes'||b.disabled||session.account?.role==='viewer'||!confirm('删除这条家长观察？会重新计算成长来源，不会删除共读或其他观察。'))return;
+   const active=()=>before===context&&c===camera&&session===userFlow.session;
+   const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   c.busy=true;b.disabled=true;if(submit)submit.disabled=true;
+   observationStatus('正在删除这条观察…');
+   try{
+    await remove('observations',{...r,_rev:revision},{optimistic:true,signal:AbortSignal.timeout(8000)});
+    if(active())finishObservationDeletion(before);
+   }catch(e){
+    if(!active())return;
+    if(e.status===409){
+     if(f)f.dataset.conflict='yes';
+     observationStatus('记录已更新，未删除。请先载入最新版。',true);
+    }else if(!e.status||e.status>=500){
+     const check={id:v,revision,session,scope};
+     c.observationDeleteCheck=check;
+     await checkObservationDeletion(before,c,check,active);
+    }else observationStatus('未能删除。请检查后再试。');
+   }finally{
+    c.busy=false;
+    if(active()&&!c.observationDeleteCheck&&f?.dataset.conflict!=='yes'){
+     if(b.isConnected&&b.disabled&&!app.querySelector('[data-action=m32-refresh]:not([hidden])'))b.disabled=false;
+     if(submit)submit.disabled=false;
+    }
+   }
    break;
   }
   case 'm31-refresh':

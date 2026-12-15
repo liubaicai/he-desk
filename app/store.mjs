@@ -161,6 +161,21 @@ export async function observationReadback(id,scope,stillHere){
  current.observations=[...(found?[found]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return {observation:found,neverCreated:observation===null&&neverCreated===true};
 }
+export async function probeObservationDeletion(id,scope,active){
+ const current=live,prior=current.observations,account=recordScope;
+ const response=await fetch('/api/records/observations/'+encodeURIComponent(id),{
+  cache:'no-store',headers:{'x-he-capture-scope':scope},signal:AbortSignal.timeout(3500)
+ });
+ if(!response.ok)throw Error('未能核对原观察');
+ const {observation}=await response.json();
+ if(!active()||live!==current||recordScope!==account||current.observations!==prior)throw Error('小屋或观察已变化');
+ if(observation===null){
+  current.observations=(prior||[]).filter(x=>x.id!==id);
+  return null;
+ }
+ if(observation?.id!==id)throw Error('观察编号不匹配');
+ return observation;
+}
 export async function garmentCareReadback(previous,care,stillHere){
  const current=live,prior=current.garments,scope=recordScope;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000),...(scope?{headers:{'x-he-record-scope':scope}}:{})});
