@@ -4539,7 +4539,7 @@ async function submitted(e){
    try{
     const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1',childId:f.dataset.child}:{})};
     let recovered=false;
-    try{await save('wear',attempt,{optimistic:true,signal:old?AbortSignal.timeout(10000):undefined});}
+    try{await save('wear',attempt,{optimistic:true,signal:AbortSignal.timeout(10000)});}
     catch(e){
      if(old&&(!e.status||e.status>=500)&&active()){
       row.textContent='未收到回执，正在只读核对穿着和洗护记录…';
@@ -4552,7 +4552,7 @@ async function submitted(e){
      }
     }
     let ready=true;
-    if(laundry.length&&!recovered)try{await refreshGarments();}catch{ready=false;}
+    if(laundry.length&&!recovered)try{await refreshGarments(active,AbortSignal.timeout(8000));}catch{ready=false;}
     if(!active())return;
     go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token,outfitList:outfitListOrigin(scope.url)}));
     if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}

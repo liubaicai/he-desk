@@ -3315,8 +3315,10 @@ try{
  assert.deepEqual(new Set(first17.garmentIds),new Set([top17.id,pants17.id]));assert.deepEqual(first17.laundryGarmentIds,[top17.id]);
  assert.equal(await care17(top17.id),'待洗');assert.equal(await care17(pants17.id),'晾晒');
  const lost17=await js('window.m17Dropped'),wearRequest17=JSON.parse(lost17.options.body);
- const realWear17=(options=lost17.options)=>fetch(growthOrigin+lost17.input,options);
- assert.equal((await realWear17({...lost17.options,body:JSON.stringify({...wearRequest17,name:'改过的同一次提交'})})).status,409);
+ // Replay the submitted HTTP data, not the browser-owned AbortSignal serialized by CDP.
+ const {signal:browserWearSignal17,...replayWear17}=lost17.options;
+ const realWear17=(options=replayWear17)=>fetch(growthOrigin+lost17.input,options);
+ assert.equal((await realWear17({...replayWear17,body:JSON.stringify({...wearRequest17,name:'改过的同一次提交'})})).status,409);
  // A later laundry change must not be overwritten by recovery of the old receipt.
  const laterTop17=await m14Put('garments',top17.id,{...top17,care:'可穿'});
  await submit();await wait('location.pathname==="/wear-logs"');
