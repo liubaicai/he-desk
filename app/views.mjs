@@ -2523,12 +2523,14 @@ function helpPage({url,settingsIdentity,appVersion}){
   ['privacy','observation','隐私政策','照片和记录保存在小屋服务；家庭成员按角色访问获准资料。未配置外部图像识别或宝宝照片处理。逐时预报默认关闭；如果主动查询，只发送城市中心的粗略坐标及日期。仅邮箱模式发送验证码。邀请链接由家长手动分享，不发送给陌生人。'],
   ['terms','book-open','服务条款','请只添加你有权保存和分享的记录或图片。小屋用于家庭记录与搭配示意，不提供医疗、教育测评或尺寸保证。账号或家庭权限问题由小屋管理员协助。']
  ];
+ const feedback=['feedback','compare','版本与反馈','可复制不含个人资料的诊断摘要，不会自动发送。'];
+ const diagnosticBody=body=>'<p>应用版本 '+tx(appVersion||'未标记')+'。</p><p>'+body+'</p>'+control('复制诊断摘要','m50-copy','','primary m50-copy');
  const draw=([key,symbol,title,body])=>'<details class="m50-item" id="'+key+'" '+(article===key||q?'open':'')+'><summary>'+icon(symbol)+'<strong>'+title+'</strong>'+icon('chevron-down')+'</summary>'+
- (key==='photo'?'<div class="m50-photo">'+[['cardigan-blue','正面'],['cardigan-blue-back','背面']].map(([n,side])=>'<figure>'+media('samples/garments/sample-garment-'+n+'-thumb.webp')+'<figcaption>'+side+'</figcaption></figure>').join('')+'</div>':'')+'<p>'+body+'</p></details>';
+ (key==='photo'?'<div class="m50-photo">'+[['cardigan-blue','正面'],['cardigan-blue-back','背面']].map(([n,side])=>'<figure>'+media('samples/garments/sample-garment-'+n+'-thumb.webp')+'<figcaption>'+side+'</figcaption></figure>').join('')+'</div>':'')+(key==='feedback'?diagnosticBody(body):'<p>'+body+'</p>')+'</details>';
  const normalizeHelp=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  const typed=q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
- const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'label-size':'衣服标签 标签识别 尺码 读标签 OCR', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',weather:'温度 降雨 预报 缓存 城市 出行 穿衣 逐时 Open-Meteo',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
- const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format','weather'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
+ const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'label-size':'衣服标签 标签识别 尺码 读标签 OCR', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',weather:'温度 降雨 预报 缓存 城市 出行 穿衣 逐时 Open-Meteo',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议',feedback:'版本号 软件版本 版本说明 报错 提交反馈 排查 复制诊断 摘要'};
+ const matches=([...rows,...legal,...(q?[feedback]:[])]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format','weather'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
  const quick=(key,label,symbol,sub)=>'<a href="'+helpPath(key)+'">'+(key==='photo'?media('decorations/m50-help-camera-original.webp','m50-quick-camera'):icon(symbol))+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
  const jump=(key,label,symbol)=>'<a href="'+helpPath(key)+'">'+icon(symbol)+label+'</a>';
  const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':privacyOrigin?'/settings/privacy':weatherOrigin?'/weather'+(weatherPlan?'?plan=1':''):'/settings')+'" aria-label="'+(privacyOrigin?'返回隐私与 AI 授权':weatherOrigin?'返回天气':'返回')+'">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
@@ -2537,7 +2539,7 @@ function helpPage({url,settingsIdentity,appVersion}){
  '<div class="m50-quick">'+quick('photo','拍照小技巧','camera','衣物、图书拍摄更清晰')+quick('try-on','3D 试穿说明','stage','直观地看模板搭配')+'</div>'+
  '<section class="m50-section"><h2>'+(q?'搜索结果 · '+matches.length+' 条':'常见问题')+'</h2>'+(q?btn('清除搜索',helpPath(''),'tiny m50-clear'):'')+(matches.map(draw).join('')||'<p>没有找到匹配的问题。'+btn('查看全部帮助',helpPath(''),'tiny')+'</p>')+'</section>'+
  '<div class="m50-footer-links">'+jump('privacy','隐私政策','observation')+jump('terms','服务条款','book-open')+jump('version','版本说明','settings')+jump('feedback','反馈问题','compare')+'</div>'+
- ((article==='version'||article==='feedback')?'<section class="m50-section m50-feedback" id="'+article+'"><h2>版本与反馈</h2><p>应用版本 '+tx(appVersion||'未标记')+'。</p><p>可复制不含个人资料的诊断摘要，不会自动发送。</p>'+control('复制诊断摘要','m50-copy','','primary')+'</section>':'');
+ ((!q&&(article==='version'||article==='feedback'))?'<section class="m50-section m50-feedback" id="'+article+'"><h2>'+feedback[2]+'</h2>'+diagnosticBody(feedback[3])+'</section>':'');
 }
 
 function draftBox({url,canEdit,settingsIdentity}){

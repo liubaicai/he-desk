@@ -2955,3 +2955,5 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m13-title .m13-back{position:relative;isolation:isolate;width:44px;background:transparent;box-shadow:none}
 .m13-title .m13-back::before{content:"";position:absolute;inset:3px;z-index:-1;border:1px solid #e4d5c6;border-radius:50%;background:#fff3e6;box-shadow:0 2px 5px #9f694842;pointer-events:none}
 .m13-title a:focus-visible,.m13-sync .btn:focus-visible,.m13-actions .btn:focus-visible{outline:2px solid #245c72;outline-offset:2px}
+
+.m50-copy.btn{min-height:44px;margin:3px 7px 7px}
