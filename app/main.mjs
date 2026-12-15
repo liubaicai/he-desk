@@ -12,8 +12,8 @@ import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
-import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
+import {init,loadJoinedFamily,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2479,19 +2479,29 @@ function reportSetOperation(message,refresh=false){
  status.querySelector('[data-action=m25-refresh]').hidden=!refresh;
 }
 async function submitSetOperation(button,command){
- const scope=context,b=one('books',scope.id),list=app.querySelector('.m25-members'),rev=Number(list?.dataset.setRev);
- if(button.disabled||!b||!Number.isSafeInteger(rev)||b.format!=='set'||scope.url.searchParams.get('mode')!=='edit')return;
- button.disabled=true;
+ const scope=context,b=one('books',scope.id),rows=app.querySelector('.m25-members'),rev=Number(rows?.dataset.setRev),session=userFlow.session;
+ if(button.disabled||scope.setSaving||!b||!Number.isSafeInteger(rev)||b.format!=='set'||scope.url.searchParams.get('mode')!=='edit'||session.account?.role==='viewer')return;
+ const active=()=>context===scope&&session===userFlow.session;
+ let expectedMembers;
+ try{if(!b.demo)expectedMembers=editSetMember(b,command,id=>one('books',id));}catch{}
+ const controls=[...app.querySelectorAll('.m25-manage form :is(input,textarea,select,button),.m25-row-tools button')].filter(x=>!x.disabled);
+ scope.setSaving=true;controls.forEach(x=>x.disabled=true);button.disabled=true;
  try{
-  await changeBookSet(b.id,rev,command);
-  if(context!==scope)return;
+  try{await changeBookSet(b.id,rev,command,AbortSignal.timeout(8000));}
+  catch(e){
+   if(!active()||e.status&&e.status<500)throw e;
+   reportSetOperation('未收到回执，正在核对原套装，不会重复提交。',false);
+   const confirmed=expectedMembers&&await bookSetReadback(b,rev,expectedMembers,active).catch(()=>null);
+   if(!confirmed){if(active())reportSetOperation('暂时无法确认保存，已填内容仍保留。可读取最新册目再核对。',true);return;}
+  }
+  if(!active())return;
   const u=new URL(scope.url);
   if(u.searchParams.has('slot')){
    u.searchParams.delete('slot');go(u.pathname+u.search,{replace:true});
   }else render(false);
   pop({add:'册目已保存',link:'已关联到原位置',detach:'已解除关联，册目与藏书仍保留',remove:'已移除册目，藏书和账目未改'}[command.op]);
- }catch(e){if(context===scope)reportSetOperation(e.message+'。本次未保存。',[404,409,412,428].includes(e.status));}
- finally{button.disabled=false;}
+ }catch(e){if(active())reportSetOperation(e.message+'。本次未保存。',[404,409,412,428].includes(e.status));}
+ finally{scope.setSaving=false;controls.forEach(x=>x.disabled=false);button.disabled=false;}
 }
 const editorSnapshot=f=>Array.from(new FormData(f));
 const editValues=(pairs,k)=>pairs.filter(([n])=>n===k).map(([,v])=>v);

@@ -241,12 +241,26 @@ export async function setOutfitFavorite(row,favorite){
  if(live.outfits?.some(x=>x.id===row.id))live.outfits=live.outfits.map(x=>x.id===row.id&&(x._rev??1)<=(record._rev??1)?record:x);
  return record;
 }
-export async function changeBookSet(id,expected,command){
+export async function bookSetReadback(previous,rev,members,active){
+ const current=live,prior=current.books;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return null;
+ const {books}=await response.json();
+ if(live!==current||!active()||current.books!==prior)return null;
+ const next=books?.find(row=>row?.id===previous.id&&row.format==='set'&&!row.archived&&!row.deleted);
+ if(!next||next._rev!==rev+1||JSON.stringify(next.members)!==JSON.stringify(members))return null;
+ const unchanged=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='members'&&k!=='_rev').sort().map(k=>[k,row[k]]));
+ if(unchanged(next)!==unchanged(previous))return null;
+ current.books=[next,...(prior||[]).filter(row=>row.id!==next.id)];
+ return next;
+}
+export async function changeBookSet(id,expected,command,signal){
  const current=live;
- const r=await fetch('/api/books/sets/'+encodeURIComponent(id)+'/members',{method:'PATCH',headers:{'content-type':'application/json','if-match':'"'+expected+'"'},body:JSON.stringify(command)});
+ const r=await fetch('/api/books/sets/'+encodeURIComponent(id)+'/members',{method:'PATCH',signal,headers:{'content-type':'application/json','if-match':'"'+expected+'"'},body:JSON.stringify(command)});
  const result=await r.json().catch(()=>null);
  if(!r.ok)throw Object.assign(Error(result?.error||'册目未保存'),{status:r.status});
  if(live!==current)throw Error('小屋已切换');
+ if(result?.id!==id||result._rev!==expected+1||!Array.isArray(result.members))throw Error('没有收到有效的册目确认');
  live.books=[result,...(live.books||[]).filter(x=>x.id!==id)];
  return result;
 }
