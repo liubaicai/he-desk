@@ -1763,7 +1763,7 @@ async function launchOutfitDetail(link){
   if(!sameOutfitIds(proposed,currentIds)||prev?.name!==row.name){
    repaintOutfitDetail(scope,'[data-m16-action=wear]');pop('衣物或搭配已更新，请核对剩余单品再记录');return;
   }
-  go(wearPath({create:true,ids:currentIds,source:id,today:true}));
+  go(wearPath({create:true,ids:currentIds,source:id,today:true,outfitList:outfitListOrigin(scope.url)}));
  }catch{if(context===scope)pop('没能核对当前可穿衣物，请重试');}
  finally{scope.outfitLaunching=false;link.removeAttribute('aria-busy');}
 }
@@ -3273,7 +3273,7 @@ function wearDeleteStatus(message){
 }
 function finishWearDeletion(page,verified=false){
  const q=page.url.searchParams;
- go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q).token}));
+ go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q).token,outfitList:outfitListOrigin(page.url)}));
  pop(verified?'已核对：原穿着记录已不在，衣物状态未改':'穿着记录已删除，衣物状态不变');
 }
 async function checkWearDeletion(page,attempt){
@@ -4554,7 +4554,7 @@ async function submitted(e){
     let ready=true;
     if(laundry.length&&!recovered)try{await refreshGarments();}catch{ready=false;}
     if(!active())return;
-    go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token}));
+    go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token,outfitList:outfitListOrigin(scope.url)}));
     if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
    }finally{resume();}
   }

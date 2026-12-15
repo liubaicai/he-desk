@@ -1,5 +1,5 @@
 import {A,tx,list,one,state,day} from './store.mjs';
-import {outfitIds,garmentSlot,wearPath} from './outfits.mjs';
+import {outfitIds,garmentSlot,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {canWear,canMarkLaundry,garmentForChild} from './wardrobe.mjs';
 import {editorThumb,m15Icon} from './outfit-editor.mjs';
 
@@ -55,7 +55,8 @@ export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
  const supplied=ofilter&&one('outfits',ofilter);
  const o=supplied&&(!Object.hasOwn(supplied,'childId')||supplied.childId===original)?supplied:null;
  const edit=fresh&&canEdit||x&&canEdit&&q.get('mode')==='edit';
- const root=wearPath({source:ofilter,garment:gfilter,archiveScope:archiveReturn.token}),search=new URL(root,u).search,create=wearPath({source:ofilter,garment:gfilter,create:true});
+ const outfitList=o&&(!x||x.sourceOutfitId===o.id)?outfitListOrigin(u):'';
+ const root=wearPath({source:ofilter,garment:gfilter,archiveScope:archiveReturn.token,outfitList}),search=new URL(root,u).search,create=wearPath({source:ofilter,garment:gfilter,create:true,outfitList});
  const detail=(id,edit=false)=>'/wear-logs/'+encodeURIComponent(id)+search+(edit?(search?'&':'?')+'mode=edit':'');
  const rows=list('wear').filter(v=>(!gfilter||v.garmentIds?.includes(gfilter))&&(!ofilter||v.sourceOutfitId===ofilter)).sort(ordered);
  const backLabel=m15Icon('back')+'<span class="visuallyhidden">返回</span>';
@@ -68,7 +69,7 @@ export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
  const sourceSnapshot=x?.sourceOutfitName||(!fresh&&!id&&ofilter?rows.find(v=>v.sourceOutfitName)?.sourceOutfitName:null);
  const sourceName=sourceSnapshot||currentSource?.name;
  const currentName=currentSource?.name;
- const sourceBadge=!fresh&&!edit&&currentSource?link('查看原搭配','/outfits/'+encodeURIComponent(currentSource.id),'m17-source-link'):
+ const sourceBadge=!fresh&&!edit&&currentSource?link('查看原搭配','/outfits/'+encodeURIComponent(currentSource.id)+(outfitList?outfitSource(u):''),'m17-source-link'):
   !fresh&&!currentSource&&sourceSnapshot?'<small>原搭配已不在收藏</small>':'';
  const source=sourceId?'<p class="m17-source"><span>搭配来源：'+tx(sourceName||'原搭配已不在收藏')+
   (sourceSnapshot&&currentName&&sourceSnapshot!==currentName?'<small>当前名称：'+tx(currentName)+'</small>':'')+'</span>'+sourceBadge+'</p>':'';

@@ -1968,7 +1968,7 @@ function tryon({url:u,canEdit=true}){
  ${problems.map(([g,x])=>note(tx(g.name)+'：'+tx(x.issue)+'，保留二维。',garmentURL(g)+'/model?mode=view')).join('')}
  ${use.length||choices.length?`<div class="try-sets">${use.length?choiceCard(use,'当前搭配',true):''}${choices.map((x,i)=>choiceCard(x,'搭配 '+(i+1))).join('')}</div>`:''}
  ${use.length?`<details class="try-details"><summary>查看当前 ${use.length} 件单品</summary><div class="scene-list">${use.map(g=>`<a href="${tx(detail(g))}">${outfitPhoto(g)}<span>${tx(g.name)}</span></a>`).join('')}</div></details>`:'<p class="muted">先从衣柜选可穿的衣物。</p>'}
- <div class="actions try-actions">${control(tryGlyph('pick')+(use.length?'换一件':'选择衣物'),'pick-garment','','')}${canEdit&&use.length&&!current.incompatible?btn(tryGlyph('wear')+'今天穿这套',wearPath({create:true,ids:use.map(g=>g.id),source:origin,today:true}),'primary'):''}</div>
+ <div class="actions try-actions">${control(tryGlyph('pick')+(use.length?'换一件':'选择衣物'),'pick-garment','','')}${canEdit&&use.length&&!current.incompatible?btn(tryGlyph('wear')+'今天穿这套',wearPath({create:true,ids:use.map(g=>g.id),source:origin,today:true,outfitList:listReturn}),'primary'):''}</div>
  ${waiting?note('衣柜有 '+waiting+' 件待洗','/wardrobe/items?care=待洗'):''}</section>`;
 }
 const manualIds=(u)=>u.searchParams.getAll('pick').reduce((o,v)=>{const j=v.indexOf(':');if(j>0)o[v.slice(0,j)]=v.slice(j+1);return o;},{});
@@ -2243,7 +2243,7 @@ function outfit({id,url:u,canEdit=true}){
  });
  const tryPath='/try-on?'+new URLSearchParams({outfitId:id,tryReturn:'detail',...(origin?{outfitList:origin}:{}),...(ready.issue||!ready.selection.length?{replace:'1'}:{})});
  const readyIds=ready.selection.map(g=>g.id);
- const wear=readyIds.length&&!ready.incompatible?'<a class="btn m16-wear-action" data-m16-action="wear" href="'+tx(wearPath({create:true,ids:readyIds,source:id,today:true}))+'">'+detailMark('record')+'记录今天穿了</a>':
+ const wear=readyIds.length&&!ready.incompatible?'<a class="btn m16-wear-action" data-m16-action="wear" href="'+tx(wearPath({create:true,ids:readyIds,source:id,today:true,outfitList:origin}))+'">'+detailMark('record')+'记录今天穿了</a>':
   '<button type="button" class="btn m16-wear-action" disabled>'+detailMark('record')+'记录今天穿了</button>';
  return title+
   '<section class="m16-hero" aria-label="已保存的搭配预览"><div class="m16-options"><a href="/today">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b>'+(demo()?'<small>M16</small>':'')+'</a><h2>'+tx(o.name||'未命名搭配')+'</h2></div>'+
@@ -2258,7 +2258,7 @@ function outfit({id,url:u,canEdit=true}){
    return live?'<a class="m16-item" href="'+tx(pieceHref(z.id))+'" data-m16-piece="'+tx(z.id)+'">'+body+'</a>':'<div class="m16-item" data-m16-piece="'+tx(z.id)+'">'+body+'</div>';
   }).join('')||'<p class="m16-empty-items">这套搭配没有保存单品。</p>')+'</div></section>'+
   (unavailable.length||!readyIds.length||ready.incompatible?'<aside class="m16-alternatives"><b>'+(!readyIds.length?'目前没有可直接记录的单品':ready.incompatible?'衣物槽位有冲突，请先换件':'试穿或记录前，请核对衣物状态')+'</b>'+unavailable.map((z,i)=>'<small>'+tx(z.name+'：'+z.why+' · '+alternates[i])+'</small>').join('')+'</aside>':'')+
-  '<a class="m16-history" href="'+tx(wearPath({source:id}))+'">'+detailMark('calendar')+'<b>'+(used?'穿过 '+used+'次':'还没有关联的穿着记录')+'</b>'+arrow+'</a>'+
+  '<a class="m16-history" href="'+tx(wearPath({source:id,outfitList:origin}))+'">'+detailMark('calendar')+'<b>'+(used?'穿过 '+used+'次':'还没有关联的穿着记录')+'</b>'+arrow+'</a>'+
   '<div class="m16-actions"><a class="btn primary" data-m16-action="try" href="'+tx(tryPath)+'">'+outfitMark('hanger')+'去试穿</a>'+(canEdit?wear:'')+'</div>'+
   (demo()?'<p class="m16-caption">M16 · 演示数据</p>':'');
 }
