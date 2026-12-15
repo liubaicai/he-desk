@@ -1,4 +1,4 @@
-import {wardrobeOriginURL} from './wardrobe.mjs';
+import {wardrobeOriginURL,wardrobeDraftSource} from './wardrobe.mjs';
 
 export const garmentSlots=[['photo','正面'],['back','背面'],['label','标签']];
 export const bookSlots=[['photo','封面'],['copyrightPhoto','版权页'],['tocPhoto','目录'],['boxPhoto','套装外盒']];
@@ -26,6 +26,13 @@ export function captureTarget(input,kind,lookup){
 
 export const garmentEditorURL=(inventory,id,input)=>wardrobeOriginURL((inventory?'/wardrobe/items/':'/wardrobe/drafts/')+encodeURIComponent(id)+(inventory?'/edit':'/review'),input);
 export const garmentEditDraftId=id=>id.length<=90?'m11-edit-'+id:null;
+export function garmentEditDraftSource(input,garmentId){
+ const candidate=input.getAll('draftEdit'),id=typeof garmentId==='string'&&/^[A-Za-z0-9_-]{1,90}$/.test(garmentId)?garmentEditDraftId(garmentId):null;
+ return id&&wardrobeDraftSource(input)&&candidate.length===1&&candidate[0]===id?id:null;
+}
+export const isGarmentEditDraft=(draft,id)=>!!draft&&!draft.archived&&!draft.deleted&&draft.kind==='garmentedit'&&
+ typeof id==='string'&&/^[A-Za-z0-9_-]{1,90}$/.test(id)&&draft.garmentId===id&&draft.id===garmentEditDraftId(id);
+
 export const garmentEditorFields=['name','category','color','size','season','material','weight','fit','care','lengthCm','chestCm','sleeveCm','pattern','notes','cost'];
 export function garmentEditorInput(input){
  const x=Object.fromEntries(garmentEditorFields.filter(k=>Object.hasOwn(input,k)).map(k=>[k,String(input[k]).trim()]));

@@ -9,7 +9,7 @@ import {priceBatchLimit} from './price-backfill.mjs';
 import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
-import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
+import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
@@ -1689,22 +1689,30 @@ async function click(e){
   const bookDraftReturn=link.hasAttribute('data-book-draft-return')&&['M21','M22','M23'].includes(context.page?.id);
   const garmentDraftReturn=link.hasAttribute('data-garment-draft-return')&&['M10','M11'].includes(context.page?.id);
   if(bookDraftReturn||garmentDraftReturn){
-   const current=context,kind=bookDraftReturn?'books':'garments',scope=outfitWriteScope(userFlow.session);
+   const current=context,scope=outfitWriteScope(userFlow.session);
+   const editDraft=garmentDraftReturn&&current.page.id==='M11'&&garmentEditDraftSource(current.url.searchParams,current.id);
+   const kind=bookDraftReturn?'books':editDraft?'garmentedit':'garments';
    const shelf=bookDraftReturn?bookDraftShelf(current.url.searchParams):m52DraftSource(current.url.searchParams);
    const capture=['M10','M21'].includes(current.page.id);
-   const id=capture?captureTarget(current.url.searchParams,kind,one).row?.id:current.id;
+   const id=editDraft||(capture?captureTarget(current.url.searchParams,kind,one).row?.id:current.id);
    if(!shelf||!id||link.getAttribute('aria-busy')==='true')return;
    const f=garmentDraftReturn&&app.querySelector('#m11-editor'),editor=current.editor;
    if(camera.busy||f?.dataset.saving||app.querySelector('#m23-editor[aria-busy="true"]')){pop('正在保存录入资料，请稍等。');return;}
    if(f&&editor){
     const retained=keepEditor(f,editor);
-    if((Object.keys(retained.values).length||retained.configure!==!!editor.row.editorConfigure)&&!confirm('衣物有未保存的资料，要返回草稿箱吗？'))return;
+    const prior=editDraft&&one('drafts',editDraft),saved=isGarmentEditDraft(prior,current.id)?prior:null;
+    const fields=saved?.fields&&typeof saved.fields==='object'&&!Array.isArray(saved.fields)?saved.fields:{};
+    const configure=!!(saved?.configure??editor.row.editorConfigure);
+    const dirty=[...new Set([...Object.keys(fields),...Object.keys(retained.values)])]
+     .some(key=>(fields[key]??'')!==(retained.values[key]??''));
+    if((dirty||retained.configure!==configure)&&!confirm('衣物有未保存的资料，要返回草稿箱吗？'))return;
    }
    const back=bookDraftReturn?bookDraftShelfBack:m52DraftBack,active=()=>context===current&&link.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
    link.setAttribute('aria-busy','true');
    try{
     const draft=await refreshDraftReturn(id,scope,active,kind);
-    if(active())go(back(shelf,draft?.id));
+    if(active())go(back(shelf,!editDraft||isGarmentEditDraft(draft,current.id)?draft?.id:''));
+
    }catch{if(active()){go(back(shelf));pop('暂未能核对原草稿的位置。');}}
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
    return;
@@ -1715,8 +1723,9 @@ async function click(e){
    const active=()=>context===current&&link.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
    link.setAttribute('aria-busy','true');
    try{
-    const draft=await refreshDraftReturn(current.id,scope,active);
-    if(active())go(m52DraftBack(source,draft?.id));
+    const editDraft=garmentEditDraftSource(current.url.searchParams,current.id);
+    const draft=await refreshDraftReturn(editDraft||current.id,scope,active,editDraft?'garmentedit':'garments');
+    if(active())go(m52DraftBack(source,!editDraft||isGarmentEditDraft(draft,current.id)?draft?.id:''));
    }catch{if(active()){go(m52DraftBack(source));pop('暂未能核对原草稿的位置。');}}
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
    return;

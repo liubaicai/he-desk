@@ -6,7 +6,7 @@ import {editionReading,lastBookReaction,filterReading,readingMoods,readingListRe
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
-import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
+import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
@@ -357,14 +357,16 @@ const editorGlyph=(kind)=>`<svg class="m11-glyph" viewBox="0 0 24 24" fill="none
 })[kind]||''}</svg>`;
 function garmentEdit({id,url:u,canEdit,editor}){
  const inventory=u.pathname.startsWith('/wardrobe/items/'),item=inventory?one('garments',id):one('drafts',id),p=u.searchParams;
- const shelf=!inventory?wardrobeDraftSource(p):'';
+ const editDraft=inventory?garmentEditDraftSource(p,id):null;
+ const shelf=!inventory||editDraft?wardrobeDraftSource(p):'';
  const e=inventory||item?.kind==='garments'?item:null;
  const savedRecord=!inventory&&one('garments',id);
  if(!e||!canEdit||savedRecord)return heading('确认这件衣服')+blank(!canEdit?'只读成员不能修改衣物':savedRecord?'这份草稿已入库':'这件衣物或草稿已不存在',savedRecord?btn('打开已有衣物',garmentEditorURL(true,id,p),'tiny'):shelf?btn('回草稿箱',m52DraftBack(shelf),'tiny'):btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny'));
  const purchased=list('purchases').find(x=>purchaseHas(x,'garments',id));
  const row={...e,...editor?.values};
  const side=p.get('side')==='back'?'back':'';
- const back=inventory?wardrobeOriginURL(garmentURL(e),p,{side}):m52DraftBack(shelf,shelf?id:'');
+ const back=shelf?m52DraftBack(shelf,!inventory?id:isGarmentEditDraft(one('drafts',editDraft),id)?editDraft:''):
+  inventory?wardrobeOriginURL(garmentURL(e),p,{side}):'/drafts';
  const cameraURL=slot=>captureURL(p,{[inventory?'update':'draftId']:e.id,slot,editor:true});
  const photo=(k,n)=>{
   const src=img(e[k],n),capture=tx(cameraURL(k)),retake=`<a class="m11-retake" data-editor-retake href="${capture}" aria-label="补拍${n}">补拍${n}</a>`;
@@ -2396,8 +2398,9 @@ function draftBox({url,canEdit,settingsIdentity}){
   const steps=book?bookSlots:garmentSlots,ready=steps.filter(([key])=>!!d[key]),first=ready.find(([key])=>key==='photo')||ready[0];
   const match=book&&(d.editionNeedsReview||d.isbn&&!d.editionId),missingBack=!book&&!edit&&d.photo&&!d.back;
   const origin=new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'});
-  const details=edit?garmentEditorURL(true,d.garmentId,new URLSearchParams()):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),type==='book'?'book':'all'):garmentEditorURL(false,d.id,origin);
-  const capture=edit?captureURL(new URLSearchParams(),{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,type==='book'?'book':'all'):captureURL(origin,{draftId:d.id});
+  const editOrigin=edit&&isGarmentEditDraft(d,d.garmentId)?new URLSearchParams({...Object.fromEntries(origin),draftEdit:d.id}):new URLSearchParams();
+  const details=edit?garmentEditorURL(true,d.garmentId,editOrigin):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),type==='book'?'book':'all'):garmentEditorURL(false,d.id,origin);
+  const capture=edit?captureURL(editOrigin,{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,type==='book'?'book':'all'):captureURL(origin,{draftId:d.id});
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
   const name=d.name||'未命名草稿';
   const status=saved?['saved','nav-wardrobe-outline','已入库 · 保留草稿']:match?['action','book-open','待选择版本']:

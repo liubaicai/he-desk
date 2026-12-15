@@ -76,7 +76,11 @@ export function wardrobeOriginURL(path,input,overrides={}){
  const extra=new URLSearchParams();
  if(from==='cabinet'||from==='list')extra.set('from',from);
  const drafts=from==='drafts'&&wardrobeDraftSource(input);
- if(drafts){extra.set('from','drafts');extra.set('draftType',drafts);}
+ if(drafts){
+  extra.set('from','drafts');extra.set('draftType',drafts);
+  const edit=input.getAll('draftEdit');
+  if(edit.length===1&&/^m11-edit-[A-Za-z0-9_-]{1,90}$/.test(edit[0]))extra.set('draftEdit',edit[0]);
+ }
  if(from==='archive'){
   extra.set('from','archive');
   const type=input.get('type'),reason=input.get('reason');
