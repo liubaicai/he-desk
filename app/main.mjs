@@ -3401,6 +3401,17 @@ function updateReportScope(f){
  scope.textContent='当前选项：'+reportScope(options)+'。'+(includesOriginals?'原图可能保留拍摄地点等信息，分享前请核对。':'');
 }
 const exportScope=session=>JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
+function reportDateError(f,invalid=false){
+ const line=f.querySelector('#m45-date-error'),to=f.elements.to;
+ if(!line||!to)return;
+ line.hidden=!invalid;
+ if(invalid){
+  f.querySelector('.m45-export-range').open=true;
+  to.setAttribute('aria-invalid','true');to.setAttribute('aria-describedby',line.id);to.focus();
+ }else{
+  to.removeAttribute('aria-invalid');to.removeAttribute('aria-describedby');
+ }
+}
 async function downloadReport(f,o){
  const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]'),cancel=document.querySelector('[data-action=m45-cancel]');
  if(!f||!status||f.dataset.exportBusy)return;
@@ -3719,7 +3730,10 @@ async function submitted(e){
  const button=m==='catalog-lookup'?e.submitter||f.querySelector('[type=submit]'):m==='book'?e.submitter||f.querySelector('.m23-submit'):m==='garment'?e.submitter||f.querySelector('.m11-confirm'):['garment-batch','set-member'].includes(m)?null:(f.querySelector('button[type=submit]')||f.querySelector('button'));if(button)button.disabled=true;
  try{
   if(m==='garment'){await saveEditor(f,o,e.submitter?.value||'confirm');return;}
-  if(m==='export-records'){await downloadReport(f,o);return;}
+  if(m==='export-records'){
+  if(o.from&&o.to&&o.from>o.to){reportDateError(f,true);return;}
+  reportDateError(f);await downloadReport(f,o);return;
+ }
   if(m==='model-prepare'){
    const x=await info('models/'+encodeURIComponent(id)+'/prepare',o);
    go('/wardrobe/items/'+encodeURIComponent(id)+'/model?mode=review&versionId='+encodeURIComponent(x.id));return;
@@ -4440,6 +4454,7 @@ document.addEventListener('change',e=>{
  if(summary&&['fit','care'].includes(e.target.name))summary.textContent=(editor.elements.fit.value||'待复查')+' · '+(editor.elements.care.value||'洗护待确认');
  const f=e.target.closest('form[data-form=export-records]');
  if(!f||!['format','assets','from','to'].includes(e.target.name))return;
+ if(['from','to'].includes(e.target.name))reportDateError(f);
  if(e.target.name==='format'){
   const assets=f.elements.assets;
   assets.disabled=f.elements.format.value==='csv';
