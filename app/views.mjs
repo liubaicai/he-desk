@@ -1,3 +1,4 @@
+import {localPhotoAccept} from './local-photo-input.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
@@ -299,8 +300,8 @@ function garmentCapture({url:u,canEdit}){
  <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'')}</div>
  <div class="m10-shortcuts">${shortcut('back','补拍背面 · 可稍后','shirt')}${shortcut('label','拍摄标签','tag')}</div>
  <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span>✓ 平铺拍摄，整件入镜</span><span>✓ 三张照片请保持同一件衣服</span></div></div>
- <div class="m10-sources"><label class="btn primary">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="image/jpeg,image/png,image/webp" capture="environment" data-photo></label>
- <label class="btn">${captureIcon('album')} 从相册选择<input class="visuallyhidden" type="file" aria-label="从相册选择" accept="image/jpeg,image/png,image/webp" data-photo></label></div>
+ <div class="m10-sources"><label class="btn primary">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
+ <label class="btn">${captureIcon('album')} 从相册选择<input class="visuallyhidden" type="file" aria-label="从相册选择" accept="${localPhotoAccept}" data-photo></label></div>
  ${control(captureIcon('scan')+(scope.mode==='edit'||p.get('editor')==='1'?' 保存补拍':' 开始核对照片'),'capture-review','garments','primary m10-next')}
  ${scope.mode==='edit'||scope.mode==='draft'&&p.get('editor')==='1'?btn('返回衣物编辑 ›',back,'m10-manual'):control('手动录入 ›','capture-manual','garments','m10-manual')}
  <p class="m10-status" role="status" data-m10-status></p>
@@ -332,8 +333,8 @@ function bookCapture({url:u,canEdit}){
  ${control(captureIcon('pencil')+' 手动输入','capture-manual','books')}</div>
  <div id="photo-frame" class="m21-frame" data-capture="books" data-book-demo="${demo()}">${bookCaptureFrame(slot,row?.[slot],row?.[slot]?'已保存':'',false,demo())}</div>
  <details class="m21-more"${slot==='photo'?'':' open'}><summary>${media('icons/book-set.svg')}<span><b>补充资料 · 选填</b><small>版权页、目录、套装外盒，无需上传整本书。</small></span></summary><div class="m21-slots">${bookSlots.slice(1).map(([k,l])=>slotButton(k,l)).join('')}</div></details>
- <div class="m21-sources"><label class="btn">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="image/jpeg,image/png,image/webp" capture="environment" data-photo></label>
- <label class="btn">${captureIcon('album')} 从相册选<input class="visuallyhidden" type="file" aria-label="从相册选" accept="image/jpeg,image/png,image/webp" data-photo></label></div>
+ <div class="m21-sources"><label class="btn">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
+ <label class="btn">${captureIcon('album')} 从相册选<input class="visuallyhidden" type="file" aria-label="从相册选" accept="${localPhotoAccept}" data-photo></label></div>
  ${control(captureIcon('scan')+' 查找书目 <span aria-hidden="true">→</span>','capture-review','books','primary m21-next')}
  <p class="m21-tip">ⓘ 无 ISBN 也能手动录入</p>
  <p class="m21-status" data-m10-status role="status"></p>
@@ -1425,8 +1426,8 @@ function growthObservation({id,url:u,canEdit}){
     <h2 class="m32-caption">${icon('camera')}照片 <small>（可选）</small></h2>
     <div class="m32-tiles"><div id="photo-frame" class="m32-photo-frame">${pic(o?.photo)?control(img(o.photo,'')+'<span class="visuallyhidden">放大查看当前观察照片</span>','m32-zoom','edit','m32-photo-zoom'):'<span>没有照片</span>'}</div>
     <details class="m32-pick"><summary><i aria-hidden="true">＋</i><b>${o?.photo?'更换照片':'添加照片'}</b></summary><div>
-     <label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" data-photo></label>
-     <label class="btn">${icon('add')} 从相册选<input class="visuallyhidden" type="file" accept="image/jpeg,image/png,image/webp" data-photo></label></div></details></div>
+     <label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" capture="environment" data-photo></label>
+     <label class="btn">${icon('add')} 从相册选<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" data-photo></label></div></details></div>
     <small data-m32-photo-status role="status"></small>
     <label class="m32-remove"${o?.photo?'':' hidden'}><input type="checkbox" name="removePhoto" value="yes">本次不保留照片</label>
    </section>

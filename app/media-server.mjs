@@ -1,3 +1,4 @@
+import {isHEICContainer,photoExtensions} from './photo-container.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 
 const error=(code,message)=>Object.assign(Error(message),{code});
@@ -15,6 +16,7 @@ const mimeOf=b=>{
  if(b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217)return 'image/jpeg';
  if(b.length>=33&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&b.subarray(12,16).toString()==='IHDR')return 'image/png';
  if(b.length>=20&&b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP'&&b.readUInt32LE(4)+8===b.length)return 'image/webp';
+ if(isHEICContainer(b))return 'image/heic';
  return '';
 };
 async function packageBytes(req){
@@ -25,7 +27,7 @@ async function packageBytes(req){
  const len=data.readUInt32BE(0);
  if(len<4||len>previewLimit||n<=4+len||n-4-len>originLimit)throw error(400,'无效的原图或预览大小');
  const preview=data.subarray(4,4+len),source=data.subarray(4+len),mime=mimeOf(source);
- if(!mime||mimeOf(preview)!=='image/jpeg')throw error(415,'支持 JPEG、PNG 或 WebP 原图，以及 JPEG 预览');
+ if(!mime||mimeOf(preview)!=='image/jpeg')throw error(415,'支持 JPEG、PNG、WebP 或 HEIC 原图，以及 JPEG 预览');
  return {preview,source,mime};
 }
 function transform(value,url,clear,state){
@@ -148,7 +150,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    const r=q('SELECT mime,creator,'+key+' AS bytes FROM media WHERE scope=? AND id=?').get(s,id);
    if(!r||variant==='source'&&a.role!=='admin'&&r.creator!==a.actor)throw error(404,'素材不存在');
    res.writeHead(200,{'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin','Content-Type':variant==='source'?r.mime:'image/jpeg','Content-Length':r.bytes.length,
-    ...(variant==='source'?{'Content-Disposition':'attachment; filename="photo-'+id+'.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[r.mime])+'"'}:{})});
+    ...(variant==='source'?{'Content-Disposition':'attachment; filename="photo-'+id+'.'+photoExtensions[r.mime]+'"'}:{})});
    res.end(req.method==='HEAD'?undefined:r.bytes);return true;
   }
   if(p==='/api/media'&&read){

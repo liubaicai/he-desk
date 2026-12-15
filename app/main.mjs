@@ -1,7 +1,7 @@
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
 import {childProfile,childDimensions,measurementKeys,measurementInput,profilePatch} from './child-profile.mjs';
-import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto} from './local-photo-input.mjs';
+import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto,rawHEICError} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
@@ -528,7 +528,7 @@ async function imageFile(file){
  // Camera/albums can omit the MIME type or retain the HEIC label after JPEG conversion.
  // The original bytes, not the label, must be supported before replacing the preview.
  const hintedHEIC=/\.(?:heic|heif)$/i.test(file.name)||/^image\/(?:heic|heif)(?:-sequence)?$/i.test(file.type);
- const heicError='暂不支持 HEIC / HEIF，请从相册改选 JPEG、PNG 或 WebP';
+ const heicError=rawHEICError;
  const type=await localPhotoTypeFromBytes(file);
  if(!type)throw Error(hintedHEIC?heicError:'不能打开这张照片，请改选 JPEG、PNG 或 WebP');
  let photo;

@@ -1,3 +1,4 @@
+import {photoExtensions} from './photo-container.mjs';
 import {reportZip} from './report-zip.mjs';
 import {bookSlots,garmentSlots} from './capture.mjs';
 import {demoPurchaseRows,purchaseTransactions,todayInHouse,transactionQuery} from './ledger.mjs';
@@ -78,7 +79,7 @@ export function exportAPI(db,family,all){
   const count=Object.values(records).reduce((n,g)=>n+g.length,0);
   const media=extras!=='none'?assets.all(scope).filter(x=>!photoIds||photoIds.has(x.id)):null;
   if(extras==='media'){
-   const max=24*1024*1024, ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+   const max=24*1024*1024, ext=photoExtensions;
    if(media.length>500||media.reduce((n,x)=>n+x.bytes+x.previewBytes,0)>max){json(res,413,{error:'照片包超过 24 MiB 或 500 张，请缩小日期范围后重试。'});return true;}
    if(media.some(x=>!ext[x.mime]||!/^[-\w]{1,100}$/.test(x.id)||x.id.includes('..'))){json(res,422,{error:'发现不支持的素材格式，请改为导出图片清单。'});return true;}
    const paths=x=>({source:'photos/'+x.id+'-original.'+ext[x.mime],preview:'photos/'+x.id+'-preview.jpg'});
