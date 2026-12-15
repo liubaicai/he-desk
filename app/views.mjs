@@ -1709,7 +1709,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(toTransactions(new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
  <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
  (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${pendingAllocation.slice(0,8).map(({x,unallocated})=>`<li><a href="${tx(purchaseUrl(x))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',toTransactions(),'tiny'):''}</details>`:'')+
- (v.undated?note(`日期待补 ${yuan(v.undated)}，只计累计。`):'')+
+ (v.undated?`<a class="notice m05-undated-nav" href="${tx(queryPath('/spending/missing-prices',new URLSearchParams([...q,['queue','paid-dates']])))}"><span class="grow">日期待补 ${yuan(v.undated)}，只计累计。 <strong>核对日期</strong></span>${arrow}</a>`:'')+
  (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。',toTransactions()):'')+
  (canEdit&&recent.length?btn('记一笔购买','/spending/purchases/new','primary m05-add'):'');
 }
@@ -2471,15 +2471,17 @@ function missingPrices({url:u,canEdit}){
  const q=u.searchParams,cat=ledgerCategories.includes(q.get('category'))?q.get('category'):'';
  const kinds=['purchases','books','garments'];
  const [purchases,books,garments]=kinds.map(k=>[...list(k),...list(k,{archive:true})]);
- const {price,date,missing}=backfillQueues(purchases,books,garments,cat);
+ const queue=backfillQueues(purchases,books,garments,cat);
+ const dateOnly=q.getAll('queue').length===1&&q.get('queue')==='paid-dates';
+ const {price,date,missing}=dateOnly?{price:[],missing:[],date:queue.date.filter(({p})=>!p.gift&&isCents(p.amount)&&p.amount>0)}:queue;
  const open=(kind,id)=>kind==='garments'?'/wardrobe/items/'+encodeURIComponent(id):'/books/'+encodeURIComponent(id);
  const contextQ=new URLSearchParams(q);
- for(const k of ['fromLedger','from','to','q','type'])contextQ.delete(k);
+ for(const k of ['fromLedger','from','to','q','type','queue'])contextQ.delete(k);
  const ledgerBack=transactionReturn(u),ledgerFilter=ledgerBack?transactionQuery(q):null;
  const widerQueue=ledgerFilter&&!ledgerFilter.invalid&&!!(ledgerFilter.from||ledgerFilter.to||ledgerFilter.q);
  const back=ledgerBack||'/spending'+(contextQ.size?'?'+contextQ:'');
  const head='<header class="m37-head"><a class="btn m37-back" aria-label="返回账本" href="'+tx(back)+'">'+icon('back')+'</a>'+
-  media('brand/wordmark-zh-light.svg','m37-brand')+'<h1>补充价格</h1><div class="m37-shelf" aria-hidden="true">'+
+  media('brand/wordmark-zh-light.svg','m37-brand')+'<h1>'+(dateOnly?'补购买日期':'补充价格')+'</h1><div class="m37-shelf" aria-hidden="true">'+
   media('backgrounds/m37-header-original.webp','m37-shelf-original')+'</div></header>';
  const row=({p,line,item,kind,wholeSet},i)=>{
   const localKind=p?'purchases':kind,id=(p||item).id,identity=localKind+':'+id;
@@ -2488,13 +2490,13 @@ function missingPrices({url:u,canEdit}){
   const detail=wholeSet?'/book-sets/'+encodeURIComponent(item.id):item?open(physicalKind,item.id):purchaseUrl(p);
   const set=wholeSet||item?.format==='set',isPrice=!p||priceGap(p),d=!p||dateGap(p);
   const art=img(item?.photo||p?.photo,'','m37-thumb')||'<div class="m37-thumb m37-fallback">'+icon((p?.category||purchaseKinds[physicalKind])==='图书'?(set?'book-set':'book-closed'):'nav-wardrobe-outline')+'</div>';
-  const editor=canEdit?'<input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i||widerQueue?'':' checked')+'>':'';
+  const editor=canEdit?'<input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i||widerQueue||dateOnly?'':' checked')+'>':'';
   const pay=isPrice?'<label class="m37-amount"><span>¥</span><input data-m37-amount inputmode="decimal" maxlength="14" autocomplete="off" aria-label="'+tx(title+' 实付金额')+'" placeholder="请输入实付"></label>'+
     '<div class="m37-choices"><button class="btn" type="button" data-action="m37-gift" aria-pressed="false">'+m35Glyph('gift')+'标记礼物</button>'+
     '<button type="button" class="btn" data-action="m37-skip">'+m35Glyph('pause')+'暂不填写</button></div>':'';
   const stats=!isPrice?'<small>'+(p.gift?'礼物':'已实付 '+yuan(p.amount))+' · 只补日期</small>':'';
-  const date=d?'<label class="m37-date">购买日期 <small>选填</small><input data-m37-date type="date" aria-label="'+tx(title+' 购买日期')+'"></label>':'';
-  const action=set&&p?'<a class="m37-set" href="'+tx(purchaseUrl(p)+'/edit')+'">'+m35Glyph('box')+'整套购买，进入主记录补充。</a><small class="m37-set-msg">ⓘ 不对套装子册重复收费。</small>':
+  const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+'<input data-m37-date type="date" aria-label="'+tx(title+' 购买日期')+'"></label>':'';
+  const action=set&&p&&!dateOnly?'<a class="m37-set" href="'+tx(purchaseUrl(p)+'/edit')+'">'+m35Glyph('box')+'整套购买，进入主记录补充。</a><small class="m37-set-msg">ⓘ 不对套装子册重复收费。</small>':
    !p?'<small class="m37-new-note">尚无购买记录，保存前会确认新建。</small>':'';
   return '<article class="m37-row" data-m37-kind="'+localKind+'" data-m37-id="'+tx(id)+'" data-m37-rev="'+recordRevision(p||item)+'" data-m37-key="'+tx(identity)+'">'+
    '<div class="m37-row-art">'+editor+art+'</div><div class="m37-row-body"><div class="m37-row-head"><h2>'+tx(title)+'</h2>'+btn('查看详情 ›',detail,'m37-detail')+'</div>'+
@@ -2502,13 +2504,13 @@ function missingPrices({url:u,canEdit}){
  };
  const group=(title,rows,start)=>rows.length?'<section class="m37-group">'+(title?'<h2 class="m37-group-title">'+title+' <span>'+rows.length+'</span></h2>':'')+rows.map((r,i)=>row(r,i+start)).join('')+'</section>':'';
  const anything=price.length||date.length||missing.length;
- const scopeNote=widerQueue?'<br><small data-m37-scope>这里列出'+(cat?'该分类':'全部分类')+'的待补记录，不沿用流水的日期或搜索条件。'+(canEdit?'请勾选要补充的记录。':'')+'</small>':'';
- return head+'<p class="m37-info"><b aria-hidden="true">i</b>'+(scopeNote?'<span>未知价格不会按 0 元计算。'+scopeNote+'</span>':'未知价格不会按 0 元计算。')+'</p>'+
-  '<form data-form="m37" class="m37-form" novalidate>'+group('',price,0)+group('购买日期待补',date,price.length)+group('没有购买记录',missing,1)+
-  (!anything?blank('没有待补的价格或购买日期',btn('返回花费账本',back,'tiny')):'')+
+ const scopeNote=dateOnly?'<br><small data-m37-scope>只显示已有实付金额但没有购买日期的'+(cat?cat:'衣物和图书')+'。保存只补日期，不改金额或新建账目。</small>':widerQueue?'<br><small data-m37-scope>这里列出'+(cat?'该分类':'全部分类')+'的待补记录，不沿用流水的日期或搜索条件。'+(canEdit?'请勾选要补充的记录。':'')+'</small>':'';
+ return head+'<p class="m37-info"><b aria-hidden="true">i</b>'+(scopeNote?'<span>'+(dateOnly?'日期待补的实付只计入累计。':'未知价格不会按 0 元计算。')+scopeNote+'</span>':'未知价格不会按 0 元计算。')+'</p>'+
+  '<form data-form="m37" class="m37-form"'+(dateOnly?' data-m37-date-only':'')+' novalidate>'+group('',price,0)+group('购买日期待补',date,price.length)+group('没有购买记录',missing,1)+
+  (!anything?blank(dateOnly?'没有待补日期的实付款':'没有待补的价格或购买日期',btn('返回花费账本',back,'tiny')):'')+
   '<aside class="m37-tail"><span class="m37-tail-note"><b aria-hidden="true">⟳</b> 只更新对应购买记录。</span>'+media('backgrounds/m37-tail-original.webp','m37-tail-art')+'</aside>'+
   '<p data-m37-status class="m37-status" role="status" hidden></p>'+
-  (canEdit&&anything?'<button class="btn primary m37-save" type="submit">保存所选价格</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
+  (canEdit&&anything?'<button class="btn primary m37-save" type="submit">'+(dateOnly?'保存所选日期':'保存所选价格')+'</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
   '</form>';
 }
 function helpPage({url,settingsIdentity,appVersion}){

@@ -3506,7 +3506,7 @@ async function saveM37(f){
    if(kind!=='purchases')missing++;
    rows.push({kind,id,rev:Number(rev),...(kind!=='purchases'?{confirmed:true}:{}),...(gift?{gift:true}:amount!==null?{amount}:{}),...(date?{date}:{})});
   }
-  if(!rows.length)throw Error('请选择并填写至少一条价格、礼物或实际购买日期。');
+  if(!rows.length)throw Error(f.hasAttribute('data-m37-date-only')?'请选择并填写至少一条实际购买日期。':'请选择并填写至少一条价格、礼物或实际购买日期。');
   if(rows.length>priceBatchLimit)throw Error('每次最多保存 '+priceBatchLimit+' 条，请减少所选项目。');
   const signature=JSON.stringify(rows);
   if(f.dataset.signature!==signature){

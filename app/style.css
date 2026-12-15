@@ -466,6 +466,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m05-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .m05-meta a{background:#e3f1f5;color:#204e66;padding:5px;border-radius:11px;text-align:center;font-size:12px;font-weight:700}
 .m05-meta a+a{background:#fee9da;color:#864d35}.m05-meta b{font-size:15px}
+.m05-undated-nav{min-height:44px}
 .m05-source{text-align:center;font-size:10px;color:#796657}.m05-add{min-height:39px;justify-self:stretch}.m05-negative{color:#8d3b34}
 @media(max-width:350px){.m05-cats{gap:2px}.m05-cats .chip{font-size:11px;min-width:38px;padding-inline:5px}.m05-period summary{font-size:11px;padding-inline:5px}.m05-whale{width:49%}}
 
