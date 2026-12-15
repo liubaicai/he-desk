@@ -85,6 +85,44 @@ try{
  assert.equal(await hash(current),protectedHash);assert.equal(await hash(snapshot),candidateHash);
  console.log('PASS: synthetic WAL backup → read-only differences → exclusive app recovery copy; linked original and preview bytes match, protected snapshots and source unchanged.');
 
+ // Demonstrate that a later cleanup must be applied to an isolated restore before it can be considered usable.
+ const remove=(site,photos)=>fetch(site+'/api/media/batch-remove',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({photos})});
+ const photoPaths=[asset.preview,asset.preview.replace('/preview','/source')];
+ const activeMedia=await json(base,'/api/media'),activePhoto=activeMedia.find(row=>row.id===asset.id);
+ assert.ok(activePhoto);
+ assert.equal((await remove(base,[{id:asset.id,version:activePhoto.version}])).status,200);
+ const afterRemoval=await json(base,'/api/records');
+ for(const path of photoPaths)assert.equal((await fetch(base+path)).status,404);
+ const afterFile=join(folder,'after-cleanup.sqlite'),replayFile=join(folder,'only-cleanup-rehearsal.sqlite');
+ await createSnapshot(active,afterFile);
+ const afterHash=await hash(afterFile),cleanupPlan=await preflightSnapshot(afterFile,snapshot);
+ assert.equal(cleanupPlan.counts.candidateMediaAbsentFromCurrent,1);
+ assert.equal(cleanupPlan.reviewRequired,true);
+ await copyFile(snapshot,replayFile,constants.COPYFILE_EXCL);
+ const replay=await createApp({file:replayFile,mode:'local',deliver:null,catalogLookup:null});
+ try{
+  await once(replay.listen(0,'127.0.0.1'),'listening');
+  const site='http://127.0.0.1:'+replay.address().port;
+  const oldRows=await json(site,'/api/records');
+  for(const path of photoPaths)assert.equal((await fetch(site+path)).status,200);
+  const photo=(await json(site,'/api/media')).find(row=>row.id===asset.id);assert.ok(photo);
+  const stale=await remove(site,[{id:photo.id,version:'stale-rehearsal-only'}]);
+  assert.equal(stale.status,409);
+  assert.deepEqual(await json(site,'/api/records'),oldRows);
+  for(const path of photoPaths)assert.equal((await fetch(site+path)).status,200);
+  const removed=await remove(site,[{id:photo.id,version:photo.version}]);
+  assert.equal(removed.status,200);assert.deepEqual(await removed.json(),{removed:1});
+  for(const path of photoPaths)assert.equal((await fetch(site+path)).status,404);
+  const {garments}=await json(site,'/api/records');
+  assert.equal(garments.length,1);assert.equal(garments[0].id,'wal-fixture');
+  assert.equal(garments[0].name,'仅测试快照');assert.equal(garments[0].photo,null);
+ }finally{await close(replay);}
+ assert.equal(await hash(snapshot),candidateHash);
+ assert.equal(await hash(current),protectedHash);
+ assert.equal(await hash(afterFile),afterHash);
+ assert.deepEqual(await json(base,'/api/records'),afterRemoval);
+ console.log('PASS: a clean source warns that old backup would reintroduce photo; explicit matched cleanup on a disposable copy removes originals/previews without touching source or sealed snapshots.');
+
 }finally{
  try{if(app)await close(app);}finally{await rm(folder,{recursive:true,force:true});}
 }
