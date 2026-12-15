@@ -378,8 +378,11 @@ function openCoverCompare(intake){
   line.textContent='正在此设备比较封面…';result.replaceChildren();
   const timeout=setTimeout(()=>{if(current()){ctrl.abort();line.textContent='封面对比暂未完成，可改用书名或扫 ISBN。';}},8000);
   try{
-   try{await validateLocalPhoto(file);}catch(error){if(current())line.textContent=error.message+'，也可改用书名或扫 ISBN。';return;}
-   const r=await compareSavedCovers(file,list('books'),ctrl.signal);if(!current())return;
+   let type;
+   try{type=await validateLocalPhoto(file);}catch(error){if(current())line.textContent=error.message+'，也可改用书名或扫 ISBN。';return;}
+   if(!current())return;
+   const source=file.type?file:file.slice(0,file.size,type);
+   const r=await compareSavedCovers(source,list('books'),ctrl.signal);if(!current())return;
    const coverage=r.checked?'已比较 '+r.checked+' / '+r.total+' 张可比封面。':'';
    if(!r.candidate){line.textContent=({none:'当前书库没有可比较的封面。',unreadable:'暂时读不到已存的封面。',ambiguous:'仅凭封面无法区分，请核对书名或扫 ISBN。',unclear:'没找到足够相似的清晰封面，不代表没有这本书。'})[r.reason]+' '+coverage;return;}
    line.textContent='发现一张相似封面，只作核对线索，不代表同版。 '+coverage;

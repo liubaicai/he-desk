@@ -10,6 +10,10 @@ export async function localPhotoTypeFromBytes(file){
  return '';
 }
 export async function validateLocalPhoto(file){
- if(!file||file.size<12||file.size>max||!localPhotoTypes.has(file.type))throw Error('请选择 20 MB 以内的 JPEG、PNG 或 WebP 图片');
- if(await localPhotoTypeFromBytes(file)!==file.type)throw Error('图片格式与文件内容不一致，请换张照片');
+ const supportedError='请选择 20 MB 以内的 JPEG、PNG 或 WebP 图片';
+ if(!file||file.size<12||file.size>max||file.type&&!localPhotoTypes.has(file.type))throw Error(supportedError);
+ const type=await localPhotoTypeFromBytes(file);
+ if(file.type&&type!==file.type)throw Error('图片格式与文件内容不一致，请换张照片');
+ if(!type)throw Error(supportedError);
+ return type;
 }
