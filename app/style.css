@@ -867,7 +867,8 @@ main.m16-main{width:min(100%,540px);max-width:none;margin-inline:auto;padding:0 
 .m16-preview-piece .m15-thumb .m15-thumb-placeholder{max-width:80px}
 .m16-extra{position:absolute;right:4%;bottom:9%;font-size:11px;padding:1px 4px;background:#fff3df;border-radius:7px}
 .m16-advice{display:grid;grid-template-columns:clamp(38px,14vw,61px) minmax(0,1fr);align-items:center;gap:8px;padding:6px 8px;border-radius:19px;background:linear-gradient(120deg,#eeefec,#e7eef1 66%,#faf0e9);color:#214d60}
-.m16-advice img{height:39px;width:100%;object-fit:contain}.m16-advice h2{font-size:clamp(15px,4.65vw,24px);line-height:1.18;font-weight:860;overflow-wrap:anywhere}
+.m16-advice img{height:39px;width:100%;object-fit:contain}.m16-advice h2{font-size:clamp(15px,4.65vw,24px);line-height:1.18;font-weight:860;overflow-wrap:anywhere;text-wrap:balance}
+.m16-advice-part{display:inline-block;white-space:nowrap}
 .m16-advice p{font-size:clamp(12px,3.6vw,16px);line-height:1.35;color:#614437;margin:3px 0 0;overflow-wrap:anywhere}
 .m16-weather{display:flex;align-items:center;gap:4px;font-size:clamp(10px,2.95vw,12px);line-height:1.25;color:#694f3e;margin:0 10px}
 .m16-weather .icon{width:18px;height:18px;flex:none}
