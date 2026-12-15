@@ -78,10 +78,10 @@ function startupFallback(errorKind='offline'){
 function tab(path){return /^(\/wardrobe|\/try-on|\/outfits|\/wear-logs)/.test(path)?'wardrobe':/^(\/book|\/reading|\/catalog)/.test(path)?'bookshelf':path.startsWith('/growth')?'growth':path.startsWith('/spending')?'spending':'today';}
 function clearInviteShare(){userFlow.inviteId=null;userFlow.inviteLink=null;userFlow.inviteExpires=null;}
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
-function go(href,{replace=false}={}){
+function go(href,{replace=false,m46Selection}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
  history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search+to.hash);
- render(true);
+ render(true,m46Selection);
 }
 function openPrimaryTab(path){
  const key=tabScope();mainTabResume.use(key);
@@ -97,17 +97,19 @@ function openPrimaryTab(path){
  }
 }
 function brand(today=false){return `<a class="brand" href="/today"><img src="${A}${today?'decorations/decoration-whale.svg':'brand/mark-light.svg'}" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
-function render(scroll=false){
+function render(scroll=false,m46Selection){
  if(!manifest){startupFallback();return;}
- try{renderPage(scroll);startupBlocked=false;}catch{startupFallback('render');}
+ try{renderPage(scroll,m46Selection);startupBlocked=false;}catch{startupFallback('render');}
 }
-function renderPage(scroll=false){
+function renderPage(scroll=false,m46Selection){
  familyLoad?.abort();mediaLoad?.abort();homeJobsLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
  if(redirect){history.replaceState({},'',redirect);target=match(new URL(location.href));}
- context=target;mainTabResume.use(tabScope());
+ context=target;
+ if(m46Selection&&target.page?.id==='M46')context.m46Selection=m46Selection;
+ mainTabResume.use(tabScope());
  const display=readDeviceDisplay(userFlow.session.account?.id,state.settings);
  document.documentElement.dataset.scale=display.displayScale;
  document.documentElement.dataset.motion=display.motion;
@@ -242,6 +244,27 @@ function loadHomePending(current,node){
   if(homeJobsLoad===ctl)homeJobsLoad=null;
  });
 }
+function photoSelectionRows(root,assets){
+ const versions=new Map(assets.map(x=>[x.id,x.version]));
+ return Array.from(root.querySelectorAll('form[data-form=media-cleanup-review] [name=asset]'),input=>[input,versions.get(input.value)]);
+}
+const photoSelectionSignature=rows=>JSON.stringify(rows.map(([input,version])=>[input.value,version]).sort());
+function keepPhotoScopeChoices(link){
+ const from=context.url,to=new URL(link.href);
+ if(!Array.isArray(mediaRows)||mediaBusy||to.pathname!==from.pathname||
+    !(userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'))return null;
+ // Only the two tabs which show the same photo set are eligible.
+ if(![from,to].every(u=>u.searchParams.getAll('type').length<=1&&['','photo'].includes(u.searchParams.get('type')||'')&&
+    u.searchParams.getAll('manage').length===1&&u.searchParams.get('manage')==='1')||
+    from.searchParams.get('type')===to.searchParams.get('type'))return null;
+ const comparable=u=>{const p=new URLSearchParams(u.search);p.delete('type');p.sort();return String(p);};
+ if(comparable(from)!==comparable(to))return null;
+ const rows=photoSelectionRows(app,mediaRows),picked=rows.filter(([input])=>input.checked).map(([input])=>input.value);
+ if(!picked.length||rows.some(([,version])=>typeof version!=='string'))return null;
+ const session=userFlow.session;
+ const scope=JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
+ return {session,scope,picked,signature:photoSelectionSignature(rows)};
+}
 function paintMedia(current,x){
  const main=app.querySelector('main'),initial=mediaRows===null;
  if(JSON.stringify(mediaRows)!==JSON.stringify(x)||main.querySelector('[data-media-error]')){
@@ -249,6 +272,16 @@ function paintMedia(current,x){
   const action=focus?.dataset.action,value=focus?.dataset.value,href=focus?.getAttribute('href');
   const timelineOpen=main.querySelector('.m13-events')?.open;
   mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id)):mediaView(current,x,userFlow.session.account?.role);
+  const selection=current.m46Selection;
+  if(selection){
+   delete current.m46Selection;
+   const rows=photoSelectionRows(main,x);
+   if(selection.session===userFlow.session&&photoSelectionSignature(rows)===selection.signature){
+    const checked=rows.map(([input])=>input).filter(input=>selection.picked.includes(input.value));
+    for(const input of checked)input.checked=true;
+    checked[0]?.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+  }
   const events=main.querySelector('.m13-events');
   if(timelineOpen&&events)events.open=true;
   if(initial&&current.page.id==='M47'&&current.url.hash){
@@ -264,7 +297,12 @@ async function fetchMedia(){
  let timedOut=false;
  const timeout=current.page.id==='M47'?setTimeout(()=>{timedOut=true;ctl.abort();},10000):null;
  try{
-  const x=await loadMedia(current,ctl.signal);
+  const selection=current.m46Selection;
+  const x=selection?await fetch('/api/media',{signal:ctl.signal,cache:'no-store',headers:{'x-he-cleanup-scope':selection.scope}}).then(async response=>{
+   if(!response.ok)throw Error('未能核对照片范围');
+   const rows=await response.json();if(!Array.isArray(rows))throw Error('未能核对照片范围');
+   return rows;
+  }):await loadMedia(current,ctl.signal);
   if(timedOut)throw Error('读取任务列表超时');
   if(context!==current||mediaLoad!==ctl)return;
   mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
@@ -273,6 +311,7 @@ async function fetchMedia(){
   if(sync)sync.textContent='最近同步 '+mediaLastSync;
  }catch(e){
   if(context!==current||mediaLoad!==ctl||e.name==='AbortError'&&!timedOut)return;
+  delete current.m46Selection;
   const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?'读取任务列表超时':e.message)+' '+control('重新加载','media-refresh','','tiny');
   if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
    mediaRows=null;
@@ -1231,6 +1270,10 @@ async function click(e){
   if(photoBack&&!camera.busy&&
      (Object.keys(camera.pending).length||Object.keys(camera.uploads).length)&&
      !confirm('有未保存的照片。返回将放弃本次选图，已保存的照片不会改变。确定返回吗？'))return;
+  if(context.page?.id==='M46'&&link.matches('.m46-tabs a')){
+   go(link.href,{m46Selection:keepPhotoScopeChoices(link)});
+   return;
+  }
   if(context.page?.id==='M14'&&link.pathname==='/outfits'&&link.matches('.m14-tabs .m14-tab')){
    navigateOutfitFilters(new URL(link.href));return;
   }
