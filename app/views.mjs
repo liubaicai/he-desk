@@ -575,7 +575,9 @@ function bookList({url:u,canEdit=true}){
 }
 function bookEdit({id,url:u,canEdit=true}){
  const fresh=u.pathname.startsWith('/books/drafts/'),b=one(fresh?'drafts':'books',id),shelf=fresh?bookDraftShelf(u.searchParams):'';
- const back=fresh?(shelf?bookDraftShelfBack(shelf,id):'/books/new?draftId='+encodeURIComponent(id)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
+ const wishSource=fresh&&!shelf&&b?.wishlistId&&wishlistCheckContext(u.searchParams);
+ const wishBack=wishSource&&wishSource.id===b.wishlistId?wishlistCheckReturn(u.searchParams):'';
+ const back=fresh?(shelf?bookDraftShelfBack(shelf,id):wishBack||'/books/new?draftId='+encodeURIComponent(id)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
  if(!b||fresh&&b.kind!=='books'||!canEdit)return heading('确认图书信息')+blank('没有可编辑的图书',shelf?btn('返回草稿箱',bookDraftShelfBack(shelf)):btn('返回图书管理','/books'));
  const logo=media('brand/wordmark-zh-light.svg','m23-brand-mark');
  const label=(title,ico,badge='')=>`${icon(ico)}<span>${title}</span>${badge?`<b>${tx(badge)}</b>`:''}${icon('chevron-down')}`;
@@ -609,7 +611,7 @@ function bookEdit({id,url:u,canEdit=true}){
  b.members?.length?`<p>已登记 ${b.members.length} 个册目，${btn('到套装详情管理册目',back,'tiny')}</p>`:'';
  const provenance=fresh?`<div class="m23-source">${btn('更正 ISBN 或补拍资料',bookDraftShelfLink('/books/new?draftId='+encodeURIComponent(id),shelf),'tiny')}${btn('核对候选版本',bookEvidenceURL(pathForDraft(id,'matches'),qs,id),'tiny')}${b.editionNeedsReview?'<p>旧版资料待复核，请核对字段和封面。</p>':''}</div>`:'';
  return `<div class="m23-mast" aria-hidden="true">${media('decorations/m23-editor-house-original.webp','m23-lamp')}${logo}${media('decorations/m23-editor-shelf-original.webp','m23-pothos')}</div>
- <header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
+ <header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':wishBack?'返回想读清单':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
  <section class="m23-cover-hero">${img(b.photo,b.name,'m23-cover')||`<div class="m23-cover m23-cover-empty">${icon('book-closed')}<small>暂无封面</small></div>`}<div class="m23-hero-name"><span>${tx(viaMatch)}</span><h2>${tx(title)}</h2></div>${media('backgrounds/bg-book-editor-original-reader.webp','m23-plush')}</section>
  <form id="m23-editor" class="m23-form" data-form="book" data-id="${tx(id)}" data-draft="${fresh?'yes':'no'}" data-rev="${b._rev??(b.demo?0:1)}">
  <section class="m23-basics"><h2>${icon('book-open')} 基本信息</h2><div class="m23-basics-fields">
@@ -659,15 +661,15 @@ function wishlistCheckReturn(params){
  if(term)link.set('q',term);if(status)link.set('status',status);
  return '/books/wishlist'+(link.size?'?'+link:'')+(inResults?'#'+wishlistAnchor(id):'');
 }
-const wishlistOriginBook=book=>!!book&&!book.archived&&!book.deleted&&book.format!=='set';
+const wishlistOriginBook=book=>!!book&&!book.archived&&!book.deleted;
 function wishlistBookReturn(p,book){
  const allowed=['from','wishId','wishStatus','wishQ'],keys=[...p.keys()];
  if(!wishlistOriginBook(book)||p.get('from')!=='wishlist'||keys.some(k=>!allowed.includes(k))||new Set(keys).size!==keys.length)return '';
  const id=p.get('wishId'),anchor=wishlistAnchor(id),wish=anchor&&one('wishlist',id);
  const status=p.get('wishStatus')||'',term=p.get('wishQ')||'';
- if(!wish||wish.status!=='已购买'||wish.ownedId!==book.id||status&&status!=='已购买'||term!==term.trim().slice(0,100)||!normText(wish.name).includes(normText(term)))return '';
+ if(!wish||wish.status!=='已购买'||wish.ownedId!==book.id||status&&!['想读','已购买'].includes(status)||term!==term.trim().slice(0,100)||!normText(wish.name).includes(normText(term)))return '';
  const q=new URLSearchParams();if(term)q.set('q',term);if(status)q.set('status',status);
- return '/books/wishlist'+(q.size?'?'+q:'')+'#'+anchor;
+ return '/books/wishlist'+(q.size?'?'+q:'')+(wishlistInFilter(wish,status)?'#'+anchor:'');
 }
 function bookDetail({id,url:u,canEdit=true}){
  const q=u.searchParams,b=historicalBook(id);
@@ -955,7 +957,7 @@ function setOrigin(u,id,mode='',slot=''){
  return out.pathname+out.search;
 }
 function bookSet({id,url:u,canEdit=true}){
- const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
+ const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=wishlistBookReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
  const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;

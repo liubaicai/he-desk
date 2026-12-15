@@ -16,7 +16,7 @@ import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from
 import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
-import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
+import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
@@ -2371,7 +2371,11 @@ async function click(e){
       if(!d)throw Error('未找到已保存的草稿，请核对清单后再试。');
      }
     }
-    if(active())go('/books/drafts/'+encodeURIComponent(d.id)+'/review');
+    if(active()){
+     const f=from.url.searchParams.get('status'),term=(from.url.searchParams.get('q')||'').trim().slice(0,100);
+     const wish=new URLSearchParams({fromWishlist:v,...(f==='想读'?{wishStatus:f}:{}),...(term?{wishQ:term}:{})});
+     go('/books/drafts/'+encodeURIComponent(d.id)+'/review?'+wish);
+    }
    }catch(e){if(active())pop(e.message);}
    finally{if(b.isConnected)b.disabled=false;}
    break;
@@ -2945,7 +2949,11 @@ async function saveBookEditor(f,data,mode){
   }
   if(context===scope){
    const path=(row.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(id);
-   const from=bookListOrigin(scope.url.searchParams);go(from?booksURL(path,scope.url.searchParams,{from}):path);
+   const wish=fresh&&!bookDraftShelf(scope.url.searchParams)&&wishlistCheckContext(scope.url.searchParams);
+   const linked=wish&&wish.id===subject.wishlistId&&one('wishlist',wish.id)?.ownedId===row.id;
+   const from=bookListOrigin(scope.url.searchParams);
+   go(linked?path+'?'+new URLSearchParams({from:'wishlist',wishId:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})}):
+    from?booksURL(path,scope.url.searchParams,{from}):path);
   }
  }catch(e){
   if(context!==scope)return;
