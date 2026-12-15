@@ -8,9 +8,9 @@ import {createApp} from '../app/server.mjs';
 import {todayInHouse} from '../app/ledger.mjs';
 import {growthThemes} from '../app/growth.mjs';
 
-const {values:{lan,port='4173',cert,key,ca,help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},cert:{type:'string'},key:{type:'string'},ca:{type:'string'},help:{type:'boolean',short:'h'}}});
+const {values:{lan,port='4173',cert,key,ca,workflows=false,help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},cert:{type:'string'},key:{type:'string'},ca:{type:'string'},workflows:{type:'boolean'},help:{type:'boolean',short:'h'}}});
 if(help){
- console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4] [--cert 证书.pem --key 私钥.pem [--ca 签发CA.pem]]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
+ console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4] [--cert 证书.pem --key 私钥.pem [--ca 签发CA.pem]] [--workflows]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
  process.exit(0);
 }
 if(!/^\d{1,5}$/.test(port)||Number(port)>65535)throw Error('端口必须为 0 至 65535。');
@@ -25,8 +25,8 @@ const host=lan??'127.0.0.1';
 if((cert!==undefined)!==(key!==undefined)||cert!==undefined&&(!cert||!key)||ca!==undefined&&(!ca||!cert))throw Error('HTTPS 需要同时指定 --cert 和 --key；--ca 仅用于 HTTPS。');
 const tls=cert?{cert:await readFile(cert),key:await readFile(key),minVersion:'TLSv1.2'}:null;
 const trust=ca?await readFile(ca):undefined;
-const seedOverHTTPS=(url,origin,payload)=>new Promise((ok,no)=>{
- const request=secureRequest(url,{method:'PUT',ca:trust,rejectUnauthorized:true,headers:{'content-type':'application/json','content-length':Buffer.byteLength(payload),origin}},response=>{
+const seedOverHTTPS=(url,origin,method,contentType,payload)=>new Promise((ok,no)=>{
+ const request=secureRequest(url,{method,ca:trust,rejectUnauthorized:true,headers:{'content-type':contentType,'content-length':Buffer.byteLength(payload),origin}},response=>{
   let text='';response.setEncoding('utf8');response.on('data',s=>text+=s);
   response.on('end',()=>ok({status:response.statusCode,text}));response.on('error',no);
  });
@@ -38,16 +38,39 @@ try{
  app.listen(Number(port),host);
  await once(app,'listening');
  const origin=(tls?'https://':'http://')+host+':'+app.address().port;
- const write=async(kind,id,fields)=>{
-  const url=origin+'/api/records/'+kind+'/'+id,body=JSON.stringify(fields);
-  if(tls){
-   const {status,text}=await seedOverHTTPS(url,origin,body);
-   if(status!==200)throw Error('不能初始化合成记录 '+id+'：'+status+' '+text);
-  }else{
-   const r=await fetch(url,{method:'PUT',headers:{'content-type':'application/json',origin},body});
-   if(!r.ok)throw Error('不能初始化合成记录 '+id+'：'+r.status+' '+await r.text());
+ const call=async(path,method,payload,contentType='application/json')=>{
+  const url=origin+path;
+  let status,text;
+  if(tls)({status,text}=await seedOverHTTPS(url,origin,method,contentType,payload));
+  else{
+   const response=await fetch(url,{method,headers:{'content-type':contentType,origin},body:payload,signal:AbortSignal.timeout(8000)});
+   status=response.status;text=await response.text();
   }
+  if(status!==200)throw Error('不能初始化合成记录 '+path+'：'+status+' '+text);
+  return JSON.parse(text);
  };
+ const write=(kind,id,fields)=>call('/api/records/'+kind+'/'+id,'PUT',JSON.stringify(fields));
+ async function seedWorkflows(){
+  const upload=async angle=>{
+   const bytes=await readFile(new URL('../public/assets/samples/garments/sample-phone-review-'+angle+'.jpg',import.meta.url));
+   const len=Buffer.alloc(4);len.writeUInt32BE(bytes.length);
+   return call('/api/media','POST',Buffer.concat([len,bytes,bytes]),'application/octet-stream');
+  };
+  const front=await upload('front'),back=await upload('back');
+  await write('garments','cardigan-blue',{name:'蓝色开衫',category:'上装',care:'可穿',fit:'合身',season:'春秋',size:'90',photo:front.preview,back:back.preview});
+  await write('drafts','phone-review-garment',{kind:'garments',childId:'phone-review-child',name:'合成衣物草稿',category:'上装',created:day,photo:front.preview,back:back.preview});
+  await write('drafts','phone-review-book',{kind:'books',name:'动物朋友',created:day});
+  await write('books','phone-review-set',{name:'合成小小动物套装',format:'set',readingStatus:'在读',inventoryStatus:'在家',setCount:2,members:[{bookId:'animal-friends',name:'动物朋友'},{name:'第二册（只登记书名）'}]});
+  const job=await call('/api/jobs','POST',JSON.stringify({type:'photo-check',kind:'drafts',target:'phone-review-garment'}));
+  return [
+   ['衣物草稿','/wardrobe/drafts/phone-review-garment/review'],
+   ['图书草稿候选','/books/drafts/phone-review-book/matches'],
+   ['套装册目','/book-sets/phone-review-set'],
+   ['家长观察','/growth/observations/phone-review-observation-0'],
+   ['衣物照片素材','/settings/assets?type=photo&ownerId=cardigan-blue&ownerKind=garments'],
+   ['照片核对任务','/tasks/'+encodeURIComponent(job.id)],
+  ];
+ }
  const thumb=(type,id)=>'/assets/samples/'+type+'/sample-'+(type==='books'?'book':'garment')+'-'+id+'-thumb.webp';
  await write('settings','home',{demo:false,household:'合成验收小屋',nickname:'验收宝宝',childId:'phone-review-child'});
  await write('weather','home',{date:day,city:'杭州',temp:18,space:'室外',rain:'no',activity:'日常',minutes:60});
@@ -75,12 +98,17 @@ try{
  ])await write('purchases',id,{name,category,amount,date:month+'-01',...(refund?{refund,refundDate:day}:{})});
  await write('purchases','p-unpriced',{name:'待补金额样品',category:'衣物',amount:null,date:''});
  await write('purchases','p-gift',{name:'合成礼物',category:'图书',amount:null,date:day,gift:true});
+ const workflowLinks=workflows?await seedWorkflows():[];
  console.log('仅用于验收：这个小屋没有真实家庭资料、外部投递或在线书目，退出后更改全部丢弃。');
  console.log('今日 '+origin+'/today');
  console.log('衣柜 '+origin+'/wardrobe');
  console.log('书架 '+origin+'/bookshelf');
  console.log('成长 '+origin+'/growth');
  console.log('账本 '+origin+'/spending?period=month&month='+month);
+ if(workflowLinks.length){
+  console.log('可选流程已准备：使用预置合成照片、草稿、套装和本地核对队列；不会启动云端处理。');
+  for(const [name,path] of workflowLinks)console.log(name+' '+origin+path);
+ }
  if(lan)console.log('仅供同一可信私有网络临时使用，不要输入真实资料，不要配置公网转发。');
  if(lan&&!tls)console.log('当前是普通 HTTP，不能用于手机上的安全环境写入验收。');
  if(tls)console.log('手机也须信任证书且地址匹配；遇到证书警告请停止，不要绕过。');
