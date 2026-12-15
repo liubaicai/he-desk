@@ -918,7 +918,7 @@ main.m17-main{width:min(100%,540px);max-width:none;min-height:100svh;margin-inli
 .m17-tick:not(:last-child):after{position:absolute;content:"";width:2px;left:-17px;height:100%;top:48%;background:linear-gradient(#ae8d73 0 59%,#7771 59% 100%);z-index:0}
 .m17-tick.active:before{border-color:#387083;background:#5a93a3}.m17-tick.active:after{background:linear-gradient(#74a1ae,#a8b4b5)}
 .m17-tick a{display:grid;grid-template-columns:clamp(26px,10vw,45px) max-content minmax(0,1fr) auto;align-items:center;gap:clamp(6px,2.4vw,13px);min-height:44px;padding:3px 9px;background:#fff5e9;border:1px solid #f4e6d7;border-radius:14px;box-shadow:0 2px 3px #9869411b;font-size:clamp(13px,4.2vw,18px);font-weight:850;color:#63422f}
-.m17-tick time{line-height:1.1;white-space:nowrap}.m17-tick time small{display:block;font-size:.72em;font-weight:700}.m17-tick a img{width:100%;height:32px;object-fit:contain}.m17-tick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m17-tick.active a{background:linear-gradient(113deg,#639caf,#347586);border-color:#518893;color:#fff}.m17-tick svg{width:17px;height:17px}
+.m17-tick time{line-height:1.1;white-space:nowrap}.m17-tick time small{display:block;font-size:.72em;font-weight:700}.m17-tick a img{width:100%;height:36px;object-fit:contain}.m17-tick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m17-tick.active a{background:linear-gradient(113deg,#639caf,#347586);border-color:#518893;color:#fff}.m17-tick svg{width:17px;height:17px}
 .m17-card{min-width:0;display:grid;gap:5px;padding:9px 11px;border:1px solid #fff9ef;border-radius:21px;background:#fff5eac9;box-shadow:0 2px 5px #a4755330}
 .m17-wood{min-width:0;display:flex;align-items:center;gap:8px;padding:5px 13px;min-height:36px;border:1px solid #f0c89f;border-radius:22px;background:repeating-linear-gradient(3deg,#efd2af55 1px,#eac19d60 3px,#f7ddbd36 7px,#fff2da54 14px),linear-gradient(110deg,#f8d8b3,#f6d2a8 73%,#ecc399);box-shadow:0 2px 3px #ae7a4931}
 .m17-wood h2{flex:1;min-width:0;font-size:clamp(15px,4.45vw,20px);line-height:1.2;overflow-wrap:anywhere;font-weight:860;color:#62402c}
@@ -955,6 +955,8 @@ main.m17-main{width:min(100%,540px);max-width:none;min-height:100svh;margin-inli
 .m17-pick-list{display:grid;gap:3px;max-height:170px;overflow:auto}.m17-pick-list label{display:flex;align-items:center;gap:7px;padding:5px;background:#fffaf2;border-radius:5px}
 .m17-pick-list input{width:18px;height:18px;margin:0;accent-color:#437f97}
 .m17-save{width:100%;border-radius:27px;min-height:41px;padding:5px;font-size:clamp(15px,4.65vw,20px);background:linear-gradient(111deg,#5a98ac,#36748a);box-shadow:0 2px 3px #956f4d38}
+.m17-delete,.m17-card [data-action=m17-delete-check]{min-height:44px;min-width:44px}
+.m17-card [data-action=m17-delete-check][hidden]{display:none}
 .m17-delete{justify-self:center;border:0;background:none;color:#8f473e;text-decoration:underline;padding:6px 8px;font-weight:700;font-size:13px;cursor:pointer}
 .m17-read-meta,.m17-form-status{margin:4px 5px;color:#765b48;font-size:13px;overflow-wrap:anywhere}.m17-form-status{background:#fae3d6;padding:6px 8px;border-radius:8px;color:#8a392d}.m17-form-status[hidden]{display:none}
 .m17-empty{display:grid;justify-items:center;gap:12px;padding:27px 8px;background:#fff5e9;border-radius:17px;color:#755640}

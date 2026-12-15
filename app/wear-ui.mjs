@@ -18,7 +18,7 @@ function shortDate(s,stack=false){
 const ordered=(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id).localeCompare(String(a.id));
 const outdoors=s=>/户外|公园|散步|出游|室外|游乐/.test(s||'');
 const parkScene=s=>/^(?:(?:户外|室外)[\s·・/—-]*)?公园(?:散步)?$/.test((s||'').trim());
-const sceneMark=(s)=>img(outdoors(s)?'decorations/decoration-sprout.svg':'decorations/prop-house-lamp-thumb.webp');
+const sceneMark=(s)=>img(outdoors(s)?'decorations/m17-timeline-park-original.webp':'decorations/m17-timeline-room-original.webp');
 const garment=id=>one('garments',id);
 const thumb=(z)=>editorThumb({...z,slot:garmentSlot(z)||'other'});
 const link=(c,url,cl='')=>'<a class="'+cl+'" href="'+tx(url)+'">'+c+'</a>';
