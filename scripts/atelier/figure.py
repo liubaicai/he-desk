@@ -32,10 +32,12 @@ def knit(c,name,amount=.10):
     return mat(name,tex=tex(name,color(c)*q[...,None]),light=.115)
 def run(r):
     neck=Net()
-    loft(neck,[(229,0,777,45,44),(258,0,776,54,55),(289,0,776,47,48),(306,0,775,53,55),(329,0,774,82,66),(346,0,774,70,54)],
-         lambda p: between('neck','head',sm(p[2],294,256)) if p[2]<297 else torso(p),m=19)
+    # The portrait now continues into the neck. Keep the hidden overlap inside it.
+    loft(neck,[(263,0,775,37,38),(284,0,775,41,43),(291,0,775,44,46.5),
+         (297,0,775,47.2,48.7),(303,0,775,50,51),(311,0,775,57,58),(329,0,774,82,66),(346,0,774,70,54)],
+         lambda p: between('neck','head',sm(p[2],294,256)) if p[2]<297 else torso(p),m=23)
     u,v=fields(192,128)
-    skin=tint(color('ce865e'),color('ffca9e'),soft(v,.29,.8))
+    skin=tint(color('e7a579'),color('ffca9e'),soft(v,.46,.83))
     neck.out('Neck',BODY,mat('Apricot',tex=tex('Apricot',skin),light=.17),r)
     vest=Net()
     loft(vest,[(301,0,775,54,55),(315,0,775,87,65),(335,0,775,107,76),(365,0,775,111,81),

@@ -63,6 +63,8 @@ test('existing wardrobe reviews mount on the new rig without rewriting their sou
  setBase.run(legacy,v.id);
  const garment=(await api('/api/records')).garments[0];
  assert.equal(garment.modelVersion.base,legacy);
+ assert.equal(resolveModel(garment,{...v,base:'atelier-v3@1635b156'}).model.base,baseRevision);
+ assert.equal(resolveModel(garment,{...v,base:'atelier-v3@89405d08'}).model.base,baseRevision);
  assert.equal(resolveModel(garment,{...v,base:'turnaround-v2@79878c2d'}).model.base,baseRevision);
  assert.deepEqual(resolveModel(garment).model,{version:v.id,template:v.template,color:v.color,base:baseRevision,garment:target});
  const unknown='wardrobe-v1@00000000';
