@@ -2134,10 +2134,11 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 
 /* M48 · Archived items and safeguarded restoration */
 .m48-main{min-height:100dvh;min-width:0;gap:8px;padding:0 10px calc(15px + env(safe-area-inset-bottom));background:#fcf1e7;color:#463429}
-.m48-head{display:flex;align-items:center;gap:7px;min-height:48px}
-.m48-head a{flex:none;width:44px;height:44px;display:grid;place-items:center}
-.m48-head h1{font-size:22px;margin:0;color:#463229}
-.m48-brand{width:min(30%,120px);margin-left:auto;height:28px;object-fit:contain}
+.m48-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:44px 24px;align-items:center;gap:1px 7px}
+.m48-head a{grid-area:1/1;width:44px;height:44px;display:grid;place-items:center}
+.m48-head h1{grid-area:1/2;font-size:clamp(18px,5.7vw,24px);margin:0;color:#463229}
+.m48-brand{grid-area:2/1/3/3;width:118px;height:24px;margin-left:6px;object-fit:contain}
+.m48-head .m48-search-toggle{grid-area:1/3}
 .m48-hero{isolation:isolate;position:relative;min-height:clamp(105px,31vw,128px);border-radius:14px;padding:13px 52% 8px 10px;background:linear-gradient(120deg,#fef6ec,#f2dbc4);overflow:hidden}
 .m48-hero h2{font-size:clamp(17px,5vw,21px);margin:0}.m48-hero p{font-size:12px;color:#68584f;margin:4px 0}
 .m48-chest{position:absolute;z-index:-1;right:0;bottom:0;width:clamp(155px,53vw,230px);height:auto;pointer-events:none}
@@ -2149,6 +2150,9 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m48-thumb{display:grid;place-items:center;width:83px;height:81px;object-fit:cover;border-radius:9px;background:#f1e1d5}
 .m48-item-title{font-size:16px;font-weight:800;color:#3e2c22;text-decoration:none;overflow-wrap:anywhere}
 .m48-tag{margin-left:5px;border-radius:8px;background:#e4eef1;color:#3a6273;padding:1px 5px;white-space:nowrap;font-size:11px}
+.m48-tag[data-disposition=gifted]{background:#fceedf;color:#935022}
+.m48-row .m48-purchase-retained{display:flex;gap:4px;align-items:center;margin:3px 0;color:#695444}
+.m48-purchase-retained .icon{width:13px;height:13px;flex:none}
 .m48-row small,.m48-foot{display:block;font-size:11px;color:#66574e}
 .m48-actions{display:flex;gap:5px;flex-wrap:wrap}
 .m48-actions .btn,.m48-foot .btn{min-height:44px}
