@@ -128,7 +128,7 @@ function members(){
  const prop=(kind,c)=>'<img class="'+c+'" src="'+A+'decorations/'+kind+'.webp" alt="">';
  const why={admin:'可管理家庭、成员与邀请',editor:'可查看、添加与编辑家庭内容',viewer:'仅可查看共享内容，不能编辑'};
  const rename=admin||isLocal&&u?.home?'<details class="m41-rename"><summary>编辑</summary>'+form('rename',field('name','小屋名称',v.name,'required maxlength="40"')+submit('保存名称','tiny'))+'</details>':'';
- return '<section class="m41-home">'+prop('prop-pothos-thumb','m41-plant')+prop('prop-oak-plank-thumb','m41-plank')+prop('prop-whale-plush','m41-whale')+
+ return '<section class="m41-home">'+prop('prop-oak-plank-thumb','m41-plank')+prop('m41-home-left-original','m41-home-left')+prop('m41-home-right-original','m41-home-right')+
  '<div class="m41-home-name"><h1>'+tx(v.name||'本机小屋')+'</h1>'+rename+
  (isLocal&&!u?.home?nav('/onboarding','设置小屋','tiny'):'')+'</div></section>'+
  '<section class="m41-box"><h2>'+mark('nav-growth-outline')+'已加入（'+v.members.length+'）</h2>'+
