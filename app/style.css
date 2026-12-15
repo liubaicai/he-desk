@@ -2894,3 +2894,20 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m23-copy-list label:not([hidden]){display:grid;grid-template-columns:17px minmax(0,1fr);gap:6px;min-height:44px;align-items:center;overflow-wrap:anywhere}
 .m23-copy-list label[hidden]{display:none}
 .m23-copy-list small{padding-inline-start:0}
+
+/* M41: keep the design's shelf heading, bottom illustrations and real actions. */
+.m41-home-name{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 7px;margin-inline:clamp(55px,18vw,73px)}
+.m41-home h1{min-width:0}
+.m41-rename[open]{width:100%;padding-bottom:3px}
+.m41-rename summary{display:grid;place-items:center;min-width:44px;min-height:44px;margin:auto;list-style:none}
+.m41-rename summary::-webkit-details-marker{display:none}
+.m41-rename summary span{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:999px;border:1px solid #d8c8b8;color:#4d5558;white-space:nowrap}
+.m41-rename summary img{width:12px;height:12px;object-fit:contain}
+.m41-share-note,.m41-admin-note{display:flex;justify-content:center;align-items:center;gap:5px}
+.m41-share-note img,.m41-admin-note img{width:15px;height:15px;flex:none}
+.m41-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;min-height:46px;gap:6px}
+.m41-footer img{width:100%;height:auto;display:block;pointer-events:none}
+.m41-footer-books{grid-column:1;grid-row:1;justify-self:start;max-width:75px;mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.m41-footer-whale{grid-column:3;grid-row:1;justify-self:end;max-width:86px;mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.m41-footer .m41-leave{grid-column:2;grid-row:1;align-self:center;min-height:44px;white-space:nowrap}
+.m41-head a{width:44px;height:44px}

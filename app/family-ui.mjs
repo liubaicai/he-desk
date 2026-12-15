@@ -152,7 +152,7 @@ function members(){
  const mark=(kind)=>'<img src="'+A+'icons/'+kind+'.svg" alt="">';
  const prop=(kind,c)=>'<img class="'+c+'" src="'+A+'decorations/'+kind+'.webp" alt="">';
  const why={admin:'可管理家庭、成员与邀请',editor:'可查看、添加与编辑家庭内容',viewer:'仅可查看共享内容，不能编辑'};
- const rename=admin||isLocal&&u?.home?'<details class="m41-rename"><summary>编辑</summary>'+form('rename',field('name','小屋名称',v.name,'required maxlength="40"')+submit('保存名称','tiny'))+'</details>':'';
+ const rename=admin||isLocal&&u?.home?'<details class="m41-rename"><summary aria-label="编辑小屋名称"><span>'+mark('edit')+'编辑</span></summary>'+form('rename',field('name','小屋名称',v.name,'required maxlength="40"')+submit('保存名称','tiny'))+'</details>':'';
  return '<section class="m41-home">'+prop('prop-oak-plank-thumb','m41-plank')+prop('m41-home-left-original','m41-home-left')+prop('m41-home-right-original','m41-home-right')+
  '<div class="m41-home-name"><h1>'+tx(v.name||'本机小屋')+'</h1>'+rename+
  (isLocal&&!u?.home?nav('/onboarding','设置小屋','tiny'):'')+'</div></section>'+
@@ -166,11 +166,12 @@ function members(){
  [['editor','可查看、添加与编辑'],['viewer','仅可查看共享内容']].map(([r,label])=>'<label><input type="radio" name="role" value="'+r+'"'+(r==='editor'?' checked':'')+locked+'>'+familyMark(r)+'<strong>'+role(r)+'</strong><small>'+label+'</small></label>').join('')+'</div></fieldset>'+
  '<details class="m41-invite-extra"><summary>有效期与指定邮箱</summary>'+field('email','指定接收邮箱（选填）','','maxlength="254"'+locked,'email')+
  '<label class="field">有效期<select name="days"'+locked+'><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option></select></label></details>'+
- '<button type="submit" class="btn primary family-cta"'+locked+'>'+familyMark('link')+'生成邀请链接</button><p role="status" data-m41-invite-progress'+(generating?'':' hidden')+'>'+(generating?'正在生成邀请链接，请稍等。':'')+'</p><small class="m41-share-note">链接需手动分享，不会自动发送。</small>',generating)+
+ '<button type="submit" class="btn primary family-cta"'+locked+'>'+familyMark('link')+'生成邀请链接</button><p role="status" data-m41-invite-progress'+(generating?'':' hidden')+'>'+(generating?'正在生成邀请链接，请稍等。':'')+'</p><small class="m41-share-note">'+mark('info')+'链接需手动分享，不会自动发送。</small>',generating)+
  (userFlow.inviteLink&&v.invites.some(x=>x.id===userFlow.inviteId)?'<div class="m41-share-result"><label class="field">邀请链接<input id="family-share" readonly value="'+tx(userFlow.inviteLink)+'"></label>'+
  (userFlow.inviteExpires?'<small>有效至 '+date(userFlow.inviteExpires)+'</small>':'')+button('family-copy','复制链接','tiny')+'</div>':'')+
- '<p class="m41-admin-note">至少保留一位管理员。</p></section>')+
- (v.managed?button('family-leave','退出此家庭','family-secondary m41-leave'):'');
+ '<p class="m41-admin-note">'+mark('warning')+'至少保留一位管理员。</p></section>')+
+ '<footer class="m41-footer">'+prop('m41-footer-books-original','m41-footer-books')+prop('m41-footer-whale-original','m41-footer-whale')+
+ (v.managed?button('family-leave','退出此家庭','family-secondary m41-leave'):'')+'</footer>';
 }
 const invitePerson=loginMark('<circle cx="12" cy="7" r="4"/><path d="M4 22v-1a8 8 0 0 1 16 0v1"/>');
 const inviteInfo=loginMark('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/>');
