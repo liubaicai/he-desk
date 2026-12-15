@@ -17,8 +17,10 @@ const hash=async file=>createHash('sha256').update(await readFile(file)).digest(
 const json=async (base,path)=>{const r=await fetch(base+path);assert.equal(r.status,200);return r.json();};
 const close=server=>new Promise((resolve,reject)=>server.close(error=>error&&error.code!=='ERR_SERVER_NOT_RUNNING'?reject(error):resolve()));
 let app;
+// Snapshot copies must not automatically restart work during this synthetic rehearsal.
+const parkedJobs=()=>undefined;
 try{
- app=await createApp({file:active,mode:'local',deliver:null,catalogLookup:null});
+ app=await createApp({file:active,mode:'local',deliver:null,catalogLookup:null,jobTimer:parkedJobs});
  await once(app.listen(0,'127.0.0.1'),'listening');
  const base='http://127.0.0.1:'+app.address().port;
  // Repository artwork, not a household photo.
@@ -30,6 +32,10 @@ try{
  const asset=await uploaded.json();
  const r=await fetch(base+'/api/records/garments/wal-fixture',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({name:'仅测试快照',photo:asset.preview})});
  assert.equal(r.status,200);
+ const enqueued=await fetch(base+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'photo-check',kind:'garments',target:'wal-fixture'})});
+ assert.equal(enqueued.status,200);
+ const job=await enqueued.json(),jobPath='/api/jobs/'+job.id;
+ assert.equal(job.status,'queued');
  assert((await stat(active+'-wal')).size>32);
  const manifest=await createSnapshot(active,snapshot);
  assert.deepEqual(manifest,{records:1,originals:1});
@@ -61,12 +67,13 @@ try{
  assert.equal(plan.counts.currentRecordsMissingInCandidate,1);
  assert.equal(plan.counts.sharedRecordsChanged,1);
  assert.equal(plan.linkChecks.candidate.recordsWithMissingMedia,0);
+ assert.equal(plan.counts.candidateJobsNeedingReview,1);
  assert.equal(await hash(current),protectedHash);assert.equal(await hash(snapshot),candidateHash);
 
  // No destination argument or environment variable is accepted. Open the exclusive copy only.
  await copyFile(snapshot,restored,constants.COPYFILE_EXCL);
  await assert.rejects(copyFile(snapshot,restored,constants.COPYFILE_EXCL),{code:'EEXIST'});
- const isolated=await createApp({file:restored,mode:'local',deliver:null,catalogLookup:null});
+ const isolated=await createApp({file:restored,mode:'local',deliver:null,catalogLookup:null,jobTimer:parkedJobs});
  try{
   await once(isolated.listen(0,'127.0.0.1'),'listening');
   const sandbox='http://127.0.0.1:'+isolated.address().port;
@@ -92,18 +99,21 @@ try{
  assert.ok(activePhoto);
  assert.equal((await remove(base,[{id:asset.id,version:activePhoto.version}])).status,200);
  const afterRemoval=await json(base,'/api/records');
+ assert.equal((await json(base,jobPath)).status,'cancelled');
  for(const path of photoPaths)assert.equal((await fetch(base+path)).status,404);
  const afterFile=join(folder,'after-cleanup.sqlite'),replayFile=join(folder,'only-cleanup-rehearsal.sqlite');
  await createSnapshot(active,afterFile);
  const afterHash=await hash(afterFile),cleanupPlan=await preflightSnapshot(afterFile,snapshot);
  assert.equal(cleanupPlan.counts.candidateMediaAbsentFromCurrent,1);
+ assert(cleanupPlan.findings.some(x=>x.code==='candidate-jobs'));
  assert.equal(cleanupPlan.reviewRequired,true);
  await copyFile(snapshot,replayFile,constants.COPYFILE_EXCL);
- const replay=await createApp({file:replayFile,mode:'local',deliver:null,catalogLookup:null});
+ const replay=await createApp({file:replayFile,mode:'local',deliver:null,catalogLookup:null,jobTimer:parkedJobs});
  try{
   await once(replay.listen(0,'127.0.0.1'),'listening');
   const site='http://127.0.0.1:'+replay.address().port;
   const oldRows=await json(site,'/api/records');
+  assert.equal((await json(site,jobPath)).status,'queued');
   for(const path of photoPaths)assert.equal((await fetch(site+path)).status,200);
   const photo=(await json(site,'/api/media')).find(row=>row.id===asset.id);assert.ok(photo);
   const stale=await remove(site,[{id:photo.id,version:'stale-rehearsal-only'}]);
@@ -112,6 +122,8 @@ try{
   for(const path of photoPaths)assert.equal((await fetch(site+path)).status,200);
   const removed=await remove(site,[{id:photo.id,version:photo.version}]);
   assert.equal(removed.status,200);assert.deepEqual(await removed.json(),{removed:1});
+  const stopped=await json(site,jobPath);
+  assert.equal(stopped.status,'cancelled');assert.equal(stopped.inputsCurrent,false);
   for(const path of photoPaths)assert.equal((await fetch(site+path)).status,404);
   const {garments}=await json(site,'/api/records');
   assert.equal(garments.length,1);assert.equal(garments[0].id,'wal-fixture');
