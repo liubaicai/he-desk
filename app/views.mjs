@@ -715,7 +715,7 @@ function bookReadingHistory({url:u,canEdit=true}){
  const history=u.pathname+u.search;
  const create='/reading-logs/new?'+new URLSearchParams({history,...(book?{bookId:id}:catalog&&!catalog.archived?{editionId:eid}:{})});
  const canCreate=canEdit&&!invalid&&(!book||!book.archived)&&(!eid||book||catalog&&!catalog.archived);
- const mast=`<header class="m29-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>我们的共读时光</h1><div class="m29-art" aria-hidden="true">${media('decorations/decoration-whale.svg')}${icon('book-set')}${media('decorations/prop-pothos-thumb.webp')}</div></header>`;
+ const mast=`<header class="m29-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>我们的共读时光</h1>${media('decorations/m29-shelf-original.webp','m29-art')}</header>`;
  if(invalid)return mast+blank('筛选条件无法匹配',`<p>图书、版本、日期或喜好条件无效。请清除筛选后重新选择。</p>`+btn('清除筛选',reset,'primary'));
  const group=(symbol,label,value,body)=>`<details class="m29-picker" name="m29-filter"><summary>${symbol}<span>${label} · ${tx(value)}</span></summary><form data-form="reading-filter" class="m29-filter-body">${body}<button type="submit" class="btn primary tiny">应用</button></form></details>`;
  const from=q.get('from')||'',to=q.get('to')||'',reaction=q.get('reaction')||'',caregiver=q.get('caregiver')||'';
