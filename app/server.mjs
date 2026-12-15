@@ -148,7 +148,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       if(await model.handle(p,req,res,body,json))return;
       if(await lookup.handle(p,req,res,body,json))return;
       let scope='', access;
-      const bookConfirm=/^\/api\/books\/drafts\/([a-zA-Z0-9_-]{1,100})\/confirm$/.exec(p);
+      const bookConfirm=/^\/api\/books\/drafts\/([a-zA-Z0-9_-]{1,100})\/(confirm|receipt)$/.exec(p);
       const setMembers=/^\/api\/books\/sets\/([a-zA-Z0-9_-]{1,100})\/members$/.exec(p);
       if(bookConfirm||setMembers||p==='/api/records'||p.startsWith('/api/records/')){
         access=family.session(req);
@@ -335,18 +335,29 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
         const x=await body(req),id=bookConfirm[1];
         if(!x||typeof x!=='object'||Array.isArray(x)||!Number.isSafeInteger(x.revision)||x.revision<1)return json(res,400,{error:'请重新打开图书草稿'});
-        const current=family.session(req);
-        if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋编辑权限已变更'});
+        const current=family.session(req),expected=req.headers['x-he-record-scope'];
+        if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role)||
+           expected!=null&&(family.local||!current.home||expected!==JSON.stringify([current.id,current.home,current.role])))
+          return json(res,403,{error:'小屋编辑权限已变更'});
         const fail=(code,message,data={})=>{throw Object.assign(Error(message),{code,bookData:data});};
         const read=(k,i)=>{const row=get.get(scope+k,i);return row?JSON.parse(row.data):null;};
         if(!x.fields||typeof x.fields!=='object'||Array.isArray(x.fields))return json(res,400,{error:'请填写书目信息'});
         const fields=readBookEditor(x.fields),purchase=bookEditorPurchase(x.purchase,id.length<=80?id:createHash('sha256').update(id).digest('hex'),fields.name);
         if(purchase)purchase.bookId=id;
         const signature=createHash('sha256').update(JSON.stringify([x.revision,fields,x.members??[],purchase])).digest('hex');
+        const readConfirmation=()=>db.prepare('SELECT signature FROM book_confirmations WHERE scope=? AND id=?').get(scope,id);
+        if(bookConfirm[2]==='receipt'){
+          // Check the exact previous intent; this branch cannot enter the write transaction.
+          const receipt=readConfirmation(),book=read('books',id);
+          if(receipt?.signature!==signature||read('drafts',id)||!book||book.archived||book.deleted)
+            return json(res,409,{error:'暂未核对到这次入库',reason:'unverified'});
+          const paid=purchase&&read('purchases',purchase.id);
+          return json(res,200,{book,purchase:paid?.bookId===id?paid:undefined,replayed:true});
+        }
         let result;
         db.exec('BEGIN IMMEDIATE');
         try{
-          const receipt=db.prepare('SELECT signature FROM book_confirmations WHERE scope=? AND id=?').get(scope,id);
+          const receipt=readConfirmation();
           const draft=read('drafts',id),already=read('books',id);
           if(receipt){
             if(receipt.signature!==signature||draft||!already||already.deleted)fail(409,'这个草稿已经确认，请从书架核对', {reason:'confirmed'});

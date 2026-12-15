@@ -481,15 +481,34 @@ export async function refreshBookEditor(signal,active=()=>true){
  for(const k of ['books','drafts','wishlist','purchases','reading'])live[k]=rows[k]||[];
  live.draftLastSaved=rows.draftLastSaved||{};
 }
-export async function confirmBookDraft(id,input){
- const current=live,r=await fetch('/api/books/drafts/'+encodeURIComponent(id)+'/confirm',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
- const out=await r.json().catch(()=>null);
- if(!r.ok||!out?.book)throw Object.assign(Error(out?.error||'未收到保存确认，可以原样重试'),{status:r.status,bookData:out});
- if(live!==current)throw Error('小屋已切换');
+export async function confirmBookDraft(id,input,active=()=>true){
+ const current=live,scope=recordScope,path='/api/books/drafts/'+encodeURIComponent(id)+'/';
+ const stillHere=()=>active()&&live===current&&recordScope===scope;
+ const headers={'content-type':'application/json',...(scope?{'x-he-record-scope':scope}:{})};
+ const body=JSON.stringify(input);
+ const request=async(check=false)=>{
+  const r=await fetch(path+(check?'receipt':'confirm'),{method:'POST',headers,body,
+   signal:AbortSignal.timeout(check?3500:8000)});
+  const out=await r.json().catch(()=>null);
+  return {r,out};
+ };
+ let reply;
+ try{reply=await request();}catch{/* an interrupted request may already have committed */}
+ if(!stillHere())throw Error('小屋已切换');
+ if(!reply||reply.r.status>=500||reply.r.ok&&!reply.out?.book){
+  let recovered;
+  try{recovered=await request(true);}catch{}
+  if(!stillHere())throw Error('小屋已切换');
+  if(!recovered?.r.ok||!recovered.out?.book)throw Error('暂未核对到这次入库，请保持原内容再确认，或先到书架核对');
+  reply=recovered;
+ }
+ const {r,out}=reply;
+ if(!r.ok||!out?.book||out.book.id!==id)throw Object.assign(Error(out?.error||'未收到保存确认，可以原样重试'),{status:r.status,bookData:out});
  const update=(k,v)=>{if(v&&!(live[k]||[]).some(x=>x.id===v.id&&(x._rev??1)>(v._rev??1)))live[k]=[v,...(live[k]||[]).filter(x=>x.id!==v.id)];};
  update('books',out.book);update('purchases',out.purchase);update('wishlist',out.wish);
  live.drafts=(live.drafts||[]).filter(x=>x.id!==id||(x._rev??1)>input.revision);
- if(out.replayed)try{await refreshBookEditor();}catch{/* confirmed reply is authoritative */ }
+ if(out.replayed)try{await refreshBookEditor(AbortSignal.timeout(3500),stillHere);}catch{/* exact receipt remains authoritative */ }
+ if(!stillHere())throw Error('小屋已切换');
  return out.book;
 }
 

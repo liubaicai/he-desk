@@ -2827,11 +2827,11 @@ async function saveBookEditor(f,data,mode){
     return saved;
    }
    const payload={revision:rev,fields,members,purchase};
-   try{row=await confirmBookDraft(id,payload);}
+   try{row=await confirmBookDraft(id,payload,()=>context===scope);}
    catch(e){
     if(e.bookData?.reason!=='duplicate')throw e;
     if(!confirm('书架有 '+e.bookData.count+' 条可能重复的记录（'+e.bookData.name+'）。确认登记为另一个副本？')){report('未保存，当前填写内容仍在。');return;}
-    row=await confirmBookDraft(id,{...payload,duplicate:e.bookData.token});
+    row=await confirmBookDraft(id,{...payload,duplicate:e.bookData.token},()=>context===scope);
    }
   }else{
    if(fields.format!=='set'&&subject.members?.length)throw Error('请先解除已有册目再改为单册');

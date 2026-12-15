@@ -1082,3 +1082,8 @@
 
 - M04 at 320/390 CSS px: the observation, timeline and settings hit areas increased from 42/43/34 px to 44 px. Chromium pointer clicks near the bottom of each control reached the corresponding destination. The scoped run did not modify records.
 - M05 at 320/390 CSS px: category, period, date fields, export and purchase actions are at least 44 px high. The scoped Chromium run checked 25.00 in clothing against an 89.00 total and 13.00 for the previous month, without changing stored records or submitting a payment/refund.
+
+### M23 图书入库确认回执中断
+
+- 320／390 CSS px Chromium：合成书籍登记实付 12.34 元，服务已保存但确认回执未到时，页面只核对这次入库的已存回执，打开同一册详情；没有自动再提交，库存与支出各一条。
+- 提交未抵达或回执不匹配时不跳到书架、不使用其他记录充当成功，当前书名和金额仍可核对后重试。回执检查不写入数据库。已更换的小屋、账号或角色不能使用旧页面发出本次确认，也不能读取其回执。
