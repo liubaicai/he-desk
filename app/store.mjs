@@ -44,7 +44,20 @@ export async function refreshCleanupRecords(scope,stillHere){
  if(!stillHere()||live!==current||prior.some(([k,v])=>current[k]!==v)||Object.keys(current).length!==prior.length)throw Error('小屋记录已变化');
  live=records;
 }
-export async function init(allow=true,signal){live={};if(allow)live=await readRecords(signal);}
+export async function init(allow=true,signal){
+ const loading=live={};
+ if(!allow)return true;
+ let records;
+ try{records=await readRecords(signal);}
+ catch(error){
+  if(live!==loading)return false;
+  throw error;
+ }
+ if(live!==loading)return false;
+ if(signal?.aborted)throw signal.reason;
+ live=records;
+ return true;
+}
 export async function loadJoinedFamily(scope,stillHere,signal){
  const current=live;
  const response=await fetch('/api/records',{cache:'no-store',headers:{'x-he-invite-join-scope':scope},signal});
