@@ -2413,7 +2413,9 @@ function draftBox({url,canEdit,settingsIdentity}){
  return head+'<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+
  '<section class="m52-hero">'+icon('observation')+'<div><h2>'+(visible.some(confirmed)?'已入库的衣物可以直接查看。':'未确认的草稿，还不会入库。')+'</h2><p class="m52-count">'+(type?(type==='book'?'图书':'衣物')+' '+visible.length+' 份 · 全部 '+all.length+' 份':all.length+' 份已保存草稿')+'</p></div></section>'+
  (visible.length?visible.map(row).join(''):blank('这里还没有可查看的草稿',canEdit?btn(type==='book'?'录入图书':'录入衣物',type==='book'?'/books/new':'/wardrobe/items/new','tiny primary'):''))+
- '<p class="m52-foot">'+(settingsIdentity?.mode==='local'?'草稿保存在本机的小屋数据库。':'草稿保存在当前小屋服务。')+' 未提供离线自动保存或自动到期；丢弃草稿不会删除已入库物品。'+(canClean?'未引用的照片可在资产管理核对后清理。':'未引用照片由家庭管理员在资产管理核对后清理。')+'</p>'+(canEdit?'<details class="m52-new"><summary>'+icon('camera')+'<span><strong>拍照录入</strong><small>选择衣物或图书</small></span>'+icon('chevron-down')+'</summary><div>'+btn('录入衣物','/wardrobe/items/new')+btn('录入图书','/books/new')+'</div></details>':'');
+ '<details class="m52-foot"><summary>'+media('decorations/decoration-sprout.svg')+'<span>草稿会保留到你确认或主动清理。</span>'+icon('chevron-down')+'</summary><p>'+
+ (settingsIdentity?.mode==='local'?'草稿保存在本机的小屋数据库。':'草稿保存在当前小屋服务。')+' 未提供离线自动保存或自动到期；丢弃草稿不会删除已入库物品。'+
+ (canClean?'未引用的照片可在资产管理核对后清理。':'未引用照片由家庭管理员在资产管理核对后清理。')+'</p></details>'+(canEdit?'<details class="m52-new"><summary>'+icon('camera')+'<span><strong>拍照录入</strong><small>选择衣物或图书</small></span>'+icon('chevron-down')+'</summary><div>'+btn('录入衣物','/wardrobe/items/new')+btn('录入图书','/books/new')+'</div></details>':'');
 }
 
 export const views={

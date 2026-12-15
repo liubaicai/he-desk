@@ -2750,3 +2750,11 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m52-row-menu[open] summary{background:#f8e9dc}
 .m52-row-menu-actions{position:absolute;inset-block-start:calc(100% + 3px);inset-inline-end:0;display:grid;gap:4px;margin:0;padding:5px;min-width:96px;background:#fffaf5;border:1px solid #ebd3bf;border-radius:12px;box-shadow:0 4px 16px #5d3c3023}
 .m52-row-menu-actions .btn{justify-content:center;min-width:44px;min-height:44px;font-size:13px}
+
+/* The short draft-retention strip keeps the original storage details available on demand. */
+.m52-foot{padding:0 8px;border-radius:18px}
+.m52-foot summary{min-height:44px;display:grid;grid-template-columns:23px minmax(0,1fr) 13px;align-items:center;gap:7px;list-style:none;color:#326679;font-weight:700;cursor:pointer}
+.m52-foot summary::-webkit-details-marker{display:none}
+.m52-foot summary img{max-width:100%;max-height:23px}
+.m52-foot[open] summary>.icon{transform:rotate(180deg)}
+.m52-foot p{margin:0;padding:0 5px 9px;line-height:1.45}
