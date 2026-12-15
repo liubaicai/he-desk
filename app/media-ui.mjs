@@ -37,7 +37,7 @@ function assets(list,u){
  const art=k=>'<img src="/assets/decorations/'+k+'.webp" alt="">';
  const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  return '<header class="m46-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>照片与模型资产</h1>'+link(manage?'结束':'管理',filterURL(u,'manage',manage?'':'1'),'tiny m46-manage')+'<img class="m46-brand" src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header>'+
- '<section class="m46-hero">'+art('prop-oak-plank-thumb')+art('prop-whale-plush')+'<h2>本小屋的珍贵资料</h2><p>'+list.length+' 张照片 / '+(records('garments').filter(g=>g.modelVersion?.available).length+1)+' 个模型</p></section>'+
+ '<section class="m46-hero">'+art('m46-hero-whale-original')+art('m46-hero-cottage-original')+'<h2>本小屋的珍贵资料</h2><p>'+list.length+' 张照片 / '+(records('garments').filter(g=>g.modelVersion?.available).length+1)+' 个模型</p></section>'+
  '<div class="m46-tabs" aria-label="资产类型">'+[['','全部'],['photo','照片'],['avatar','宝宝模型'],['garment3d','衣物模型']].map(([k,l])=>tab(k,l)).join('')+'</div>'+
  (owner?'<div class="m46-owners">正在查看指定物品的资产 '+link('显示全部物品',filterURL(u,'ownerId',''),'tiny')+'</div>':'')+
  (!type||type==='photo'?'<section class="m46-card"><h2>'+mark('camera')+'照片 · '+view.length+' 张</h2><p>原图与预览分开保存。旧录入只有缩略图，不会被当作原图。</p>'+
