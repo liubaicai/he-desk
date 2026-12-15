@@ -67,7 +67,7 @@ function privacySettings({settingsIdentity}){
  const manage=settingsIdentity?.mode==='local'||settingsIdentity?.account?.role==='admin';
  const canRecord=manage||settingsIdentity?.account?.role==='editor';
  const rows=[
-  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','提取衣物信息','不向外部服务发送衣物照片。手动录入时，只有保存后的照片才进入当前小屋。',canRecord?'手动录入衣物':'','/wardrobe/items/new'],
+  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','提取衣物信息','不向外部服务发送衣物照片。提交保存后，原图和预览才进入当前小屋。可在衣物编辑中主动从已保存的标签本机读尺码，点选只填表。',canRecord?'手动录入衣物':'','/wardrobe/items/new'],
   ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码和买前查重的封面读字在设备上运行，不上传选中的照片。',canRecord?'扫码或手动录入':'','/books/new'],
   ['衣物 3D 生成','decorations/decoration-little-book.svg','衣物模型','不外发衣物原图、宝宝模型或尺寸。现有换装使用部署端已有的材质和模板。','查看内置试穿','/try-on'],
   ['宝宝参考照片处理','decorations/decoration-whale.svg','个性化模型','不向外部模型供应商发送参考照片。内置试穿可不使用宝宝照片。','查看当前宝宝形象','/avatar']
@@ -2339,7 +2339,8 @@ function helpPage({url,settingsIdentity,appVersion}){
  const helpPath=key=>'/help'+(key?'?article='+key+(privacyOrigin?'&from=privacy':'')+'#'+key:privacyOrigin?'?from=privacy':'');
  const rows=[
   ['photo','camera','衣服正反面怎么拍？','衣物正面、背面与洗标分开拍。图书先拍封面，可选补拍版权页、目录或套装外盒，不需要另拍封底。光线均匀，物品铺平，避免拍进孩子、姓名或住址。用带清晰条码的照片，可在本机尝试读取 ISBN 并自行核对，不是自动识别整张封面。买前查重还可尝试在本机读封面文字；字可能认错，须自己核对书名或扫 ISBN。读不到也可手工录入。'],
-  ['photo-format','camera','相册里的 HEIC 照片为什么打不开？','小屋支持 20 MB 以内的 JPEG、PNG 和 WebP。原始 HEIC／HEIF 暂不支持；如果手机已转换成支持的格式，即使还带着 HEIC 标签，也能读取。可从相册另存为 JPEG 或 PNG 后重选，也可以继续手动录入。选图失败会保留上一张。只选图不会上传，点存草稿、开始核对等提交按钮才把照片存入小屋。'],
+  ['photo-format','camera','相册里的 HEIC 照片为什么打不开？','小屋支持 20 MB 以内的 JPEG、PNG 和 WebP。如果当前浏览器能原生打开 HEIC 静态照片，小屋会保留 HEIC 原图，并另存 JPEG 预览。浏览器打不开时，可另存 JPEG 或 PNG 再选，也可手动录入。选图失败会保留上一张；点击存草稿、开始核对等提交按钮后，照片才存入小屋。'],
+  ['label-size','camera','怎么从衣物标签读尺码？','先补拍并保存衣物标签，再在衣物编辑的「照片与图案」里点「本机读尺码」。请对照实物后点选候选，只填写本页尺码，不会自动保存，也不向第三方发送照片。读不清时可重新拍照或手动填写。'],
   ['try-on','stage','3D 试穿说明','试穿只用模板展示外观和搭配，不判断实际合身。模型或设备无法加载时，仍可看二维搭配。内置模型不需要宝宝照片。'],
   ['spending','wallet','套装图书怎么记账？','套装按一笔实际购买记录，子册不重复记账。退款按实际到账日期记录。礼物、待补价格与实付 0 元是不同状态。'],
   ['growth','nav-growth-outline','读完一本书会点亮什么？','共读记录表示接触过的主题，家长观察与动手尝试分别记录，不用一次共读推断孩子掌握了技能。'],
@@ -2354,7 +2355,7 @@ function helpPage({url,settingsIdentity,appVersion}){
  (key==='photo'?'<div class="m50-photo">'+[['cardigan-blue','正面'],['cardigan-blue-back','背面']].map(([n,side])=>'<figure>'+media('samples/garments/sample-garment-'+n+'-thumb.webp')+'<figcaption>'+side+'</figcaption></figure>').join('')+'</div>':'')+'<p>'+body+'</p></details>';
  const normalizeHelp=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  const typed=q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
- const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
+ const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'label-size':'衣服标签 标签识别 尺码 读标签 OCR', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
  const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
  const quick=(key,label,symbol,sub)=>'<a href="'+helpPath(key)+'">'+(key==='photo'?media('decorations/m50-help-camera-original.webp','m50-quick-camera'):icon(symbol))+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
  const jump=(key,label,symbol)=>'<a href="'+helpPath(key)+'">'+icon(symbol)+label+'</a>';
