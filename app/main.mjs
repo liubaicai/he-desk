@@ -3005,12 +3005,23 @@ async function submitted(e){
    const scope=context,address=loginAddress(o.email),item=loginState(address);
    if(item.pending)return;
    f.dataset.verifying='yes';f.elements.email.readOnly=true;delete item.error;delete item.verifyError;updateCode();
-   let verified=false;
+   let verified=false,sessionChecked=false,receiptMissing=false;
    try{
-    await familyRequest('verify',{email:address,code:o.code});
+    try{await familyRequest('verify',{email:address,code:o.code},AbortSignal.timeout(10000));}
+    catch(error){
+     if(error.status&&error.status<500)throw error;
+     if(scope!==context)return;
+     receiptMissing=true;
+     // A dropped response can still have set the cookie. Check this address without resending the code.
+     const current=await familyRequest('session',undefined,AbortSignal.timeout(8000)).catch(()=>null);
+     if(scope!==context)return;
+     if(current?.mode!=='mail'||typeof current.account?.email!=='string'||loginAddress(current.account.email)!==address)throw error;
+     userFlow.session=current;sessionChecked=true;
+    }
     verified=true;
     userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};
-    await reloadFamily(AbortSignal.timeout(11000));
+    if(sessionChecked)await init(!!userFlow.session.account?.home,AbortSignal.timeout(11000));
+    else await reloadFamily(AbortSignal.timeout(11000));
     if(scope===context)go(loginDestination(routes,o.returnTo),{replace:true});else render();
    }catch(e){
     if(verified){
@@ -3023,8 +3034,8 @@ async function submitted(e){
       app.querySelector('main').prepend(status);
      }
     }else{
-     item.error=e.status?e.message:'暂时无法验证，请检查网络后重试';
-     item.verifyError=!!e.status;
+     item.error=receiptMissing?'未收到验证确认。请重试；如果验证码已失效，可重新获取。':e.status?e.message:'暂时无法验证，请检查网络后重试';
+     item.verifyError=!receiptMissing&&!!e.status;
     }
    }finally{
     delete f.dataset.verifying;f.elements.email.readOnly=false;updateCode();
