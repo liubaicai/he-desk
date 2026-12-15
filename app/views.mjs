@@ -1788,7 +1788,7 @@ function remindersPage({url:u,canEdit=true}){
   '<span class="m19-thumb" aria-hidden="true">'+media('samples/garments/sample-garment-'+(x.kind==='size'?'cardigan-blue':x.kind==='laundry'?'socks-cream':x.category==='鞋袜'?'shoes-mary-jane':'sweater-oat')+'-thumb.webp')+'</span>';
  const tabs=(opts,key,val)=>opts.map(([k,label])=>chip(label,withQ(u,key,k==='all'?'':k),k===val)).join('');
  const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
- '<h1><span aria-hidden="true">🔔</span> 提醒中心</h1>'+btn('规则','/settings/preferences#inventory','m19-rules')+'</div>';
+ '<h1>'+media('decorations/m19-reminder-bell-original.webp','m19-bell')+'提醒中心</h1>'+btn('规则','/settings/preferences#inventory','m19-rules')+'</div>';
  const cards=rows.map((x,i)=>{
   const s=x.stats,tag=x.kind==='size'?'尺码':x.kind==='laundry'?'洗护影响':x.type==='temporary'?'暂不可穿':'库存短缺';
   const title=x.kind==='laundry'?'暂时不够穿':x.title;
