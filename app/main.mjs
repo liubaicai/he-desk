@@ -3946,7 +3946,11 @@ try{
   const initial=await firstSessionRead;
   if(!initial.ok)throw initial.error;
   firstSession=initial.session;userFlow.session=firstSession;
-  await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal);
-  render();
+  // A direct help entry is public even for a healthy signed-in session.
+  // Leaving help uses normal navigation and then loads the requested household page.
+  if(!renderHelpWithoutHousehold(firstSession)){
+   await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal);
+   render();
+  }
  }
 }catch{if(!renderHelpWithoutHousehold(firstSession))startupFallback();}finally{clearTimeout(firstReadTimer);}
