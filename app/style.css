@@ -2987,3 +2987,11 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m03-theme-more[hidden]{display:none}
 .m03-theme-more .icon{width:16px;height:16px;margin:0}
 .m03-theme-more[data-direction=start] .icon{transform:rotate(180deg)}
+
+/* M02: independent full-size touch targets without changing model or scene. */
+.try-main .try-header .titleline .btn,.try-main .try-tools .chip,.try-main .try-weather.btn,
+.try-main .try-stage-status .btn,.try-main .try-tray-title .btn,.try-main .try-actions .btn{min-height:44px}
+.try-main .try-tools .chip{min-width:44px}
+.try-main .try-angle-dock .btn{min-width:44px;min-height:44px}
+.try-main .try-tray-title .line{flex-wrap:wrap;justify-content:flex-end}
+.try-main .try-details summary{min-height:44px;padding-block:9px}
