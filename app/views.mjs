@@ -487,7 +487,7 @@ function bookshelf({url:u,canEdit}){
  <form data-form="search" role="search" class="search m03-search">${icon('search')}<input type="search" aria-label="搜索书名 / ISBN" name="q" placeholder="搜书名 / ISBN" value="${tx(bookSearch)}"><button type="button" data-action="book-check-scan" class="m03-scan" aria-label="扫 ISBN 买前查重">${shelfScan}</button></form>
  <div class="m03-filters" role="group" aria-label="书架主题">${['','语言','认知','情绪','感官','生活','艺术'].map(themeChip).join('')}</div>`+
  (filtered.length?`<div class="m03-scene">
- <div class="m03-shelf">${shelfWood}${media('backgrounds/bg-bookshelf-original-header.webp','m03-original-top')}<div class="m03-books">${items.map((b,i)=>{
+ <div class="m03-shelf">${shelfWood}${media('backgrounds/bg-bookshelf-original-frame.webp','m03-original-frame')}${media('backgrounds/bg-bookshelf-original-header.webp','m03-original-top')}<div class="m03-books">${items.map((b,i)=>{
   const badge=stateBadge(b);
   return `<a class="m03-book${u.hash==='#'+shelfBookAnchor(b.id)?' m03-returned':''}" id="${tx(shelfBookAnchor(b.id))}" href="${tx(detail(b))}" aria-label="${tx(b.name+'，'+badge.text)}">
  ${shelfCover(b,true,i)}<span class="m03-state ${badge.cl}">${badge.mark}${tx(badge.text)}</span></a>`;
