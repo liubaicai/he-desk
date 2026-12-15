@@ -935,7 +935,7 @@ app.addEventListener('input',e=>{
 function updateBookSelection(form){
  if(!form)return;
  const count=form.querySelectorAll('[name=selectedBook]:checked:enabled').length;
- form.querySelector('[data-book-selection]').textContent='已选 '+count+' 项';
+ form.querySelector('[data-book-selection]').textContent='已选 '+count+' 项 · 本页';
  form.querySelector('button[type=submit]').disabled=!count||!!form.dataset.busy;
 }
 function bookBatchIssue(book,op){

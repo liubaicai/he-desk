@@ -2969,3 +2969,11 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
  position:sticky;bottom:max(5px,env(safe-area-inset-bottom));z-index:2;
  box-shadow:0 1px 4px #92604635,0 5px 16px #8b533729;
 }
+
+/* M20: reviewed batch action stays reachable when a physical copy is selected. */
+.m20-batchbar select,.m20-batchbar>button{min-height:44px}
+.m20-batchbar select{font-size:16px;min-width:0}
+.m20-shelf-form:has(input[name=selectedBook]:checked) .m20-batchbar{
+ position:sticky;bottom:max(5px,env(safe-area-inset-bottom));z-index:2;
+ box-shadow:0 1px 4px #92604635,0 5px 16px #8b533729;
+}

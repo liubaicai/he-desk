@@ -1243,7 +1243,7 @@ try{
  await open('/books?theme=语言&batch=1','批量操作',reminderOrigin);
  assert(await js('document.querySelector("[data-form=book-batch] button[type=submit]").disabled'));
  await click('[name=selectedBook][value=m20-a]');await click('[name=selectedBook][value=m20-b]');
- assert(await js('document.querySelector("[data-book-selection]").textContent==="已选 2 项"'));
+ assert(await js('document.querySelector("[data-book-selection]").textContent==="已选 2 项 · 本页"'));
  await m19Put('books','m20-a',{...a20,notes:'另一浏览器的新备注'});
  await fill('[name=bookOperation]','store');await js('document.querySelector("[data-form=book-batch]").requestSubmit()');await wait('document.querySelector("dialog").textContent.includes("1 本未更新")');
  assert.equal((await read20('m20-a')).notes,'另一浏览器的新备注');
@@ -1252,11 +1252,11 @@ try{
  assert.equal(successfulBook20.readingStatus,'未读');
  assert.deepEqual(await js('[...document.querySelectorAll("[name=selectedBook]:checked")].map(x=>x.value)'),['m20-a']);
  assert.equal(await js('document.querySelector("[name=bookOperation]").value'),'store');
- assert.equal(await js('document.querySelector("[data-book-selection]").textContent'),'已选 1 项');
+ assert.equal(await js('document.querySelector("[data-book-selection]").textContent'),'已选 1 项 · 本页');
  await snap('m20c-book-batch-retry-390');
  await click('dialog [data-action=close]');
  await click('[data-form=book-batch] button[type=submit]');
- await wait('document.querySelector("[data-book-selection]").textContent==="已选 0 项"');
+ await wait('document.querySelector("[data-book-selection]").textContent==="已选 0 项 · 本页"');
  assert.equal((await read20('m20-a')).inventoryStatus,'暂收起');
  assert.equal((await read20('m20-a')).notes,'另一浏览器的新备注');
  assert.equal((await read20('m20-b'))._rev,successfulBook20._rev);
