@@ -59,6 +59,7 @@ function dataSettings(){
  <small>指定日期时，只导出所选记录关联的现有照片；不限日期时包含可导出的全部家庭照片。照片包内含原图与预览（最多 24 MiB、500 张）。文件含私密资料；不包含模型和账号，不能用于恢复整库。</small>
  </form>`,'data-card')+
  card(band('◷','最近导出','下载仅向当前小屋管理员提供','warm')+
+ '<div class="m45-recent-result" data-m45-recent hidden><span class="m45-file-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h8l4 4v14H6zM14 3v5h4M10 12l-2 2 2 2m4-4 2 2-2 2"/></svg></span><span><strong data-m45-report-kind></strong><b>已生成</b><small data-m45-report-scope></small></span></div>'+
  '<p data-export-status role="status" aria-live="polite">本页还没有导出。服务器不保留报告文件，也不生成共享链接。</p><button type="button" data-action="m45-cancel" class="btn m45-cancel" hidden>取消本次下载</button><button type="button" data-action="m45-repeat" class="btn tiny m45-repeat" hidden>使用上次选项重新生成</button>','data-card')+
  card(band('▤','最近备份与恢复','自动备份尚未配置','pink')+
  '<details class="data-range m45-restore"><summary>查看恢复流程</summary><div class="m45-restore-guide">'+media('decorations/m45-export-restore-original.webp','m45-restore-art')+'<ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境对当前保护快照和候选快照运行只读预检，核对版本、家庭范围、原图与已删除素材。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></div></details>','data-card');

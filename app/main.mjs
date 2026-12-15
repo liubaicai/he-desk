@@ -3396,9 +3396,10 @@ function reportScope(o){
 function updateReportScope(f){
  const scope=f.querySelector('[data-m45-scope]');if(!scope)return;
  const options=Object.fromEntries(new FormData(f)),dates=f.querySelector('[data-m45-dates]');
- if(dates)dates.textContent=reportDates(options);
+ const invalid=options.from&&options.to&&options.from>options.to;
+ if(dates)dates.textContent=invalid?'请核对范围':reportDates(options);
  const includesOriginals=options.format==='json'&&options.assets==='media';
- scope.textContent='当前选项：'+reportScope(options)+'。'+(includesOriginals?'原图可能保留拍摄地点等信息，分享前请核对。':'');
+ scope.textContent=invalid?'结束日期不能早于开始日期。':'当前选项：'+reportScope(options)+'。'+(includesOriginals?'原图可能保留拍摄地点等信息，分享前请核对。':'');
 }
 const exportScope=session=>JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
 function reportDateError(f,invalid=false){
@@ -3406,7 +3407,7 @@ function reportDateError(f,invalid=false){
  if(!line||!to)return;
  line.hidden=!invalid;
  if(invalid){
-  f.querySelector('.m45-export-range').open=true;
+  f.querySelector('.m45-export-range').open=true;updateReportScope(f);
   to.setAttribute('aria-invalid','true');to.setAttribute('aria-describedby',line.id);to.focus();
  }else{
   to.removeAttribute('aria-invalid');to.removeAttribute('aria-describedby');
@@ -3429,7 +3430,14 @@ async function downloadReport(f,o){
   const url=URL.createObjectURL(blob),a=document.createElement('a'),format=o.format==='json'&&o.assets==='media'?'zip':o.format;
   a.href=url;a.download='小鲸成长屋-'+(format==='zip'?'照片与记录':'记录')+'-'+day()+'.'+format;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  status.classList.add('ready');status.textContent='已发起 '+format.toUpperCase()+' 下载 · '+r.headers.get('X-He-Desk-Records')+' 条记录。请在浏览器的下载中查看。';
+  const rawCount=r.headers.get('X-He-Desk-Records')||'',detailCount=/^\d+$/.test(rawCount)?rawCount+' 条记录':'未返回记录数';
+  status.classList.add('ready');status.textContent='已发起 '+format.toUpperCase()+' 下载 · '+detailCount+'。请在浏览器的下载中查看。';
+  const last=document.querySelector('[data-m45-recent]');
+  if(last){
+   last.querySelector('[data-m45-report-kind]').textContent=format==='zip'?'照片与记录 · ZIP':'家庭记录 · '+format.toUpperCase();
+   last.querySelector('[data-m45-report-scope]').textContent=reportDates(o)+' · '+detailCount;
+   last.hidden=false;
+  }
   f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='按上次范围生成 '+format.toUpperCase()+' · '+reportDates(o);repeat.setAttribute('aria-label','使用当前记录按上次选项重新生成：'+reportScope(o));}
  }catch(e){if(active())status.textContent=ctl.signal.aborted?'已取消本次下载，保留所选范围。':e.message+'。';}
  finally{
