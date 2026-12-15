@@ -989,7 +989,7 @@ function compare({url:u,canEdit=true}){
  return header+cover(a)+cover(b)+(editionProof?`<p class="m27-edition-proof">${icon('book-open')} ${tx(editionProof)}</p>`:'')+`<section class="m27-evidence m27-same">${titleLine('decoration-sprout','相同之处')}<div><p>${same}</p>${common?`<p>${common}</p>`:''}</div>${info.sameTag?media('backgrounds/bg-book-compare-original-meadow.webp','m27-evidence-art'):''}</section>
  <section class="m27-evidence m27-diff">${titleLine('decoration-growth-cognition',info.both?'目录差异':'内容侧重')}<div>${difference}</div>${focus||info.both?media('backgrounds/bg-book-compare-original-reader.webp','m27-evidence-art'):''}</section>`+
  folds+`<p class="m27-status">ⓘ ${info.both?'按录入目录与主题比较':'仅依据现有主题与简介'} <span>ⓘ ${info.coverage}</span></p>
- <p class="m27-origin">${icon('book-open')} 资料来源：各书目已录入的简介、主题、目录及版次信息。</p>
+ <p class="m27-origin">${icon('book-open')}<span>资料来源：各书目已录入的简介、主题、目录及版次信息。</span>${media('decorations/m27-source-books-original.webp','m27-source-books')}</p>
  <div class="m27-actions">${wish}${btn('↶ 返回查重',back,'m27-return')}</div>`+
  choose+(demo()?'<small class="m27-demo">M27 · 演示数据</small>':'');
 }
