@@ -172,7 +172,7 @@ function renderPage(scroll=false){
  }
 
  if(m36){const panel=app.querySelector('#m36-panel');if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});}
- if(m23){const f=document.querySelector('#m23-editor');if(f){f.dataset.initial=JSON.stringify(editorSnapshot(f));updateBookEditor(f);}}
+ if(m23){const f=document.querySelector('#m23-editor');if(f){updateBookEditor(f);f.dataset.initial=JSON.stringify(editorSnapshot(f));}}
 
  if(isMedia(context)){
   mediaRows=null;mediaLastSync=null;mediaBusy=false;
@@ -2211,7 +2211,9 @@ const editValues=(pairs,k)=>pairs.filter(([n])=>n===k).map(([,v])=>v);
 const editorTouched=(initial,now,k)=>JSON.stringify(editValues(initial,k))!==JSON.stringify(editValues(now,k));
 function updateBookEditor(f){
  const format=f.elements.format.value, source=f.elements.purchaseSource?.value||'none';
- f.querySelector('.m23-set').hidden=format!=='set';
+ const setFields=f.querySelector('.m23-set');
+ setFields.hidden=format!=='set';
+ for(const ctl of setFields.querySelectorAll('input,select,textarea'))ctl.disabled=setFields.hidden;
  const block=f.querySelector('.m23-purchase-fields');
  if(block){block.hidden=source==='none';f.elements.purchaseAmount.closest('.field').hidden=source!=='paid';}
 }
