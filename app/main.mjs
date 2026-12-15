@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -36,7 +36,7 @@ const manifest=await manifestRead;
 
 let startupBlocked=false,publicHelpOnly=false;
 let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
-let context,stage,stageToken=0,noticeTimer;
+let context,stage,stageToken=0,noticeTimer,childProfilePageLoad;
 let camera={pending:{}},editorMemory,outfitMemory;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
 const editKey=(inventory,id)=>[userFlow.session.account?.home||'local',userFlow.session.account?.id||'',inventory?'item':'draft',id].join('\u001f');
@@ -105,8 +105,12 @@ function render(scroll=false,m46Selection){
  if(!manifest){startupFallback();return;}
  try{renderPage(scroll,m46Selection);startupBlocked=false;}catch{startupFallback('render');}
 }
+function editorChildProfileScope(session=userFlow.session){
+ if(session.mode!=='mail'||session.account?.role!=='editor'||!session.account.home)return null;
+ return JSON.stringify([session.mode,session.account.id,session.account.home,childProfile(state.settings).id]);
+}
 function renderPage(scroll=false,m46Selection){
- familyLoad?.abort();mediaLoad?.abort();homeJobsLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
+ familyLoad?.abort();mediaLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
@@ -156,6 +160,22 @@ function renderPage(scroll=false,m46Selection){
  }
  if(userFlow.session.mode==='mail'&&userFlow.session.account?.role!=='admin'&&['M45','M46'].includes(context.page?.id)){
   app.innerHTML='<main class="m51-main">'+view({...context,page:{id:'M51'},errorKind:'forbidden',settingsIdentity:userFlow.session,sourceAllowed:errorSourceAllowed})+'</main>';
+  return;
+ }
+ const profileScope=editorChildProfileScope(),profileId=childProfile(state.settings).id;
+ if(context.page?.id==='M39'&&!context.url.pathname.endsWith('/new')&&['home',profileId].includes(context.id)&&profileScope&&!hasEditorChildProfile(profileScope)){
+  const target=context,session=userFlow.session,ctl=new AbortController();childProfilePageLoad=ctl;
+  const active=()=>context===target&&userFlow.session===session;
+  app.innerHTML='<main class="m39-main"><header class="m39-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝资料</h1></header><p role="status" data-editor-profile-status>正在读取宝宝资料…</p><button type="button" data-action="m39-editor-profile-retry" class="btn" hidden>重新读取</button></main>';
+  if(scroll)scrollTo(0,0);
+  const deadline=setTimeout(()=>ctl.abort(),9000);
+  void loadEditorChildProfile(profileScope,profileId,active,ctl.signal).then(done=>{
+   if(done&&active())render(scroll);
+  }).catch(()=>{
+   if(!active())return;
+   app.querySelector('[data-editor-profile-status]').textContent='宝宝资料暂未读到。请重新读取，不会把空资料当成当前档案。';
+   app.querySelector('[data-action=m39-editor-profile-retry]').hidden=false;
+  }).finally(()=>clearTimeout(deadline));
   return;
  }
  const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
@@ -2047,6 +2067,7 @@ async function click(e){
    break;
   }
   case 'capture-save':await draft(v,{},'saved');break;
+  case 'm39-editor-profile-retry':if(context.page?.id==='M39')render();return;
   case 'm39-revise':{
    if(context.page?.id!=='M39'||userFlow.session.account?.role==='viewer')return;
    const profile=childProfile(one('settings','home')),row=profile.history.find(x=>x.id===v);
@@ -3371,7 +3392,12 @@ async function submitted(e){
      }
     }
    }
-   if(!recovered)await reloadFamily();
+   if(!recovered){
+    await reloadFamily();
+    const newest=editorChildProfileScope(),newestSession=userFlow.session;
+    if(measurement&&newest&&context===target)
+     await loadEditorChildProfile(newest,before.id,()=>context===target&&userFlow.session===newestSession&&editorChildProfileScope()===newest,AbortSignal.timeout(9000));
+   }
    if(context!==target)return;
    if(!measurement)go('/settings');
    else{

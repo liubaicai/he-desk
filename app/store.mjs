@@ -66,6 +66,28 @@ export async function refreshObservation(id,stillHere){
  live.observations=[...(fresh?[fresh]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return fresh&&!fresh.archived&&!fresh.deleted?fresh:null;
 }
+const editorChildProfiles=new WeakMap();
+function rememberEditorChildProfile(current,settings){
+ const entry=editorChildProfiles.get(current);
+ if(entry?.settings===settings)entry.settings=current.settings;
+}
+export function hasEditorChildProfile(scope){
+ const saved=editorChildProfiles.get(live);
+ return saved?.scope===scope&&saved.settings===live.settings;
+}
+export async function loadEditorChildProfile(scope,id,active,signal){
+ const current=live,settings=current.settings;
+ const r=await fetch('/api/records/child/profile',{cache:'no-store',headers:{'x-he-measurement-scope':scope},signal});
+ if(!r.ok)throw Error('未能读取宝宝资料');
+ const profile=await r.json();
+ if(!active()||signal?.aborted||live!==current||current.settings!==settings)return false;
+ if(profile?.id!==id||!Number.isInteger(profile.revision)||!Array.isArray(profile.history))throw Error('宝宝资料已变化');
+ const base=settings?.find(x=>x.id==='home')??{id:'home'};
+ current.settings=[{...base,nickname:profile.nickname,birth:profile.birth,avatarPreset:profile.avatarPreset,
+  height:profile.height,weight:profile.weight,measurements:profile.history,_rev:profile.revision},...(settings||[]).filter(x=>x.id!=='home')];
+ editorChildProfiles.set(current,{scope,settings:current.settings});
+ return true;
+}
 export async function profileReadback({scope,before,fields},active){
  const current=live,settings=current.settings;
  const message='暂未核对到宝宝资料。输入仍保留，没有再次提交。';
@@ -87,6 +109,7 @@ export async function profileReadback({scope,before,fields},active){
   throw Error('宝宝资料已有别的更新，无法确认这次保存。输入仍保留，请核对后再保存。');
  const home=settings?.find(x=>x.id==='home')??{id:'home'};
  current.settings=[{...home,...fields,measurements:result.history,_rev:result.revision,childProfileManaged:true},...(settings||[]).filter(x=>x.id!=='home')];
+ rememberEditorChildProfile(current,settings);
  return result;
 }
 export async function measurementReadback({scope,before,attempt},active,matches=()=>true){
@@ -103,6 +126,7 @@ export async function measurementReadback({scope,before,attempt},active,matches=
  const home=settings?.find(x=>x.id==='home')??{id:'home'};
  current.settings=[{...home,nickname:result.nickname,birth:result.birth,avatarPreset:result.avatarPreset,
   measurements:result.history,_rev:result.revision,childProfileManaged:true},...(settings||[]).filter(x=>x.id!=='home')];
+ rememberEditorChildProfile(current,settings);
  return result;
 }
 export async function observationReadback(id,scope,stillHere){
