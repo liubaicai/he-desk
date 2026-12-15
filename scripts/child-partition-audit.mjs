@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { existsSync,realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -75,10 +76,16 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
  }else{
   let db;
   try{
-   db=new DatabaseSync(resolve(file),{readOnly:true});
-   db.exec('PRAGMA query_only=ON; BEGIN');
-   console.log(JSON.stringify(auditLegacyChildOwnership(db),null,2));
-   db.exec('ROLLBACK');
+   const snapshot=realpathSync(resolve(file));
+   if(['-wal','-shm','-journal'].some(suffix=>existsSync(snapshot+suffix))){
+    console.error('这个文件仍有 SQLite 日志旁文件，请使用已封存的离线快照，不要直接核对运行中的数据库。');
+    process.exitCode=2;
+   }else{
+    db=new DatabaseSync(snapshot,{readOnly:true});
+    db.exec('PRAGMA query_only=ON; BEGIN');
+    console.log(JSON.stringify(auditLegacyChildOwnership(db),null,2));
+    db.exec('ROLLBACK');
+   }
   }catch{console.error('不能读取指定副本的旧版记录表。没有更改资料。');process.exitCode=1;}
   finally{db?.close();}
  }

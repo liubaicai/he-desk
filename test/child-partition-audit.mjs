@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync,readFileSync,readdirSync,rmSync } from 'node:fs';
+import { mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,5 +51,15 @@ try{
  assert.deepEqual(JSON.parse(cli.stdout),report);
  assert.deepEqual(readFileSync(file),input);
  assert.deepEqual(readdirSync(temp),['copy.sqlite']);
+ for(const suffix of ['-wal','-shm','-journal']){
+  const sidecar=file+suffix;writeFileSync(sidecar,Buffer.from([0,1,2]));
+  const refused=spawnSync(process.execPath,[tool,file],{encoding:'utf8'});
+  assert.equal(refused.status,2);
+  assert.equal(refused.stdout,'');
+  assert.match(refused.stderr,/已封存的离线快照/);
+  assert.deepEqual(readFileSync(file),input);
+  assert.deepEqual(readFileSync(sidecar),Buffer.from([0,1,2]));
+  rmSync(sidecar);
+ }
 }finally{rmSync(temp,{recursive:true,force:true});}
 console.log('PASS legacy ownership read-only audit: compatible candidates, ambiguous owners, shared records and byte-identical input');
