@@ -632,7 +632,7 @@ async function loadObservation(button){
   if(uncertain){
    const active=()=>before===context&&c===camera&&userFlow.session===uncertain.session;
    const same=(a,b)=>['id','childId','name','date','tag','evidence','notes','photo'].every(k=>a?.[k]===b?.[k]);
-   const fresh=await observationReadback(id,uncertain.scope,active);
+   const {observation:fresh,neverCreated}=await observationReadback(id,uncertain.scope,active);
    if(!active())return;
    const {input,picked,next,prev}=uncertain,snap=observationDraft(f);
    const sameInput=picked===c.pending.photo&&JSON.stringify(snap)===JSON.stringify(input);
@@ -642,6 +642,10 @@ async function loadObservation(button){
    if(prev&&fresh&&(fresh._rev??1)===next._rev&&same(fresh,prev)){
     delete f.m32Uncertain;delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;
     observationStatus('原记录尚未收到本次修改，输入与照片仍保留。现在可以重新保存。');return;
+   }
+   if(!fresh&&!prev&&!before.id&&neverCreated&&sameInput){
+    delete f.m32Uncertain;delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;
+    observationStatus('这条新观察尚未保存，输入与照片仍保留。现在可以重新保存。');return;
    }
    if(!fresh){
     observationStatus('找不到这条观察。保留当前输入，不会重新创建原记录。');return;

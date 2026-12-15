@@ -68,6 +68,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   };
   const getWearCreation=db.prepare('SELECT signature FROM wear_creations WHERE scope=? AND id=?');
   const addWearCreation=db.prepare('INSERT INTO wear_creations(scope,id,signature) VALUES(?,?,?)');
+  db.exec('CREATE TABLE IF NOT EXISTS observation_creations (scope TEXT NOT NULL,id TEXT NOT NULL,PRIMARY KEY(scope,id))');
+  const getObservationCreation=db.prepare('SELECT 1 FROM observation_creations WHERE scope=? AND id=?');
+  const rememberObservationCreation=db.prepare('INSERT OR IGNORE INTO observation_creations(scope,id) VALUES(?,?)');
   const getReadingCreation=db.prepare('SELECT signature FROM reading_creations WHERE scope=? AND id=?');
   const addReadingCreation=db.prepare('INSERT INTO reading_creations(scope,id,signature) VALUES(?,?,?)');
   const getPurchaseCreation=db.prepare('SELECT signature FROM purchase_creations WHERE scope=? AND id=?');
@@ -404,10 +407,25 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           }
           const key={drafts:'draft',observations:'observation',garments:'garment'}[m[1]];
           const record=row?JSON.parse(row.data):null;
+          if(m[1]==='observations')return json(res,200,{observation:record,neverCreated:!row&&!getObservationCreation.get(scope,m[2])});
           return json(res,200,{[key]:record&&m[1]==='garments'?model.project(scope,record):record});
         }
         if(req.method==='DELETE'){
           const expected=req.headers['if-match'];
+          if(m[1]==='observations'){
+            db.exec('BEGIN IMMEDIATE');
+            try{
+              const previous=get.get(scope+'observations',m[2]),revision=previous?(JSON.parse(previous.data)._rev||1):0;
+              if(expected!=null&&expected!==`"${revision}"`){
+                db.exec('ROLLBACK');return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
+              }
+              // Remember the ID even for records first created before this feature.
+              if(previous)rememberObservationCreation.run(scope,m[2]);
+              del.run(scope+'observations',m[2]);
+              db.exec('COMMIT');
+            }catch(e){db.exec('ROLLBACK');throw e;}
+            media.checkJobs(scope,'observations',m[2]);return json(res,200,{ok:true});
+          }
           if(expected!=null){
             const previous=get.get(scope+m[1],m[2]),revision=previous?(JSON.parse(previous.data)._rev||1):0;
             if(expected!==`"${revision}"`)return json(res,409,{error:'这条记录已在另一页面更新，请刷新后重试'});
@@ -743,7 +761,18 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           x.id=m[2];x._rev=revision+1;
           if(m[1]==='garments')updateReminderConditions(previous?JSON.parse(previous.data):null,x);
           const snapshot=JSON.stringify(x),updated=new Date().toISOString();
-          if(intakeToken){
+          if(m[1]==='observations'){
+            db.exec('BEGIN IMMEDIATE');
+            try{
+              const current=get.get(scope+'observations',m[2]),currentRevision=current?(JSON.parse(current.data)._rev||1):0;
+              if(currentRevision!==revision||!current&&getObservationCreation.get(scope,m[2])){
+                db.exec('ROLLBACK');return json(res,409,{error:'这条观察已经更改或删除，请先核对原记录。'});
+              }
+              put.run(scope+'observations',m[2],snapshot,updated);
+              if(!current)rememberObservationCreation.run(scope,m[2]);
+              db.exec('COMMIT');
+            }catch(e){db.exec('ROLLBACK');throw e;}
+          }else if(intakeToken){
             db.exec('BEGIN IMMEDIATE');
             try{
               put.run(scope+m[1],m[2],snapshot,updated);
