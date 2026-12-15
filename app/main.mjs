@@ -1949,20 +1949,21 @@ async function click(e){
    break;
   }
   case 'm34-export':{
-   const before=context,f=transactionQuery(before.url.searchParams),status=app.querySelector('[data-m34-status]');
+   const before=context,session=userFlow.session,f=transactionQuery(before.url.searchParams),status=app.querySelector('[data-m34-status]');
+   const active=()=>before===context&&session===userFlow.session&&status?.isConnected;
    if(before.page?.id!=='M34'||!status||b.disabled)return;
    if(f.invalid){status.textContent='请先核对日期范围。';return;}
    b.disabled=true;status.textContent='正在整理当前筛选的流水…';
    try{
     const q=transactionParams({...f,overview:undefined});q.set('scope','transactions');q.set('format','csv');
-    const r=await fetch('/api/export?'+q,{method:'POST',cache:'no-store'});
+    const r=await fetch('/api/export?'+q,{method:'POST',cache:'no-store',headers:{'x-he-export-scope':exportScope(session)}});
     if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'暂时不能导出');
-    const csv=await r.blob();if(before!==context)return;
+    const csv=await r.blob();if(!active())return;
     const url=URL.createObjectURL(csv),a=document.createElement('a');
     a.href=url;a.download='小鲸成长屋-流水-'+day()+'.csv';document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);pop('已下载 '+r.headers.get('X-He-Desk-Records')+' 条筛选流水');
     status.textContent='已发起 CSV 下载，可在浏览器的下载中查看。';
-   }catch(e){if(before===context)status.textContent=e.message+'，可重新导出。';}
+   }catch(e){if(active())status.textContent=e.message+'。';}
    finally{if(b.isConnected)b.disabled=false;}
    break;
   }
@@ -3399,25 +3400,27 @@ function updateReportScope(f){
  const includesOriginals=options.format==='json'&&options.assets==='media';
  scope.textContent='当前选项：'+reportScope(options)+'。'+(includesOriginals?'原图可能保留拍摄地点等信息，分享前请核对。':'');
 }
+const exportScope=session=>JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
 async function downloadReport(f,o){
  const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]'),cancel=document.querySelector('[data-action=m45-cancel]');
  if(!f||!status||f.dataset.exportBusy)return;
+ const session=userFlow.session,before=context,active=()=>before===context&&session===userFlow.session&&f.isConnected&&status.isConnected;
  const ctl=new AbortController();f.reportLoad=ctl;
  f.dataset.exportBusy='yes';if(repeat)repeat.disabled=true;if(cancel)cancel.hidden=false;
  status.classList.remove('ready');status.textContent='正在整理当前小屋的记录…';
  try{
   const query=new URLSearchParams(o);
   if(o.format==='csv')query.delete('assets');
-  const r=await fetch('/api/export?'+query,{method:'POST',cache:'no-store',signal:ctl.signal});
+  const r=await fetch('/api/export?'+query,{method:'POST',cache:'no-store',signal:ctl.signal,headers:{'x-he-export-scope':exportScope(session)}});
   ctl.signal.throwIfAborted();
   if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'暂时不能导出，请重试');
-  const blob=await r.blob();ctl.signal.throwIfAborted();if(!f.isConnected)return;
+  const blob=await r.blob();ctl.signal.throwIfAborted();if(!active())return;
   const url=URL.createObjectURL(blob),a=document.createElement('a'),format=o.format==='json'&&o.assets==='media'?'zip':o.format;
   a.href=url;a.download='小鲸成长屋-'+(format==='zip'?'照片与记录':'记录')+'-'+day()+'.'+format;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   status.classList.add('ready');status.textContent='已发起 '+format.toUpperCase()+' 下载 · '+r.headers.get('X-He-Desk-Records')+' 条记录。请在浏览器的下载中查看。';
   f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='重新下载上次 '+format.toUpperCase()+' · '+reportDates(o);repeat.setAttribute('aria-label','重新下载上次选项：'+reportScope(o));}
- }catch(e){if(f.isConnected)status.textContent=ctl.signal.aborted?'已取消本次下载，保留所选范围。':e.message+' 可重新下载。';}
+ }catch(e){if(active())status.textContent=ctl.signal.aborted?'已取消本次下载，保留所选范围。':e.message+'。';}
  finally{
   delete f.dataset.exportBusy;delete f.reportLoad;if(repeat)repeat.disabled=false;
   if(cancel){if(cancel===document.activeElement){status.tabIndex=-1;status.focus({preventScroll:true});}cancel.hidden=true;}

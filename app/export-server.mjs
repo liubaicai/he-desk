@@ -44,6 +44,10 @@ export function exportAPI(db,family,all){
   if(!a||!family.local&&!a.home||a.role!=='admin'){
    json(res,a?403:401,{error:'仅本小屋管理员可导出家庭记录'});return true;
   }
+  const expected=req.headers['x-he-export-scope'];
+  if(expected!=null&&expected!==JSON.stringify([a.id,family.local?null:a.home])){
+   json(res,403,{error:'小屋会话已变更，请刷新后重新确认导出范围'});return true;
+  }
   const params=u.searchParams,format=params.get('format')||'json',extras=params.get('assets')||'none';
   if(params.get('scope')==='transactions'){
    const f=transactionQuery(params);
