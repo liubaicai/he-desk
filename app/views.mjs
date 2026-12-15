@@ -443,8 +443,10 @@ function garmentDetail({id,url:u,canEdit,canExport}){
     return '/wardrobe/items/'+encoded+'?'+q;
    };
    const side=back?'背面':'正面',phase=back?a.back:a.photo;
+   const archivePhoto=img(phase,a.name+' · '+side,'m48-detail-photo');
+   const archiveZoom=archivePhoto?'<button class="m12-photo-zoom m48-photo-zoom" type="button" aria-label="放大'+side+'照片" data-action="m12-zoom" data-value="'+(back?'back':'photo')+'" disabled>'+archivePhoto+'</button>':'';
    const gallery='<div class="m12-toggle m48-archive-photo-tabs" aria-label="查看衣物照片"><a href="'+tx(archiveDetail(false))+'" '+(!back?'aria-current="true"':'')+'>正面</a><a href="'+tx(archiveDetail(true))+'" '+(back?'aria-current="true"':'')+'>背面</a></div>'+
-    (img(phase,a.name+' · '+side,'m48-detail-photo')||'<p class="m48-photo-empty">没有可查看的'+side+'照片</p>');
+    archiveZoom+'<p class="m48-photo-empty"'+(archivePhoto?' hidden role="status"':'')+'>'+(archivePhoto?side+'照片暂时无法显示':'没有可查看的'+side+'照片')+'</p>';
    const details=[a.category||'未分类',archiveReason(a,'garments'),a.size&&'尺码 '+a.size,a.fit,a.care].filter(Boolean);
    const memories=wearPath({garment:a.id,archiveScope:new URLSearchParams({garmentId:a.id,...Object.fromEntries(filters)}).toString()});
    return title+card('<h2>'+tx(a.name)+'</h2><p>已归档 · '+tx(details.join(' · '))+'</p>'+gallery+

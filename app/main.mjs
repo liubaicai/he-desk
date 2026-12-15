@@ -2362,7 +2362,9 @@ async function click(e){
   case 'm12-zoom':{
    const scope=context,side=scope?.url.searchParams.get('side')==='back'?'back':'photo';
    if(scope?.page?.id!=='M12'||v!==side||!b.querySelector('img')?.naturalWidth)return;
-   const src=pic(one('garments',scope.id)?.[side]);
+   const fromArchive=b.matches('.m48-photo-zoom')&&scope.url.searchParams.get('from')==='archive';
+   const row=fromArchive?list('garments',{archive:true}).find(g=>g.id===scope.id):one('garments',scope.id);
+   const src=pic(row?.[side]);
    const label=side==='back'?'背面':'正面';
    if(src)modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>仅查看当前照片的预览，不会上传或保存。</figcaption></figure>`);
    break;
