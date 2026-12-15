@@ -1,4 +1,4 @@
-import {assetRecordSource} from './asset-origin.mjs';
+import {assetRecordSource,assetPhotoAnchor} from './asset-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
 import {tx,pic,one,list as records} from './store.mjs';
 import {garmentEditorURL} from './capture.mjs';
@@ -77,7 +77,8 @@ function assets(list,u){
   const labels=[...new Set(owners.flatMap(o=>(o.fields||[]).map(k=>k==='photo'?(o.kind==='garments'?'正面原图':o.kind==='books'?'封面原图':'原图'):fieldLabels[k]).filter(Boolean)))];
   const role=labels.length>1?'多用途照片':labels[0]||'照片',used=owners.length>0;
   const name=tx(owners.find(o=>o.name)?.name||'未关联照片');
-  return '<article class="media-asset"><button type="button" class="m46-preview" aria-label="查看 '+name+' 的照片详情" data-action="media-asset" data-value="'+tx(x.id)+'">'+(cover(x.preview)||mark('camera'))+'</button><div>'+
+  const id=assetPhotoAnchor(x.id);
+  return '<article class="media-asset"'+(id?' id="'+id+'"':'')+'><button type="button" class="m46-preview" aria-label="查看 '+name+' 的照片详情" data-action="media-asset" data-value="'+tx(x.id)+'">'+(cover(x.preview)||mark('camera'))+'</button><div>'+
    (manage?'<label class="m46-select"><input type="checkbox" name="asset" aria-label="选择 '+name+'" value="'+tx(x.id)+'"></label>':'')+
    '<h3>'+role+'</h3><small>'+name+'</small><div class="m46-photo-tags"><span class="'+(used?'m46-photo-used':'')+'">'+(used?'已关联':'未关联')+'</span></div></div></article>';
  };
@@ -214,7 +215,7 @@ export async function loadMedia(c,signal){
 export function assetPanel(x,origin){
  return `<div class="media-current">${cover(x.preview,'当前预览')}</div><p>原图 ${kb(x.bytes)} · 预览 ${kb(x.previewBytes)} · ${tx(x.mime)}</p><p>保存于 <time datetime="${tx(x.created)}">${stamp(x.created)}</time></p>
  <a class="btn" download href="${tx(x.preview.replace('/preview','/source'))}">下载原图（可能含原始拍摄信息）</a>
- <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>{const href=assetLink(o),name=tx(o.name||'未命名记录');return `<li>${tx(assetKinds[o.kind]||o.kind)} · ${href?link(name,assetRecordSource(href,origin),'tiny m46-asset-owner-link'):name}</li>`;}).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
+ <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>{const href=assetLink(o),name=tx(o.name||'未命名记录');return `<li>${tx(assetKinds[o.kind]||o.kind)} · ${href?link(name,assetRecordSource(href,origin,x.id),'tiny m46-asset-owner-link'):name}</li>`;}).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
  <small>依赖这张原图的未完成任务会失效；不会自动影响仓库内置模板。</small>
  ${button('解除引用并清理原图和预览','media-remove',x.id,'danger')}`;
 }

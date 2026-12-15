@@ -346,6 +346,19 @@ function paintMedia(current,x){
    const target=document.getElementById(current.url.hash.slice(1));
    if(target?.classList.contains('m47-returned'))target.scrollIntoView({block:'nearest'});
   }
+  if(current.page.id==='M46'&&/^#asset-photo-[-A-Za-z0-9_]{1,100}$/.test(current.url.hash)){
+   const target=document.getElementById(current.url.hash.slice(1));
+   if(target?.matches('.m46-photos .media-asset')){
+    target.classList.add('m46-returned');
+    if(initial){
+     target.scrollIntoView({block:'nearest',behavior:'instant'});
+     target.querySelector('.m46-preview')?.focus({preventScroll:true});
+    }
+   }else{
+    current.url.hash='';
+    history.replaceState(history.state,'',current.url.pathname+current.url.search);
+   }
+  }
   if(action||href){
    const replacement=[...main.querySelectorAll('[data-action],a[href]')].find(b=>action?b.dataset.action===action&&b.dataset.value===value:b.getAttribute('href')===href);
    if(replacement)replacement.focus({preventScroll:true});

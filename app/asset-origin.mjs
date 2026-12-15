@@ -1,6 +1,8 @@
 const path='/settings/assets';
 const types=['photo','avatar','garment3d'];
 const owners=['garments','books','drafts','outfits','wear','reading','observations'];
+const photoId=/^[-A-Za-z0-9_]{1,100}$/;
+export const assetPhotoAnchor=id=>photoId.test(typeof id==='string'?id:'')?'asset-photo-'+id:'';
 function one(params,key){const values=params.getAll(key);return values.length===1?values[0]:'';}
 
 export function assetOrigin(url){
@@ -11,15 +13,18 @@ export function assetOrigin(url){
   q.set('ownerId',owner);
   if(owners.includes(kind))q.set('ownerKind',kind);
  }
- return path+(q.size?'?'+q:'');
+ const hash=/^#asset-photo-[-A-Za-z0-9_]{1,100}$/.test(url.hash)?url.hash:'';
+ return path+(q.size?'?'+q:'')+hash;
 }
 export function assetBack(params){
  const from=one(params,'assetFrom');
- if(!/^\/settings\/assets(?:\?[^#]*)?$/.test(from))return '';
+ if(!/^\/settings\/assets(?:\?[^#]*)?(?:#asset-photo-[-A-Za-z0-9_]{1,100})?$/.test(from))return '';
  return assetOrigin(new URL(from,'http://localhost'));
 }
-export function assetRecordSource(recordPath,url){
- const from=assetOrigin(url);
+export function assetRecordSource(recordPath,url,assetId){
+ const anchor=assetPhotoAnchor(assetId),source=anchor&&url?new URL(url):url;
+ if(anchor&&source)source.hash=anchor;
+ const from=assetOrigin(source);
  if(!from)return recordPath;
  const record=new URL(recordPath,'http://localhost');
  if(!/^\/(?:books|book-sets|wardrobe\/items)\/[^/]+$/.test(record.pathname))return recordPath;
