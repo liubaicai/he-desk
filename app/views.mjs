@@ -630,7 +630,7 @@ function bookDetail({id,url:u,canEdit=true}){
  const originSet=one('books',q.get('setId'));
  const originIndex=originSet?.format==='set'&&originSet.members?.findIndex(m=>m?.bookId===id);
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
- const back=wishlistBookReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const back=archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit});
@@ -883,7 +883,15 @@ function bookSet({id,url:u,canEdit=true}){
  const selected=slot>=0&&members[slot]&&!members[slot].bookId?members[slot]:null;
  const addAllowed=members.length<99&&(total==null||members.length<total);
  const siblings=list('books').filter(x=>x.format!=='set'&&(!x.demo||b.demo)&&!members.some(m=>m?.bookId===x.id));
- const bookLink=x=>{const route=new URL(booksURL('/books/'+encodeURIComponent(x.id),q,{from:bookListOrigin(q),batch:''}),u.origin);route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');return route.pathname+route.search;};
+ const bookLink=x=>{
+  const path='/books/'+encodeURIComponent(x.id);
+  if(archive&&b.archived){
+   const scope=archiveFilters(q);scope.set('setId',id);
+   return path+'?'+new URLSearchParams({archiveSetScope:scope});
+  }
+  const route=new URL(booksURL(path,q,{from:bookListOrigin(q),batch:''}),u.origin);
+  route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');return route.pathname+route.search;
+ };
  const detailLink=i=>href('edit',String(i))+'#m25-manage';
  const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback">${icon('book-closed')}</span>`;
  const countReads=x=>versionReads(x).length;
@@ -2015,13 +2023,31 @@ const archiveValue=(row,kind)=>kind==='garments'&&garmentDisposition(row)||(['gi
 const archiveReason=(row,kind)=>archiveReasons.find(([key])=>key===archiveValue(row,kind))[1];
 const archiveRowId=(kind,id)=>'archive-'+kind+'-'+encodeURIComponent(id);
 const archiveMatches=(row,kind,type,reason,term)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase())));
-function archiveBack(p,row,kind){
+function archiveFilters(p){
  const q=new URLSearchParams(),type=p.get('type'),reason=p.get('reason');
  if(archiveTypes.some(([k])=>k&&k===type))q.set('type',type);
  if(archiveReasons.some(([k])=>k&&k===reason))q.set('reason',reason);
  const term=(p.get('q')||'').trim().slice(0,60);if(term)q.set('q',term);
- const anchor=archiveMatches(row,kind,q.get('type'),q.get('reason'),term)?'#'+archiveRowId(kind,row.id):'';
+ return q;
+}
+function archiveBack(p,row,kind){
+ const q=archiveFilters(p);
+ const anchor=archiveMatches(row,kind,q.get('type'),q.get('reason'),q.get('q')||'')?'#'+archiveRowId(kind,row.id):'';
  return '/archive'+(q.size?'?'+q:'')+anchor;
+}
+function archiveSetMemberBack(p,book){
+ const values=p.getAll('archiveSetScope');
+ if(!values.length)return '';
+ if(values.length!==1||values[0].length>1024)return '/archive';
+ const scope=new URLSearchParams(values[0]),keys=[...scope.keys()];
+ if(keys.some(k=>!['setId','type','reason','q'].includes(k))||keys.length!==new Set(keys).size)return '/archive';
+ const filters=archiveFilters(scope),setId=scope.get('setId');
+ const set=/^[a-zA-Z0-9_-]{1,100}$/.test(setId||'')?historicalBook(setId):null;
+ const matchingFilters=[...scope].every(([k,v])=>k==='setId'||(filters.get(k)||'')===v);
+ if(!matchingFilters||!book||book.id===setId||!set?.archived||set.format!=='set'||!Array.isArray(set.members)||!set.members.some(m=>m?.bookId===book.id)||
+    !archiveMatches(set,'books',filters.get('type'),filters.get('reason'),filters.get('q')||''))return archiveBack(filters);
+ const origin=new URLSearchParams({from:'archive'});for(const [k,v] of filters)origin.set(k,v);
+ return '/book-sets/'+encodeURIComponent(setId)+'?'+origin+'#'+setMemberRowId(book.id);
 }
 function archiveReadingReturn(value,book){
  if(!value||!book?.archived||book.format==='set')return '';
