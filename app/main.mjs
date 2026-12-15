@@ -4427,19 +4427,35 @@ async function submitted(e){
    go(bookDraftEvidenceURL('/books/compare',u.searchParams,d,{left:a.key,right:b.key}));return;
   }
   if(m==='m27-toc'){
-   if(f.dataset.conflict==='yes')return;
-   const scope=context,x=comparisonChoice(id),status=f.querySelector('[data-m27-toc-status]'),refresh=f.querySelector('[data-action=m27-toc-refresh]');
-   if(scope.page?.id!=='M27'||!x||x.source==='archive'||typeof o.toc!=='string'||!o.toc.trim()||o.toc.length>6000)
+   if(f.dataset.conflict==='yes'||f.dataset.tocSaving)return;
+   const scope=context,session=userFlow.session,x=comparisonChoice(id),status=f.querySelector('[data-m27-toc-status]'),refresh=f.querySelector('[data-action=m27-toc-refresh]');
+   if(scope.page?.id!=='M27'||session.account?.role==='viewer'||!x||x.source==='archive'||typeof o.toc!=='string'||!o.toc.trim()||o.toc.length>6000)
     throw Error('请核对书目与目录；未保存');
-   const expected=Number(o.revision);
+   const expected=Number(o.revision),kind=x.source==='catalog'?'editions':'books',toc=o.toc.trim();
+   const active=()=>context===scope&&session===userFlow.session&&f.isConnected&&sheet.open;
+   const finish=()=>{if(active()){sheet.close();render(false);pop('目录已保存');}};
+   const resume=pauseSubmittedInputs(f);f.dataset.tocSaving='yes';status.hidden=false;status.textContent='正在保存目录…';
    try{
     if(expected!==(x.book._rev??(x.book.demo?0:1)))throw Object.assign(Error('这条目录已更新'),{status:409});
-    await save(x.source==='catalog'?'editions':'books',{...x.book,_rev:expected,toc:o.toc.trim()},{optimistic:true});
-    if(context===scope){sheet.close();render(false);pop('目录已保存');}
+    await save(kind,{...x.book,_rev:expected,toc},{optimistic:true,signal:AbortSignal.timeout(10000)});
+    finish();
    }catch(e){
-    if(context!==scope||!f.isConnected||!sheet.open)return;
-    status.hidden=false;status.textContent=e.message+'。你的输入仍在。';
-    if(e.status===409){refresh.hidden=false;f.dataset.conflict='yes';button.disabled=true;}
+    if(!active())return;
+    const uncertain=!e.status||e.status>=500;
+    if(uncertain&&!x.book.demo&&Number.isSafeInteger(expected)){
+     status.textContent='未收到回执，正在核对这条目录…';
+     const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+     let actual;
+     try{actual=await refreshExactBookSource(kind,x.book.id,active,captureScope);}catch{}
+     if(!active())return;
+     const stable=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='_rev'&&k!=='toc').sort().map(k=>[k,row[k]]));
+     if(actual&&actual._rev===expected+1&&actual.toc===toc&&stable(actual)===stable(x.book)){finish();return;}
+    }
+    status.textContent=uncertain?'未能确认目录是否已保存。保留了你的输入，请先读回这条目录核对。':e.message+'。你的输入仍在。';
+    if(uncertain||e.status===409){refresh.hidden=false;f.dataset.conflict='yes';}
+   }finally{
+    resume();delete f.dataset.tocSaving;
+    if(f.isConnected&&f.dataset.conflict==='yes')button.disabled=true;
    }
    return;
   }
