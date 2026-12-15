@@ -47,7 +47,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   db.exec('CREATE TABLE IF NOT EXISTS price_backfills (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,ids TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(scope,id))');
   const backfillReceipt=db.prepare('SELECT signature,ids,created FROM price_backfills WHERE scope=? AND id=?');
   const saveBackfillReceipt=db.prepare('INSERT INTO price_backfills(scope,id,signature,ids,created) VALUES(?,?,?,?,?)');
-  const all=db.prepare(`SELECT kind,id,data FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
+  const all=db.prepare(`SELECT kind,id,data,updated FROM records WHERE kind LIKE ? AND (?<>'' OR instr(kind,':')=0) ORDER BY updated DESC`);
   const put=db.prepare('INSERT INTO records (kind,id,data,updated) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET data=excluded.data,updated=excluded.updated');
   const exact=db.prepare('SELECT data FROM records WHERE kind=? ORDER BY updated DESC,id');
   const updateFavorite=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=?');
@@ -77,7 +77,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const addPurchaseCreation=db.prepare('INSERT INTO purchase_creations(scope,id,signature) VALUES(?,?,?)');
   const getRefundCreation=db.prepare('SELECT signature FROM refund_creations WHERE scope=? AND purchase=? AND refund=?');
   const addRefundCreation=db.prepare('INSERT INTO refund_creations(scope,purchase,refund,signature) VALUES(?,?,?,?)');
-  const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
+  const get=db.prepare('SELECT data,updated FROM records WHERE kind=? AND id=?');
   const del=db.prepare('DELETE FROM records WHERE kind=? AND id=?');
   const pref=scope=>scope?scope+':':'';
   const stored=(scope,kind,id)=>{const r=get.get(scope+kind,id);return r?JSON.parse(r.data):null;};
@@ -373,9 +373,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         const cleanupScope=req.headers['x-he-cleanup-scope'];
         if(cleanupScope!=null&&(access?.role!=='admin'||cleanupScope!==JSON.stringify([access?.id,family.local?null:access?.home])))
           return json(res,403,{error:'小屋会话或管理员权限已变更'});
-        const records=all.all(scope+'%',scope).reduce((o,row)=>{(o[row.kind.slice(scope.length)]??=[]).push(JSON.parse(row.data));return o;},{});
+        const persisted=all.all(scope+'%',scope);
+        const records=persisted.reduce((o,row)=>{(o[row.kind.slice(scope.length)]??=[]).push(JSON.parse(row.data));return o;},{});
         if(records.garments)records.garments=records.garments.map(g=>model.project(scope,g));
         if(access?.role==='viewer')for(const k of ['drafts','purchases','settings','observations'])delete records[k];
+        else if(records.drafts)records.draftLastSaved=Object.fromEntries(persisted.filter(row=>row.kind===scope+'drafts').map(row=>[row.id,row.updated]));
         if(!family.local&&access?.role!=='admin'){
           const child=access?.role==='editor'?homeSettings(scope):{};
           records.settings=[{id:'home',demo:false,household:access.name,nickname:child.nickname||'宝贝',...(child.childId?{childId:child.childId}:{})}];
@@ -411,6 +413,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           const key={drafts:'draft',observations:'observation',garments:'garment'}[m[1]];
           const record=row?JSON.parse(row.data):null;
           if(m[1]==='observations')return json(res,200,{observation:record,neverCreated:!row&&!getObservationCreation.get(scope,m[2])});
+          if(m[1]==='drafts'&&row)res.setHeader('X-He-Draft-Saved-At',row.updated);
           return json(res,200,{[key]:record&&m[1]==='garments'?model.project(scope,record):record});
         }
         if(req.method==='DELETE'){
@@ -783,6 +786,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               db.exec('COMMIT');
             }catch(e){db.exec('ROLLBACK');throw e;}
           }else put.run(scope+m[1],m[2],snapshot,updated);
+          if(m[1]==='drafts')res.setHeader('X-He-Draft-Saved-At',updated);
           media.checkJobs(scope,m[1],m[2]);return json(res,200,m[1]==='garments'?model.project(scope,x):x);
         }
       }

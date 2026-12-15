@@ -29,6 +29,11 @@ export function list(kind,{archive=false}={}){
  return [...saved,...seed].filter(x=>!x.deleted && (archive?!!x.archived:!x.archived));
 }
 export const one=(kind,id)=>list(kind).find(x=>x.id===id);
+export const draftLastSaved=id=>Object.hasOwn(live.draftLastSaved||{},id)?live.draftLastSaved[id]:'';
+function rememberDraftSave(current,id,response){
+ const saved=response.headers.get('X-He-Draft-Saved-At');
+ if(saved&&Number.isFinite(Date.parse(saved)))current.draftLastSaved={...current.draftLastSaved,[id]:saved};
+}
 async function readRecords(signal){const r=await fetch('/api/records',{signal});if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function refreshCleanupRecords(scope,stillHere){
  const current=live,prior=Object.entries(current);
@@ -192,7 +197,7 @@ export async function refreshPurchases(active,signal){
  if(active())live.purchases=records.purchases||[];
 }
 export async function refreshGarments(active=()=>true,signal){const current=live,records=await readRecords(signal);if(live!==current)throw Error('小屋已切换');if(active())live.garments=records.garments||[];}
-export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];}
+export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];live.draftLastSaved=records.draftLastSaved||{};}
 export async function refreshOutfits(active=()=>true,signal){
  const current=live,records=await readRecords(signal);
  if(live!==current||!active())throw Error('小屋已切换');
@@ -239,6 +244,7 @@ export async function save(kind,x,{optimistic=false,signal}={}){
  const record=await r.json();
  if(live!==current)throw Error('小屋已切换');
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
+ if(kind==='drafts')rememberDraftSave(current,x.id,r);
  return record;
 }
 // The same draft ID can exist in another household or survive a lost intake response.
@@ -283,6 +289,7 @@ export async function refreshDraftReturn(id,scope,active){
  if(current!==live||prior!==live.drafts||!active()||draft!==null&&draft?.id!==id)throw Error('草稿或小屋已变化');
  const rest=prior||[];
  current.drafts=draft&&!draft.deleted?(rest.some(row=>row.id===id)?rest.map(row=>row.id===id?draft:row):[draft,...rest]):rest.filter(row=>row.id!==id);
+ if(draft&&!draft.deleted)rememberDraftSave(current,id,r);
  return draft&&!draft.deleted&&!draft.archived&&draft.kind==='garments'?draft:null;
 }
 export async function captureDraftReadback({before,attempt,scope},active,matches){
@@ -298,6 +305,7 @@ export async function captureDraftReadback({before,attempt,scope},active,matches
  if(!draft||draft.deleted||draft.archived||draft._rev!==expected+1||fields(draft)!==fields(attempt)||!matches())
    throw Error('草稿或所选照片已变化，未覆盖。请从草稿箱核对已保存内容。');
  current.drafts=[draft,...(prior||[]).filter(row=>row.id!==draft.id)];
+ rememberDraftSave(current,draft.id,r);
  return draft;
 }
 export async function captureGarmentReadback({before,attempt,scope},active,matches){
@@ -325,6 +333,7 @@ export async function refreshBookCheck(active){
  if(live!==current)throw Error('小屋已切换');
  if(!active())return;
  for(const k of ['books','drafts','editions'])live[k]=rows[k]||[];
+ live.draftLastSaved=rows.draftLastSaved||{};
 }
 export async function refreshWishlist(){
  const current=live,rows=await readRecords();
@@ -340,6 +349,7 @@ export async function refreshBookEditor(){
  const current=live,rows=await readRecords();
  if(live!==current)throw Error('小屋已切换');
  for(const k of ['books','drafts','wishlist','purchases','reading'])live[k]=rows[k]||[];
+ live.draftLastSaved=rows.draftLastSaved||{};
 }
 export async function confirmBookDraft(id,input){
  const current=live,r=await fetch('/api/books/drafts/'+encodeURIComponent(id)+'/confirm',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});

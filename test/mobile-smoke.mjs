@@ -2373,6 +2373,7 @@ try{
  const viewerLedgerState=await fetch(familyOrigin+'/api/records',{headers:{cookie:inviteGuest42.name+'='+inviteGuest42.value}}).then(r=>r.json());
  assert.equal(viewerLedgerState.purchases,undefined);
  assert.equal(viewerLedgerState.drafts,undefined);
+ assert.equal(viewerLedgerState.draftLastSaved,undefined);
  await open('/drafts?type=book','当前角色不能查看录入草稿',familyOrigin);
  assert(await js('!document.querySelector(".m52-count,.m52-row,.m52-new,.m52-foot")&&!document.querySelector("main").textContent.includes('+JSON.stringify(roleDraft52)+')'));
  await click('main a[href="/wardrobe"]');await wait('location.pathname==="/wardrobe"');
@@ -3518,6 +3519,7 @@ try{
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await open('/drafts?type=book','动物朋友');
  assert(await js('document.querySelector(".m52-count").textContent.startsWith("图书 ")'));
+ assert(await js('[...document.querySelectorAll(".m52-row time")].every(e=>Number.isFinite(Date.parse(e.dateTime))&&e.title==="北京时间")'));
  assert(await js('!document.querySelector("main").textContent.includes("蓝色开衫")&&[...document.querySelectorAll(".m52-row a")].some(a=>a.pathname.endsWith("/matches"))'));
  await open('/drafts?type=garment','蓝色开衫');
  await putHome('drafts','m52-shirt',{...d52,name:'另一页刚改的蓝色开衫'});

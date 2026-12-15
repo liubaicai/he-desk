@@ -8,7 +8,7 @@ import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline} from './growth.mjs';
-import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
+import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
@@ -2261,7 +2261,18 @@ function helpPage({url,settingsIdentity,appVersion}){
 function draftBox({url,canEdit,settingsIdentity}){
  const selected=url.searchParams.get('type'),type=['garment','book'].includes(selected)?selected:'';
  const all=list('drafts').filter(x=>['garments','garmentedit','books'].includes(x.kind));
- const visible=all.filter(x=>!type||(type==='book')===(x.kind==='books')).sort((a,b)=>String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')));
+ const stamp=d=>draftLastSaved(d.id)||d.updated||d.created||'';
+ const visible=all.filter(x=>!type||(type==='book')===(x.kind==='books')).sort((a,b)=>String(stamp(b)).localeCompare(String(stamp(a))));
+ const dateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'});
+ const dateLabel=d=>{
+  const raw=draftLastSaved(d.id),date=new Date(raw);
+  if(raw&&Number.isFinite(date.valueOf())){
+   const label=dateFormat.format(date),today=day();
+   return '<time datetime="'+tx(raw)+'" title="北京时间">'+tx(label.startsWith(today+' ')?'今天 '+label.slice(11):label)+'</time>';
+  }
+  const known=[d.updated,d.created].find(isoDate);
+  return known?'<time datetime="'+tx(known)+'">'+tx(known)+'</time>':'更新时间未记录';
+ };
  const tab=(key,word)=>'<a href="/drafts'+(key?'?type='+key:'')+'" '+(key===type?'aria-current="page" class="on"':'')+'>'+(key?icon(key==='book'?'book-open':'nav-wardrobe-outline'):'')+word+'</a>';
  const head='<header class="m52-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>录入草稿箱</h1>'+media('brand/wordmark-zh-light.svg','m52-brand')+media('decorations/m52-drafts-branch-original.webp','m52-branch')+media('decorations/m52-drafts-shelf-original.webp','m52-shelf')+'</header>';
  if(canEdit===false)return head+blank('当前角色不能查看录入草稿',btn('查看已入库衣物','/wardrobe','tiny'));
@@ -2278,7 +2289,7 @@ function draftBox({url,canEdit,settingsIdentity}){
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
   return '<article class="m52-row" id="'+tx(m52DraftAnchor(d.id))+'"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
    (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div><h2>'+tx(d.name||'未命名草稿')+'</h2>'+
-   '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+tx(d.updated||d.created||'更新时间未记录')+'</small>'+
+   '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+dateLabel(d)+'</small>'+
    '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small><span data-m52-draft="'+tx(d.id)+'">'+(saved?'已入库 · 保留草稿':match?'待选择版本':missingBack?'待补背面':'未提交')+'</span>'+
    (canEdit?'<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}),'tiny primary'):btn(match?'查看候选':missingBack?'补拍背面':'继续录入',missingBack?capture+'&slot=back':details,'tiny primary')+btn(missingBack?'查看草稿':'补拍',missingBack?details:capture,'tiny'))+control('丢弃','delete-draft',d.id,'tiny danger')+'</div>':'')+'</div></article>';
  };
