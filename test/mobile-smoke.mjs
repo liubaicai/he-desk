@@ -3407,6 +3407,15 @@ try{
  await open('/wardrobe?q=合成已售外套','去试穿');
  await wait('!!document.querySelector("[data-garment-id=m48-sale]")');
  assert(await js('document.querySelector("[data-garment-id=m48-sale]")'));
+ await open('/archive?type=books','小手摸一摸');
+ const beforeBookRestore48=await read48();
+ await click('[data-action=m48-review][data-value="books:m48-book"]');
+ await wait('document.querySelector("dialog [name=inventoryStatus]").value==="在家"');
+ await click('dialog [name=reviewed]');await js('document.querySelector("dialog form").requestSubmit()');
+ await wait('!document.querySelector("#archive-books-m48-book")');
+ const afterBookRestore48=await read48();
+ assert.deepEqual(afterBookRestore48.books.filter(x=>x.id==='m48-book').map(x=>[x.archived,x.inventoryStatus]),[[false,'在家']]);
+ assert.deepEqual(afterBookRestore48.purchases,beforeBookRestore48.purchases);assert.deepEqual(afterBookRestore48.reading,beforeBookRestore48.reading);
  const tonightApp=await fixtureApp({file:':memory:'});
  await new Promise(r=>tonightApp.listen(0,'127.0.0.1',r));auxiliaryApps.push(tonightApp);
  const tonightOrigin='http://127.0.0.1:'+tonightApp.address().port;

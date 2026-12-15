@@ -13,10 +13,10 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
-import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
+import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
@@ -1744,7 +1744,7 @@ async function click(e){
    modal('恢复 '+tx(row.name),'<p>归档会解除，购买账目和使用回忆不会重算。已送出、出售或退货的原去向仍保留。</p><form data-form="m48-restore" data-id="'+tx(v)+'" data-revision="'+baseRev(row)+'">'+
     (kind==='garments'?chooser('fit','重新确认合身状态',fitStates,'待复查')+chooser('care','重新确认洗护状态',careStates,'收纳'):
      chooser('inventoryStatus','恢复到',bookInventoryStates.filter(x=>x!=='借出'),'在家'))+
-    '<label class="line"><input name="reviewed" type="checkbox" required>我已核对物品当前状态</label><button type="submit" class="btn primary">确认恢复</button></form>');
+    '<label class="line"><input name="reviewed" type="checkbox" required>我已核对物品当前状态</label><p data-m48-restore-status role="status" hidden></p><button type="submit" class="btn primary">确认恢复</button></form>');
    return;
   }
   case 'archive':case 'restore':case 'delete':{
@@ -3012,13 +3012,35 @@ async function submitted(e){
   const [kind,id]=f.dataset.id.split(':'),row=['garments','books'].includes(kind)&&list(kind,{archive:true}).find(x=>x.id===id);
   if(!row||baseRev(row)!==Number(f.dataset.revision))throw Error('记录已更新，请返回确认后再恢复。');
   if(kind==='garments'&&(!fitStates.includes(o.fit)||!careStates.includes(o.care))||kind==='books'&&(!bookInventoryStates.includes(o.inventoryStatus)||o.inventoryStatus==='借出'))throw Error('请选择当前的可用状态');
-  const before=context;
-  f.dataset.saving='yes';
+  const before=context,session=userFlow.session,status=f.querySelector('[data-m48-restore-status]');
+  const active=()=>context===before&&session===userFlow.session&&f.isConnected&&sheet.open;
+  const attempt={...row,archived:false,archiveReason:null,...(kind==='garments'?{fit:o.fit,care:o.care,fitCheckedAt:o.fit==='待复查'?null:day()}:{inventoryStatus:o.inventoryStatus})};
+  const fields=[...f.elements].filter(e=>'disabled' in e&&!e.disabled);
+  const report=text=>{status.hidden=false;status.textContent=text;};
+  f.dataset.saving='yes';f.setAttribute('aria-busy','true');fields.forEach(e=>e.disabled=true);
+  report('正在恢复原记录…');
   try{
-   await save(kind,{...row,archived:false,archiveReason:null,...(kind==='garments'?{fit:o.fit,care:o.care,...(o.fit==='待复查'?{fitCheckedAt:null}:{fitCheckedAt:day()})}:{inventoryStatus:o.inventoryStatus})},{optimistic:true});
-   if(context===before){sheet.close();render();pop('已恢复，账本与历史记录保留');}
-  }catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){sheet.close();render();pop('收藏记录已变化，请核对最新状态后再试');}}else throw e;}
-  finally{delete f.dataset.saving;}
+   try{await save(kind,attempt,{optimistic:true,signal:AbortSignal.timeout(8000)});}
+   catch(e){
+    if(!active()||e.status&&e.status<500)throw e;
+    report('未收到回执，正在核对原记录，不会重复提交。');
+    const confirmed=await archiveRestoreReadback(kind,attempt,active).catch(()=>null);
+    if(!confirmed){if(active())report('未能确认恢复，请先核对收藏箱和原物品。本次选择仍保留。');return;}
+   }
+   if(active()){sheet.close();render();pop('已恢复，账本与历史记录保留');}
+  }catch(e){
+   if(!active())return;
+   if(e.status===409){
+    try{
+     const signal=AbortSignal.timeout(8000);
+     if(kind==='garments')await refreshGarments(active,signal);
+     else await refreshBooks(signal,active);
+     if(active()){sheet.close();render();pop('收藏记录已变化，请核对最新状态后再试');}
+    }catch{if(active())report('收藏记录已变化，暂未读到最新状态。请先返回核对，本次没有恢复。');}
+   }else report(e.message||'未能恢复原记录。');
+  }finally{
+   delete f.dataset.saving;f.removeAttribute('aria-busy');fields.forEach(e=>e.disabled=false);
+  }
   return;
  }
  if(m==='media-cleanup-review'){

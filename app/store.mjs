@@ -103,6 +103,20 @@ export async function garmentCareReadback(previous,care,stillHere){
  current.garments=[next,...(prior||[]).filter(x=>x.id!==next.id)];
  return next;
 }
+export async function archiveRestoreReadback(kind,attempt,active){
+ if(kind!=='garments'&&kind!=='books')return null;
+ const current=live,prior=current[kind];
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return null;
+ const records=await response.json();
+ if(!active()||live!==current||current[kind]!==prior)return null;
+ const next=records[kind]?.find(row=>row.id===attempt.id&&!row.archived&&!row.deleted);
+ const projected=kind==='garments'?['_rev','modelVersion','_alertInventoryRevision','_alertFitRevision']:['_rev'];
+ const fields=row=>JSON.stringify(Object.keys(row).filter(k=>!projected.includes(k)).sort().map(k=>[k,row[k]]));
+ if(!next||next._rev!==(attempt._rev??1)+1||fields(next)!==fields(attempt))return null;
+ current[kind]=prior.map(row=>row.id===attempt.id?next:row);
+ return next;
+}
 export async function bookCustodyReadback(previous,patch,stillHere){
  const current=live,prior=current.books;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
