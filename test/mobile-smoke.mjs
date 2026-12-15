@@ -2568,7 +2568,7 @@ try{
  assert(await js('document.querySelector(".m04-recent").textContent.includes("2026-12-08")'));
  assert.equal(await js('document.querySelector(".m04-source").pathname'),'/reading-logs/growth-reading-2');
  assert(await js('document.querySelector(".m04-companion").textContent.includes("同类家长观察")&&document.querySelector(".m04-companion").textContent.includes("发现叶子变黄")'));
- assert(await js('document.querySelector(".m04-companion").pathname.startsWith("/growth/observations/")&&new URL(document.querySelector(".m04-companion").href).searchParams.get("returnTo")==="/growth"'));
+ assert(await js('document.querySelector(".m04-companion").pathname.startsWith("/growth/observations/")&&new URL(document.querySelector(".m04-companion").href).searchParams.get("fromGrowth")==="tree"'));
  for(const width of [390,320])if(shouldSnap('m04d-growth-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
@@ -2584,7 +2584,8 @@ try{
  }
  await click('.m04-companion');
  await wait('location.pathname.startsWith("/growth/observations/")&&!!document.querySelector(".m32-read")&&document.querySelector("main").textContent.includes("发现叶子变黄")');
- await open('/growth','小熊的四季',growthOrigin);
+ await click('.m32-head a[aria-label=返回来源]');
+ await wait('location.pathname==="/growth"&&document.querySelector(".m04-card").textContent.includes("小熊的四季")');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
  await snap('growth-narrow');
  await click('.m04-recent');await wait('location.pathname==="/growth/timeline"');

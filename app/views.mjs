@@ -7,7 +7,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,observationOutsideTimeline} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -1128,7 +1128,7 @@ function reading({id,url:u,canEdit=true}){
  const catalogOrigin=q.getAll('fromCatalog'),catalogRow=selected.catalog;
  const fromCatalog=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&!selected.book&&catalogRow&&!catalogRow.archived&&
   catalogOrigin.length===1&&catalogOrigin[0]===catalogRow.id?'/catalog/books/'+encodeURIComponent(catalogRow.id):'';
- const back=growthNodeReturn(u)||growthTimelineReturn(u)||prior||fromBook||fromCatalog||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromCatalog||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
@@ -1217,14 +1217,16 @@ function growth({canEdit}){
  const last=events[0],featured=events.find(x=>hasGrowthTheme(x.tag))||last,related=nodes.find(x=>x.tag===featured?.tag);
  const b=featured?.kind==='reading'?exactGrowthBook(featured):null;
  const isObservation=featured?.kind==='observation';
- const featurePath=isObservation?observedLink(featured,new URLSearchParams({returnTo:'/growth'})):featured?readingLink(featured):'/bookshelf';
+ const treeSource=new URLSearchParams({fromGrowth:'tree',mode:'view'});
+ const fromTree=row=>row.kind==='observation'?observedLink(row,treeSource):readingLink(row)+'?'+treeSource;
+ const featurePath=featured?fromTree(featured):'/bookshelf';
  const featureAction=isObservation?' 查看观察':featured?' 查看共读':' 去书架共读';
  const featImage=isObservation?featured.photo:featured?.photo||b?.book?.photo;
  const info=featured?.kind==='reading'?readingSummary(featured):featured?[observationLabel(featured.evidence), featured.date].filter(Boolean).join(' · '):'';
  const canObserve=canEdit;
  const companion=isObservation?related?.read[0]:(canObserve?related?.observed[0]:null);
  const companionObservation=companion?.kind==='observation';
- const companionURL=companion?(companionObservation?observedLink(companion,new URLSearchParams({returnTo:'/growth'})):readingLink(companion)):'';
+ const companionURL=companion?fromTree(companion):'';
  const companionRow=companion?`<a class="m04-companion" href="${tx(companionURL)}">${icon(companionObservation?'observation':'book-open')}<span><small>${companionObservation?'同类家长观察':'同类共读'}</small><b>${tx(companion.name||'未命名记录')}</b></span>${isoDate(companion.date)?`<time datetime="${tx(companion.date)}">${tx(companion.date)}</time>`:''}${arrow}</a>`:'';
  const preset=state.settings.avatarPreset;
  const avatar=preset==='whale'?'decorations/prop-whale-plush.webp':
@@ -1304,6 +1306,7 @@ function growthObservation({id,url:u,canEdit}){
  const o=one('observations',id),back=growthBack(u),q=timelineFilters(u.searchParams);
  if(growthNodeReturn(u))for(const [k,v] of growthNodeParams(u,u.searchParams.get('nodeId')))q.set(k,v);
  else if(growthTimelineReturn(u)){q.set('fromGrowth','timeline');for(const [k,v] of timelineEvidenceParams(u.searchParams))q.set(k,v);}
+ else if(growthTreeReturn(u))q.set('fromGrowth','tree');
  const editing=canEdit&&(!o||u.searchParams.get('mode')==='edit');
  const title=editing?'记下一点小成长':'家长观察';
  const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="返回来源">${icon('back')}</a><h1>${title}</h1><span>${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>

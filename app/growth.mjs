@@ -42,7 +42,12 @@ export const growthTimelineReturn=url=>{
  const q=timelineEvidenceParams(url.searchParams),focus=timelineAnchor(q.get('evidenceKind'),q.get('evidenceId'));
  return timelinePath(url.searchParams)+(focus?'#'+focus:'');
 };
-export const growthBack=url=>growthNodeReturn(url)||growthTimelineReturn(url)||timelinePath(url.searchParams);
+// The fixed tree link is a source marker, not a user-provided return URL.
+export const growthTreeReturn=url=>{
+ const from=url.searchParams.getAll('fromGrowth');
+ return from.length===1&&from[0]==='tree'?'/growth':'';
+};
+export const growthBack=url=>growthNodeReturn(url)||growthTimelineReturn(url)||growthTreeReturn(url)||timelinePath(url.searchParams);
 export function timelineGroups(events,query,canObserve){
  const q=timelineFilters(query),type=q.get('type'),month=q.get('month'),tag=q.get('tag');
  const groups=new Map();

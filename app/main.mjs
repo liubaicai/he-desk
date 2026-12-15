@@ -11,7 +11,7 @@ import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOn
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
-import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
+import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
 import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
@@ -1537,7 +1537,7 @@ async function click(e){
     if(userFlow.session.account?.role==='viewer'||b.disabled||app.querySelector('[data-form=reading]')?.dataset.saving)return;
     if(!confirm('删除共读记录后会重算阅读次数、最近喜好和成长主题的共读来源。单独记录的家长观察、藏书及账目不会删除。确定删除？'))return;
     const before=context; b.disabled=true;
-    try{await remove(kind,x,{optimistic:true});if(context===before){go(growthNodeReturn(before.url)||growthTimelineReturn(before.url).split('#')[0]||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');pop('共读已删除，成长记录已更新');}}
+    try{await remove(kind,x,{optimistic:true});if(context===before){go(growthNodeReturn(before.url)||growthTimelineReturn(before.url).split('#')[0]||growthTreeReturn(before.url)||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');pop('共读已删除，成长记录已更新');}}
     catch(e){if(context===before){
      const f=app.querySelector('[data-form=reading]');
      if(f)reportReading(f,e.status===409?'这条记录已修改，未删除。请先查看最新记录。':'未能确认删除，请重试。',e.status===409);
@@ -3191,7 +3191,7 @@ async function submitted(e){
      pop(r.growthTheme?'已保存，成长主题已改为「'+r.growthTheme+'」':'已保存，这条共读不再关联成长主题');
      return;
     }
-    const originGrowth=nodeReturn||growthTimelineReturn(readingPage.url);
+    const originGrowth=nodeReturn||growthTimelineReturn(readingPage.url)||growthTreeReturn(readingPage.url);
     if(previous&&history&&!originGrowth){
      const scope=new URL(history,readingPage.url).searchParams;
      const records=list('reading').filter(row=>row.id!==previous.id);
