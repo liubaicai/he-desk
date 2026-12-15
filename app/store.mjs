@@ -325,9 +325,11 @@ export async function refreshPriceBackfill(active,signal){
  if(live!==current)throw Error('小屋已切换');
  if(active())for(const k of ['purchases','garments','books'])live[k]=records[k]||[];
 }
-export async function refreshPurchases(active,signal){
- const current=live,records=await readRecords(signal);
- if(live!==current)throw Error('小屋已切换');
+export async function refreshPurchases(active,signal=AbortSignal.timeout(8000)){
+ const current=live,scope=recordScope,prior=live.purchases,records=await readRecords(signal);
+ if(live!==current||scope!==recordScope||prior!==current.purchases)throw Error('小屋或账目已变化');
+ if(!records||typeof records!=='object'||Array.isArray(records)||Object.hasOwn(records,'purchases')&&!Array.isArray(records.purchases))
+  throw Error('无法核对流水记录');
  if(active())live.purchases=records.purchases||[];
 }
 export async function refreshGarments(active=()=>true,signal){const current=live,records=await readRecords(signal);if(live!==current)throw Error('小屋已切换');if(active())live.garments=records.garments||[];}

@@ -2051,10 +2051,10 @@ async function click(e){
    await mutateGarment(b,row,change,verify?'已放回衣柜，请重新核对合身与洗护':'已更新衣物去向，购买记录未改');break;
   }
   case 'm34-refresh':{
-   const before=context,status=app.querySelector('[data-m34-refresh-status]');
+   const before=context,session=userFlow.session,status=app.querySelector('[data-m34-refresh-status]');
    if(before.page?.id!=='M34'||!status||b.disabled)return;
-   const active=()=>context===before&&b.isConnected;
-   b.disabled=true;status.textContent='正在读取最新流水…';
+   const active=()=>context===before&&session===userFlow.session&&b.isConnected;
+   b.disabled=true;b.setAttribute('aria-busy','true');status.textContent='正在读取最新流水…';
    try{
     await refreshPurchases(active);if(!active())return;
     const query=app.querySelector('#m34-q').value,range=app.querySelector('.m34-range');
@@ -2066,7 +2066,7 @@ async function click(e){
     app.querySelector('[data-m34-refresh-status]').textContent='已更新当前筛选的流水。';
     app.querySelector('[data-action=m34-refresh]').focus({preventScroll:true});
    }catch{if(active())status.textContent='没能读取最新流水，仍显示上次结果。可再试一次。';}
-   finally{if(b.isConnected)b.disabled=false;}
+   finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
    break;
   }
   case 'm34-export':{
