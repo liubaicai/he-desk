@@ -1,7 +1,7 @@
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
 import {childProfile,childDimensions,measurementKeys,measurementInput} from './child-profile.mjs';
-import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto} from './local-photo-input.mjs';
+import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
@@ -414,12 +414,14 @@ document.addEventListener('change',async e=>{
  const suggest=value=>{f.scanSuggestion={value,manual};input.value=value;};
  const status=f.querySelector('[data-isbn-status]'),out=f.querySelector('[data-isbn-results]');
  out.replaceChildren();status.textContent='正在本机扫条码…';
- let bitmap;
+ let photo;
  try{
-  try{await validateLocalPhoto(file);}catch(error){if(active())status.textContent=error.message+'。'+keepManual;return;}
-  bitmap=await createImageBitmap(file);
+  let type;
+  try{type=await validateLocalPhoto(file);}catch(error){if(active())status.textContent=error.message+'。'+keepManual;return;}
   if(!active())return;
-  const values=detectedISBNs(await f.detector.detect(bitmap,{signal:aborter.signal}));
+  photo=await decodeLocalPhoto(file,type);
+  if(!active())return;
+  const values=detectedISBNs(await f.detector.detect(photo.image,{signal:aborter.signal}));
   if(!active())return;
   if(values.length===0){status.textContent='没扫到有效 ISBN，可换一张照片或手动输入。'+keepManual;return;}
   if(values.length===1){suggest(values[0]);status.textContent='已读到 ISBN，请核对后使用。';return;}
@@ -430,7 +432,7 @@ document.addEventListener('change',async e=>{
    out.append(b);
   }
  }catch(x){if(active())status.textContent='未能读取这张照片，可重拍或手动输入。'+keepManual;}
- finally{if(f.scanAbort===aborter)f.scanAbort=null;bitmap?.close();}
+ finally{if(f.scanAbort===aborter)f.scanAbort=null;photo?.release();}
 });
 async function imageFile(file){
  if(/\.(?:heic|heif)$/i.test(file?.name||'')||/^image\/(?:heic|heif)(?:-sequence)?$/i.test(file?.type||''))throw Error('暂不支持 HEIC / HEIF，请从相册改选 JPEG、PNG 或 WebP');
@@ -438,28 +440,14 @@ async function imageFile(file){
  // A file picker can omit the media type; only recognize the existing supported signatures.
  const type=file.type||await localPhotoTypeFromBytes(file);
  if(!['image/jpeg','image/png','image/webp'].includes(type))throw Error('请选择 JPEG、PNG 或 WebP');
- let map,url;
+ const photo=await decodeLocalPhoto(file,type);
  try{
-  if(typeof createImageBitmap==='function')try{map=await createImageBitmap(file);}catch{}
-  if(!map){
-   url=URL.createObjectURL(file.type?file:file.slice(0,file.size,type));
-   map=await new Promise((resolve,reject)=>{
-    const img=new Image(),finish=(ok)=>{
-     clearTimeout(timer);img.onload=img.onerror=null;
-     if(ok&&img.naturalWidth&&img.naturalHeight)resolve(img);
-     else{img.removeAttribute('src');reject(Error('不能打开这张照片，请从相册换一张'));}
-    };
-    const timer=setTimeout(()=>finish(false),7000);
-    img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=url;
-   });
-  }
-  const width=map.naturalWidth||map.width,height=map.naturalHeight||map.height;
-  const cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(width,height));
+  const {width,height,image}=photo,cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(width,height));
   cv.width=Math.max(1,Math.round(width*s));cv.height=Math.max(1,Math.round(height*s));
-  cv.getContext('2d').drawImage(map,0,0,cv.width,cv.height);
+  cv.getContext('2d').drawImage(image,0,0,cv.width,cv.height);
   const preview=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));
   if(!preview)throw Error('图片预览无法生成');return preview;
- }finally{map?.close?.();if(url)URL.revokeObjectURL(url);}
+ }finally{photo.release();}
 }
 function photoStatus(c,key){
  const src=c.pending[key]?.url||c.source[key];

@@ -1,12 +1,13 @@
 // Keep image bytes on this device. The worker only reads same-origin installed code.
-export const localISBNAvailable=()=>typeof Worker==='function'&&typeof createImageBitmap==='function';
+export const localISBNAvailable=()=>typeof Worker==='function'&&(typeof createImageBitmap==='function'||typeof Image==='function');
 export function localISBNDetector(){
  return {detect(bitmap,{signal}={}){
   if(signal?.aborted)return Promise.reject(Error('已更换图片'));
-  const scale=Math.min(1,1440/Math.max(bitmap.width,bitmap.height));
+  const srcW=bitmap.naturalWidth||bitmap.width,srcH=bitmap.naturalHeight||bitmap.height;
+  const scale=Math.min(1,1440/Math.max(srcW,srcH));
   const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.width=Math.max(1,Math.round(srcW*scale));
+  canvas.height=Math.max(1,Math.round(srcH*scale));
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);

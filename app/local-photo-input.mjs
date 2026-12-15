@@ -17,3 +17,24 @@ export async function validateLocalPhoto(file){
  if(!type)throw Error(supportedError);
  return type;
 }
+
+export async function decodeLocalPhoto(file,type){
+ if(typeof createImageBitmap==='function')try{
+  const image=await createImageBitmap(file);
+  return {image,width:image.width,height:image.height,release:()=>image.close()};
+ }catch{}
+ const url=URL.createObjectURL(file.type?file:file.slice(0,file.size,type));
+ const release=()=>URL.revokeObjectURL(url);
+ try{
+  const image=await new Promise((resolve,reject)=>{
+   const img=new Image(),finish=(ok)=>{
+    clearTimeout(timer);img.onload=img.onerror=null;
+    if(ok&&img.naturalWidth&&img.naturalHeight)resolve(img);
+    else{img.removeAttribute('src');reject(Error('不能打开这张照片，请从相册换一张'));}
+   };
+   const timer=setTimeout(()=>finish(false),7000);
+   img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=url;
+  });
+  return {image,width:image.naturalWidth,height:image.naturalHeight,release};
+ }catch(error){release();throw error;}
+}
