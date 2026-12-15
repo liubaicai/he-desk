@@ -1507,7 +1507,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
    <small data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>
   </form></details>`;
  const top=`<header class="m34-head"><a href="${tx(overviewBackURL(u.searchParams))}" aria-label="返回花费账本">${icon('back')}</a><h1>购买与退款</h1>
-  <span class="m34-art" aria-hidden="true">${media('decorations/prop-pothos-thumb.webp')}${media('decorations/decoration-little-book.svg')}${media('decorations/decoration-whale.svg')}</span></header>`;
+  ${media('decorations/m34-shelf-original.webp','m34-art')}</header>`;
  const total=(label,score,k)=>`<div><b>${label}</b><strong data-m34-${k}="${f.invalid?'':score}">${f.invalid?'·':shownYuan(score)}</strong></div>`;
  const counts=`<section class="m34-total" aria-label="筛选结果合计">${total('实付',stats.paid,'paid')}${total('退款',stats.refund,'refund')}${total('净投入',stats.net,'net')}</section>`;
  const controls=`<section class="m34-filter" aria-label="筛选流水">
@@ -1517,7 +1517,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
   <div class="m34-types">${['all','payment','refund'].map(k=>tab({all:'全部流水',payment:'只看付款',refund:'只看退款'}[k],{type:k},f.type===k)).join('')}</div>
   <div class="m34-refresh">${control('刷新流水','m34-refresh','','tiny')}<small data-m34-refresh-status role="status"></small></div>
  </section>`;
- const art=`<span class="m34-footer-art" aria-hidden="true">${media('decorations/decoration-little-book.svg')}</span>`;
+ const art=media('decorations/m34-open-book-original.webp','m34-footer-art');
  const footer=canEdit||canExport?`<footer class="m34-footer">${art}${canEdit?btn(icon('add')+' 新增购买',queryPath('/spending/purchases/new',q),'primary m34-add'):''}
   ${canExport?control('导出 CSV','m34-export','','m34-export'):''}</footer>`:'';
  return top+range+counts+rangeNote+controls+(index.length?`<section class="m34-list" aria-label="流水明细">${index.map(row).join('')}</section>`:'')+
