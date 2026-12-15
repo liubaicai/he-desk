@@ -2637,7 +2637,7 @@ async function saveEditor(f,values,intent){
   let x;
   if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true});
   else{
-   const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0}};
+   const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0,assignedChildId:state.settings.childId||'home'}};
    try{x=await garmentIntakeReceipt(attempt,active);}
    catch(e){
     if(!active())return;

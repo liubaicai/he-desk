@@ -612,6 +612,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           let intakeToken;
           if(m[1]==='garments'){
             delete x.modelVersion;
+            const old=previous?JSON.parse(previous.data):null;
+            if(old){
+              if(Object.hasOwn(old,'assignedChildId'))x.assignedChildId=old.assignedChildId;
+              else delete x.assignedChildId;
+            }
             if(req.headers['x-he-garment-intent']!=null){
               const expected=JSON.stringify([mode,access?.id,family.local?null:access?.home]);
               if(req.headers['x-he-capture-scope']!==expected||!['admin','editor'].includes(access?.role))
@@ -619,6 +624,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               intakeToken=garmentIntent(req);
               if(req.headers['if-match']!=='"0"'||!intakeToken)return json(res,400,{error:'入库确认凭据无效'});
               if(getGarmentIntake.get(scope,m[2]))return json(res,409,{error:'本次入库已处理，请核对原衣物。'});
+              const child=childForNewRecord(homeSettings(scope),x,'assignedChildId');
+              if(!child)return json(res,409,{error:'宝宝资料已变化。草稿仍保留，请重新打开衣物录入后确认。'});
+              x.assignedChildId=child;
             }
           }
           if(m[1]==='editions'){

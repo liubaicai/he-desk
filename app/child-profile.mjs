@@ -5,9 +5,9 @@ const ranges={height:[20,230],weight:[0.4,250],shoulder:[4,90],chest:[15,200],fo
 export const childDimensions=[['身高','厘米'],['体重','公斤'],['肩宽','厘米'],['胸围','厘米'],['脚长','厘米']];
 export const currentChildId=record=>record?.childId||'home';
 // Legacy clients may omit childId; modern forms bind it to the profile they displayed.
-export function childForNewRecord(profile,record){
+export function childForNewRecord(profile,record,field='childId'){
  const id=currentChildId(profile);
- return typeof id==='string'&&/^[-A-Za-z0-9_]{1,100}$/.test(id)&&(!Object.hasOwn(record,'childId')||record.childId===id)?id:null;
+ return typeof id==='string'&&/^[-A-Za-z0-9_]{1,100}$/.test(id)&&(!Object.hasOwn(record,field)||record[field]===id)?id:null;
 }
 export function childProfile(record){
  return {id:currentChildId(record),revision:record?record._rev??1:0,nickname:record?.nickname||'',birth:record?.birth||'',avatarPreset:record?.avatarPreset||'',height:record?.height||'',weight:record?.weight||'',history:Array.isArray(record?.measurements)?record.measurements:[]};
