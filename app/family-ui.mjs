@@ -172,10 +172,17 @@ function invitation(c){
  }
  const limits=x.role==='viewer'?'加入后可查看共享家庭记录，不能修改。':'加入后可查看、添加和编辑共享内容。';
  const house='<img src="'+A+'brand/mark-light.svg" alt="">';
+ if(x.status==='member'){
+  const current=x.memberSession?.account,showRole=current?.id===s.account?.id&&current?.home&&['admin','editor','viewer'].includes(current.role);
+  return art+'<section class="m42-card"><header>'+inviteIcon(house,'house')+'<h2>'+tx(x.name)+'</h2><span class="m42-valid">已加入</span></header>'+
+   '<div class="m42-info"><p>'+inviteIcon(inviteInfo,'note')+'<span>你已是这个小屋的成员，不需要再次确认。</span></p>'+
+   (showRole?'<div>'+inviteIcon(shield,'role')+'<span class="m42-label">当前角色：</span><b>'+role(current.role)+'</b></div>':'')+'</div></section>'+
+   '<a data-native class="btn primary family-cta m42-cta" href="'+tx(back)+'">重试载入小屋</a>';
+ }
  return art+'<section class="m42-card"><header>'+inviteIcon(house,'house')+'<h2>'+tx(x.name)+'邀请你加入</h2><span class="m42-valid">邀请有效</span></header>'+
  '<div class="m42-info"><div>'+inviteIcon(invitePerson,'person')+'<span class="m42-label">邀请者：</span><strong>'+tx(x.inviter)+'</strong></div><div>'+inviteIcon(shield,'role')+'<span class="m42-label">授予角色：</span><b>'+role(x.role)+'</b></div>'+
  '<p>'+inviteIcon(inviteInfo,'note')+'<span>'+limits+'</span></p><small>邀请有效至 '+date(x.expires)+'。加入前不会读取小屋资料。</small></div></section>'+
- (x.status==='member'?nav('/today','进入我的小屋','primary family-cta m42-cta'):s.mode==='local'?'<p class="family-soft">本机模式不能加入其他家庭。</p>':
+ (s.mode==='local'?'<p class="family-soft">本机模式不能加入其他家庭。</p>':
  (s.account?'<div class="m42-account">'+avatar()+'<strong>'+tx(s.account.nickname||'当前家长')+'</strong><span>已登录</span>'+button('family-switch','切换账号','tiny',back)+'</div>'+
  button('family-accept','确认加入家庭','primary family-cta m42-cta',c.id)+'<p class="family-soft" data-m42-accept-status role="status" hidden></p>':
  nav('/auth/login?returnTo='+encodeURIComponent(back),'先登录家长账号','primary family-cta m42-cta')))+nav('/','暂不加入','family-secondary m42-secondary');
@@ -227,6 +234,7 @@ export function familyView(c){
 }
 export async function loadFamily(c,signal){
  const path=({M41:'members',M42:'invite/'+encodeURIComponent(c.id),M49:'devices'})[c.page?.id];
- return path?familyRequest(path,undefined,signal):null;
+ const account=c.page?.id==='M42'&&userFlow.session.mode==='mail'?userFlow.session.account?.id:null;
+ return path?familyRequest(path,undefined,signal,account?{'x-he-invite-account':account}:{}):null;
 }
 export function loginDestination(routes,back){const s=userFlow.session,to=safeRoute(routes,back);return s.account?.home||to.startsWith('/invite/')?to:'/onboarding';}

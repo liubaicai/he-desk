@@ -133,8 +133,24 @@ function renderPage(scroll=false,m46Selection){
   if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
   if(current.page.id==='M07')updateSetupBusy();
   if(current.page.id==='M49')void refreshFamilyDevices(current,ctl);
-  if(['M41','M42'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
-    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();userFlow.page=data;app.innerHTML=familyView(current);}
+  const session=userFlow.session,active=()=>context===current&&familyLoad===ctl&&!ctl.signal.aborted&&userFlow.session===session;
+  if(['M41','M42'].includes(current.page.id))loadFamily(current,ctl.signal).then(async data=>{
+    if(!active())return;
+    if(current.page.id==='M42'&&data.status==='member'){
+     const joined=data.memberSession,account=joined?.account;
+     if(joined?.mode===session.mode&&account?.id===session.account?.id&&account?.home){
+      if(account.home===session.account.home){go('/today',{replace:true});return;}
+      // Another tab can accept after this page read the session. Scope the first read to that exact account and house.
+      try{
+       const deadline=setTimeout(()=>ctl.abort(),10000);
+       const ready=await loadJoinedFamily(JSON.stringify([account.id,account.home]),active,ctl.signal).finally(()=>clearTimeout(deadline));
+       if(ready&&active()){userFlow.session=joined;go('/today',{replace:true});return;}
+      }catch{}
+      if(context!==current||familyLoad!==ctl||userFlow.session!==session)return;
+     }
+    }
+    if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();
+    userFlow.page=data;app.innerHTML=familyView(current);
   }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
   return;
  }
