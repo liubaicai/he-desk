@@ -108,6 +108,9 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
   if(req.method!=='POST')throw pass(404,'找不到家庭功能');
   if(!req.headers['content-type']?.startsWith('application/json'))throw pass(415,'必须使用 JSON');
   const d=await body(req);u=session(req);if(!d||Array.isArray(d)||typeof d!=='object')throw pass(400,'资料格式错误');
+  const expectedAccount=req.headers['x-he-account-context'];
+  if(expectedAccount!==undefined&&(local||!u?.id||u.id!==expectedAccount))
+   throw pass(409,'登录账号已变化，请重新打开账号页面');
   if(path==='code'){
    if(local||!deliver)throw pass(503,'邮箱服务尚未配置');
    const purpose=d.purpose||'login';

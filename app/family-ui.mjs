@@ -2,7 +2,7 @@ import {A,tx} from './store.mjs';
 export const userFlow={session:{},page:null,address:'',consent:false,loginCodes:new Map(),setupEdits:{},inviteLink:null,inviteId:null,inviteExpires:null,invitePending:new Set()};
 const nav=(url,label,type='')=>`<a href="${tx(url)}" class="btn ${type}">${label}</a>`;
 const button=(a,label,type='',v='')=>`<button type="button" class="btn ${type}" data-action="${a}" data-value="${tx(v)}">${label}</button>`;
-const form=(n,contents,busy=false)=>`<form class="family-form" data-form="family-${n}"${busy?' aria-busy="true"':''}>${contents}</form>`;
+const form=(n,contents,busy=false,accountId='')=>`<form class="family-form" data-form="family-${n}"${busy?' aria-busy="true"':''}${accountId?' data-account="'+tx(accountId)+'"':''}>${contents}</form>`;
 const field=(name,label,value='',attrs='',type='text')=>`<label class="field">${label}<input type="${type}" name="${name}" value="${tx(value)}" ${attrs}></label>`;
 const submit=(label,type='primary')=>`<button class="btn ${type}" type="submit">${label}</button>`;
 const card=(label,x)=>`<section class="family-card"><h2>${label}</h2>${x}</section>`;
@@ -226,7 +226,7 @@ function account(c){
  const row=(title,value,tail='')=>'<div class="m49-row">'+familyMark('mail')+'<strong>'+title+'</strong><span>'+emailLabel(value)+'</span>'+tail+'</div>';
  const link=(title,url,key)=>'<a class="m49-link" href="'+url+'">'+mark(key)+title+mark('chevron-right')+'</a>';
  const nick=!local?'<details class="m49-details m49-nick"><summary>'+inviteIcon(invitePerson,'person')+'<strong>家长昵称</strong><span class="m49-value">'+tx(u?.nickname||'家长')+'</span>'+mark('chevron-right')+'</summary>'+
-  form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'))+'</details>':'';
+  form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'),false,u?.id)+'</details>':'';
  return '<section class="m49-identity'+(illustration?' m49-identity-reference':!local&&u?.email?' m49-identity-wide':'')+'">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+emailLabel(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+(illustration?'<img class="m49-original-art" src="/assets/decorations/m49-account-original.webp" alt="" width="287" height="226">':local?art('prop-whale-plush'):'')+'</section>'+
  group('账号信息','observation',nick+row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny m49-email-change','change-email'):'')+
  '<a class="m49-link m49-household" href="/settings/family">'+mark('nav-growth-outline')+'<strong>所属家庭</strong><span class="m49-value">'+tx(u?.name||'未加入')+'</span>'+mark('chevron-right')+'</a>')+

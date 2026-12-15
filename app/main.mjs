@@ -65,6 +65,7 @@ function updateEditorPhotoRevision(mode,before,after){
 }
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const mainTabResume=createMainTabResume(),tabScope=()=>mainTabScope(userFlow.session,state.settings.childId||'home');
+const accountContextHeaders=(id=userFlow.session.account?.id)=>userFlow.session.mode==='mail'&&id?{'x-he-account-context':id}:{};
 const routes=(manifest?.pages||[]).flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
 function match(u){
  const missing=()=>({page:manifest?.pages?.find(x=>x.id==='M51')||{id:'M51',name:'异常页'},url:u});
@@ -1185,9 +1186,10 @@ async function familyAction(a,b,v){
  case 'family-leave':
   if(confirm('退出后将不能再访问小屋记录。共享记录会保留。继续？')){await familyRequest('leave',{});await reloadFamily();go('/onboarding',{replace:true});}return;
  case 'family-security':{
-  const change=v==='change-email';
+  const change=v==='change-email', account=userFlow.session.account;
+  if(!account?.id)return;
   modal(change?'更换登录邮箱':'注销本人账号',
-   '<form class="family-form" data-form="family-security"><input name="operation" type="hidden" value="'+tx(v)+'"><p>'+
+   '<form class="family-form" data-form="family-security" data-account="'+tx(account.id)+'"><input name="operation" type="hidden" value="'+tx(v)+'"><p>'+
     (change?'修改后，其他设备会退出。请验证当前与新邮箱。':'只注销本人账号并退出会话。家庭共享数据不会被删除。唯一管理员需先转交管理权。')+'</p>'+
     '<label class="field">当前邮箱验证码<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>'+control('发到当前邮箱','family-security-code','confirm','tiny')+
     (change?'<label class="field">新邮箱<input type="email" name="email" required maxlength="254"></label><label class="field">新邮箱验证码<input name="newCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>'+control('发到新邮箱','family-security-code','change','tiny'):'')+
@@ -1195,9 +1197,9 @@ async function familyAction(a,b,v){
     '<button class="btn '+(change?'primary':'danger')+'" type="submit">'+(change?'确认更换':'确认注销本人账号')+'</button></form>');return;
  }
  case 'family-security-code':{
-  const email=v==='change'?b.closest('form').elements.email:null;
-  if(email&&!email.reportValidity())return;
-  b.disabled=true;try{await familyRequest('code',{purpose:v,email:email?.value});pop('验证码已发送');}
+  const form=b.closest('form'),email=v==='change'?form?.elements.email:null;
+  if(!form?.dataset.account||email&&!email.reportValidity())return;
+  b.disabled=true;try{await familyRequest('code',{purpose:v,email:email?.value},undefined,accountContextHeaders(form.dataset.account));pop('验证码已发送');}
   finally{b.disabled=false;}return;
  }
  case 'family-accept':{
@@ -1272,7 +1274,7 @@ async function familyAction(a,b,v){
  }
  case 'family-logout':case 'family-switch':
   if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;
-  await familyRequest('logout',{});userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};clearInviteShare();await reloadFamily();
+  await familyRequest('logout',{},undefined,accountContextHeaders());userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};clearInviteShare();await reloadFamily();
   go('/auth/login'+(v?'?returnTo='+encodeURIComponent(v):''),{replace:true});return;
  }
 }
@@ -3892,7 +3894,7 @@ async function submitted(e){
     let written=false,blocked=false;
     try{
      report('正在更换并核对登录邮箱，请稍等。');
-     try{await familyRequest('change-email',o,AbortSignal.timeout(12000));written=true;}
+     try{await familyRequest('change-email',o,AbortSignal.timeout(12000),accountContextHeaders(f.dataset.account));written=true;}
      catch(err){if(err.status&&err.status<500)throw err;}
      if(!active())return;
      const fresh=await familyRequest('session',undefined,AbortSignal.timeout(8000)).catch(()=>null);
@@ -3911,10 +3913,10 @@ async function submitted(e){
     return;
    }
    if(o.operation!=='delete-account'||!confirm('确定注销本站的本人账号？'))return;
-   await familyRequest('delete-account',o);await reloadFamily();
+   await familyRequest('delete-account',o,undefined,accountContextHeaders(f.dataset.account));await reloadFamily();
    go('/auth/login',{replace:true});pop('本人账号已注销');return;
   }
-  if(m==='family-nickname'){await familyRequest('nickname',o);if(await refreshUser()){render();pop('昵称已保存');}return;}
+  if(m==='family-nickname'){await familyRequest('nickname',o,undefined,accountContextHeaders(f.dataset.account));if(await refreshUser()){render();pop('昵称已保存');}return;}
   if(m==='book-filters'){
   go(booksURL('/books',context.url.searchParams,{theme:o.theme,format:o.format,inventoryStatus:o.inventoryStatus,sort:o.sort==='latest'?'':o.sort,page:''}));return;
  }
