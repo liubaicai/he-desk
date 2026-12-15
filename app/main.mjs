@@ -2804,8 +2804,21 @@ async function submitted(e){
      const original=field.tagName==='SELECT'?Array.from(field.options).find(o=>o.defaultSelected)?.value??field.options[0]?.value:field.defaultValue;
      return field.value!==original;
     }).map(field=>[field.name,field.value]):[];
+    const newMeasurement=correction?document.querySelector('#m39-add form[data-form=m39-measure]'):null;
+    const currentSession=userFlow.session;
+    const sameScope=scope===JSON.stringify([currentSession.mode,currentSession.account?.id,currentSession.mode==='local'?null:currentSession.account?.home,childProfile(state.settings).id]);
+    const measurementDraft=sameScope&&newMeasurement?.dataset.child===before.id&&!newMeasurement.dataset.intent&&!newMeasurement.dataset.saving&&!newMeasurement.m39Receipt
+     ?['date',...measurementKeys].map(key=>newMeasurement.elements[key]).filter(field=>field&&field.value!==field.defaultValue).map(field=>[field.name,field.value]):[];
+    const wasExpanded=measurementDraft.length&&newMeasurement.closest('details').open;
     const focusName=focused?.name,start=focused?.selectionStart,end=focused?.selectionEnd;
     render(!focusName);
+    if(measurementDraft.length){
+     const nextMeasurement=document.querySelector('#m39-add form[data-form=m39-measure]');
+     if(nextMeasurement?.dataset.child===before.id){
+      for(const [key,value] of measurementDraft)nextMeasurement.elements[key].value=value;
+      nextMeasurement.closest('details').open=wasExpanded;
+     }
+    }
     const newForm=document.getElementById('m39-profile');
     if(newForm&&sibling&&newForm.dataset.child===sibling.dataset.child){
      for(const [key,value] of dirty)if(newForm.elements[key])newForm.elements[key].value=value;
