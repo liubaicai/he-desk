@@ -367,6 +367,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         return json(res,200,result);
       }
       if(p==='/api/records' && req.method==='GET'){
+        const joinScope=req.headers['x-he-invite-join-scope'];
+        if(joinScope!=null&&(family.local||!access?.home||joinScope!==JSON.stringify([access.id,access.home])))
+          return json(res,409,{error:'登录账号或小屋已变化，请重新核对邀请。'});
         const cleanupScope=req.headers['x-he-cleanup-scope'];
         if(cleanupScope!=null&&(access?.role!=='admin'||cleanupScope!==JSON.stringify([access?.id,family.local?null:access?.home])))
           return json(res,403,{error:'小屋会话或管理员权限已变更'});

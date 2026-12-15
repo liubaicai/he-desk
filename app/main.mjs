@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -969,15 +969,36 @@ async function familyAction(a,b,v){
   finally{b.disabled=false;}return;
  }
  case 'family-accept':{
-  const expected=context;if(expected.page?.id!=='M42'||b.disabled)return;
-  let accepted=false;b.disabled=true;
+  const expected=context,session=userFlow.session,account=session.account;
+  if(expected.page?.id!=='M42'||b.disabled||!account?.id||expected.id!==v)return;
+  const active=()=>context===expected&&session===userFlow.session&&b.isConnected;
+  const feedback=message=>{if(active()){const row=app.querySelector('[data-m42-accept-status]');if(row){row.hidden=false;row.textContent=message;}}};
+  let accepted=false,recovered;
+  b.disabled=true;feedback('正在确认加入家庭…');
   try{
-   await familyRequest('accept',{token:v});accepted=true;
-   await reloadFamily();
+   try{await familyRequest('accept',{token:v},AbortSignal.timeout(10000),{'x-he-invite-account':account.id});accepted=true;}
+   catch(error){
+    if(!active())return;
+    if(error.status&&error.status<500){render(false);throw error;}
+    feedback('未收到回执，正在核对这份邀请，不会重复提交。');
+    const reply=await familyRequest('invite/'+encodeURIComponent(v),undefined,AbortSignal.timeout(8000),{'x-he-invite-account':account.id}).catch(()=>null);
+    if(!active())return;
+    recovered=reply?.status==='member'?reply.memberSession:null;
+    if(recovered?.mode!==session.mode||recovered?.account?.id!==account.id||!recovered?.account?.home){
+     feedback('未能确认加入。请重新核对这份邀请，没有再次提交。');return;
+    }
+    accepted=true;
+   }
+   if(!active())return;
+   if(recovered){
+    const joinScope=JSON.stringify([account.id,recovered.account.home]);
+    if(!await loadJoinedFamily(joinScope,active,AbortSignal.timeout(11000))||!active())return;
+    userFlow.session=recovered;
+   }else await reloadFamily(AbortSignal.timeout(11000));
    if(context===expected){go('/today',{replace:true});pop('已加入家庭');}
   }catch(error){
    if(context!==expected)return;
-   if(!accepted){render(false);throw error;}
+   if(!accepted)throw error;
    startupFallback('offline');
    const status=document.createElement('p');
    status.className='family-soft';status.setAttribute('role','status');

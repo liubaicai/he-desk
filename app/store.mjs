@@ -39,6 +39,14 @@ export async function refreshCleanupRecords(scope,stillHere){
  live=records;
 }
 export async function init(allow=true,signal){live={};if(allow)live=await readRecords(signal);}
+export async function loadJoinedFamily(scope,stillHere,signal){
+ const current=live;
+ const response=await fetch('/api/records',{cache:'no-store',headers:{'x-he-invite-join-scope':scope},signal});
+ if(!response.ok)throw Error('暂未能读取这次加入的小屋');
+ const records=await response.json();
+ if(live!==current||!stillHere())return false;
+ live=records;return true;
+}
 export async function refreshReadingInputs(){
  const current=live,records=await readRecords();
  if(live!==current)throw Error('小屋已切换');

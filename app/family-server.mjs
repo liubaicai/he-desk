@@ -84,9 +84,15 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
    if(expectedInviteScope!==undefined&&(local||u?.role!=='admin'||expectedInviteScope!==JSON.stringify([u.id,u.home])))
     throw pass(409,'登录的小屋或权限已变化，请重新打开家庭成员。');
   };
+  const sessionData=()=>({mode,mailAvailable:!!deliver&&!local,account:u?{id:u.id,nickname:u.nickname,email:u.email,role:u.role,home:local?u.name?LOCAL:null:u.home,name:u.name}:null,draft:u&&!(local?u.name:u.home)?draft(u.id):null});
   if(req.method==='GET'){
-   if(path==='session')return reply({mode,mailAvailable:!!deliver&&!local,account:u?{id:u.id,nickname:u.nickname,email:u.email,role:u.role,home:local?u.name?LOCAL:null:u.home,name:u.name}:null,draft:u&&!(local?u.name:u.home)?draft(u.id):null});
-   if(path.startsWith('invite/'))return reply(/^[\w-]{43}$/.test(path.slice(7))?showInvite(path.slice(7),u):{status:'missing'});
+   if(path==='session')return reply(sessionData());
+   if(path.startsWith('invite/')){
+    const account=req.headers['x-he-invite-account'];
+    if(account!==undefined&&(local||!u||u.id!==account))throw pass(409,'登录账号已变化，请重新核对邀请。');
+    const view=/^[\w-]{43}$/.test(path.slice(7))?showInvite(path.slice(7),u):{status:'missing'};
+    return reply(account&&view.status==='member'?{...view,memberSession:sessionData()}:view);
+   }
    if(path==='members'){
     requireUser(u);checkInviteScope();
     return reply({managed:!local, name:u.name, role:u.role, members:local?[{id:LOCAL,nickname:'本机家长',role:'admin'}]:
@@ -231,6 +237,8 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
   }
   if(path==='accept'){
    requireUser(u);if(local)throw pass(400,'本机模式不能加入其他家庭');
+   const account=req.headers['x-he-invite-account'];
+   if(account!==undefined&&account!==u.id)throw pass(409,'登录账号已变化，请重新核对邀请。');
    if(!/^[\w-]{43}$/.test(d.token||''))throw pass(400,'此邀请链接无效');
    const status=showInvite(d.token,u).status;
    if(status==='member')return reply();
