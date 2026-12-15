@@ -2962,3 +2962,10 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 @media(max-width:345px){.m44-banner{--m44-art-width:clamp(93px,32.5vw,111px)}}
 
 .m46-photos .m46-returned{outline:2px solid #347b91;outline-offset:-2px}
+
+/* M46: chosen photos keep review and cancellation reachable while the grid scrolls. */
+.m46-cleanup .btn{min-height:44px}
+[data-form=media-cleanup-review]:has(input[name=asset]:checked) .m46-cleanup{
+ position:sticky;bottom:max(5px,env(safe-area-inset-bottom));z-index:2;
+ box-shadow:0 1px 4px #92604635,0 5px 16px #8b533729;
+}
