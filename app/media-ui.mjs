@@ -150,7 +150,7 @@ function task(j,role,u){
  ${edit&&j.status==='failed'&&j.inputsCurrent?button('重试','media-retry',j.id,'m13-secondary'):''}
  ${edit&&review?button('确认素材核对完成','media-confirm',j.id,'m13-secondary'):''}
  ${link(taskGlyph('timer')+'稍后处理',taskReturn(u,j)||'/tasks','m13-secondary')}
- <p class="m13-note">离开页面后仍可返回查看</p></div>`;
+ <p class="m13-note">离开页面后仍可返回查看</p>${tpl?'':'<img class="m13-corner-art left" src="/assets/decorations/m13-task-left-original.webp" alt=""><img class="m13-corner-art right" src="/assets/decorations/m13-task-right-original.webp" alt="">'}</div>`;
 }
 export function mediaView(c,data,role){
  if(c.page.id==='M46')return assets(data,c.url);

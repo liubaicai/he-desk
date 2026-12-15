@@ -807,3 +807,8 @@
 
 - [原稿及双宽度改前／改后](mobile-capture-tips-matched-preview.jpg)。从 `assets/design/mobile/pages/m10-garment-capture.png`（941 × 1672）裁取拍照提示旁的无字鲸鱼；提示、草稿照片和操作仍是网页中的独立元素。
 - 在同一份合成草稿用 320／390 像素点「背面」，确认显示正确的已存照片、没有新增或写入。手动录入保留 44 像素触区；这不是相机或整页视觉验收。
+
+### M13 · 照片核对任务的页脚和稍后处理
+
+- [原稿与两种宽度前后对照](mobile-photo-task-footer-matched-preview.jpg)。仅在照片核对状态中使用原稿 `assets/design/mobile/pages/m13-task-detail.png` 里的无字云朵和绿芽，不把原稿 3D 结果或状态当作真实任务。
+- 两种宽度用正在等待确认的真实合成本地任务。点「稍后处理」的 44 像素区域返回原来的照片核对、待确认筛选和同一任务；未确认、取消或修改任务，也不生成模型。

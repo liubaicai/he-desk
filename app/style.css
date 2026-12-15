@@ -2578,3 +2578,9 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m10-frame .m10-selected-tools .m10-zoom.btn,.m21-frame .m21-selected-tools .m21-zoom.btn{min-height:44px;min-width:44px}
 .m10-manual.btn{min-height:44px}
+
+.m13-actions{position:relative;isolation:isolate}
+.m13-actions .btn,.m13-actions .m13-primary{min-height:44px}
+.m13-corner-art{position:absolute;bottom:-10px;width:clamp(42px,14vw,64px);height:auto;pointer-events:none;z-index:-1}
+.m13-corner-art.left{left:-8px}
+.m13-corner-art.right{right:-8px}
