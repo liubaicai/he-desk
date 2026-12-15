@@ -1543,12 +1543,13 @@ function growthTimeline({url:u,canEdit}){
   const badge=read?'共读记录':'生活观察 · '+observationLabel(e.evidence);
   const nodeQ=new URLSearchParams(q);nodeQ.set('fromGrowth','timeline');
   const node=hasGrowthTheme(e.tag)?growthNode(e.tag)+'?'+nodeQ:'';
+  const topic=read?e.tag:observationThemeChoice(e);
   return `<article class="m33-entry ${read?'m33-reading':'m33-observed'}${returned?' m33-returned':''}"${anchor?` id="${tx(anchor)}"`:''} data-m33-id="${tx(e.id)}" data-m33-kind="${e.kind}">
   <div class="m33-entry-head">${clock}<a href="${tx(href)}" class="m33-badge">${glyph(e.kind)}${tx(badge)}${arrow}</a></div>
   <div class="m33-entry-body${thumb?'':' no-photo'}">${thumb?`<a href="${tx(href)}" class="m33-image" aria-label="${tx(title)}">${thumb}</a>`:''}
   <div class="m33-copy"><a href="${tx(href)}" class="m33-detail"><h3>${tx(title)}</h3>${arrow}</a>
   ${read?'<small class="m33-count">1 次共读</small>':''}${description?`<p>${tx(description)}</p>`:''}
-  ${node||exact?`<div class="m33-related">${node?`<a class="m33-related-node" href="${tx(node)}">${growthIcon(e.tag)}${tx(e.tag)}</a>`:''}${exact?`<a class="m33-related-book" href="${tx(exact.href)}">${icon('book-open')} 查看图书</a>`:''}</div>`:''}</div></div></article>`;
+  ${node||exact?`<div class="m33-related">${node?`<a class="m33-related-node" href="${tx(node)}">${growthIcon(e.tag)}${tx(topic)}</a>`:''}${exact?`<a class="m33-related-book" href="${tx(exact.href)}">${icon('book-open')} 查看图书</a>`:''}</div>`:''}</div></div></article>`;
  };
  const list=groups.length?groups.map(([key,events])=>`<section class="m33-group" data-m33-month="${key}" aria-label="${key?monthLabel(key):'日期未填'}">
  ${!month?`<h2>${key?monthLabel(key):'日期未填'}</h2>`:''}<div class="m33-rail">${events.map(row).join('')}</div></section>`).join(''):
