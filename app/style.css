@@ -1753,9 +1753,9 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m37-status a{color:#255e77;text-decoration:underline}
 
 /* M38 · Settings directory */
-.m38-main{min-height:100dvh;min-width:0;gap:12px;padding:0 10px calc(18px + env(safe-area-inset-bottom));color:#24313a;background:radial-gradient(ellipse at 82% 12%,#fff9f1,transparent 69%),#fcf2eb}
+.m38-main{position:relative;min-height:100dvh;min-width:0;gap:12px;padding:0 10px calc(58px + env(safe-area-inset-bottom));color:#24313a;background:radial-gradient(ellipse at 82% 12%,#fff9f1,transparent 69%),#fcf2eb}
 .m38-head{display:flex;align-items:center;gap:9px;min-height:47px;padding:0 6px}
-.m38-head .back{width:40px;height:42px;padding:0;background:none;border:none;display:grid;place-items:center}
+.m38-head .back{width:44px;height:44px;padding:0;background:none;border:none;display:grid;place-items:center}
 .m38-head .back .icon{width:22px;height:22px}
 .m38-head h1{font-size:24px;margin:0;color:#182a34}
 .m38-head>img{width:min(34%,130px);margin-left:auto;height:32px;object-fit:contain}
@@ -1782,12 +1782,15 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m38-rows a+a{border-top:1px solid #ece0d7}.m38-rows a span,.m38-more summary span{flex:1}
 .m38-rows a .icon{width:23px;height:23px}
 .m38-rows a .icon:last-child,.m38-more summary .icon:last-child{width:15px;height:15px}
-.m38-more summary{min-height:40px;width:100%;cursor:pointer;list-style:none}
+.m38-more summary{min-height:44px;width:100%;cursor:pointer;list-style:none}
 .m38-main .m38-mark{flex:none;color:#176581}
 .m38-main .m38-mark-heart{color:#b6524e}
 .m38-main :is(.m38-mark-next,.m38-mark-down){color:#89766f}
 .m38-more summary::-webkit-details-marker{display:none}.m38-more[open] summary .icon:last-child{transform:rotate(180deg)}
 .m38-caption{margin:3px auto;color:#786b64}
+.m38-footer{position:absolute;bottom:0;inset-inline:0;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.m38-footer-art{display:block;width:clamp(90px,29vw,118px);height:auto;mask-image:linear-gradient(to top,#000 75%,transparent),linear-gradient(to right,#000 85%,transparent);mask-composite:intersect}
+.m38-footer-art:last-child{mask-image:linear-gradient(to top,#000 75%,transparent),linear-gradient(to left,#000 85%,transparent)}
 @media(max-width:345px){.m38-family{padding-inline:8px;gap:6px}.m38-family strong{font-size:15px}.m38-house>.m38-avatar{width:36px;height:36px}.m38-whale{opacity:.65}}
 
 /* M39 · Child details and dated measurements */

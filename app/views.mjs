@@ -2001,7 +2001,8 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  group('使用偏好','heart','prefs',[['偏好与提醒','/settings/preferences','bell'],['隐私与 AI 授权','/settings/privacy','shield']])+
  group('数据管理','database','data',[...(canExport?[['导出与备份','/settings/data','download'],['照片与模型','/settings/assets','photo']]:[]),['后台任务','/tasks','settings']])+
  '<details class="m38-more"><summary>'+settingsMark('book')+'<span>归档与帮助</span>'+settingsMark('down')+'</summary><div class="m38-rows">'+[['成长收藏箱与归档','/archive','book'],...(canEdit?[['录入草稿','/drafts','draft']]:[]),['家长账号与安全','/settings/account','identity'],['帮助与产品说明','/help','book']].map(row).join('')+'</div></details>'+
- (profile.demo!==false?'<small class="m38-caption">演示数据</small>':'');
+ (profile.demo!==false?'<small class="m38-caption">演示数据</small>':'')+
+ '<div class="m38-footer" aria-hidden="true">'+media('decorations/m38-footer-leaves.webp','m38-footer-art')+media('decorations/m38-footer-books.webp','m38-footer-art')+'</div>';
 }
 function childSettings({id,url,canEdit}){
  const profile=childProfile(one('settings','home'));
