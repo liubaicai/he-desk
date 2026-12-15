@@ -438,10 +438,28 @@ async function imageFile(file){
  // A file picker can omit the media type; only recognize the existing supported signatures.
  const type=file.type||await localPhotoTypeFromBytes(file);
  if(!['image/jpeg','image/png','image/webp'].includes(type))throw Error('请选择 JPEG、PNG 或 WebP');
- let map;
- try{map=await createImageBitmap(file);}catch{throw Error('不能打开这张照片，请从相册换一张');}
- const cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(map.width,map.height));
- cv.width=Math.round(map.width*s);cv.height=Math.round(map.height*s);cv.getContext('2d').drawImage(map,0,0,cv.width,cv.height);map.close();const preview=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));if(!preview)throw Error('图片预览无法生成');return preview;
+ let map,url;
+ try{
+  if(typeof createImageBitmap==='function')try{map=await createImageBitmap(file);}catch{}
+  if(!map){
+   url=URL.createObjectURL(file.type?file:file.slice(0,file.size,type));
+   map=await new Promise((resolve,reject)=>{
+    const img=new Image(),finish=(ok)=>{
+     clearTimeout(timer);img.onload=img.onerror=null;
+     if(ok&&img.naturalWidth&&img.naturalHeight)resolve(img);
+     else{img.removeAttribute('src');reject(Error('不能打开这张照片，请从相册换一张'));}
+    };
+    const timer=setTimeout(()=>finish(false),7000);
+    img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=url;
+   });
+  }
+  const width=map.naturalWidth||map.width,height=map.naturalHeight||map.height;
+  const cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(width,height));
+  cv.width=Math.max(1,Math.round(width*s));cv.height=Math.max(1,Math.round(height*s));
+  cv.getContext('2d').drawImage(map,0,0,cv.width,cv.height);
+  const preview=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));
+  if(!preview)throw Error('图片预览无法生成');return preview;
+ }finally{map?.close?.();if(url)URL.revokeObjectURL(url);}
 }
 function photoStatus(c,key){
  const src=c.pending[key]?.url||c.source[key];
