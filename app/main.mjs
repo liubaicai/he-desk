@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshBookBatchFailures,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1465,7 +1465,7 @@ function showCustodyUndo(previous,saved,keys,action){
  },careUndoWindow);
 }
 async function undoBookCustody(button){
- const undo=custodyUndoByButton.get(button),scope=context;
+ const undo=custodyUndoByButton.get(button),scope=context,session=userFlow.session;
  if(!undo||undo.scope!==scope||button.disabled||custodyPending===scope||userFlow.session.account?.role==='viewer')return;
  const book=one('books',undo.id);
  if(Date.now()>=undo.until||!book||book._rev!==undo.rev){
@@ -1473,14 +1473,18 @@ async function undoBookCustody(button){
  }
  const next={...book};
  for(const key of undo.keys){if(Object.hasOwn(undo.previous,key))next[key]=undo.previous[key];else delete next[key];}
+ const active=()=>context===scope&&userFlow.session===session;
  custodyPending=scope;button.disabled=true;
  try{
-  await save('books',next,{optimistic:true});
-  if(context===scope){render();pop('已撤销这次借阅变更');}
+  await save('books',next,{optimistic:true,signal:AbortSignal.timeout(10000)});
+  if(active()){render();pop('已撤销这次借阅变更');}
  }catch(e){
-  if(context!==scope)return;
-  if(e.status===409){try{await refreshBooks();if(context===scope){render();pop('这册书已在另一页更新，没有撤销。');}}catch{if(context===scope)pop('没能读取最新记录，没有撤销。');}}
-  else pop('没有收到撤销确认，请核对当前借阅状态。');
+  if(!active())return;
+  if(e.status===409){
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   try{await refreshExactBooks([book.id],active,captureScope);if(active()){render();pop('这册书已在另一页更新，没有撤销。');}}
+   catch{if(active())pop('没能读取最新记录，没有撤销。');}
+  }else pop('没有收到撤销确认，请核对当前借阅状态。');
  }finally{if(custodyPending===scope)custodyPending=null;if(button.isConnected)button.disabled=false;}
 }
 async function mediaAction(a,v,b){
@@ -4255,7 +4259,7 @@ async function submitted(e){
   let refreshed=false;
   if(failures.length)try{
    const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
-   await refreshBookBatchFailures(failures.map(x=>x.id),active,captureScope);refreshed=true;
+   await refreshExactBooks(failures.map(x=>x.id),active,captureScope);refreshed=true;
   }catch{}
   if(!active())return;
   render();

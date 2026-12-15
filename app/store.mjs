@@ -342,7 +342,7 @@ export async function refreshReminderInputs(signal,active=()=>true){
  if(live!==current||!active()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('小屋或提醒已变化');
  for(const k of kinds)live[k]=records[k]||[];
 }
-export async function refreshBookBatchFailures(ids,stillHere,captureScope){
+export async function refreshExactBooks(ids,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.books,keys=[...new Set(ids)];
  if(!keys.length||keys.length>24)throw Error('无法核对所选图书');
  const signal=AbortSignal.timeout(8000);
