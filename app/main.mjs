@@ -2882,14 +2882,27 @@ async function submitted(e){
    const scope=context,address=loginAddress(o.email),item=loginState(address);
    if(item.pending)return;
    f.dataset.verifying='yes';f.elements.email.readOnly=true;delete item.error;delete item.verifyError;updateCode();
+   let verified=false;
    try{
     await familyRequest('verify',{email:address,code:o.code});
+    verified=true;
     userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};
-    await reloadFamily();
+    await reloadFamily(AbortSignal.timeout(11000));
     if(scope===context)go(loginDestination(routes,o.returnTo),{replace:true});else render();
    }catch(e){
-    item.error=e.status?e.message:'暂时无法验证，请检查网络后重试';
-    item.verifyError=!!e.status;
+    if(verified){
+     if(scope===context){
+      startupFallback('offline');
+      const status=document.createElement('p');
+      status.className='family-soft';
+      status.setAttribute('role','status');
+      status.textContent='验证码已验证，暂时没能载入小屋资料。重新加载只会读取资料。';
+      app.querySelector('main').prepend(status);
+     }
+    }else{
+     item.error=e.status?e.message:'暂时无法验证，请检查网络后重试';
+     item.verifyError=!!e.status;
+    }
    }finally{
     delete f.dataset.verifying;f.elements.email.readOnly=false;updateCode();
    }
