@@ -2117,6 +2117,29 @@ async function click(e){
    const location=form.querySelector('#m18-location');
    location.open=true;form.elements.city.focus();form.elements.city.select();break;
   }
+  case 'weather-city-cancel':case 'weather-city-use':{
+   const form=b.closest('[data-form=weather]'),location=form?.querySelector('#m18-location');
+   if(!location||form.dataset.saving)return;
+   const before=form.m18CityBefore,fields=form.elements,status=form.querySelector('[data-m18-status]');
+   if(a==='weather-city-use'){
+    const city=fields.city.value.trim();
+    if(!city){status.hidden=false;status.textContent='请填写城市名称。';fields.city.focus();return;}
+    if(before&&city!==before.city.trim()){
+     status.hidden=false;status.textContent='已选'+city+'。填写该城市的天气后再生成建议。';
+    }
+   }
+   if(a==='weather-city-cancel'&&before){
+    fields.city.value=before.city;form.dataset.city=before.city.trim();
+    if(fields.date.value===before.date&&fields.period.value===before.period){
+     fields.temp.value=before.temp;fields.rain.value=before.rain;
+     form.querySelector('.m18-manual').open=before.manualOpen;
+     status.hidden=before.statusHidden;status.textContent=before.statusText;
+     if(before.statusEdited)status.dataset.m18Edited=before.statusEdited;else delete status.dataset.m18Edited;
+    }else clearM18Weather(form,'日期或时段');
+    syncM18Suggestion(form);
+   }
+   delete form.m18CityBefore;location.open=false;app.querySelector('[data-action=weather-city]')?.focus({preventScroll:true});return;
+  }
   case 'weather-pick': {
    if(hasM18Edits(app.querySelector('.m18-form'))){pop('条件已改，重新生成后可操作。');break;}
    const plan=context.url.searchParams.get('plan')==='1',w=plan?state.weatherPlan:state.weather;
@@ -3861,6 +3884,13 @@ document.addEventListener('change',e=>{
   assets.disabled=f.elements.format.value==='csv';
  }
  updateReportScope(f);
+});
+document.addEventListener('focusin',e=>{
+ const input=e.target,form=input.form;
+ if(input.name!=='city'||form?.dataset.form!=='weather'||form.m18CityBefore||form.dataset.saving)return;
+ const fields=form.elements,status=form.querySelector('[data-m18-status]');
+ form.m18CityBefore={city:fields.city.value,temp:fields.temp.value,rain:fields.rain.value,date:fields.date.value,period:fields.period.value,
+  manualOpen:form.querySelector('.m18-manual').open,statusHidden:status.hidden,statusText:status.textContent,statusEdited:status.dataset.m18Edited};
 });
 document.addEventListener('input',e=>{
  const input=e.target;

@@ -2520,3 +2520,6 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 /* Keep manual text entry readable without iOS focus magnification.
    The garment title already uses a responsive size; leave other controls as drawn. */
 :is(.m11-main,.m23-main) .field :is(input:not([type]),input[type=text],input[type=number],textarea){font-size:16px}
+
+.m18-location input[name=city]{font-size:16px}
+.m18-city-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.m18-city-actions .btn{min-height:44px}
