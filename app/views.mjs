@@ -800,17 +800,19 @@ function bookReadingHistory({url:u,canEdit=true}){
   const physical=copyById.get(r.bookId),outside=editionById.get(r.editionId);
   const snap=isbnKey(r.isbn),candidate=physical||outside;
   const src=r.source&&r.source!=='自有'?r.source:'';
-  const stale=!!snap&&!!candidate&&snap!==isbnKey(candidate.isbn);
-  const verifiedCover=candidate&&!stale?candidate.photo:'';
+  const current=isbnKey(candidate?.isbn);
+  const stale=!!snap&&!!candidate&&snap!==current;
+  const unrecordedVersion=!snap&&!!current;
+  const verifiedCover=candidate&&!stale&&!unrecordedVersion?candidate.photo:'';
   const photo=img(r.photo||verifiedCover,'','m29-cover');
   const title=r.name||'书名未记录',to='/reading-logs/'+encodeURIComponent(r.id)+'?'+new URLSearchParams({history,mode:'view'});
   const mood=r.mood||'喜好未记录',minutes=typeof r.minutes==='number'&&Number.isFinite(r.minutes)&&r.minutes>0?r.minutes+'分钟':'未记录';
   const portrait=photo||`<span class="m29-cover m29-fallback">${icon('book-closed')}<small>封面未记录</small></span>`;
-  // Keep recorded reading details available without borrowing the current cover for a different historical ISBN.
-  const cover=physical&&!physical.archived&&!stale?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
+  // Keep historical details without assuming an ISBN that was not recorded.
+  const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
   return `<article class="item m29-item">${cover}<a class="m29-entry" href="${tx(to)}">
    <div class="m29-title"><h3>《${tx(title)}》</h3>${r.tag?`<span>${media('decorations/decoration-leaf.svg')}${tx(r.tag)}</span>`:''}${arrow}</div>
-   <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':book&&isbnKey(book.isbn)&&!snap?'<span>版本未记录</span>':''}</div>
+   <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':unrecordedVersion?'<span>版本未记录</span>':''}</div>
    <div class="m29-meta"><span>${m29Glyph('person')}${tx(r.caregiver||'陪读者未记')}</span><span class="m29-mood${mood==='喜欢'||mood==='很喜欢'?' liked':''}">${mood==='喜欢'||mood==='很喜欢'?'♥':'♡'} ${tx(mood)}</span><span>${m29Glyph('clock')}${tx(minutes)}</span></div></a></article>`;
  };
  const timeline=[...groups].map(([key,entries])=>`<section class="m29-day"><h2><b>${key===local?'今天':key===yesterday?'昨天':key?'更早':'日期未记录'}</b>${key?`<time datetime="${key}">${tx(dateLabel(key))}</time>`:''}</h2>${entries.map(details).join('')}</section>`).join('');
