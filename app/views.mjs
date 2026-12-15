@@ -988,7 +988,24 @@ function bookSet({id,url:u,canEdit=true}){
  const incomplete=total!=null&&!pendingNames&&pendingLinks?'有册目尚未关联在册藏书，查重结果可能不完整':gapNote;
  const gaps=Array.from({length:Math.min(missing||0,3)},(_,i)=>`<div class="m25-member m25-gap"><div class="m25-row">${art('', '')}<span><b>第${members.length+i+1}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>${canEdit?`<a class="arrow" href="${tx(href('edit')+'#m25-manage')}" aria-label="补充册目">›</a>`:''}</div></div>`).join('');
  const titleEdit=booksURL('/books/'+encodeURIComponent(id)+'/edit',q,{from:bookListOrigin(q),batch:''});
- const selector=`<label class="field">搜索已有单册<input type="search" data-m25-search placeholder="书名、作者或 ISBN"></label><label class="field">关联已有单册<select name="bookId"><option value="">${selected?'请选择已有单册':'先记录册名，不关联实物'}</option>${siblings.map(x=>`<option value="${tx(x.id)}" data-search="${tx([x.name,x.author,x.isbn,x.edition].filter(Boolean).join(' '))}">${tx([x.name,x.edition||x.isbn||'编号 '+x.id.slice(-6)].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`;
+ const editionOption=x=>[x.name,x.edition||x.isbn||'编号 '+x.id.slice(-6)].filter(Boolean).join(' · ');
+ const placement=x=>String(x.position||'').trim();
+ const optionGroups=new Map();
+ for(const x of siblings){
+  const key=normText(editionOption(x)),old=optionGroups.get(key)||[];
+  old.push(x);optionGroups.set(key,old);
+ }
+ const copyPrefix=x=>{
+  const group=optionGroups.get(normText(editionOption(x)));
+  if(group.length<2)return '';
+  const place=placement(x),alone=place&&group.filter(row=>placement(row)===place).length===1;
+  const unique=group.filter(row=>placement(row)===place&&row.id.slice(-6)===x.id.slice(-6)).length===1;
+  return [place,alone?'':'记录 '+(unique?x.id.slice(-6):x.id)].filter(Boolean).join(' · ');
+ };
+ const selector=`<label class="field">搜索已有单册<input type="search" data-m25-search placeholder="书名、作者、ISBN 或位置"></label><label class="field">关联已有单册<select name="bookId"><option value="">${selected?'请选择已有单册':'先记录册名，不关联实物'}</option>${siblings.map(x=>{
+  const copy=copyPrefix(x);
+  return `<option value="${tx(x.id)}" data-search="${tx([x.name,x.author,x.isbn,x.edition,placement(x),copy].filter(Boolean).join(' '))}">${tx((copy?'【'+copy+'】':'')+editionOption(x))}</option>`;
+ }).join('')}</select></label>`;
  const manage=edit?`<section class="m25-manage" id="m25-manage" data-set-rev="${rev}">
  <div class="m25-feedback" role="status" aria-live="polite" hidden><span></span>${control('读取最新册目','m25-refresh','','tiny')}</div>
  ${selected?form('set-member',id,`<h2>关联第${slot+1}册：${tx(selected.name||'未命名册目')}</h2><input type="hidden" name="op" value="link"><input type="hidden" name="index" value="${slot}">${selector}<p>保留原册目名称、简介与顺序，不增加库存或支出。</p>`,'确认关联'):addAllowed?form('set-member',id,`<h2>补充一个册目</h2><input type="hidden" name="op" value="add">${selector}${field('册目书名','name','','text','maxlength="160"')}${area('简介（选填）','summary')}<p>只登记册目或关联已有单册，不会新增支出。</p>`,'保存册目'):'<p>套装册目已满。可在已有册目位置点「关联到该册」，或先调整总册数。</p>'}
