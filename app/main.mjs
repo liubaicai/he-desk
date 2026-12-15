@@ -2826,11 +2826,11 @@ function restorePriceForm(now,snapshot){
 }
 async function refreshPricePanel(link){
  const before=context,f=link.closest('form[data-form=m37]');
- if(!f||before.page?.id!=='M37'||f.dataset.saving||link.getAttribute('aria-busy')==='true')return;
+ if(!f||before.page?.id!=='M37'||f.dataset.saving||f.dataset.refreshing)return;
  const status=f.querySelector('[data-m37-status]'),active=()=>before===context&&f.isConnected;
- link.setAttribute('aria-busy','true');
+ f.dataset.refreshing='yes';link.setAttribute('aria-busy','true');
  try{
-  await refreshPriceBackfill(active);if(!active())return;
+  await refreshPriceBackfill(active,AbortSignal.timeout(8000));if(!active())return;
   const snapshot=snapshotPriceForm(f);
   const changed=[...snapshot.values()].filter(x=>x.picked||x.amount||x.date||x.gift).length;
   render(false);
@@ -2838,11 +2838,12 @@ async function refreshPricePanel(link){
   const fresh=now.querySelector('[data-m37-status]');fresh.hidden=false;
   fresh.textContent='已读取最新待补记录，未写入账本。保留 '+retained+' 条未变化的填写。'+(changed>retained?' 另有 '+(changed-retained)+' 条已变化，请重新核对。':'');
  }catch{
-  if(active()){const retry=link.cloneNode(true);retry.removeAttribute('aria-busy');status.replaceChildren('无法读取最新待补记录，当前输入仍保留。 ',retry);}
- }finally{if(link.isConnected)link.removeAttribute('aria-busy');}
+  if(active()){status.hidden=false;const retry=link.cloneNode(true);retry.removeAttribute('aria-busy');status.replaceChildren('无法读取最新待补记录，当前输入仍保留。 ',retry);}
+ }finally{delete f.dataset.refreshing;if(link.isConnected)link.removeAttribute('aria-busy');}
 }
 async function saveM37(f){
  if(f.dataset.saving||userFlow.session.account?.role==='viewer')return;
+ if(f.dataset.refreshing){pop('正在读取待补记录，核对完再保存。');return;}
  const before=context,status=f.querySelector('[data-m37-status]'),locked=[];
  const report=(message,conflict=false)=>{
   status.hidden=false;status.textContent=message;
