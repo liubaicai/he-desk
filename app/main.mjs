@@ -701,7 +701,7 @@ function readGarmentLabel(button){
  })();
 }
 function canRevertCapturePhoto(c,key){
- return ['books','garments'].includes(c?.kind)&&!!c.pending[key]&&!c.pending[key].saved&&!c.uploads[key]&&!c.busy&&!c.uncertainDraft&&!c.uncertainRetake;
+ return !!c?.pending[key]&&!c.pending[key].saved&&!c.uploads[key]&&!c.busy&&!c.uncertainDraft&&!c.uncertainRetake&&!c.observationDeleteCheck;
 }
 function showPhoto(){
  const c=camera,key=c.slot,frame=document.querySelector('#photo-frame');
@@ -730,7 +730,8 @@ function showPhoto(){
   if(extra&&extra.textContent!==summary){extra.textContent=summary;extra.hidden=!summary;}
  }else if(context.page?.id==='M32'){
   const f=frame.closest('form'),remove=f.elements.removePhoto,hidden=remove.checked;
-  const photo=f.querySelector('[data-m32-photo-status]');
+  const photo=f.querySelector('[data-m32-photo-status]'),revert=f.querySelector('[data-action=m32-revert-photo]');
+  revert.hidden=hidden||!!f.m32Uncertain||f.dataset.conflict==='yes'||!canRevertCapturePhoto(c,key);
   remove.closest('label').hidden=!(src||hidden);
   frame.textContent='';
   if(src&&!hidden){
@@ -2201,6 +2202,15 @@ async function click(e){
    }else if(a==='delete'){if(!confirm(kind==='purchases'?'删除这笔购买及其退款？统计将重算，库存与阅读不受影响。':'确定删除这条记录？'))return;await remove(kind,x);}
    else {if(kind==='books'&&a==='archive'&&bookInventory(x)==='借出')throw Error('请先归还借出的图书');await save(kind,{...x,archived:a==='archive'},kind==='books'?{optimistic:true}:{});}
    if(a==='restore'){render();pop('已恢复');}else {go(kind==='observations'?growthBack(context.url):kind==='garments'?'/wardrobe':kind==='books'?(context.url.searchParams.get('from')==='books'?booksURL('/books',context.url.searchParams,{batch:''}):bookShelfReturn(context.url.searchParams,'',{anchor:false})||'/bookshelf'):kind==='reading'?(readingListReturn(context.url.searchParams.get('history'))||'/reading-logs'):kind==='wear'?wearPath({source:context.url.searchParams.get('outfitId'),garment:context.url.searchParams.get('garmentId')}):kind==='purchases'?(transactionReturn(context.url)||'/spending'):'/spending');pop(a==='archive'?'已归档，可在收藏箱恢复':'已删除');}break;
+  }
+  case 'm32-revert-photo':{
+   const c=camera,f=app.querySelector('[data-form=observation]');
+   if(context.page?.id!=='M32'||!f||f.elements.removePhoto.checked||f.m32Uncertain||f.dataset.conflict==='yes'||!canRevertCapturePhoto(c,'photo'))break;
+   URL.revokeObjectURL(c.pending.photo.url);
+   delete c.pending.photo;delete c.issues.photo;c.saveError='';
+   showPhoto();captureBusy(c);f.querySelector('.m32-pick summary')?.focus({preventScroll:true});
+   pop(c.source.photo?'已撤回这次选择，原照片未改':'已撤回这次选择');
+   break;
   }
   case 'm32-zoom':{
    if(context.page?.id!=='M32'||userFlow.session.account?.role==='viewer')return;

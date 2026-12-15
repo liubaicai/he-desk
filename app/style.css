@@ -1537,7 +1537,8 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m32-pick>summary i{font-style:normal;font-size:24px;line-height:1.1;color:#7d6b5c}
 .m32-pick>div{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
 .m32-pick label{padding:4px;font-size:11px;white-space:nowrap;min-height:38px}.m32-pick label:focus-within{outline:2px solid #438398}
-.m32-photo [data-m32-photo-status]:empty,.m32-status[hidden],.m32-remove[hidden]{display:none}
+.m32-photo [data-m32-photo-status]:empty,.m32-status[hidden],.m32-remove[hidden],.m32-photo [data-action=m32-revert-photo][hidden]{display:none}
+.m32-photo [data-action=m32-revert-photo]{min-height:44px;justify-self:start}
 .m32-photo [data-m32-photo-status],.m32-remove{font-size:11px;color:#6d5343;display:block;margin-top:4px}
 .m32-remove input{vertical-align:middle}
 .m32-extra{padding:3px}.m32-extra>summary{cursor:pointer;list-style:none;padding:5px 9px;background:#faede0;display:grid;grid-template-columns:21px 1fr 16px;gap:5px;align-items:center;border-radius:9px;font-weight:830}

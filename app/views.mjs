@@ -1599,6 +1599,7 @@ function growthObservation({id,url:u,canEdit}){
      <label class="btn">${icon('camera')} 拍照<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" capture="environment" data-photo></label>
      <label class="btn">${icon('add')} 从相册选<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" data-photo></label></div></details></div>
     <small data-m32-photo-status role="status"></small>
+    <button class="btn tiny" type="button" data-action="m32-revert-photo" hidden>撤回这张新照片</button>
     <label class="m32-remove"${o?.photo?'':' hidden'}><input type="checkbox" name="removePhoto" value="yes">本次不保留照片</label>
    </section>
    <details class="m32-section m32-extra"><summary>${icon('book-open')}关联主题与更多备注${icon('chevron-down')}</summary>
