@@ -1542,7 +1542,7 @@ function purchaseEdit({id,url:u,canEdit}){
  const back=transactionReturn(u),e=id?one('purchases',id):null,q=u.searchParams;
  const routeG=one('garments',q.get('garmentId')),routeB=one('books',q.get('bookId'));
  const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?'/book-sets/'+encodeURIComponent(routeB.id):'';
- const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/prop-oak-plank-thumb.webp')+media('decorations/decoration-little-book.svg')+media('decorations/prop-whale-plush.webp')+'</div>';
+ const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/m35-purchase-shelf-original.webp')+'</div>';
  const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="返回">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
  const category=e?.category||(routeB?'图书':'衣物');

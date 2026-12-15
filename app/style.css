@@ -1612,8 +1612,8 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m35-head a{width:35px;min-height:35px;display:grid;place-items:center;border-radius:50%;background:#f2ded1;z-index:2}
 .m35-head h1{font-size:clamp(23px,7.1vw,33px);font-weight:900;color:#203d4d;white-space:nowrap;position:relative;align-self:start;margin-top:3px}
 .m35-head h1::after{content:"";position:absolute;width:44%;height:5px;border-radius:70%;background:#f4b6a594;left:28%;bottom:-6px;transform:rotate(-2deg)}
-.m35-shelf{position:absolute;right:-3px;top:0;width:109px;height:53px;pointer-events:none;z-index:-1}
-.m35-shelf img{position:absolute;object-fit:contain}.m35-shelf img:nth-child(1){width:100%;height:22px;right:0;bottom:-2px}.m35-shelf img:nth-child(2){width:51px;height:42px;transform:rotate(-12deg);left:5px;top:4px}.m35-shelf img:nth-child(3){width:59px;height:46px;right:0;top:1px}
+.m35-shelf{position:absolute;right:-3px;top:0;width:clamp(74px,23vw,92px);pointer-events:none;z-index:-1}
+.m35-shelf img{display:block;width:100%;height:auto;mask-image:linear-gradient(to right,transparent,#000 9%,#000 93%,transparent),linear-gradient(to bottom,#000 81%,transparent);mask-composite:intersect}
 .m35-form{display:grid;gap:9px;min-width:0}
 .m35-form [hidden]{display:none!important}
 .m35-link-card{position:relative;min-height:90px;display:grid;grid-template-columns:clamp(62px,26vw,106px) minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0;padding:5px 8px;background:#fff8ef url('/assets/decorations/decoration-leaf.svg') right bottom/47px 36px no-repeat;border:4px solid #f7dfcd;border-radius:17px;box-shadow:inset 0 0 0 1px #faeadf}
@@ -1649,7 +1649,7 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m35-refund-note,.m35-status{margin:0;overflow-wrap:anywhere;color:#8b462e;background:#fff0e5;border-radius:10px;padding:7px 10px;font-size:13px}
 .m35-save{justify-self:stretch;border:0;background:linear-gradient(112deg,#4b8aa0,#37778d);border-radius:31px;min-height:47px;font-size:clamp(17px,5.2vw,24px);font-weight:900;gap:8px}.m35-save svg{width:25px;height:25px}
 .m35-caption{text-align:center;margin:0;color:#796d65;font-size:11px}.m35-detail-lines{padding-left:16px}.m35-detail-lines li{display:flex;justify-content:space-between;gap:6px}
-@media(max-width:345px){.m35-main{padding-inline:9px}.m35-shelf{width:75px;opacity:.8}.m35-shelf img:nth-child(2){width:32px}.m35-shelf img:nth-child(3){width:43px}.m35-link-card{gap:5px;padding-inline:5px}.m35-types .m35-glyph{width:17px;height:17px}.m35-types button{gap:3px}}
+@media(max-width:345px){.m35-main{padding-inline:9px}.m35-link-card{gap:5px;padding-inline:5px}.m35-types .m35-glyph{width:17px;height:17px}.m35-types button{gap:3px}}
 /* M36 purchase detail */
 .m36-main{min-height:100dvh;min-width:0;gap:9px;padding:0 9px calc(12px + env(safe-area-inset-bottom));color:#44291b;background:radial-gradient(ellipse at 15% 11%,#f8e6d5,transparent 37%),#fdf5ec}
 .m36-head{position:relative;display:grid;grid-template-columns:29px 1fr auto;gap:7px;align-items:center;background:none;min-height:44px;padding:0 3px;isolation:isolate}
