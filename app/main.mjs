@@ -296,7 +296,7 @@ async function fetchMedia(){
  if(!isMedia(context)||mediaBusy)return;
  const current=context,ctl=new AbortController();mediaLoad=ctl;mediaBusy=true;
  let timedOut=false;
- const timeoutMessage={M13:'读取任务详情超时',M47:'读取任务列表超时'}[current.page.id];
+ const timeoutMessage={M13:'读取任务详情超时',M46:'读取照片列表超时',M47:'读取任务列表超时'}[current.page.id];
  const timeout=timeoutMessage?setTimeout(()=>{timedOut=true;ctl.abort();},10000):null;
  try{
   const selection=current.m46Selection;
@@ -315,14 +315,16 @@ async function fetchMedia(){
   if(context!==current||mediaLoad!==ctl||e.name==='AbortError'&&!timedOut)return;
   delete current.m46Selection;
   const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?timeoutMessage:e.message)+' '+control('重新加载','media-refresh','','tiny');
-  if(current.page.id==='M47'&&[401,403].includes(e.status)){
+  if(['M46','M47'].includes(current.page.id)&&[401,403].includes(e.status)){
    mediaRows=null;mediaLastSync='';
-   main.innerHTML='<p data-media-error class="notice" role="status">暂不能查看任务：登录状态或权限已变化。'+control('重新读取','media-refresh','','tiny')+'</p>';
+   const photos=current.page.id==='M46';
+   if(photos){if(sheet.open)sheet.close();sheet.replaceChildren();}
+   main.innerHTML='<p data-media-error class="notice" role="status">暂不能查看'+(photos?'照片':'任务')+'：登录状态或权限已变化。'+control('重新读取','media-refresh','','tiny')+'</p>';
   }else if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
    mediaRows=null;
    main.innerHTML=taskLoading(msg);
   }else{
-   if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留 '+tx(mediaLastSync||'上次')+' 的任务状态。</p>');
+   if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留 '+tx(mediaLastSync||'上次')+' 的'+(current.page.id==='M46'?'照片列表':'任务状态')+'。</p>');
    if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
   }
  }finally{if(timeout!==null)clearTimeout(timeout);if(context===current&&mediaLoad===ctl)mediaBusy=false;}
