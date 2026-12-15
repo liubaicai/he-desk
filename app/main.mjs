@@ -3326,17 +3326,34 @@ async function submitted(e){
   else if(m==='preferences'){
    if(f.dataset.saving)return;
    const expected=context,account=userFlow.session.account,shared=sharedPreferenceFields(data),status=f.querySelector('[data-m43-save-status]');
-   let resume;
+   const initial=Object.fromEntries(JSON.parse(f.dataset.m43Initial||'[]'));
+   const mode=userFlow.session.mode;
+   const active=()=>context===expected&&f.isConnected&&userFlow.session.mode===mode&&
+    userFlow.session.account?.id===account?.id&&userFlow.session.account?.home===account?.home;
+   let resume,deviceSaved;
    try{
     if(account?.role!=='viewer'&&JSON.stringify(shared)!==f.dataset.m43Shared){
      f.dataset.saving='yes';resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存家庭偏好，请稍等。';
      const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
-     const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');await reloadFamily();
+     const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');
+     if(active())deviceSaved=saveDeviceDisplayEdits(account?.id,initial,o);
+     try{await reloadFamily(AbortSignal.timeout(11000));}
+     catch{
+      if(context===expected){
+       const sameScope=active();
+       startupFallback('offline');
+       if(sameScope){
+        const saved=document.createElement('p');saved.className='family-soft';saved.setAttribute('role','status');
+        saved.textContent='家庭偏好已保存，暂时没能载入。重新加载只会读取资料。'+(deviceSaved===false?' 当前浏览器不允许保存本机显示偏好。':'');
+        app.querySelector('main').prepend(saved);
+       }
+      }
+      return;
+     }
     }
-    if(context!==expected)return;
-    const initial=Object.fromEntries(JSON.parse(f.dataset.m43Initial||'[]'));
-    if(!saveDeviceDisplayEdits(account?.id,initial,o))pop('当前浏览器不允许保存本机显示偏好。');
+    if(!active())return;
+    if(!(deviceSaved??saveDeviceDisplayEdits(account?.id,initial,o)))pop('当前浏览器不允许保存本机显示偏好。');
     go('/settings');return;
    }catch(err){
     if(context===expected){status.hidden=false;status.textContent=(err instanceof TypeError?'暂未确认家庭偏好已保存':err.message)+'。当前填写仍保留。';}
