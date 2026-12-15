@@ -139,6 +139,25 @@ export async function save(kind,x,{optimistic=false}={}){
  live[kind]=[record,...(live[kind]||[]).filter(v=>v.id!==x.id)];
  return record;
 }
+// The same draft ID can exist in another household or survive a lost intake response.
+export async function garmentIntakeReceipt(attempt,active,{readback=false}={}){
+ const current=live, prior=current.garments;
+ const headers={'x-he-capture-scope':attempt.scope,'x-he-garment-intent':attempt.token};
+ const response=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),readback?{cache:'no-store',headers}:{
+  method:'PUT',headers:{...headers,'content-type':'application/json','if-match':'"0"'},body:JSON.stringify(attempt.payload)
+ });
+ if(!active()||current!==live||prior!==current.garments)throw Error('小屋或衣物已变化，请回衣柜核对。');
+ const data=await response.json().catch(()=>null);
+ if(!active()||current!==live||prior!==current.garments)throw Error('小屋或衣物已变化，请回衣柜核对。');
+ if(!response.ok)throw Object.assign(Error(data?.error||'未能核对衣物入库状态'),{status:response.status});
+ const row=readback?data?.garment:data;
+ if(readback&&row===null)return null;
+ if(!row||row.deleted||row.archived||row._rev!==1||row.id!==attempt.id||
+    !Object.keys(attempt.payload).every(k=>k==='_rev'||Object.hasOwn(row,k)&&JSON.stringify(row[k])===JSON.stringify(attempt.payload[k])))
+  throw Error('这条衣物无法确认为本次入库，可能已变化。');
+ current.garments=[row,...(prior||[]).filter(x=>x.id!==row.id)];
+ return row;
+}
 export async function outfitCreationReceipt(attempt,active,{readback=false}={}){
  const current=live,prior=current.outfits;
  const r=await fetch('/api/records/outfits/'+encodeURIComponent(attempt.id),{

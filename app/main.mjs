@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,outfitCreationReceipt,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2062,10 +2062,35 @@ async function addWish(x,scope){
   return {created:false,record};
  }
 }
+function showGarmentIntakeCheck(f,current,attempt,active,notice='这次入库没有收到确认。本页没有清理草稿，先核对，不会重复写入。'){
+ setEditorStatus(f,notice);
+ const line=f.querySelector('.m11-editor-status'),check=document.createElement('button');
+ check.type='button';check.className='btn tiny';check.dataset.m11IntakeCheck='';check.textContent='核对原衣物';
+ check.onclick=async()=>{
+  if(!active()||check.disabled)return;
+  check.disabled=true;
+  try{
+   const row=await garmentIntakeReceipt(attempt,active,{readback:true});
+   if(!active())return;
+   if(!row){
+    setEditorStatus(f,'暂未查到这次入库。本页没有清理草稿，可返回草稿箱核对。');
+    const drafts=document.createElement('a');drafts.className='btn tiny';drafts.href='/drafts';drafts.textContent='前往草稿箱';line.append(drafts);drafts.focus();return;
+   }
+   setEditorStatus(f,'已确认这件衣物入库。本页没有清理草稿，可打开原衣物。');
+   const open=document.createElement('a');open.className='btn tiny';open.dataset.m11IntakeOpen='';
+   open.href=wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(row.id),current.url.searchParams);
+   open.textContent='打开原衣物';line.append(open);open.focus();
+  }catch{if(active())showGarmentIntakeCheck(f,current,attempt,active,'无法确认这次入库，可能是连接或衣物已变化。不会覆盖，请从衣柜或草稿箱核对。');}
+ };
+ line.append(check);
+}
 async function saveEditor(f,values,intent){
  const current=context,editor=current.editor;
  if(!editor||editor.id!==f.dataset.id||userFlow.session.account?.role==='viewer')throw Error('原衣物或草稿已不存在，请返回列表');
+ if(f.intakeCheck)return;
  const {inventory,id,row,revision}=editor,patch=garmentEditorInput(values);
+ const scope=outfitWriteScope(userFlow.session);
+ const active=()=>context===current&&f.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
  const stored=inventory&&one('drafts',garmentEditDraftId(id));
  const stm=stored?.kind==='garmentedit'&&stored.garmentId===id?stored:null;
  const purchased=list('purchases').find(p=>purchaseHas(p,'garments',id));
@@ -2096,7 +2121,7 @@ async function saveEditor(f,values,intent){
   if(!inventory){
    if(one('garments',id))throw Error('已入库，请打开原衣物记录');
    staged=await save('drafts',{...row,...patch,name:patch.name||'新衣物',editorConfigure:configure,updated:day(),_rev:revision},{optimistic:true});
-   if(context!==current)return;
+   if(!active())return;
    if(intent==='draft'){
     editorMemory=null;render();pop('草稿已保存，尚未入库');return;
    }
@@ -2104,11 +2129,22 @@ async function saveEditor(f,values,intent){
    editor.row=staged;editor.revision=baseRev(staged);
   }
   const source=staged?Object.fromEntries(garmentSlots.filter(([k])=>staged[k]).map(([k])=>[k,staged[k]])):row;
-  const x=await save('garments',{...source,...patch,id,_rev:inventory?revision:0},{optimistic:true});
-  if(context!==current)return;
+  let x;
+  if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true});
+  else{
+   const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0}};
+   try{x=await garmentIntakeReceipt(attempt,active);}
+   catch(e){
+    if(!active())return;
+    if(e.status&&e.status<500)throw e; // A conflict is not a successful receipt.
+    f.intakeCheck=attempt;f.dataset.conflict='yes';
+    showGarmentIntakeCheck(f,current,attempt,active);return;
+   }
+  }
+  if(!active())return;
   let cleanup='';
   if(staged||stm)try{await remove('drafts',staged||stm,{optimistic:true});}catch{cleanup='衣物已保存，草稿未能清理，可在草稿箱核对。';}
-  if(context!==current)return;
+  if(!active())return;
   editorMemory=null;
   const item='/wardrobe/items/'+encodeURIComponent(x.id);
   if(intent==='purchase'){
@@ -2120,7 +2156,10 @@ async function saveEditor(f,values,intent){
   else go(wardrobeOriginURL(item,current.url.searchParams));
   pop(cleanup||'衣物已保存');
  }catch(e){if(context===current)setEditorStatus(f,e.message+'；本页输入仍保留。',e.status===409);}
- finally{resume();}
+ finally{
+  resume();
+  if(f.intakeCheck)for(const el of f.elements)if(el.type==='submit')el.disabled=true;
+ }
 }
 function reportSetOperation(message,refresh=false){
  const status=app.querySelector('.m25-feedback');
