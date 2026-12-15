@@ -2766,3 +2766,8 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m52-row [data-m52-state="action"]{background:#fbe6d8;color:#8d431f}
 .m52-row [data-m52-state="saved"]{background:#e5efe5;color:#386648}
 .m52-row [data-m52-state="task"]>a{min-height:44px}
+
+/* Allow edge taps on cabinet search, including at the narrow mobile breakpoint. */
+.m08-find summary{width:44px;height:44px}
+.m08-find input,.m08-find .btn{min-height:44px}
+.m08-find .btn{min-width:44px}
