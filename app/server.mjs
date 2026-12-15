@@ -137,7 +137,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!['GET','HEAD'].includes(req.method)||/^\/(?:api|assets|app|vendor)(?:\/|$)/.test(u.pathname))return json(res,400,{error:'路径格式不正确'});
         p='/not-found';malformedBrowser=true;
       }
-      if(p==='/api/pages' && req.method==='GET')return json(res,200,weatherForecast?{...catalog,weatherForecast:true,forecastCities}:catalog);
+      if(p==='/api/pages' && req.method==='GET')return json(res,200,{...catalog,...(weatherForecast?{weatherForecast:true,forecastCities}:{}),...(catalogLookup?{catalogLookupAvailable:true}:{})});
       if(p==='/api/weather/hourly'&&req.method==='GET'){
         if(!weatherForecast)return json(res,404,{error:'未配置逐时天气，可继续手填。'});
         const actor=family.session(req);

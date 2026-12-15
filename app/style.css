@@ -2025,6 +2025,10 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m44-grant summary::-webkit-details-marker{display:none}.m44-grant summary .icon{width:13px;height:13px}.m44-grant details[open] summary .icon{transform:rotate(180deg)}
 .m44-grant dl{display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px;margin:6px;font-size:12px}.m44-grant dt{font-weight:750}.m44-grant dd{margin:0}
 .m44-withdraw{background:#e7eef0;border-radius:12px;padding:5px 9px}.m44-withdraw h2{font-size:14px;margin:0}.m44-withdraw p,.m44-foot{font-size:11px;margin:3px 0;color:#536474}
+.m44-optional-sources details{margin-top:3px;border-radius:9px;background:#f7fbf9;padding:0 7px}
+.m44-optional-sources summary{min-height:44px;padding:10px 2px;font-size:13px;font-weight:750;color:#36596a;cursor:pointer}
+.m44-optional-sources details>p{padding:0 2px 5px;line-height:1.45}
+.m44-optional-sources .m44-alternate{min-height:44px}
 .m44-actions{display:flex;flex-wrap:wrap;gap:6px}
 .m44-actions a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:38px;border-radius:10px;border:1px solid #e9d7c9;background:#fff8f0;color:#254859;text-decoration:none;font-size:12px;font-weight:750}
 .m44-actions a .icon{width:14px;height:14px}.m44-privacy-link{border-radius:17px;min-height:41px}

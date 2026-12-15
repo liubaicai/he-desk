@@ -66,9 +66,13 @@ function dataSettings(){
  card(band('▤','最近备份与恢复','自动备份尚未配置','pink')+
  '<details class="data-range m45-restore"><summary>查看恢复流程</summary><div class="m45-restore-guide">'+media('decorations/m45-export-restore-original.webp','m45-restore-art')+'<ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境对当前保护快照和候选快照运行只读预检，核对版本、家庭范围、原图与已删除素材。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></div></details>','data-card');
 }
-function privacySettings({settingsIdentity}){
+function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogLookupAvailable=false}){
  const manage=settingsIdentity?.mode==='local'||settingsIdentity?.account?.role==='admin';
  const canRecord=manage||settingsIdentity?.account?.role==='editor';
+ const optionalSources=[
+  ...(weatherForecastEnabled?[['逐时天气 · Open-Meteo','点「查看逐时预报」才查询，只用选定城市的近似中心坐标和日期，不读取设备定位，也不发送照片或家庭记录。','天气条件','/weather']]:[]),
+  ...(catalogLookupAvailable?[['馆外书目 · Open Library','主动查找馆外书目时只查询你提交的 ISBN，不发送封面照片、书架或共读记录。','馆外书目','/books/recommendations?mode=discover']]:[])
+ ];
  const rows=[
   ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','提取衣物信息','不向外部服务发送衣物照片。提交保存后，原图和预览才进入当前小屋。可在衣物编辑中主动从已保存的标签本机读尺码，点选只填表。',canRecord?'手动录入衣物':'','/wardrobe/items/new'],
   ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码和买前查重的封面读字在设备上运行，不上传选中的照片。',canRecord?'扫码或手动录入':'','/books/new'],
@@ -82,6 +86,8 @@ function privacySettings({settingsIdentity}){
  '<h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></section>'+
  '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>发送：无</small><small>用途：'+purpose+'</small></div><span class="m44-grant-state"><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用，当前未接入"><small aria-hidden="true">未接入</small></span></div>'+
  '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
+ (optionalSources.length?'<section class="m44-withdraw m44-optional-sources"><h2>已启用的外部查询</h2><p>以下不是 AI 照片处理，打开此页不会发起查询。</p>'+
+  optionalSources.map(([title,body,label,href])=>'<details><summary>'+title+'</summary><p>'+body+'</p>'+(canRecord?btn(label,href,'tiny m44-alternate'):'')+'</details>').join('')+'</section>':'')+
  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
  '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets','camera')+link('查看任务','/tasks','settings'):'')+
  link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help?article=privacy&from=privacy#privacy','primary m44-privacy-link')+
