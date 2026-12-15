@@ -1726,7 +1726,7 @@ function weatherPage({url:u,canEdit=true}){
  return `<div class="m18-head">${example?btn(icon('back')+'<span class="visuallyhidden">返回天气</span>','/weather','m18-back'):control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m18-back')}<span>${media('decorations/decoration-whale.svg')}<b>小鲸成长屋</b><small>M18</small></span></div>
  <section class="m18-hero">
   <h1>天气与出行</h1>
-  ${media('decorations/prop-house-lamp-thumb.webp','m18-house')}${media('decorations/prop-pothos-thumb.webp','m18-plant')}
+  ${media('decorations/m18-cottage-original.webp','m18-house')}
   ${sky(example?'cloudy':w?.rain==='heavy'||w?.rain==='light'?'rain':valid&&w?.rain==='no'?'cloudy':'neutral')}
   ${edit?'<button type="button" class="m18-city" data-action="weather-city">📍 '+tx(city||'设置城市')+(city?' · 更换 ›':' ›')+'</button>':'<span class="m18-city">📍 '+tx(city||'城市未设置')+'</span>'}
   <div class="m18-temp">${valid?'<strong>'+tx(w.temp)+'<sup>°C</sup></strong><b>'+tx(example?'多云':conditions.find(x=>x[0]===w.rain)?.[1]||'降雨待确认')+'</b>':'<b>待填'+(plan?'计划条件':'天气')+'</b>'}</div>

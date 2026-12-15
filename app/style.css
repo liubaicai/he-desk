@@ -953,8 +953,8 @@ main.m18-main{min-height:100svh;gap:11px;padding:8px 10px calc(15px + env(safe-a
 .m18-head .m18-back{position:absolute;left:3px;top:4px;width:35px;min-height:32px;padding:0;border-radius:50%;border-color:#fbecdf;background:#fff4e8;box-shadow:0 2px 4px #b5795625}
 .m18-hero{position:relative;isolation:isolate;padding:0 10px 0;min-height:139px;display:grid;justify-items:start;align-content:start;gap:5px}
 .m18-hero h1{font-size:clamp(22px,6vw,27px);line-height:1.25;font-weight:920;padding-bottom:8px;background:radial-gradient(ellipse at 50% -8%,transparent 56%,#f6b495 65%,#f6b495 85%,transparent 95%) 4px bottom/75px 7px no-repeat}
-.m18-house,.m18-plant{position:absolute;z-index:-1;height:107%;width:49%;object-fit:contain;right:-1%;bottom:5%;pointer-events:none;filter:drop-shadow(0 5px 7px #d9b57852)}
-.m18-plant{width:20%;height:52%;right:35%;bottom:9%}.m18-hero>.m18-sky{position:absolute;left:36%;top:12%;width:19%;height:37%}
+.m18-house{position:absolute;z-index:-1;width:49%;height:auto;right:-1%;top:-13px;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 9%),linear-gradient(to bottom,transparent,#000 9%,#000 87%,transparent);mask-composite:intersect}
+.m18-hero>.m18-sky{position:absolute;left:36%;top:12%;width:19%;height:37%}
 .m18-city{display:inline-flex;align-items:center;max-width:57%;min-height:28px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:0;border-radius:21px;background:#e7eff1;color:#3e7184;padding:4px 10px;font-size:12px;font-weight:750}
 .m18-temp{display:flex;gap:8px;align-items:baseline;line-height:1.02;min-height:51px;max-width:80%}
 .m18-temp strong{letter-spacing:-.06em;font-size:clamp(40px,14vw,62px);color:#315164;font-weight:900}.m18-temp sup{font-size:.58em;letter-spacing:-.05em;vertical-align:.35em}.m18-temp b{font-size:clamp(18px,5.5vw,25px);font-weight:850}.m18-temp>b:only-child{align-self:end}
