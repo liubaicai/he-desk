@@ -565,8 +565,8 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m09-scope .chips{min-width:0;gap:5px}.m09-scope .chip{font-size:12px;padding-inline:11px;background:#fff6eb;border-color:#ead6c8}
 .m09-scope .chip.on{background:#d7e7ec;color:#33576a;border-color:#d2e2e8}
 .m09-scope [data-count]{white-space:nowrap;color:#387087;border-left:1px solid #e5d2c6;padding-left:7px;font-size:12px}
-.m09-note{position:relative;overflow:hidden;min-height:41px;background:linear-gradient(100deg,#e9f0f1,#e6ecef);border:0;color:#37566b;font-weight:700;padding-right:68px}
-.m09-note img{position:absolute;right:9px;bottom:-8px;width:67px;height:52px;object-fit:contain}
+.m09-note{position:relative;overflow:hidden;min-height:41px;background:linear-gradient(100deg,#e9f0f1,#e6ecef);border:0;color:#37566b;font-weight:700;padding-right:92px}
+.m09-note img{position:absolute;right:0;bottom:0;width:90px;height:auto;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 15%)}
 .m09-row.item{gap:9px;min-height:103px;border-radius:15px;background:#fdf8f4;border:1px solid #fffdfa;box-shadow:0 3px 5px #996d4930;padding:6px 9px}
 .m09-row.item:has(input:checked){background:#fffaf6;border-color:#d9e6e8}
 .m09-row .m08-thumb{width:clamp(65px,26vw,112px);flex:none;min-height:70px}
