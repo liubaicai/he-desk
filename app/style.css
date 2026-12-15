@@ -1482,15 +1482,14 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m32-main{min-height:100dvh;align-content:start;position:relative;isolation:isolate;padding:8px 12px calc(17px + env(safe-area-inset-bottom));gap:6px;color:#573a2d;background:radial-gradient(ellipse at 0 4%,#fae7d4 0,transparent 30%),linear-gradient(#fff7ee 0,#fff4e9 72%,#f8ebdb);overflow-wrap:anywhere}
 .m32-main:after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:19px;background:radial-gradient(ellipse at 18% 130%,#c6d9dd 0 45%,transparent 47%),radial-gradient(ellipse at 82% 130%,#c7d9dd 0 54%,transparent 56%)}
 .m32-head{display:grid;grid-template-columns:44px minmax(0,1fr) 66px;min-height:44px;padding:0;background:none;gap:4px}
-.m32-head>a{height:44px;width:44px;display:grid;place-items:center;background:#f9ead7;border-radius:50%}
-.m32-head h1{font:850 clamp(18px,5.55vw,26px)/1.2 "Noto Serif CJK SC","Songti SC",serif;letter-spacing:.02em;text-align:center}
+.m32-head>a{position:relative;z-index:1;transform:translateX(clamp(17px,7.25vw,29px));height:44px;width:44px;display:grid;place-items:center;background:#f9ead7;border-radius:50%}
+.m32-head h1{font-weight:900;font-size:clamp(18px,5.55vw,26px);line-height:1.2;letter-spacing:.02em;text-align:center}
 .m32-head h1:after{display:block;content:"";width:47px;height:4px;border-radius:65%;background:#e9a580;margin:4px auto 0;transform:rotate(-5deg)}
 .m32-head>span{display:flex;align-items:center;gap:2px}.m32-head>span img:first-child{width:18px}.m32-head>span img:last-child{min-width:0;flex:1}
 .m32-shelf{position:relative;height:25px;margin:0 -12px -2px;background:radial-gradient(ellipse at 29% 130%,#f4ddc4 0 51%,transparent 53%),radial-gradient(ellipse at 85% 150%,#f6dfc7 0 53%,transparent 54%)}
-.m32-shelf:after{content:"";position:absolute;right:9px;bottom:0;width:78px;height:5px;border-radius:5px;background:#d1a37c}
-.m32-shelf img:nth-child(1){position:absolute;left:0;bottom:-1px;width:36px;transform:rotate(-16deg)}
-.m32-shelf img:nth-child(2){position:absolute;right:47px;bottom:3px;width:27px;height:26px}
-.m32-shelf img:nth-child(3){position:absolute;right:17px;bottom:1px;width:30px}
+.m32-shelf img{position:absolute;height:auto;pointer-events:none}
+.m32-shelf-vine{top:-58px;left:0;width:clamp(39px,12.79vw,56px)}
+.m32-shelf-books{top:calc(clamp(25px,8.3vw,36px) - 58px);right:0;width:clamp(116px,36.91vw,158px)}
 .m32-editor{display:grid;gap:6px}.m32-section{min-width:0;background:#fffaf4;border:1px solid #f4e5d9;box-shadow:0 1px 3px #b7845421;border-radius:13px;padding:6px 9px}
 .m32-line{display:grid;grid-template-columns:20px 56px minmax(0,1fr);gap:6px;align-items:center;font-weight:850}
 .m32-line>img{width:19px;height:20px;object-fit:contain}.m32-line>svg,.m32-line>span{width:19px;height:20px;color:#467991}
