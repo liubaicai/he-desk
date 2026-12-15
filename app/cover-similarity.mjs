@@ -1,3 +1,4 @@
+import {decodeLocalPhoto} from './local-photo-input.mjs';
 // Deliberately does not infer ISBN, edition or ownership from artwork.
 export const coverLimit=24;
 export const safeSavedCover=url=>typeof url==='string'&&/^(?:\/assets\/samples\/books\/sample-book-[a-z0-9-]+-thumb\.webp|\/api\/media\/[0-9a-f-]{36}\/preview)$/.test(url);
@@ -20,8 +21,8 @@ function distance(a,b){
  for(let j=0;j<a.length;j+=3)d+=.68*(a[j]-b[j])**2+.16*(a[j+1]-b[j+1])**2+.16*(a[j+2]-b[j+2])**2;
  return Math.sqrt(d/count);
 }
-function sample(bitmap,angles,trims){
- const scale=Math.min(1,420/Math.max(bitmap.width,bitmap.height)),w=Math.max(1,Math.round(bitmap.width*scale)),h=Math.max(1,Math.round(bitmap.height*scale));
+function sample({image,width,height},angles,trims){
+ const scale=Math.min(1,420/Math.max(width,height)),w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
  const base=document.createElement('canvas'),tile=document.createElement('canvas');
  base.width=w;base.height=h;tile.width=18;tile.height=18;
  const bx=base.getContext('2d'),tx=tile.getContext('2d',{willReadFrequently:true}),all=[];
@@ -29,7 +30,7 @@ function sample(bitmap,angles,trims){
  if(Math.min(w,h)<25)return all;
  for(const angle of angles){
   bx.resetTransform();bx.fillStyle='#aaa49c';bx.fillRect(0,0,w,h);
-  bx.translate(w/2,h/2);bx.rotate(angle*Math.PI/180);bx.drawImage(bitmap,-w/2,-h/2,w,h);
+  bx.translate(w/2,h/2);bx.rotate(angle*Math.PI/180);bx.drawImage(image,-w/2,-h/2,w,h);
   for(const trim of trims){
    tx.clearRect(0,0,18,18);
    tx.drawImage(base,w*trim,h*trim,w*(1-2*trim),h*(1-2*trim),0,0,18,18);
@@ -47,8 +48,8 @@ export async function compareSavedCovers(file,books,signal){
  }
  const total=groups.size,pool=[...groups].slice(0,coverLimit);
  if(!pool.length)return {reason:'none',checked:0,total};
- const source=await createImageBitmap(file);let query;
- try{query=sample(source,[-8,-4,0,4,8],[.04,.08,.12,.16]);}finally{source.close();}
+ const source=await decodeLocalPhoto(file,file.type);let query;
+ try{query=sample(source,[-8,-4,0,4,8],[.04,.08,.12,.16]);}finally{source.release();}
  if(signal?.aborted)throw Error();
  if(!query.length)return {reason:'unclear',checked:0,total};
  const ranked=[];
@@ -60,9 +61,9 @@ export async function compareSavedCovers(file,books,signal){
     const r=await fetch(path,{signal,credentials:'same-origin',redirect:'error'});
     if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))return;
     const image=await r.blob();if(image.size>2500000)return;
-    bmp=await createImageBitmap(image);const [v]=sample(bmp,[0],[.08]);
+    bmp=await decodeLocalPhoto(image,image.type);const [v]=sample(bmp,[0],[.08]);
     if(v)ranked.push({records,score:Math.min(...query.map(x=>distance(x,v)))});
-   }catch{}finally{bmp?.close();}
+   }catch{}finally{bmp?.release();}
   }));
  }
  if(signal?.aborted)throw Error();
