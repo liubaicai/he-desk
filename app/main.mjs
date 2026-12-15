@@ -3446,7 +3446,8 @@ async function savePurchaseEditor(f,o,id){
   catch(error){
    if(!active()||error.status&&error.status<500)throw error;
    status.textContent='未收到回执，正在只读核对这笔购买…';
-   saved=await purchaseReadback(row,active).catch(()=>null);
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   saved=await purchaseReadback(row,active,captureScope).catch(()=>null);
    if(!saved)throw error;
   }
   if(!active())return;
@@ -3526,7 +3527,8 @@ async function saveRefundPanel(f,o,id){
   catch(err){
    if(!canReadBack||!active()||!(err instanceof TypeError||err.name==='TimeoutError'||err.status>=500||err.message==='没有收到有效退款确认。'))throw err;
    status.textContent='未收到回执，正在核对原退款记录…';
-   row=await refundReadback(current,key,attempt,active).catch(()=>null);
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   row=await refundReadback(current,key,attempt,active,captureScope).catch(()=>null);
    if(!row){if(active())status.textContent='暂时无法确认退款是否已记录。本页输入仍保留，请先核对退款历史。';return;}
   }
   if(!active())return;

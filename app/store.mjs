@@ -308,13 +308,10 @@ export async function wearEditReadback(attempt,stillHere,captureScope){
  }
  return true;
 }
-export async function purchaseReadback(attempt,stillHere){
- const current=live,prior=current.purchases;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
- if(!response.ok)return null;
- const records=await response.json();
- if(!stillHere()||current!==live||current.purchases!==prior)return null;
- const hit=records.purchases?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+export async function purchaseReadback(attempt,stillHere,captureScope){
+ const current=live,scope=recordScope,prior=current.purchases;
+ const hit=await exactScopedReceipt('purchases','purchase',attempt.id,captureScope,AbortSignal.timeout(8000));
+ if(!stillHere()||current!==live||recordScope!==scope||current.purchases!==prior||hit?.archived||hit?.deleted)return null;
  const keys=['name','category','source','amount','gift','date','channel','notes','discountNote','beneficiary','beneficiaryChildId','refund','refundDate'];
  if(!hit||hit._rev!==attempt._rev+1||keys.some(key=>hit[key]!==attempt[key])||JSON.stringify(hit.refunds)!==JSON.stringify(attempt.refunds))return null;
  const lines=x=>x.lines?.map(({kind,id,amount})=>[kind,id,amount]);
@@ -583,13 +580,10 @@ export async function confirmBookDraft(id,input,active=()=>true){
  return out.book;
 }
 
-export async function refundReadback(purchase,key,attempt,stillHere){
- const current=live,prior=current.purchases;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
- if(!response.ok)return null;
- const records=await response.json();
- if(!stillHere()||current!==live||current.purchases!==prior)return null;
- const next=records.purchases?.find(x=>x.id===purchase.id&&!x.archived&&!x.deleted);
+export async function refundReadback(purchase,key,attempt,stillHere,captureScope){
+ const current=live,scope=recordScope,prior=current.purchases;
+ const next=await exactScopedReceipt('purchases','purchase',purchase.id,captureScope,AbortSignal.timeout(8000));
+ if(!stillHere()||current!==live||recordScope!==scope||current.purchases!==prior||next?.archived||next?.deleted)return null;
  if(!next||next._rev!==purchase._rev+1||['amount','category','date','name','source','gift'].some(k=>next[k]!==purchase[k])||
     JSON.stringify(next.lines)!==JSON.stringify(purchase.lines))return null;
  const rows=x=>x.map(r=>[r.key,r.lineId,r.amount,r.date,r.reason]);
