@@ -52,9 +52,10 @@ export async function loadJoinedFamily(scope,stillHere,signal){
  if(live!==current||!stillHere())return false;
  live=records;return true;
 }
-export async function refreshReadingInputs(){
- const current=live,records=await readRecords();
+export async function refreshReadingInputs(signal,stillHere=()=>true){
+ const current=live,records=await readRecords(signal);
  if(live!==current)throw Error('小屋已切换');
+ if(!stillHere())return;
  for(const k of ['reading','books','editions'])live[k]=records[k]||[];
 }
 export async function refreshObservation(id,stillHere){

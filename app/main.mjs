@@ -1448,22 +1448,25 @@ async function click(e){
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
    return;
   }
-  const quickRead=context.page?.id==='M01'&&link.matches('.today-read-btn')||context.page?.id==='M03'&&link.matches('.m03-reading a');
+  const quickRead=context.page?.id==='M01'&&link.matches('.today-read-btn')||
+    context.page?.id==='M03'&&link.matches('.m03-reading a')||
+    context.page?.id==='M28'&&link.matches('.m28-actions .m28-wish');
   if(quickRead&&link.pathname==='/reading-logs/new'){
    const choice=new URL(link.href).searchParams.getAll('bookId');
    if(choice.length===1){
     if(link.getAttribute('aria-busy')==='true')return;
-    const scope=context,id=choice[0],prior=one('books',id);
-    link.setAttribute('aria-busy','true');
+    const scope=context,id=choice[0],prior=one('books',id),attempt=Symbol();
+    const active=()=>context===scope&&scope.quickReadAttempt===attempt&&link.isConnected;
+    scope.quickReadAttempt=attempt;link.setAttribute('aria-busy','true');
     try{
-     await refreshReadingInputs();if(context!==scope||!link.isConnected)return;
+     await refreshReadingInputs(AbortSignal.timeout(8000),active);if(!active())return;
      const latest=one('books',id);
      if(!prior||!latest||latest.exclude||latest.format==='set'||bookInventory(latest)!=='在家'||
        latest.name!==prior.name||verifiedBookISBN(latest)!==verifiedBookISBN(prior)){
       render(false);pop('书架状态已更新，原推荐不再适用。请重新选择图书。');return;
      }
      go(link.href);
-    }catch{if(context===scope&&link.isConnected)pop('暂时没能读取书架状态，没有打开共读。请重试。');}
+    }catch{if(active())pop('暂时没能读取书架状态，没有打开共读。请重试。');}
     finally{if(link.isConnected)link.removeAttribute('aria-busy');}
     return;
    }
