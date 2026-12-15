@@ -25,7 +25,9 @@ const link=(c,url,cl='')=>'<a class="'+cl+'" href="'+tx(url)+'">'+c+'</a>';
 const control=(c,action,value,cl='',data='')=>'<button type="button" class="'+cl+'" data-action="'+action+'" data-value="'+tx(value)+'" '+data+'>'+c+'</button>';
 const snapshot=(x)=>Array.isArray(x?.garmentIds)?x.garmentIds.map(id=>x.items?.find?.(i=>i?.id===id)||{id,name:'未保存名称的单品'}):[];
 function thumbDeck(items){
- return items.length?'<div class="m17-thumbs" data-count="'+Math.min(items.length,4)+'">'+items.slice(0,4).map(thumb).join('')+'</div>':'<p class="m17-no-thumbs">选择本次穿过的衣物</p>';
+ const pieces=items.slice(0,4),slots=pieces.map(garmentSlot);
+ const classic=pieces.length===3&&['top','outer'].includes(slots[0])&&slots[1]==='bottom'&&slots[2]==='shoes';
+ return pieces.length?'<div class="m17-thumbs" data-count="'+pieces.length+'"'+(classic?' data-layout="layered"':'')+'>'+pieces.map(thumb).join('')+'</div>':'<p class="m17-no-thumbs">选择本次穿过的衣物</p>';
 }
 function sceneView(x){
  const name=x.scene||'未填写';
