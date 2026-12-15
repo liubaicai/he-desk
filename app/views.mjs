@@ -671,12 +671,23 @@ function wishlistBookReturn(p,book){
  const q=new URLSearchParams();if(term)q.set('q',term);if(status)q.set('status',status);
  return '/books/wishlist'+(q.size?'?'+q:'')+(wishlistInFilter(wish,status)?'#'+anchor:'');
 }
+function catalogCopyReturn(params,book){
+ const allowed=['fromCatalogCopy','fromLocalISBN','fromRecommendation'],keys=[...params.keys()];
+ if(!book||book.archived||book.deleted||keys.some(k=>!allowed.includes(k))||new Set(keys).size!==keys.length)return '';
+ const id=params.get('fromCatalogCopy'),edition=id&&one('editions',id),isbn=isbnKey(edition?.isbn);
+ if(!isbn||edition.archived||isbn!==isbnKey(book.isbn))return '';
+ const q=new URLSearchParams(),fromLocal=params.get('fromLocalISBN');
+ if(fromLocal===isbn)q.set('fromLocalISBN',isbn);
+ const discovery=recommendationReturnParams(params.getAll('fromRecommendation'),'discover');
+ if(discovery)q.set('fromRecommendation',String(discovery));
+ return '/catalog/books/'+encodeURIComponent(id)+(q.size?'?'+q:'');
+}
 function bookDetail({id,url:u,canEdit=true}){
  const q=u.searchParams,b=historicalBook(id);
  const originSet=one('books',q.get('setId'));
  const originIndex=originSet?.format==='set'&&originSet.members?.findIndex(m=>m?.bookId===id);
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
- const back=archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const back=archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit});
@@ -957,7 +968,7 @@ function setOrigin(u,id,mode='',slot=''){
  return out.pathname+out.search;
 }
 function bookSet({id,url:u,canEdit=true}){
- const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=wishlistBookReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
+ const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),back=wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
  const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
@@ -1240,7 +1251,17 @@ function catalogDetail({id,url,canEdit}){
  const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+tx(back)+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
- const expectedISBN=isbnKey(e.isbn),same=expectedISBN&&list('books').find(x=>isbnKey(x.isbn)===expectedISBN);
+ const matches=isbn?list('books').filter(x=>isbnKey(x.isbn)===isbn):[];
+ const origin=new URLSearchParams({fromCatalogCopy:id,...(fromLocal?{fromLocalISBN:isbn}:{}),
+  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})});
+ const labelFor=book=>[book.name,book.format==='set'?'套装':book.position||bookInventory(book)].filter(Boolean).join(' · ');
+ const copyLink=book=>bookPath(book)+'?'+origin;
+ const overlap=matches.length===1?btn('查看同 ISBN 藏书',copyLink(matches[0]),'tiny'):
+  matches.length?'<ul class="m54-copy-choices">'+matches.map(book=>{
+   const label=labelFor(book),duplicate=matches.filter(x=>labelFor(x)===label),short=book.id.slice(-6);
+   const suffix=duplicate.length>1?' · 记录 '+(duplicate.filter(x=>x.id.slice(-6)===short).length===1?short:book.id):'';
+   return '<li>'+btn(tx(label+suffix),copyLink(book),'tiny')+'</li>';
+  }).join('')+'</ul>':'';
  const proof=e.catalogEvidence,manualFields=proof?.manualFields?.map(k=>({name:'书名',author:'作者',publisher:'出版社',edition:'版本'})[k]).filter(Boolean)||[];
  const src=proof?.isbn===isbnKey(e.isbn)&&/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(e.sourceUrl||'')?'<a href="'+tx(e.sourceUrl)+'" rel="noreferrer" target="_blank">查看原书目</a>':'';
  const age=e.minMonths!=null||e.maxMonths!=null?tx(e.minMonths??'未定')+'–'+tx(e.maxMonths??'未定')+' 月':'适龄待核实';
@@ -1254,7 +1275,7 @@ function catalogDetail({id,url,canEdit}){
  '<section class="m54-card m54-source"><h2>来源与参考价格</h2><p>'+tx(catalogSourceLabel(e))+' '+src+'</p>'+
  '<p>'+(Number.isSafeInteger(e.referencePrice)&&e.referencePrice>=0?'录入参考价 '+yuan(e.referencePrice):'价格未核实')+'，不代表实际成交价。</p>'+
  (manualFields.length?'<small>手动编辑：'+tx(manualFields.join('、'))+'。匹配仅核验 ISBN。</small>':'')+(e.provenance?'<p>来源备注：'+tx(e.provenance)+'</p>':'')+'</section>'+
- '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(same?'本机已有同 ISBN 版次记录，可先核对藏书。':hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p>'+(same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+'</section>'+
+ '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(matches.length===1?'本机已有同 ISBN 版次记录，可先核对藏书。':matches.length?'本机有 '+matches.length+' 条同 ISBN 记录，可逐一核对。':hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p>'+overlap+'</section>'+
  '<div class="m54-actions">'+btn('买前查重','/books/check?q='+encodeURIComponent(ref),'tiny')+btn('比较内容','/books/compare?left='+encodeURIComponent(compareBookRef('catalog',id)),'tiny')+saveWish+'</div>'+
  (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?'+new URLSearchParams(readingScope),'primary')+'</div>':'')+
  (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'');
