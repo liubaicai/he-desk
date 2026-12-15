@@ -30,7 +30,7 @@ const firstRead=new AbortController();
 const firstReadTimer=setTimeout(()=>firstRead.abort(),11000);
 const manifest=await fetch('/api/pages',{signal:firstRead.signal}).then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
 
-let startupBlocked=false;
+let startupBlocked=false,publicHelpOnly=false;
 let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer;
 let camera={pending:{}},editorMemory,outfitMemory;
@@ -323,7 +323,7 @@ async function fetchMedia(){
   }
  }finally{if(timeout!==null)clearTimeout(timeout);if(context===current&&mediaLoad===ctl)mediaBusy=false;}
 }
-window.addEventListener('popstate',()=>render(true));
+window.addEventListener('popstate',()=>publicHelpOnly?location.reload():render(true));
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.textContent='封面待补';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.textContent='封面未记录';e.target.replaceWith(span);}if(e.target.matches?.('img.m27-cover')){const span=document.createElement('span');span.className='m27-cover m27-fallback';span.setAttribute('aria-label','暂无封面');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m26-cover')){const span=document.createElement('span');span.className='m26-cover m26-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover')){const span=document.createElement('span');span.className=e.target.className+' m25-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement.querySelector('.m24-empty');if(fallback)fallback.hidden=false;e.target.remove();}if(e.target.matches?.('[data-shelf-photo]'))e.target.remove();if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 function modal(title,body){
  sheet.innerHTML=`<div class="line between"><h2 id="sheet-heading">${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
@@ -3514,5 +3514,22 @@ document.addEventListener('input',e=>{
 document.addEventListener('invalid',e=>{if(e.target.closest('#m11-editor,.m17-main,.m18-form,#m23-editor'))for(let node=e.target.closest('details');node;node=node.parentElement.closest('details'))node.open=true;},true);
 document.addEventListener('submit',e=>submitted(e).catch(x=>pop(x.message)));
 try{
- if(!manifest)startupFallback();else {await reloadFamily(firstRead.signal);render();}
+ if(!manifest)startupFallback();else {
+  const session=await refreshUser(firstRead.signal);
+  try{await init(session.mode==='local'||!!session.account?.home,firstRead.signal);}
+  catch(error){
+   const target=match(new URL(location.href));
+   if(target.page?.id!=='M50')throw error;
+   // Help is public; do not render other pages with the unavailable household state.
+   context=target;
+   publicHelpOnly=startupBlocked=true;
+   const display=readDeviceDisplay(session.account?.id);
+   document.documentElement.dataset.scale=display.displayScale;
+   document.documentElement.dataset.motion=display.motion;
+   app.innerHTML='<main class="m50-main">'+view({...target,settingsIdentity:session,appVersion:manifest.appVersion})+'</main>';
+   const hash=target.url.hash.slice(1);
+   if(hash)requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView());
+  }
+  if(!publicHelpOnly)render();
+ }
 }catch{startupFallback();}finally{clearTimeout(firstReadTimer);}
