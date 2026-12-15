@@ -3984,13 +3984,14 @@ async function submitted(e){
    const fail=(message)=>{row.hidden=false;row.textContent=message;row.scrollIntoView({block:'nearest'});};
    row.hidden=true;
    if(id&&!old){fail('这条穿着记录已不存在');return;}
+   if(!old&&f.dataset.child!==(state.settings.childId||'home')){fail('宝宝资料已变化，请重新打开穿着记录后再保存。');return;}
    if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
    const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
    if(o.date>day()&&(!old||o.date!==old.date||laundry.length)){fail('穿着日期不能晚于今天（北京时间）；请核对日期后再保存或标记待洗');return;}
    const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid()),resume=pauseSubmittedInputs(f);
    row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{
-    const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1',childId:state.settings.childId||'home'}:{})};
+    const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1',childId:f.dataset.child}:{})};
     let recovered=false;
     try{await save('wear',attempt,{optimistic:true,signal:old?AbortSignal.timeout(10000):undefined});}
     catch(e){

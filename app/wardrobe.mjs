@@ -208,3 +208,8 @@ export function updateReminderConditions(old,next){
  }
  return next;
 }
+
+// An unassigned historic item belongs to the original child, not every wardrobe.
+export function garmentForChild(row,child,originalChild=child){
+ return !!row&&(Object.hasOwn(row,'assignedChildId')?row.assignedChildId===child:child===originalChild);
+}

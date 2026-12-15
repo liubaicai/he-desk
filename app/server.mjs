@@ -4,7 +4,7 @@ import {priceBatchLimit,recordRevision,priceGap,dateGap,setMembers as registered
 import {readingSnapshot,readingSources,readingInput,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {demoBook} from './store.mjs';
 import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
-import {fitSnapshot,canWear,canMarkLaundry} from './wardrobe.mjs';
+import {fitSnapshot,canWear,canMarkLaundry,garmentForChild} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
 import {validatePurchase,purchaseOrder,purchaseClaims,purchaseKinds,purchaseChildId,purchaseLines,purchaseUnallocated,refundHistory,refundIssue,refundLimit,isCents,isoDate,demoPurchaseRows,todayInHouse} from './ledger.mjs';
@@ -714,10 +714,13 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const old=previous?JSON.parse(previous.data):null,form=wearForm;
             const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
             const key=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
-            const demo=family.local&&record('settings','home')?.demo!==false;
+            const settings=record('settings','home'),originalChild=currentChildId(settings);
+            const demo=family.local&&settings?.demo!==false;
+            let wearer=old?.childId||originalChild;
             const getGarment=id=>{
               const g=record('garments',id);
-              return g&&!g.deleted&&!g.archived?g:!g&&demo?demoGarment(id):null;
+              const available=g&&!g.deleted&&!g.archived?g:!g&&demo?demoGarment(id):null;
+              return !form||garmentForChild(available,wearer,originalChild)?available:null;
             };
             if(old){
               for(const k of ['childId','garmentIds','items','sourceOutfitId','sourceOutfitName','laundryGarmentIds']){
@@ -728,14 +731,16 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }else{
               delete x.laundryGarmentIds;
               if(form){
-               const child=childForNewRecord(record('settings','home'),x);
+               const child=childForNewRecord(settings,x);
                if(!child)
                 return json(res,409,{error:'宝宝资料已变化，请重新打开穿着记录后再保存。'});
-               x.childId=child;
+               x.childId=wearer=child;
               }
               if(x.sourceOutfitId){
                 const src=key(x.sourceOutfitId)&&record('outfits',x.sourceOutfitId);
                 if(!src||src.archived||src.deleted)return json(res,409,{error:'来源搭配已不在当前小屋，请返回后重新选择'});
+                if(form&&Object.hasOwn(src,'childId')&&src.childId!==wearer)
+                  return json(res,409,{error:'这套搭配属于其他宝宝，请从当前宝宝的衣柜选择'});
                 x.sourceOutfitName=String(src.name||'未命名搭配').slice(0,80);
               }else{delete x.sourceOutfitId;delete x.sourceOutfitName;}
             }
@@ -763,6 +768,8 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
                 return json(res,422,{error:'待洗只可选择这条记录实际穿过的衣物'});
               for(const {id,revision:expected} of laundry){
                 const stored=record('garments',id),garment=getGarment(id),version=stored?(stored._rev||1):0;
+                if(stored&&!garmentForChild(stored,wearer,originalChild))
+                  return json(res,409,{error:'衣物已转交给其他宝宝；旧穿着仍保留，未修改洗护。请取消勾选后保存'});
                 if(!canMarkLaundry(garment)||version!==expected)return json(res,409,{error:'有衣物的洗护状态已变化，未保存任何修改；刷新并核对后重试'});
                 if(garment.care!=='待洗')changes.push(updateReminderConditions(stored||garment,{...garment,id,care:'待洗',_rev:version+1}));
               }
