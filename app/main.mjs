@@ -1372,8 +1372,16 @@ async function mediaAction(a,v,b){
  b.disabled=true;
  try{
   if(a==='media-remove'){
-   const x=mediaRows?.find(x=>x.id===v);if(!x||!confirm('清理后无法从小屋取回这张原图和预览。确认解除引用并清理？'))return;
-   await info('media/'+v+'/remove',{version:x.version});sheet.close();await reloadFamily();await fetchMedia();pop('原图与预览已清理，关联记录保留');return;
+   const x=mediaRows?.find(x=>x.id===v),before=context,session=userFlow.session;
+   if(before.page?.id!=='M46'||!x||!confirm('清理后无法从小屋取回这张原图和预览。确认解除引用并清理？'))return;
+   const active=()=>context===before&&session===userFlow.session,scope=JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
+   try{
+    await info('media/'+encodeURIComponent(v)+'/remove',{version:x.version},undefined,{'x-he-cleanup-scope':scope});
+    if(active()){sheet.close();await reloadFamily();await fetchMedia();pop('原图与预览已清理，关联记录保留');}
+   }catch(e){
+    if(active()){if(e.status===401||e.status===403){sheet.close();await fetchMedia();}pop(e.message);}
+   }
+   return;
   }
   if(a==='media-template'){
    const scope=context;

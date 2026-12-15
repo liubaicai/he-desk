@@ -71,7 +71,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  function references(scope,url,clear=false){
   return all.all(scope+'%',scope).filter(x=>x.kind!==scope+'settings').flatMap(row=>{
    const r=JSON.parse(row.data),state={count:0},next=transform(r,url,clear,state);
-   return state.count?[{kind:row.kind.slice(scope.length),id:row.id,revision:r._rev||1,name:r.name||r.title||'',next}]:[];
+   return state.count?[{kind:row.kind.slice(scope.length),id:row.id,revision:r._rev||1,name:r.name||r.title||'',fields:Object.keys(slots).filter(slot=>r[slot]===url),next}]:[];
   });
  }
  const refVersion=refs=>digest(JSON.stringify(refs.map(({kind,id,revision})=>[kind,id,revision]).sort()));
@@ -162,7 +162,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    checkCleanupScope(req,a);
    return reply(q('SELECT id,creator,mime,length(original) AS bytes,length(preview) AS previewBytes,sha,created FROM media WHERE scope=? ORDER BY created DESC').all(s).map(x=>{
     const refs=references(s,assetURL(x.id));
-    return {...x,preview:assetURL(x.id),version:refVersion(refs),owners:refs.map(({kind,id,name})=>({kind,id,name}))};
+    return {...x,preview:assetURL(x.id),version:refVersion(refs),owners:refs.map(({kind,id,name,fields})=>({kind,id,name,fields}))};
    }));
   }
   if(p==='/api/media'&&req.method==='POST'){
@@ -205,6 +205,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   const remove=/^\/api\/media\/([^/]+)\/remove$/.exec(p);
   if(remove&&idRx.test(remove[1])&&req.method==='POST'){
    if(a.role!=='admin')throw error(403,'只有管理员可以清理素材');
+   checkCleanupScope(req,a);
    const {version}=await body(req)||{},fresh=account(req),id=remove[1],url=assetURL(id);
    if(fresh.scope!==s||fresh.actor!==a.actor||fresh.role!=='admin')throw error(403,'家庭访问权限已改变');
    if(!meta(s,id))throw error(404,'此照片已清理');
