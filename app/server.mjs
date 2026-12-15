@@ -697,13 +697,19 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               return g&&!g.deleted&&!g.archived?g:!g&&demo?demoGarment(id):null;
             };
             if(old){
-              for(const k of ['garmentIds','items','sourceOutfitId','sourceOutfitName','laundryGarmentIds']){
+              for(const k of ['childId','garmentIds','items','sourceOutfitId','sourceOutfitName','laundryGarmentIds']){
                 if(Object.hasOwn(old,k))x[k]=old[k];else delete x[k];
               }
               if(form&&req.headers['if-match']==null)return json(res,428,{error:'请刷新穿着记录后再修改'});
               if(form&&Object.hasOwn(x,'sourceOutfitId')&&!x.sourceOutfitId)delete x.sourceOutfitId;
             }else{
               delete x.laundryGarmentIds;
+              if(form){
+               const child=currentChildId(record('settings','home'));
+               if(!key(child)||Object.hasOwn(x,'childId')&&x.childId!==child)
+                return json(res,409,{error:'宝宝资料已变化，请重新打开穿着记录后再保存。'});
+               x.childId=child;
+              }
               if(x.sourceOutfitId){
                 const src=key(x.sourceOutfitId)&&record('outfits',x.sourceOutfitId);
                 if(!src||src.archived||src.deleted)return json(res,409,{error:'来源搭配已不在当前小屋，请返回后重新选择'});

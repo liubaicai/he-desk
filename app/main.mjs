@@ -3943,7 +3943,7 @@ async function submitted(e){
    const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid()),resume=pauseSubmittedInputs(f);
    row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{
-    const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})};
+    const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1',childId:state.settings.childId||'home'}:{})};
     let recovered=false;
     try{await save('wear',attempt,{optimistic:true,signal:old?AbortSignal.timeout(10000):undefined});}
     catch(e){
