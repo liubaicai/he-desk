@@ -1529,6 +1529,10 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m32-extra>div{padding:5px 7px;display:grid;gap:3px}.m32-extra .btn{justify-self:start}
 .m32-tip{margin:1px 4px;display:flex;align-items:center;gap:5px;color:#346783;font-size:11px}
 .m32-tip>img{height:25px;width:31px;object-fit:contain}.m32-tip>span{flex:1;background:#dbe9eb;border-radius:13px;padding:4px 7px;font-weight:730}
+.m32-observation-tip{gap:7px;font-size:clamp(11px,3.15vw,13px)}
+.m32-observation-tip>img{height:auto;width:clamp(39px,12.5vw,49px);flex:none}
+.m32-observation-tip>span{position:relative;padding:7px 9px;line-height:1.35}
+.m32-observation-tip>span::before{content:"";position:absolute;top:45%;right:100%;border-block:4px solid transparent;border-right:6px solid #dbe9eb}
 .m32-save,.m32-delete{width:100%;min-height:44px;border-radius:22px;font-size:17px}
 .m32-save{background:#457f95}.m32-delete{color:#906650;border-color:#e8d0bf;background:#fff2e6;min-height:42px;font-weight:730}
 .m32-save svg,.m32-delete svg{width:18px;height:18px}.m32-status{background:#ffeddb;border-radius:7px;padding:4px 8px;color:#774934;font-size:12px}

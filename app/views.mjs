@@ -1474,7 +1474,7 @@ function growthObservation({id,url:u,canEdit}){
  <div class="m32-shelf" aria-hidden="true">${media('decorations/m32-observation-vine-original.webp','m32-shelf-vine')}${media('decorations/m32-observation-shelf-original.webp','m32-shelf-books')}</div>`;
  if(!canEdit)return header+blank('这条观察不可查看或修改',btn('返回成长','/growth'));
  if(id&&!o)return header+blank('未找到这条观察',btn('返回来源',back,'primary'));
- const warning=`<p class="m32-tip">${media('decorations/decoration-whale.svg')}<span>记录家长看到的瞬间，不作能力判断。</span></p>`;
+ const warning=`<p class="m32-tip m32-observation-tip">${media('decorations/m32-observation-whale-original.webp')}<span>记录家长看到的瞬间，不作能力判断。</span></p>`;
  const err=`<p class="m32-status" role="status" aria-live="polite" data-m32-status hidden></p><button type="button" class="btn tiny" data-action="m32-refresh" hidden>载入最新记录</button>`;
  const del=o?control(m30Symbol('trash')+' 删除','m32-delete',o.id,'m32-delete'):'';
  if(!editing){
