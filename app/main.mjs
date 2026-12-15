@@ -3657,7 +3657,8 @@ async function submitted(e){
    }
    if(!recovered){
     try{
-     const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+     const household=householdReadScope(session);
+     const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify(payload)});
      const result=await r.json();
      if(!r.ok){if(r.status===422&&!correction)delete f.dataset.intent;throw Object.assign(Error(result.error||'未能保存'),{status:r.status});}
     }catch(error){
@@ -4346,7 +4347,7 @@ async function submitted(e){
   }
   else if(m==='preferences'){
    if(f.dataset.saving)return;
-   const expected=context,account=userFlow.session.account,shared=sharedPreferenceFields(data),status=f.querySelector('[data-m43-save-status]');
+   const expected=context,session=userFlow.session,account=session.account,shared=sharedPreferenceFields(data),status=f.querySelector('[data-m43-save-status]');
    const initial=Object.fromEntries(JSON.parse(f.dataset.m43Initial||'[]'));
    const mode=userFlow.session.mode;
    const active=()=>context===expected&&f.isConnected&&userFlow.session.mode===mode&&
@@ -4356,7 +4357,8 @@ async function submitted(e){
     if(account?.role!=='viewer'&&JSON.stringify(shared)!==f.dataset.m43Shared){
      f.dataset.saving='yes';resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存家庭偏好，请稍等。';
-     const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
+     const household=householdReadScope(session);
+     const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
      const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');
      if(active())deviceSaved=saveDeviceDisplayEdits(account?.id,initial,o);
      try{await reloadFamily(AbortSignal.timeout(11000));}

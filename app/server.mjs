@@ -167,13 +167,16 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         scope=pref(access?.home);
         if(!['GET','HEAD'].includes(req.method)&&(!['admin','editor'].includes(access?.role)||p.startsWith('/api/records/settings/')&&access.role!=='admin'))return json(res,403,{error:'当前角色没有编辑权限'});
       }
+      const childWriteScope=()=>{
+        if(family.local)return req.headers['x-he-record-scope']==null;
+        const current=family.session(req),expected=req.headers['x-he-record-scope'];
+        return !!current?.home&&pref(current.home)===scope&&['admin','editor'].includes(current.role)&&
+          (expected==null||expected===JSON.stringify([current.id,current.home,current.role]));
+      };
       if(p==='/api/records/child/preferences'&&req.method==='POST'){
         const input=await body(req),fields=childPreferences(input,{local:family.local});
         if(!fields)return json(res,422,{error:'请核对城市、阅读预算和提醒数值。'});
-        if(!family.local){
-          const current=family.session(req);
-          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});
-        }
+        if(!childWriteScope())return json(res,403,{error:'小屋或当前编辑身份已变更，请重新打开偏好后核对。'});
         const existing=stored(scope,'settings','home'),profile=childProfile(existing);
         if(input.childId!==profile.id)return json(res,404,{error:'未找到当前孩子'});
         if(input.revision!==profile.revision)return json(res,409,{error:'设置已被更新，请刷新核对后再保存。'});
@@ -190,10 +193,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           return json(res,200,access?.role==='viewer'?{id:profile.id,nickname:profile.nickname}:profile);
         }
         const input=await body(req);
-        if(!family.local){
-          const current=family.session(req);
-          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});
-        }
+        if(!childWriteScope())return json(res,403,{error:'小屋或当前编辑身份已变更，请重新打开宝宝资料后核对。'});
         const latest=stored(scope,'settings','home'),before=childProfile(latest);
         if(input?.childId!==currentChildId(latest))return json(res,404,{error:'未找到当前孩子'});
         const correction=input.action==='measurement-revise',isMeasurement=input.action==='measurement'||correction;
