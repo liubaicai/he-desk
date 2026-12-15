@@ -2736,3 +2736,6 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 /* Keep the ledger footer reachable when the keyboard reduces only the visual viewport. */
 .m34-footer{bottom:var(--keyboard-dock-gap,0px)}
 .m34-main:has(.m34-footer){padding-bottom:calc(86px + env(safe-area-inset-bottom) + var(--keyboard-dock-gap,0px))}
+
+/* Give the draft's retake and discard actions the same touch height as resume. */
+.m52-actions .btn{min-width:44px;min-height:44px}
