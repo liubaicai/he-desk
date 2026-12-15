@@ -3817,6 +3817,7 @@ async function submitted(e){
   if(!row||baseRev(row)!==Number(f.dataset.revision))throw Error('记录已更新，请返回确认后再恢复。');
   if(kind==='garments'&&(!fitStates.includes(o.fit)||!careStates.includes(o.care))||kind==='books'&&(!bookInventoryStates.includes(o.inventoryStatus)||o.inventoryStatus==='借出'))throw Error('请选择当前的可用状态');
   const before=context,session=userFlow.session,status=f.querySelector('[data-m48-restore-status]');
+  const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
   const active=()=>context===before&&session===userFlow.session&&f.isConnected&&sheet.open;
   const attempt={...row,archived:false,archiveReason:null,...(kind==='garments'?{fit:o.fit,care:o.care,fitCheckedAt:o.fit==='待复查'?null:day()}:{inventoryStatus:o.inventoryStatus})};
   delete attempt.archivedOn;
@@ -3829,7 +3830,7 @@ async function submitted(e){
    catch(e){
     if(!active()||e.status&&e.status<500)throw e;
     report('未收到回执，正在核对原记录，不会重复提交。');
-    const confirmed=await archiveRestoreReadback(kind,attempt,active).catch(()=>null);
+    const confirmed=await archiveRestoreReadback(kind,attempt,active,captureScope).catch(()=>null);
     if(!confirmed){if(active())report('未能确认恢复，请先核对收藏箱和原物品。本次选择仍保留。');return;}
    }
    if(active()){sheet.close();render();pop('已恢复，账本与历史记录保留');}
@@ -3837,9 +3838,8 @@ async function submitted(e){
    if(!active())return;
    if(e.status===409){
     try{
-     const signal=AbortSignal.timeout(8000);
-     if(kind==='garments')await refreshGarments(active,signal);
-     else await refreshBooks(signal,active);
+     if(kind==='garments')await refreshEditorRows(id,true,captureScope,active);
+     else await refreshExactBooks([id],active,captureScope);
      if(active()){sheet.close();render();pop('收藏记录已变化，请核对最新状态后再试');}
     }catch{if(active())report('收藏记录已变化，暂未读到最新状态。请先返回核对，本次没有恢复。');}
    }else report(e.message||'未能恢复原记录。');

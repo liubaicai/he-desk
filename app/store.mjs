@@ -190,14 +190,11 @@ export async function garmentCareReadback(previous,care,stillHere){
  current.garments=[next,...(prior||[]).filter(x=>x.id!==next.id)];
  return next;
 }
-export async function archiveRestoreReadback(kind,attempt,active){
+export async function archiveRestoreReadback(kind,attempt,active,captureScope){
  if(kind!=='garments'&&kind!=='books')return null;
  const current=live,prior=current[kind],scope=recordScope;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000),...(scope?{headers:{'x-he-record-scope':scope}}:{})});
- if(!response.ok)return null;
- const records=await response.json();
- if(!active()||live!==current||current[kind]!==prior||recordScope!==scope)return null;
- const next=records[kind]?.find(row=>row.id===attempt.id&&!row.archived&&!row.deleted);
+ const next=await exactScopedReceipt(kind,kind==='garments'?'garment':'book',attempt.id,captureScope,AbortSignal.timeout(8000));
+ if(!active()||live!==current||current[kind]!==prior||recordScope!==scope||next?.archived||next?.deleted)return null;
  const projected=kind==='garments'?['_rev','modelVersion','_alertInventoryRevision','_alertFitRevision']:['_rev'];
  const fields=row=>JSON.stringify(Object.keys(row).filter(k=>!projected.includes(k)).sort().map(k=>[k,row[k]]));
  if(!next||next._rev!==(attempt._rev??1)+1||fields(next)!==fields(attempt))return null;
