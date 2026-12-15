@@ -22,6 +22,7 @@ import {modelAPI} from './model-server.mjs';
 import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
 import {exportAPI} from './export-server.mjs';
 import {isbnKey,candidates,bookStates,catalogWishlistMatch} from './books.mjs';
+import {makeWeatherForecast,forecastCities} from './weather-hourly.mjs';
 import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields,editSetMember} from './book-editor.mjs';
 import {createHash} from 'node:crypto';
 import {coverOCRResources} from './cover-ocr-resources.mjs';
@@ -60,7 +61,7 @@ async function body(req) {
   for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
   try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
 }
-export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null,serverFactory=createServer}={}) {
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null,weatherForecast=null,serverFactory=createServer}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS refund_creations (scope TEXT NOT NULL,purchase TEXT NOT NULL,refund TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,purchase,refund))');
@@ -136,7 +137,17 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!['GET','HEAD'].includes(req.method)||/^\/(?:api|assets|app|vendor)(?:\/|$)/.test(u.pathname))return json(res,400,{error:'路径格式不正确'});
         p='/not-found';malformedBrowser=true;
       }
-      if(p==='/api/pages' && req.method==='GET')return json(res,200,catalog);
+      if(p==='/api/pages' && req.method==='GET')return json(res,200,weatherForecast?{...catalog,weatherForecast:true,forecastCities}:catalog);
+      if(p==='/api/weather/hourly'&&req.method==='GET'){
+        if(!weatherForecast)return json(res,404,{error:'未配置逐时天气，可继续手填。'});
+        const actor=family.session(req);
+        if(!actor||(!family.local&&!actor.home)||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))
+          return json(res,403,{error:'请从已授权的小屋查看天气。'});
+        const city=u.searchParams.getAll('city'),date=u.searchParams.getAll('date');
+        if(city.length!==1||date.length!==1)return json(res,400,{error:'请核对要查询的城市与日期。'});
+        try{return json(res,200,await weatherForecast(city[0],date[0]));}
+        catch(error){return json(res,error.status===400?400:503,{error:error.status===400?error.message:'暂未取得逐时预报，仍可手动填写天气。'});}
+      }
       if(p.startsWith('/api/')&&!['GET','HEAD'].includes(req.method)){
         const allowed=publicOrigin||(req.socket.encrypted?'https://':'http://')+req.headers.host;
         if((req.headers.origin&&req.headers.origin!==allowed)||req.headers['sec-fetch-site']==='cross-site')return json(res,403,{error:'请从小屋页面发起操作'});
@@ -967,7 +978,7 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
   const loopback=['127.0.0.1','::1','localhost'].includes(host);
   if(!loopback&&(mode!=='mail'||!publicOrigin?.startsWith('https://')))throw Error('非回环地址只允许配置 HTTPS 站点地址的邮箱模式');
   if(publicOrigin&&new URL(publicOrigin).origin!==publicOrigin)throw Error('HE_DESK_PUBLIC_ORIGIN 必须是无尾斜杠的站点 origin');
-  const app=await createApp({mode,publicOrigin,catalogLookup:process.env.HE_DESK_CATALOG==='openlibrary'?makeCatalogLookup():null,secure:publicOrigin?.startsWith('https://'),deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
+  const app=await createApp({mode,publicOrigin,catalogLookup:process.env.HE_DESK_CATALOG==='openlibrary'?makeCatalogLookup():null,weatherForecast:process.env.HE_DESK_WEATHER==='openmeteo'?makeWeatherForecast():null,secure:publicOrigin?.startsWith('https://'),deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
   const port=Number(process.env.PORT || 4173);
   app.listen(port,host,()=>console.log(`小鲸成长屋 · ${host}:${port} · ${mode}`));
 }

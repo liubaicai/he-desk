@@ -35,7 +35,7 @@ const firstSessionRead=familyRequest('session',undefined,firstRead.signal).then(
 const manifest=await manifestRead;
 
 let startupBlocked=false,publicHelpOnly=false;
-let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
+let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,weatherForecastLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer,childProfilePageLoad;
 let camera={pending:{}},editorMemory,outfitMemory;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
@@ -112,7 +112,7 @@ function editorChildProfileScope(session=userFlow.session){
 function renderPage(scroll=false,m46Selection){
  const priorTaskList=context?.page?.id==='M47'&&context.taskSession===userFlow.session&&
   Array.isArray(mediaRows)&&mediaLastSync?{rows:mediaRows,stamp:mediaLastSync,session:context.taskSession}:null;
- familyLoad?.abort();mediaLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
+ familyLoad?.abort();mediaLoad?.abort();weatherForecastLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
@@ -195,7 +195,7 @@ function renderPage(scroll=false,m46Selection){
  app.innerHTML=`${tryPage||spendingPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,weatherForecastEnabled:manifest.weatherForecast===true,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(shelfPage){
   const strip=app.querySelector('.m03-filters'),selected=strip?.querySelector('.on');
   if(selected){
@@ -2442,6 +2442,7 @@ async function click(e){
    catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){render();pop('收藏已在另一页更新，没有移除。');}}else throw e;}
    finally{if(b.isConnected)b.disabled=false;}break;
   }
+  case 'weather-forecast':return fetchM18Forecast(b);
   case 'weather-city':{
    const form=app.querySelector('[data-form=weather]');
    if(form?.dataset.saving){pop('正在保存手填天气，请稍等。');break;}
@@ -4307,7 +4308,51 @@ function syncM18Suggestion(f){
   status.dataset.m18Edited='yes';status.textContent='条件已改，重新生成后可操作。';status.hidden=false;
  }else if(!changed&&status.dataset.m18Edited){status.hidden=true;delete status.dataset.m18Edited;}
 }
+function clearM18Forecast(){
+ weatherForecastLoad?.abort();weatherForecastLoad=null;
+ const result=app.querySelector('[data-m18-forecast-result]'),status=app.querySelector('[data-m18-forecast-status]');
+ if(result)result.replaceChildren();
+ if(status){status.hidden=true;status.textContent='';}
+ const button=app.querySelector('[data-action=weather-forecast]');if(button)button.disabled=false;
+}
+async function fetchM18Forecast(button){
+ const scope=context,session=userFlow.session,form=app.querySelector('form[data-form=weather]');
+ const output=app.querySelector('[data-m18-forecast-result]'),status=app.querySelector('[data-m18-forecast-status]');
+ if(scope.page?.id!=='M18'||button.disabled||!form||!output||!status||manifest.weatherForecast!==true)return;
+ const city=form.elements.city.value.trim().replace(/市$/,''),date=form.elements.date.value;
+ const tell=message=>{status.hidden=false;status.textContent=message;};
+ if(!manifest.forecastCities?.includes(city)){
+  output.replaceChildren();tell('该城市未接入逐时预报，仍可手动填写。');return;
+ }
+ if(!date){output.replaceChildren();tell('请先选择日期。');return;}
+ const ctl=new AbortController();weatherForecastLoad=ctl;
+ const active=()=>context===scope&&session===userFlow.session&&weatherForecastLoad===ctl&&form.elements.city.value.trim().replace(/市$/,'')===city&&form.elements.date.value===date;
+ const deadline=setTimeout(()=>ctl.abort(),5500);
+ button.disabled=true;tell('正在读取逐时预报…');
+ try{
+  const response=await fetch('/api/weather/hourly?'+new URLSearchParams({city,date}),{signal:ctl.signal,cache:'no-store'});
+  const data=await response.json();
+  if(!active())return;
+  if(!response.ok)throw Error(data.error||'暂未取得逐时预报。');
+  if(data.city!==city||data.date!==date||!Array.isArray(data.hours)||!data.hours.length||data.hours.length>24)throw Error('预报的城市或日期不匹配。');
+  const local=new Date(data.fetchedAt);
+  if(!Number.isFinite(local.valueOf()))throw Error('预报没有可核对的获取时间。');
+  const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(local);
+  const makeRow=e=>'<li><time>'+tx(e.time)+'</time><b>'+(Number.isFinite(e.temp)?tx(e.temp)+'°C':'温度未知')+'</b><small>'+(Number.isFinite(e.rainChance)?'降雨 '+tx(e.rainChance)+'%':'降雨未知')+'</small></li>';
+  const times=form.elements.period.value;
+  const selected={morning:[8,9,10,11],afternoon:[14,15,16],evening:[18,19,20,21],all:[8,11,14,18]}[times]||[8,11,14,18];
+  const chosen=data.hours.filter(h=>selected.includes(Number(h.time?.slice?.(0,2))));
+  const rows=(chosen.length?chosen:data.hours).slice(0,4);
+  output.innerHTML='<p class="m18-forecast-stamp">'+tx(city)+' · '+tx(date)+' · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>'+
+   '<ul class="m18-forecast-hours">'+rows.map(makeRow).join('')+'</ul>'+
+   (data.hours.length>rows.length?'<details class="m18-forecast-all"><summary>查看这一天的逐时预报</summary><ul>'+data.hours.map(makeRow).join('')+'</ul></details>':'');
+  tell((data.stale?'服务暂不可用，显示缓存 · ':'预报 · ')+'获取于 '+stamp+'。不会改动手填条件。');
+ }catch(e){if(active()){output.replaceChildren();tell(e.name==='AbortError'?'读取超时，仍可手动填写。':
+  e instanceof TypeError||e instanceof SyntaxError?'暂未读取到预报，仍可手动填写。':e.message);}}
+ finally{clearTimeout(deadline);if(weatherForecastLoad===ctl){weatherForecastLoad=null;if(button.isConnected)button.disabled=false;}}
+}
 function clearM18Weather(f,reason){
+ clearM18Forecast();
  f.elements.temp.value='';f.elements.rain.value='unknown';
  f.querySelector('.m18-manual').open=true;
  const status=f.querySelector('[data-m18-status]');

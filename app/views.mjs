@@ -1905,7 +1905,7 @@ function tryon({url:u,canEdit=true}){
  ${waiting?note('衣柜有 '+waiting+' 件待洗','/wardrobe/items?care=待洗'):''}</section>`;
 }
 const manualIds=(u)=>u.searchParams.getAll('pick').reduce((o,v)=>{const j=v.indexOf(':');if(j>0)o[v.slice(0,j)]=v.slice(j+1);return o;},{});
-function weatherPage({url:u,canEdit=true}){
+function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false}){
  const example=u.searchParams.get('example')==='1',plan=u.searchParams.get('plan')==='1',today=day();
  const w=example?{date:'2026-12-08',city:'杭州',temp:20,rain:'no',period:'afternoon',space:'室外',minutes:60,activity:'户外散步'}:
    plan?state.weatherPlan:state.weather;
@@ -1925,7 +1925,7 @@ function weatherPage({url:u,canEdit=true}){
  const updated=Number.isFinite(time.valueOf())?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(time):'时间未记录';
  const storedPeriod=times.find(([key])=>key===(w?.period||'all'))?.[1]||'时段未记录';
  const info=example?'演示天气来源 · 12月08日09:00更新':valid?(plan?'未来计划假设':'手动输入')+' · '+storedPeriod+' · '+updated+' · 非实时预报':w?
-    '历史／缓存条件 · '+tx(dateKey||'日期不明')+(w.temp!=null&&w.temp!==''?' · '+tx(w.temp)+'°C':'')+'，不会用于新建议':'未接入实时预报，可手动输入';
+    '历史／缓存条件 · '+tx(dateKey||'日期不明')+(w.temp!=null&&w.temp!==''?' · '+tx(w.temp)+'°C':'')+'，不会用于新建议':weatherForecastEnabled?'可查逐时预报，也可手动输入。':'未接入实时预报，可手动输入';
  const sky=type=>'<span class="m18-sky '+type+'" aria-hidden="true">'+media('decorations/decoration-sun.svg')+media('decorations/decoration-cloud.svg')+'</span>';
  const edit=!example&&canEdit,periods=times.map(([k,l])=>[k,({morning:'08:00—11:00',afternoon:'14:00—16:00',evening:'18:00—21:00'})[k]||l]);
  const outingArt=key=>'<span class="m18-outing-art art-'+key+'" aria-hidden="true"></span>';
@@ -1942,7 +1942,9 @@ function weatherPage({url:u,canEdit=true}){
  </section>
  ${example?`<section class="m18-hours" aria-label="逐时预报演示">${[[10,19],[12,21],[14,22],[16,20]].map(([hour,temp],i)=>`<div><span>${hour}时</span>${sky(i===3?'neutral':'cloudy')}<b>${temp}°</b></div>`).join('')}</section>`:
  `<div class="m18-mode-block"><div class="m18-modes" role="navigation" aria-label="天气查看范围"><a href="/weather" data-m18-mode="today" ${plan?'':'aria-current="page"'}>今天的条件</a><a href="/weather?plan=1" data-m18-mode="plan" ${plan?'aria-current="page"':''}>未来出行计划</a></div>
- <div class="m18-no-hours"><span>逐时预报未接通</span><a href="/weather?example=1" aria-label="看预报演示（非实况）">看演示 ›</a></div></div>`}
+ ${weatherForecastEnabled?`<section class="m18-forecast"><div class="m18-no-hours">${control('查看逐时预报','weather-forecast','','tiny m18-forecast-query')}<span>需要时再查询</span></div>
+  <small>只发送所选城市的粗略中心坐标和日期，不读取定位。</small><p class="m18-forecast-status" data-m18-forecast-status aria-live="polite" hidden></p>
+  <div data-m18-forecast-result></div></section>`:'<div class="m18-no-hours"><span>逐时预报未接通</span><a href="/weather?example=1" aria-label="看预报演示（非实况）">看演示 ›</a></div>'}</div>`}
  <form class="m18-form" data-form="weather" data-id="${plan?'plan':'home'}" data-home-rev="${state.weather?state.weather._rev??1:0}" data-plan-rev="${state.weatherPlan?state.weatherPlan._rev??1:0}" data-date="${tx(initially)}" data-period="${tx(w?.period||'all')}" data-city="${tx(String(city).trim())}">
   <fieldset class="m18-fields"${edit?'':' disabled'}>
    <section class="m18-outing">
@@ -1953,7 +1955,7 @@ function weatherPage({url:u,canEdit=true}){
     ${row('activity',select('活动','activity',activeKinds.map(s=>[s,s==='户外散步'?'公园散步':s]),scene))}
     ${example?'':row('date',field('出行日期','date',initially,'date','required min="'+today+'"'))}
    </section>
-   ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}${cityChoices}<small>不使用定位，也不会把城市发送给天气服务。</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
+   ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}${cityChoices}<small>${weatherForecastEnabled?'不使用定位；只有点击查看预报才查询选定城市。':'不使用定位，也不会把城市发送给天气服务。'}</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
    <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
    <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期、城市或时段后，请重新填写天气。'}</p>
    <p class="m18-status" data-m18-status role="status" hidden></p>
