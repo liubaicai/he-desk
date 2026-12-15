@@ -536,6 +536,29 @@ function photoStatus(c,key){
  const name=captureSlots(c.kind).find(([k])=>k===key)?.[1]||'照片';
  return c.pending[key]?(c.pending[key].saved?'已上传，等待写入记录':name+'已选 · 待保存'):src?name+'已保存':'';
 }
+function intakeWordsAvailable(c){
+ const row=c.target?.row;
+ return c.kind==='books'&&c.slot==='photo'&&!!c.pending.photo&&!verifiedBookISBN(row)&&!row?.editionSelection&&
+  (!row?.name||row.name==='新图书')&&typeof Worker==='function'&&typeof createImageBitmap==='function'&&!!globalThis.WebAssembly;
+}
+function openIntakeCoverWords(){
+ const page=context,c=camera,selected=c.pending.photo;
+ if(page.page?.id!=='M21'||c.busy||!intakeWordsAvailable(c))return;
+ modal('本机读封面文字','<p>读到的文字可能有误。点选只用于这次录入，不会立即保存或核对 ISBN。</p><p data-m21-ocr-status role="status">正在读取所选封面…</p><div class="actions" data-m21-ocr-result></div>');
+ const result=sheet.querySelector('[data-m21-ocr-result]'),status=sheet.querySelector('[data-m21-ocr-status]'),task=new AbortController();
+ const active=()=>context===page&&camera===c&&selected===c.pending.photo&&sheet.open&&result.isConnected&&!task.signal.aborted;
+ sheet.addEventListener('close',()=>task.abort(),{once:true});
+ const clock=setTimeout(()=>{if(active()){task.abort();status.textContent='未完成读字。请换一张清晰封面，或手动输入书名和 ISBN。';}},25000);
+ void import('./cover-ocr.mjs').then(({readLocalCoverWords})=>readLocalCoverWords(selected.source,task.signal)).then(words=>{
+  if(!active())return;
+  status.textContent=words.length?'请对照手中的封面，选一行作为书名。':'没有读出清楚的文字，可改用手动输入或扫码。';
+  for(const word of words){
+   const b=document.createElement('button');b.className='btn tiny m21-title-option';b.type='button';b.textContent=word;
+   b.addEventListener('click',()=>{if(active()){c.coverTitle={photo:selected,text:word};sheet.close();showPhoto();}});
+   result.append(b);
+  }
+ }).catch(()=>{if(active())status.textContent='这个设备没有完成读字，可以手动输入书名或扫 ISBN。';}).finally(()=>clearTimeout(clock));
+}
 function showPhoto(){
  const c=camera,key=c.slot,frame=document.querySelector('#photo-frame');
  if(!frame)return;
@@ -550,7 +573,8 @@ function showPhoto(){
   });
   for(const b of document.querySelectorAll('[data-photo-shortcut]'))b.classList.toggle('filled',!!(c.source[b.dataset.value]||c.pending[b.dataset.value]));
  }else if(c.kind==='books'){
-  frame.innerHTML=bookCaptureFrame(key,src,status,!!c.issues[key],frame.dataset.bookDemo==='true');
+  frame.innerHTML=bookCaptureFrame(key,src,status,!!c.issues[key],frame.dataset.bookDemo==='true',
+   intakeWordsAvailable(c),c.coverTitle?.photo===c.pending.photo?c.coverTitle?.text:'');
   frame.setAttribute('aria-busy',String(!!c.uploads[key]));
   for(const b of document.querySelectorAll('.m21-main [data-action=capture-slot]:not([data-value=isbn])')){
    const item=b.dataset.value,done=!!(c.source[item]||c.pending[item]);
@@ -578,7 +602,7 @@ function showPhoto(){
 }
 function captureBusy(c){
  const blocked=c.busy;
- for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
+ for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-main [data-action=m21-read-cover-text], .m21-main [data-action=m21-clear-cover-text], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
   if('disabled' in el)el.disabled=blocked;
  }
  const line=document.querySelector('[data-m10-status]');
@@ -623,6 +647,7 @@ document.addEventListener('change',async e=>{
   if(view!==context||c.picks[key]!==pick)return;
   if(c.pending[key])URL.revokeObjectURL(c.pending[key].url);
   c.pending[key]={source:f,preview,url:URL.createObjectURL(preview)};
+  if(c.kind==='books'&&key==='photo')c.coverTitle=null;
   if(view.page?.id==='M32'){
    const f=e.target.closest('form');f.elements.removePhoto.checked=false;f.querySelector('.m32-pick').open=false;
   }else if(!c.kind)pop('已选照片，保存时保留私有原图');
@@ -2011,6 +2036,8 @@ async function click(e){
    modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>预览用于核对，不会改变或保存照片</figcaption></figure>`);
    break;
   }
+  case 'm21-read-cover-text':openIntakeCoverWords();break;
+  case 'm21-clear-cover-text':if(context.page?.id==='M21'&&!camera.busy){camera.coverTitle=null;showPhoto();}break;
   case 'm21-zoom':{
    if(context.page?.id!=='M21'||camera.kind!=='books'||camera.slot!==v)return;
    const flat=camera.pending[v]?.url,src=flat?.startsWith('blob:')?tx(flat):pic(camera.source[v]);
@@ -2413,6 +2440,7 @@ async function draft(kind,extra={},step='review'){
  if(c.kind!==kind||c.busy||!c.target||userFlow.session.account?.role==='viewer')return;
  if(c.target.mode==='missing')return;
  if(Object.keys(c.uploads).length){pop('照片还在处理，请等一下再保存');return;}
+ if(kind==='books'&&c.coverTitle?.photo===c.pending.photo&&c.coverTitle?.text)extra={...extra,name:c.coverTitle.text};
  const snapshot=Object.entries(c.pending),prepared={...c.source};
  const {mode,row}=c.target,origin=current.url.searchParams;
  const session=userFlow.session,scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
