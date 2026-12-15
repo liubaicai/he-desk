@@ -2934,3 +2934,7 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m44-footer .m44-foot{display:flex;gap:5px;align-items:flex-start}
 .m44-footer .m44-foot .icon{width:14px;height:14px;flex:none}
 .m44-footer-art{position:absolute;right:-11px;bottom:-13px;z-index:-1;width:clamp(68px,22vw,100px);height:auto;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 23%),linear-gradient(180deg,transparent,#000 24%);mask-composite:intersect}
+
+.m45-export-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+.m45-export-actions .primary{flex:1 1 120px;min-height:44px}
+.m45-export-actions .m45-cancel{min-height:44px}

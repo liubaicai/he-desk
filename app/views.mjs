@@ -57,12 +57,12 @@ function dataSettings(){
  <fieldset class="data-options"><legend class="visuallyhidden">导出格式</legend><span aria-hidden="true">导出格式</span><label><input type="radio" name="format" value="json" checked> JSON</label><label><input type="radio" name="format" value="csv"> CSV</label></fieldset>
  ${select('附加内容','assets',[['none','不附加'],['list','图片清单（JSON）'],['media','照片和记录（ZIP）']],'none')}
  <details class="data-range m45-export-range"><summary><span>日期范围</span><small><b data-m45-dates>全部时间</b>${icon('chevron-down')}</small></summary><div class="spread">${dateField('开始日期','from')}${dateField('结束日期','to')}</div><small>限定日期时，不含没有日期的记录。</small><span id="m45-date-error" class="m45-date-error" role="alert" hidden>结束日期不能早于开始日期。请修改其中一个日期。</span></details>
- <p class="m45-scope" data-m45-scope>当前选项：全部时间 · JSON 记录，不含照片。</p><button type="submit" class="btn primary">↓ 生成并下载</button>
+ <p class="m45-scope" data-m45-scope>当前选项：全部时间 · JSON 记录，不含照片。</p><div class="m45-export-actions"><button type="submit" class="btn primary" aria-controls="m45-export-status">↓ 生成并下载</button><button type="button" data-action="m45-cancel" class="btn m45-cancel" aria-controls="m45-export-status" hidden>取消本次下载</button></div>
  <small>指定日期时，只导出所选记录关联的现有照片；不限日期时包含可导出的全部家庭照片。照片包内含原图与预览（最多 24 MiB、500 张）。文件含私密资料；不包含模型和账号，不能用于恢复整库。</small>
  </form>`,'data-card')+
  card(band('◷','最近导出','下载仅向当前小屋管理员提供','warm')+
  '<div class="m45-recent-result" data-m45-recent hidden><span class="m45-file-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h8l4 4v14H6zM14 3v5h4M10 12l-2 2 2 2m4-4 2 2-2 2"/></svg></span><span><strong data-m45-report-kind></strong><b>已生成</b><small data-m45-report-scope></small></span></div>'+
- '<p data-export-status role="status" aria-live="polite">本页还没有导出。服务器不保留报告文件，也不生成共享链接。</p><button type="button" data-action="m45-cancel" class="btn m45-cancel" hidden>取消本次下载</button><button type="button" data-action="m45-repeat" class="btn tiny m45-repeat" hidden>使用上次选项重新生成</button>','data-card')+
+ '<p id="m45-export-status" data-export-status role="status" aria-live="polite">本页还没有导出。服务器不保留报告文件，也不生成共享链接。</p><button type="button" data-action="m45-repeat" class="btn tiny m45-repeat" hidden>使用上次选项重新生成</button>','data-card')+
  card(band('▤','最近备份与恢复','自动备份尚未配置','pink')+
  '<details class="data-range m45-restore"><summary>查看恢复流程</summary><div class="m45-restore-guide">'+media('decorations/m45-export-restore-original.webp','m45-restore-art')+'<ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境对当前保护快照和候选快照运行只读预检，核对版本、家庭范围、原图与已删除素材。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></div></details>','data-card');
 }
