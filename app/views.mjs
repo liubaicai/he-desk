@@ -1004,7 +1004,7 @@ function recommendations({url:u,canEdit=true}){
  const held=list('books'),archived=list('books',{archive:true}),published=list('editions');
  const filters={theme:tag,language:lang,months,budget};
  const picks=ownedPicks(held,list('reading'),{...filters,archive:archived,childId:state.settings.childId,editions:[...published,...list('editions',{archive:true})],asOf:day()});
- const head=`<header class="m28-head"><a href="/bookshelf" aria-label="返回书架">‹</a><h1>为宝宝找本好书</h1><div aria-hidden="true">${icon('book-set')}${media('decorations/prop-pothos-thumb.webp')}</div></header>`;
+ const head=`<header class="m28-head"><a href="/bookshelf" aria-label="返回书架">‹</a><h1>为宝宝找本好书</h1><div aria-hidden="true">${media('decorations/m28-recommendation-shelf-original.webp')}</div></header>`;
  const nav=`<div class="m28-tabs" aria-label="推荐来源">${chip('家里选一本',withQ(u,'mode','owned'),!discover)}${chip('发现新书',withQ(u,'mode','discover'),discover)}</div>`;
  const groups=`<form class="m28-filters" data-form="recommend" data-mode="${mode}">
   <div class="m28-filter-fields">${field('月龄','months',months??'','number','min="0" max="216" placeholder="不限"')}${select('主题','tag',[['','全部'],...Array.from(new Set([...themes,...(tag?[tag]:[])]))],tag)}${select('语言','language',[['','不限'],'中文','英文','双语','其他'],lang)}
