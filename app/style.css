@@ -2311,6 +2311,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m04-tree-props{position:absolute;inset:0;pointer-events:none}
 .m04-tree-props img{position:absolute;object-fit:contain;filter:drop-shadow(0 2px 2px #91764153)}
 .m04-tree-props .m04-tree-ground{width:100%;height:auto;left:0;bottom:4%;filter:none}
+.m04-tree-props .m04-tree-books{width:25%;height:auto;left:22%;bottom:10%;filter:drop-shadow(0 2px 2px #75562a40)}
 .m04-card .m04-source{font-weight:750}
 
 /* M05 second pass: balance the main heading in one row and make shares readable. */
