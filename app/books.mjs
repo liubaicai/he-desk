@@ -129,6 +129,32 @@ export function checkBookGroups(active,archived,catalog,q){
  }
  return out;
 }
+// These suggestions are editable queries, never evidence about edition or ownership.
+export function nearbyBookTitles(active,name){
+ const query=[...normText(name)];
+ if(query.length<4||query.length>42||(!query.some(c=>/\p{Script=Han}/u.test(c))&&query.length<6))return [];
+ const near=other=>{
+  const candidate=[...other];
+  if(Math.abs(query.length-candidate.length)>1)return false;
+  const [short,long]=query.length<=candidate.length?[query,candidate]:[candidate,query];
+  let i=0,j=0,edits=0;
+  while(i<short.length&&j<long.length){
+   if(short[i]===long[j]){i++;j++;continue;}
+   if(++edits>1)return false;
+   if(short.length===long.length)i++;
+   j++;
+  }
+  return edits+long.length-j===1;
+ };
+ const results=new Map();
+ for(const book of active){
+  if(!book?.name||book.deleted||book.archived)continue;
+  const title=book.name.trim().slice(0,140),key=normText(title);
+  if(!results.has(key)&&near(key))results.set(key,title);
+  if(results.size>3)return [];
+ }
+ return [...results.values()].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+}
 export function detectedISBNs(codes){
  return [...new Set(codes.filter(x=>x?.format==='ean_13'&&/^\d{13}$/.test(x.rawValue)).map(x=>isbnKey(x.rawValue)).filter(Boolean))];
 }

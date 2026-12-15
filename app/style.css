@@ -2646,3 +2646,8 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m48-archive-photo-tabs{width:max-content;margin:4px auto 8px}
 .m48-read-only .m48-photo-empty{display:grid;min-height:132px;place-items:center;border-radius:12px;background:#faf0e6;color:#6d5c50;text-align:center}
 .m48-read-only .actions .btn{min-height:44px}
+
+.m26-title-hints{border:1px solid #d9e4e6;border-radius:12px;padding:9px 10px;background:#edf4f3;color:#315165}
+.m26-title-hints p{font-size:13px;margin:4px 0 6px}
+.m26-title-hints>div{display:flex;flex-wrap:wrap;gap:5px}
+.m26-title-hints .btn{min-height:44px;white-space:normal;text-align:left;overflow-wrap:anywhere;max-width:100%}

@@ -13,7 +13,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,matchCandidates,bookEvidenceURL,wishlistCheckContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,wishlistCheckContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -891,6 +891,8 @@ function duplicates({url:u,canEdit=true}){
    <div class="m26-stock">${media('decorations/decoration-little-book.svg')}<span>我的藏书：已有 ${exact.length} ${exact.every(h=>h.book.format==='set')?'套':exact.every(h=>h.book.format!=='set')?'册':'份'}${exact.some(h=>bookInventory(h.book)==='借出')?'（含借出）':'（同一版本）'}<br><small data-m26-shown-stock>当前展示${first.format==='set'?'套装':'副本'}：${tx(bookInventory(first))}</small></span>${btn('查看藏书 ›',detail(first),'tiny')}</div>
    ${exact.length>1?`<details class="m26-copies"><summary>查看其它同版记录</summary>${exact.slice(1).map(row).join('')}</details>`:''}</section>`:'';
  const other=editions.length+members.length+topics.length+history.length;
+ const similar=valid&&!draft&&!candidate&&!q.isbn&&!exact.length&&!other?nearbyBookTitles(active,q.name):[];
+ const hintTitles=similar.length?'<section class="m26-title-hints"><b>也可以核对相近书名</b><p>这不是同版或持有证据。选中只填入搜索框。</p><div>'+similar.map(name=>control(tx(name),'book-check-title-hint',name,'tiny')).join('')+'</div></section>':'';
  const feedback=q.conflict?'输入的 ISBN 与当前号码不同，请核对后重新查。':q.invalid?'ISBN 校验不通过，请更正后重新查。':p.has('draftId')&&!draft?'原草稿已不可用，可独立查询，不会更改原记录。':'';
  const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}">${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/m26-check-shelf-original.webp','m26-shelf-decor')}<h1>买前查重与重复结果</h1></header>
  <div class="m26-query">
@@ -904,7 +906,7 @@ function duplicates({url:u,canEdit=true}){
  ${btn('⚖ 比较内容',comparePath,'m26-compare')}</div></div>`;
  return top+'<p class="m26-sync" role="status" data-m26-sync hidden></p><div class="m26-results" data-m26-results>'+(feedback?`<p role="status" class="m26-warning">${tx(feedback)}</p>`:'')+
  (q.invalid||q.conflict?'':firstBlock||blank(valid&&!other?'当前本机数据里没查到':valid?'当前本机数据里没查到同版':'查询你已经拥有的绘本',valid?'<p>这不是确认不重复。借阅和馆外目录不算家庭藏书。</p>':'<p>输入书名或 ISBN 查当前藏书。拍封面可与已存图片做相似比较，结果不代表同一 ISBN。</p>'))+
- (valid?fold(editions.length&&editions.every(h=>h.rank===3&&h.type.includes('ISBN 不同'))?'同作品不同版':'不同版本与书名候选','icons/book-open.svg',editions)+fold('套装包含','icons/book-set.svg',members)+fold('主题相近','decorations/decoration-sprout.svg',topics,'本')+
+ hintTitles+(valid?fold(editions.length&&editions.every(h=>h.rank===3&&h.type.includes('ISBN 不同'))?'同作品不同版':'不同版本与书名候选','icons/book-open.svg',editions)+fold('套装包含','icons/book-set.svg',members)+fold('主题相近','decorations/decoration-sprout.svg',topics,'本')+
  (history.length?fold('曾经拥有','decorations/decoration-little-book.svg',history):'')+
  (unknown?`<p class="m26-warning">ⓘ 有 ${unknown} 个套装的册目不全或未核实，查重可能不完整。${media('decorations/m26-check-warning-original.webp')}</p>`:''):'')+
  actions+(demo()?'<small class="m26-demo">M26 · 演示数据</small>':'')+'</div>';

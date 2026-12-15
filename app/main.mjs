@@ -1992,6 +1992,11 @@ async function click(e){
     fields+'<p data-m39-revise-status role="status"></p><button type="submit" class="btn primary">保存更正</button></form>');return;
   }
   case 'book-check-scan':openISBN('check');break;
+  case 'book-check-title-hint':{
+   const input=app.querySelector('[data-form="book-check"] input[name=q]');
+   if(context.page?.id==='M26'&&input&&v){input.value=v;input.focus();}
+   break;
+  }
   case 'book-check-cover':openCoverCompare(v);break;
   case 'book-shelf-cover':
    if(context.page?.id!=='M03'||userFlow.session.account?.role==='viewer')break;
