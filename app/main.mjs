@@ -1904,6 +1904,8 @@ async function click(e){
     const row=one('outfits',id);
     if(!row){patchOutfitList();pop('这套搭配已不在列表');return;}
     const target=new URL('/try-on',location.href);target.searchParams.set('outfitId',id);
+    const listPath=outfitListOrigin(new URL(link.href));
+    if(listPath)target.searchParams.set('outfitList',listPath);
     const result=tryOnSelection(target.searchParams,key=>one('garments',key),()=>row,false);
     if(result.issue||!result.selection.length)target.searchParams.set('replace','1');
     go(target.href);
@@ -2834,7 +2836,7 @@ async function click(e){
    if(!change)throw Error('这件衣物目前不可搭配');
    if(change.removed.length&&!confirm('这次会替换：'+change.removed.map(g=>g.name).join('、')+'。外套、鞋袜和帽子保留，继续吗？'))return;
    const version=u.searchParams.getAll('avatarVersionId');
-   go(tryOnURL(change.next,version.length>1?'':version[0],!!stage||u.searchParams.get('view')==='3d',tryOnOrigin(u.searchParams,id=>one('outfits',id))));
+   go(tryOnURL(change.next,version.length>1?'':version[0],!!stage||u.searchParams.get('view')==='3d',tryOnOrigin(u.searchParams,id=>one('outfits',id)),outfitListOrigin(u)));
    break;
   }
 

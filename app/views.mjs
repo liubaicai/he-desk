@@ -1928,11 +1928,12 @@ function tryon({url:u,canEdit=true}){
  const inventory=list('garments'),getG=id=>one('garments',id), versions=u.searchParams.getAll('avatarVersionId'), avatar=versions.length>1?'':(versions[0]??null);
  const current=tryOnSelection(u.searchParams,getG,id=>one('outfits',id),demo());
  const origin=tryOnOrigin(u.searchParams,id=>one('outfits',id));
+ const listReturn=origin?outfitListOrigin(u):'';
  const use=current.selection,versionOff=u.searchParams.has('avatarVersionId')&&(avatar!==baseRevision||u.searchParams.getAll('avatarVersionId').length!==1);
  const resolved=use.map(g=>[g,resolveModel(g)]),problems=resolved.filter(([,x])=>!x.model);
  const stage=problems.length||current.issue||versionOff?[]:resolved.map(([,x])=>x.model);
  const canRestoreVersion=u.searchParams.has('avatarVersionId')&&versionOff;
- const detail=g=>tryOnDetailLink(garmentURL(g),use,avatar,u.searchParams.get('view')==='3d',origin);
+ const detail=g=>tryOnDetailLink(garmentURL(g),use,avatar,u.searchParams.get('view')==='3d',origin,listReturn);
  const tryGlyph=n=>'<svg class="try-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  pick:'<path d="M3.5 6.5h3c3 0 4 3.2 5.4 5.5s2.4 5.5 5.6 5.5h3m-3-3 3 3-3 3m-14-3h3c2 0 3-1.4 4-3m3-5c1-2 1.8-3 4-3h3m-3-3 3 3-3 3"/>',
  wear:'<path d="M10 8a2 2 0 1 1 3.5 1.4C12.7 10.3 12 11 12 12l8.4 4.7c1.3.7.8 2.7-.8 2.7H4.4c-1.6 0-2.1-2-.8-2.7L12 12"/>',
@@ -1944,7 +1945,7 @@ function tryon({url:u,canEdit=true}){
   const inner=`<span class="try-thumb" aria-hidden="true">${layers}</span><b>${title}</b>`;
   const names=items.map(x=>x.name).join('、');
   return picked?`<div class="try-set selected" aria-current="true" aria-label="当前搭配：${tx(names)}"><span class="try-current-check">${tryGlyph('check')}</span>${inner}</div>`:
-   `<a class="try-set" href="${tx(tryOnURL(items,avatar,u.searchParams.get('view')==='3d',use.length?origin:''))}" aria-label="${title}：${tx(names)}">${inner}</a>`;
+   `<a class="try-set" href="${tx(tryOnURL(items,avatar,u.searchParams.get('view')==='3d',use.length?origin:'',listReturn))}" aria-label="${title}：${tx(names)}">${inner}</a>`;
  };
  const flat=use.length?`<section class="try-flat" aria-label="所选衣物二维预览">
  <div class="try-flat-title">二维衣物搭配 <small>只展示衣物，不模拟合身</small></div>
@@ -1956,9 +1957,9 @@ function tryon({url:u,canEdit=true}){
  <div class="try-tools"><div class="chips">${chip('衣柜','/wardrobe')}${chip('试穿',u.pathname+u.search,true)}</div>
  ${btn(media('decorations/decoration-sun.svg')+(now?tx(weather.temp)+'℃ · 手填':'天气与出行'),'/weather','tiny try-weather')}</div></div>`+
  stageControls(stage,{mode:'try-on',flat,illustration:demo()&&!u.searchParams.has('ids')&&!u.searchParams.has('garmentId')&&!u.searchParams.has('outfitId')&&!versionOff})+
- `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>${media('decorations/decoration-star.svg','try-recommend-star')}今日推荐</h2><div class="line">${btn('搭配收藏','/outfits','tiny')}${btn(avatar===baseRevision?'返回当前宝宝形象':'宝宝形象',avatar===baseRevision?'/avatar?mode=view&versionId='+encodeURIComponent(avatar):'/avatar','tiny')}</div></div>
+ `<section class="try-tray" id="outfit"><div class="try-tray-title"><h2>${media('decorations/decoration-star.svg','try-recommend-star')}今日推荐</h2><div class="line">${btn(listReturn?'返回搭配收藏':'搭配收藏',listReturn||'/outfits','tiny')}${btn(avatar===baseRevision?'返回当前宝宝形象':'宝宝形象',avatar===baseRevision?'/avatar?mode=view&versionId='+encodeURIComponent(avatar):'/avatar','tiny')}</div></div>
  ${versionOff?note('指定的宝宝形象版本不可用，保留当前衣物二维预览。'):''}
- ${canRestoreVersion?btn('改用当前宝宝形象',tryOnURL(use,baseRevision,false,origin),'tiny'):''}
+ ${canRestoreVersion?btn('改用当前宝宝形象',tryOnURL(use,baseRevision,false,origin,listReturn),'tiny'):''}
  ${current.issue?note(current.issue):''}
  ${problems.map(([g,x])=>note(tx(g.name)+'：'+tx(x.issue)+'，保留二维。',garmentURL(g)+'/model?mode=view')).join('')}
  ${use.length||choices.length?`<div class="try-sets">${use.length?choiceCard(use,'当前搭配',true):''}${choices.map((x,i)=>choiceCard(x,'搭配 '+(i+1))).join('')}</div>`:''}
@@ -2175,7 +2176,7 @@ function outfitCollection({url:u,canEdit=true}){
     <div class="m14-card-top"><h2><a href="/outfits/${id}${returnParam}">${tx(x.name||'未命名搭配')}</a></h2>${heartControl}</div>
     <span class="m14-badge">${media('decorations/'+(fromWeather?'decoration-sun.svg':'decoration-leaf.svg'))}${tx(tag)}</span>
     ${needs?`<p class="m14-warning"><i aria-hidden="true">!</i><span>${tx(alerts.length?alerts.join(' · ')+' · 暂不可整套穿':pick.incompatible?'衣物槽位冲突':'没有可试穿的单品')}</span></p>`:(parkArt?media('decorations/m14-park-original.webp','m14-park-art'):'')}
-    <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}">${outfitMark(needs?'swap':'hanger')}${needs?'查看替代':'去试穿'}</a>
+    <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}&amp;outfitList=${encodeURIComponent(original.pathname+original.search)}">${outfitMark(needs?'swap':'hanger')}${needs?'查看替代':'去试穿'}</a>
    </div></article>`;
  };
  const modes=tab('全部','',!source&&!favorite)+tab('自建','manual',source==='manual'&&!favorite)+tab('收藏','favorite',favorite)+tab('天气推荐','weather',source==='weather'&&!favorite);

@@ -1,19 +1,8 @@
-import {canWear,wearReason,ownedSlots,seasons,fitSnapshot} from './wardrobe.mjs';
+import {canWear,wearReason,ownedSlots,seasons,fitSnapshot,outfitListOrigin} from './wardrobe.mjs';
 
 export const editorSlots=[['top','上装'],['bottom','下装'],['shoes','鞋袜'],['onepiece','连体衣'],['outer','外套'],['headwear','帽子']];
 const keyOf=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
-export function outfitListOrigin(u){
- const raw=u?.searchParams.get('outfitList')||'';
- if(!/^\/outfits(?:\?[^#\\]*)?$/.test(raw))return '';
- const p=new URL(raw,u.origin).searchParams,safe=new URLSearchParams();
- const q=p.get('q')?.trim().slice(0,80),season=p.get('season'),source=p.get('source'),garment=p.get('garmentId');
- if(q)safe.set('q',q);
- if(seasons.includes(season))safe.set('season',season);
- if(['manual','weather'].includes(source))safe.set('source',source);
- if(p.get('favorite')==='1')safe.set('favorite','1');
- if(keyOf(garment))safe.set('garmentId',garment);
- return '/outfits'+(safe.size?'?'+safe:'');
-}
+export {outfitListOrigin} from './wardrobe.mjs';
 export const outfitSource=u=>{const v=outfitListOrigin(u);return v?'?outfitList='+encodeURIComponent(v):'';};
 export const outfitIds=row=>Array.isArray(row?.garmentIds)?row.garmentIds:[];
 export const sameOutfitIds=(a,b)=>a.length===b.length&&a.every((id,i)=>id===b[i]);
