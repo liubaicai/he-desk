@@ -1888,13 +1888,26 @@ function preferences({url,canEdit,settingsIdentity,display}){
  const x=state.settings,t=x.thresholds??defaultThresholds,profile=childProfile(one('settings','home'));
  const requested=url.searchParams.get('tab'),tab=preferenceTabs.includes(requested)?requested:'outfit',anchor=url.hash.slice(1);
  const local=settingsIdentity?.mode==='local';
- const section=(key,mode,title,symbol,body,sub='')=>'<details class="m43-section" id="'+key+'" '+(tab===mode||anchor===key?'open':'')+'><summary>'+icon(symbol)+'<strong>'+title+'</strong>'+(sub?'<small>'+tx(sub)+'</small>':'')+icon('chevron-down')+'</summary><div class="m43-fields">'+body+'</div></details>';
- const fitting='<fieldset class="m43-feeling"><legend>体感</legend><div>'+feelings.map(v=>'<label><input type="radio" name="layerFeeling" value="'+v+'" '+((x.layerFeeling||'适中')===v?'checked':'')+'><span>'+v+'</span></label>').join('')+'</div></fieldset>';
- const header='<header class="m43-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>偏好与提醒</h1>'+media('brand/wordmark-zh-light.svg','m43-brand')+media('backgrounds/bg-preferences-original-header.webp','m43-original-art')+'</header>';
+ const prefMarker=name=>{
+  const marks={feel:'<path d="M10 15V5a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 10v7"/>',
+   city:'<path d="M20 9c0 5-8 12-8 12S4 14 4 9a8 8 0 0 1 16 0z"/><circle cx="12" cy="9" r="2.5"/>',
+   pack:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10m-4-16 8 4"/>',
+   access:'<circle cx="12" cy="4" r="2"/><path d="m4 8 8 2 8-2m-8 2v5m0 0-4 6m4-6 4 6"/>',
+   activity:'<path d="m3 15 5-2 3-6 3 3 1 2 6 2v4H3zM3 17h18m-10-4 2 1m0-3 2 1"/>'};
+  return '<svg class="m43-field-mark m43-field-mark-'+name+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+marks[name]+'</svg>';
+ };
+ const activity=select('默认活动','activity',activeKinds,x.activity||'日常')
+  .replace('<label class="field">默认活动','<label class="field m43-outfit-field"><span class="m43-field-label">'+prefMarker('activity')+'默认活动</span>');
+
+ const groupMark=(mode,name)=>'<span class="m43-group-icon m43-g-'+mode+'" aria-hidden="true">'+
+  (mode==='outfit'?captureIcon('shirt'):mode==='reminders'?prefMarker('pack'):mode==='notice'?settingsMark('bell'):mode==='display'?prefMarker('access'):icon(name))+'</span>';
+ const section=(key,mode,title,symbol,body,sub='')=>'<details class="m43-section" id="'+key+'" '+(tab===mode||anchor===key?'open':'')+'><summary>'+groupMark(mode,symbol)+'<strong>'+title+'</strong>'+(sub?'<small>'+tx(sub)+'</small>':'')+icon('chevron-down')+'</summary><div class="m43-fields">'+body+'</div></details>';
+ const fitting='<fieldset class="m43-feeling"><legend>'+prefMarker('feel')+'体感</legend><div>'+feelings.map(v=>'<label><input type="radio" name="layerFeeling" value="'+v+'" '+((x.layerFeeling||'适中')===v?'checked':'')+'><span>'+v+'</span></label>').join('')+'</div></fieldset>';
+ const header='<header class="m43-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>偏好与提醒</h1>'+'<span class="m43-brand">'+media('decorations/decoration-whale.svg')+'小鲸成长屋</span>'+media('backgrounds/bg-preferences-original-header.webp','m43-original-art')+'</header>';
  return header+'<form data-form="preferences" data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'">'+
  (canEdit?section('weather-profile','outfit','穿衣与天气','nav-wardrobe-outline',fitting+
- '<label class="field m43-field">城市<input name="city" list="m43-cities" maxlength="40" value="'+tx(x.city||'')+'" placeholder="手动选择或输入"></label><datalist id="m43-cities">'+['北京','上海','广州','深圳','杭州','成都','武汉','南京','天津','重庆','西安','苏州'].map(c=>'<option value="'+c+'"></option>').join('')+'</datalist>'+
- select('默认活动','activity',activeKinds,x.activity||'日常'))+
+ '<label class="field m43-field m43-outfit-field"><span class="m43-field-label">'+prefMarker('city')+'城市</span><input name="city" list="m43-cities" maxlength="40" value="'+tx(x.city||'')+'" placeholder="手动选择或输入"></label><datalist id="m43-cities">'+['北京','上海','广州','深圳','杭州','成都','武汉','南京','天津','重庆','西安','苏州'].map(c=>'<option value="'+c+'"></option>').join('')+'</datalist>'+
+ activity)+
  section('reading-profile','reading','阅读偏好','book-open',
  select('阅读语言','readingLanguage',[['','不限'],...languages],x.readingLanguage||'')+select('阅读主题','readingTheme',[['','不限'],...themes],x.readingTheme||'')+field('参考预算（元）','readingBudget',x.readingBudget,'number','min="0" max="1000000" step="0.01"'),[x.readingLanguage,x.readingTheme].filter(Boolean).join(' / '))+
  section('inventory','reminders','库存与尺码提醒','book-set','<p>留空或填 0 不提醒。尺码复查按最后一次手动确认日期计算。</p><div class="two-cols">'+categories.map((g,i)=>field(g+'最低数量','threshold_'+i,t[g]??'','number','min="0" max="99"')).join('')+'</div>'+field('尺码复查天数','fitReviewDays',x.fitReviewDays??'','number','min="0" max="365"')):'<p class="m43-info">当前角色只能在此设备修改字体和动态效果。</p>')+
@@ -1902,7 +1915,8 @@ function preferences({url,canEdit,settingsIdentity,display}){
  section('display','display','显示与无障碍','settings',select('字体','displayScale',[['normal','标准'],['large','大字']],display?.displayScale||'normal')+
  select('动态效果','motion',[['normal','标准'],['reduce','减少动态']],display?.motion||'normal')+'<p>即时预览。保存后只影响当前账号在这台设备的显示。</p>','字体 / 减少动态')+
  (local?section('data-mode','data','演示数据','observation',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')):'')+
- '<p class="m43-save-status" data-m43-save-status role="status" hidden></p><button type="submit" class="btn primary m43-save">保存偏好</button></form><p class="m43-foot">'+(canEdit?'保存后更新推荐与提醒。':'显示偏好仅保存在此设备。')+'</p>';
+ '<p class="m43-save-status" data-m43-save-status role="status" hidden></p><button type="submit" class="btn primary m43-save">保存偏好</button></form><p class="m43-foot">'+(canEdit?'保存后更新推荐与提醒。':'显示偏好仅保存在此设备。')+'</p><div class="m43-footer" aria-hidden="true">'+
+ media('backgrounds/m43-footer-books-original.webp')+media('backgrounds/m43-footer-house-original.webp')+'</div>';
 }
 const outfitMark=(name)=>{
  const paths={hanger:'<path d="M10 6a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.8v1.2l8.4 5.3a1.5 1.5 0 0 1-.8 2.8H4.4a1.5 1.5 0 0 1-.8-2.8l8.4-5.3"/>',heart:'<path d="M12 20S3 15 3 8.8C3 4.4 8.5 2.7 12 7c3.5-4.3 9-2.6 9 1.8C21 15 12 20 12 20Z"/>',swap:'<path d="M20 8a8 8 0 0 0-14-1L4 10m0 0V4m0 6h6m10 4a8 8 0 0 1-14 3l-2-3m16 0v6m0-6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',bookmark:'<path fill="#fff6e5" stroke="none" d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.5l6.2-.9Z"/>'};
