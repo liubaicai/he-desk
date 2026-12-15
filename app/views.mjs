@@ -782,11 +782,26 @@ function bookReadingHistory({url:u,canEdit=true}){
  const people=[...new Set(base.map(r=>r.caregiver).filter(x=>typeof x==='string'&&x))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
  const versions=new Map(books.filter(b=>isbnKey(b.isbn)).map(b=>['edition-'+isbnKey(b.isbn),b]));
  for(const x of editions)versions.set(x.id,x);
- const options=[['','全部图书'],...books.map(b=>['bookId~'+b.id,b.name+' · '+(b.archived?'归档':b.position||bookInventory(b))]),...[...versions].map(([key,b])=>['editionId~'+key,b.name+' · 同版'+(isbnKey(b.isbn)?' '+isbnKey(b.isbn):'')])];
+ const placeLabel=b=>b.name+' · '+(b.archived?'归档':b.position||bookInventory(b));
+ const versionLabel=b=>[b.edition,isbnKey(b.isbn)].filter(Boolean).join(' · ')||'版本未登记';
+ const copiesByLabel=new Map();
+ for(const b of books){
+  const key=placeLabel(b),group=copiesByLabel.get(key)||[];
+  group.push(b);copiesByLabel.set(key,group);
+ }
+ const exactLabels=new Map();
+ for(const [place,group] of copiesByLabel)if(group.length>1){
+  for(const b of group){
+   const version=versionLabel(b), peers=group.filter(x=>versionLabel(x)===version);
+   const short=b.id.slice(-6), unique=peers.filter(x=>x.id.slice(-6)===short).length===1;
+   exactLabels.set(b.id,place+' · '+version+(peers.length>1?' · 记录 '+(unique?short:b.id):''));
+  }
+ }
+ const options=[['','全部图书'],...books.map(b=>['bookId~'+b.id,exactLabels.get(b.id)||placeLabel(b)]),...[...versions].map(([key,b])=>['editionId~'+key,b.name+' · 同版'+(isbnKey(b.isbn)?' '+isbnKey(b.isbn):'')])];
  const filters=`<div class="m29-filter-row">${group(m29Glyph('date'),'日期',from||to||reaction?'已选':'全部',field('从','from',from,'date')+field('到','to',to,'date')+select('孩子喜好','reaction',[['','全部'],...readingMoods],reaction))}
  ${group(icon('book-open'),'书籍',book?.name||edition?.name||'全部',select('选择图书或版本','readingScope',options,id?'bookId~'+id:eid?'editionId~'+eid:''))}
  ${group(m29Glyph('people'),'陪读者',caregiver||'全部',select('陪读者','caregiver',[['','全部'],...new Set([...people,...(caregiver?[caregiver]:[])])],caregiver))}</div>`;
- const scope=book||edition?`<div class="m29-scope"><span>${tx(book?.name||edition.name)} · ${book?'只看这册':'已确认的同版共读'}</span>${history!==reset?btn('清除条件',reset,'tiny'):''}</div>`:'';
+ const scope=book||edition?`<div class="m29-scope"><span>${tx(book?exactLabels.get(book.id)||book.name:edition.name)} · ${book?'只看这册':'已确认的同版共读'}</span>${history!==reset?btn('清除条件',reset,'tiny'):''}</div>`:'';
  const local=day(),previous=new Date(local+'T00:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
  const yesterday=previous.toISOString().slice(0,10);
  const stamp=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',timeZone:'UTC'});
