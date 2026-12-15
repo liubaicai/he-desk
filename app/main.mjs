@@ -1028,6 +1028,7 @@ async function familyAction(a,b,v){
     (change?'修改后，其他设备会退出。请验证当前与新邮箱。':'只注销本人账号并退出会话。家庭共享数据不会被删除。唯一管理员需先转交管理权。')+'</p>'+
     '<label class="field">当前邮箱验证码<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>'+control('发到当前邮箱','family-security-code','confirm','tiny')+
     (change?'<label class="field">新邮箱<input type="email" name="email" required maxlength="254"></label><label class="field">新邮箱验证码<input name="newCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>'+control('发到新邮箱','family-security-code','change','tiny'):'')+
+    (change?'<p data-m49-email-status role="status" hidden></p><span data-m49-email-reload hidden><a class="btn tiny" data-native href="/settings/account">重新读取账号</a></span>':'')+
     '<button class="btn '+(change?'primary':'danger')+'" type="submit">'+(change?'确认更换':'确认注销本人账号')+'</button></form>');return;
  }
  case 'family-security-code':{
@@ -3510,10 +3511,37 @@ async function submitted(e){
   }
   if(m==='family-rename'){await familyRequest('rename',o);await reloadFamily();render();pop('小屋名称已保存');return;}
   if(m==='family-security'){
-   if(o.operation==='delete-account'&&!confirm('确定注销本站的本人账号？'))return;
-   await familyRequest(o.operation,o);await reloadFamily();
-   if(o.operation==='delete-account')go('/auth/login',{replace:true});else render();
-   pop(o.operation==='delete-account'?'本人账号已注销':'登录邮箱已更换');return;
+   if(o.operation==='change-email'){
+    const page=context,session=userFlow.session,old=session.account,target=loginAddress(o.email||'');
+    if(page.page?.id!=='M49'||session.mode!=='mail'||!old?.id||!target||f.dataset.saving||f.dataset.blocked)return;
+    const active=()=>context===page&&session===userFlow.session&&f.isConnected&&sheet.open;
+    const status=f.querySelector('[data-m49-email-status]'),retry=f.querySelector('[data-m49-email-reload]');
+    const report=(message)=>{if(active()){status.hidden=false;status.textContent=message;}};
+    const pause=pauseSubmittedInputs(f);f.dataset.saving='yes';
+    let written=false,blocked=false;
+    try{
+     report('正在更换并核对登录邮箱，请稍等。');
+     try{await familyRequest('change-email',o,AbortSignal.timeout(12000));written=true;}
+     catch(err){if(err.status&&err.status<500)throw err;}
+     if(!active())return;
+     const fresh=await familyRequest('session',undefined,AbortSignal.timeout(8000)).catch(()=>null);
+     if(!active())return;
+     const same=fresh?.mode===session.mode&&fresh.account?.id===old.id&&fresh.account.home===old.home;
+     if(same&&fresh.account.email===target){
+      userFlow.session=fresh;render();pop('登录邮箱已更换');return;
+     }
+     if(same&&!written&&fresh.account.email===old.email){blocked=true;report('目前仍显示原邮箱。没有自动重试，请重新读取账号核对。');return;}
+     blocked=true;report(written?'邮箱已更换，暂未读取到新账号状态。请重新读取。':'没有收到确认。没有自动重试，请重新读取账号核对。');
+    }catch(err){report(err.message);}
+    finally{
+     pause();delete f.dataset.saving;
+     if(blocked&&f.isConnected){f.dataset.blocked='yes';f.querySelector('[type=submit]').disabled=true;retry.hidden=false;}
+    }
+    return;
+   }
+   if(o.operation!=='delete-account'||!confirm('确定注销本站的本人账号？'))return;
+   await familyRequest('delete-account',o);await reloadFamily();
+   go('/auth/login',{replace:true});pop('本人账号已注销');return;
   }
   if(m==='family-nickname'){await familyRequest('nickname',o);await refreshUser();render();pop('昵称已保存');return;}
   if(m==='book-filters'){

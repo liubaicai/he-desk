@@ -200,16 +200,19 @@ function account(c){
  const art=k=>'<img class="m49-prop" src="/assets/decorations/'+k+'.webp" alt="">';
  const illustration=!local&&!!u?.email&&u.email.length<=32;
 
- const group=(title,key,body)=>'<section class="m49-card"><h2>'+mark(key)+title+'</h2>'+body+'</section>';
- const row=(title,value,tail='')=>'<div class="m49-row"><strong>'+title+'</strong><span>'+tx(value)+'</span>'+tail+'</div>';
+ const warning='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 4 2 19a1 1 0 0 0 1 1.5h18a1 1 0 0 0 1-1.5L14 4a2.3 2.3 0 0 0-4 0Z"/><path d="M12 9v4m0 3.8h.01"/></svg>';
+ const group=(title,key,body)=>'<section class="m49-card"><h2>'+(key==='warning'?warning:mark(key))+title+'</h2>'+body+'</section>';
+ const emailLabel=value=>tx(value).replace('@','<wbr>@');
+ const row=(title,value,tail='')=>'<div class="m49-row">'+familyMark('mail')+'<strong>'+title+'</strong><span>'+emailLabel(value)+'</span>'+tail+'</div>';
  const link=(title,url,key)=>'<a class="m49-link" href="'+url+'">'+mark(key)+title+mark('chevron-right')+'</a>';
- return '<section class="m49-identity'+(illustration?' m49-identity-reference':!local&&u?.email?' m49-identity-wide':'')+'">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+tx(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+(illustration?'<img class="m49-original-art" src="/assets/decorations/m49-account-original.webp" alt="" width="287" height="226">':local?art('prop-whale-plush'):'')+'</section>'+
- group('账号信息','observation',row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny','change-email'):'')+
- (!local?'<details class="m49-details"><summary>修改家长昵称</summary>'+form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'))+'</details>':'')+
- link('所属家庭 · '+tx(u?.name||'未加入'),'/settings/family','nav-growth-outline'))+
+ const nick=!local?'<details class="m49-details m49-nick"><summary>'+inviteIcon(invitePerson,'person')+'<strong>家长昵称</strong><span class="m49-value">'+tx(u?.nickname||'家长')+'</span>'+mark('chevron-right')+'</summary>'+
+  form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'))+'</details>':'';
+ return '<section class="m49-identity'+(illustration?' m49-identity-reference':!local&&u?.email?' m49-identity-wide':'')+'">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+emailLabel(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+(illustration?'<img class="m49-original-art" src="/assets/decorations/m49-account-original.webp" alt="" width="287" height="226">':local?art('prop-whale-plush'):'')+'</section>'+
+ group('账号信息','observation',nick+row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny m49-email-change','change-email'):'')+
+ '<a class="m49-link m49-household" href="/settings/family">'+mark('nav-growth-outline')+'<strong>所属家庭</strong><span class="m49-value">'+tx(u?.name||'未加入')+'</span>'+mark('chevron-right')+'</a>')+
  '<section class="m49-card" data-m49-devices tabindex="-1">'+accountDeviceContent(c)+'</section>'+
  (!local?button('family-logout','退出登录','family-secondary m49-logout'):'')+
- group('注销账号','close','<details class="m49-details m49-delete"><summary>查看注销说明</summary><p class="m49-hint">注销本人账号不会删除共享家庭数据。唯一管理员需先交接管理权。</p>'+
+ group('注销账号','warning','<p class="m49-danger-note">'+(local?'本机模式未创建邮箱账号。':admin?'若是唯一管理员，注销前需先交接家庭管理权。':'注销本人账号不会删除共享家庭资料。')+'</p><details class="m49-details m49-delete"><summary>查看注销说明</summary><p class="m49-hint">注销本人账号不会删除共享家庭数据。唯一管理员需先交接管理权。</p>'+
  (local?'<p class="m49-hint">本机模式未创建邮箱账号。</p>':(admin?link('先查看家庭成员与管理权','/settings/family','nav-growth-outline'):'')+button('family-security','验证并注销本人账号','tiny danger','delete-account'))+'</details>')+
  '<p class="m49-foot">共享资料不会因退出登录而删除。 '+((local||admin)?nav('/settings/data','导出记录','tiny'):'')+'</p>';
 }

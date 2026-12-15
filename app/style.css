@@ -2625,3 +2625,20 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m41-role-picks label strong{grid-area:role}.m41-role-picks label small{grid-area:description}
 .m41-role-picks label input{grid-area:radio;margin:0}
 .m41-invite .family-cta .m41-mark{margin-right:6px;width:22px;height:22px}
+
+.m49-nick{padding-block:0;border-bottom:1px solid #ede0d5}
+.m49-nick summary,.m49-household{display:flex;gap:7px;align-items:center;min-height:44px}
+.m49-nick summary{list-style:none}
+.m49-nick summary::-webkit-details-marker{display:none}
+.m49-nick summary strong,.m49-household strong{flex:none}
+.m49-nick summary .m42-mark{width:17px;height:17px;margin:0;background:none;color:#3e7187}
+.m49-nick summary .m42-mark svg,.m49-nick summary>.icon{width:14px;height:14px}
+.m49-nick[open] summary>.icon{transform:rotate(90deg)}
+.m49-nick .family-form{padding:3px 0 8px}
+.m49-value{color:#61717d;font-size:13px;overflow-wrap:anywhere;margin-left:auto;text-align:right}
+.m49-household .icon:last-child{margin-left:0}
+.m49-row,.m49-link,.m49-email-change,.m49-logout,.m49-card [data-action=family-devices]{min-height:44px}
+.m49-email-change{min-width:44px}
+.m49-row>.m41-mark{width:17px;height:17px;color:#3e7187}
+.m49-danger-note{margin:0 -7px;padding:5px 9px 8px;background:#faeee6;color:#775d55;font-size:12px}
+.m49-email-change{flex:none;min-width:48px;white-space:nowrap}
