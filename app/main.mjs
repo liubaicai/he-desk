@@ -296,7 +296,8 @@ async function fetchMedia(){
  if(!isMedia(context)||mediaBusy)return;
  const current=context,ctl=new AbortController();mediaLoad=ctl;mediaBusy=true;
  let timedOut=false;
- const timeout=current.page.id==='M47'?setTimeout(()=>{timedOut=true;ctl.abort();},10000):null;
+ const timeoutMessage={M13:'读取任务详情超时',M47:'读取任务列表超时'}[current.page.id];
+ const timeout=timeoutMessage?setTimeout(()=>{timedOut=true;ctl.abort();},10000):null;
  try{
   const selection=current.m46Selection;
   const x=selection?await fetch('/api/media',{signal:ctl.signal,cache:'no-store',headers:{'x-he-cleanup-scope':selection.scope}}).then(async response=>{
@@ -304,7 +305,7 @@ async function fetchMedia(){
    const rows=await response.json();if(!Array.isArray(rows))throw Error('未能核对照片范围');
    return rows;
   }):await loadMedia(current,ctl.signal);
-  if(timedOut)throw Error('读取任务列表超时');
+  if(timedOut)throw Error(timeoutMessage);
   if(context!==current||mediaLoad!==ctl)return;
   mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
   paintMedia(current,x);
@@ -313,7 +314,7 @@ async function fetchMedia(){
  }catch(e){
   if(context!==current||mediaLoad!==ctl||e.name==='AbortError'&&!timedOut)return;
   delete current.m46Selection;
-  const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?'读取任务列表超时':e.message)+' '+control('重新加载','media-refresh','','tiny');
+  const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?timeoutMessage:e.message)+' '+control('重新加载','media-refresh','','tiny');
   if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
    mediaRows=null;
    main.innerHTML=taskLoading(msg);
