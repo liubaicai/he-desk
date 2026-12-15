@@ -205,10 +205,11 @@ export async function refreshGrowthInputs(stillHere){
  if(live!==current||!stillHere()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('成长来源已变化，请重试');
  for(const k of kinds)live[k]=records[k]||[];
 }
-export async function refreshReminderInputs(){
- const current=live,records=await readRecords();
- if(live!==current)throw Error('小屋已切换');
- for(const k of ['garments','reminders','settings'])live[k]=records[k]||[];
+export async function refreshReminderInputs(signal,active=()=>true){
+ const kinds=['garments','reminders','settings'],current=live,prior=kinds.map(k=>live[k]);
+ const records=await readRecords(signal);
+ if(live!==current||!active()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('小屋或提醒已变化');
+ for(const k of kinds)live[k]=records[k]||[];
 }
 export async function refreshBooks(signal,active=()=>true){
  const current=live,records=await readRecords(signal);

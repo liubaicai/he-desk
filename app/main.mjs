@@ -2187,6 +2187,8 @@ async function click(e){
    if(!card||a==='alert-handled'&&(!card.open||main.querySelectorAll('[data-alert-card][open]').length!==1))return;
    if(snooze)sheet.close();
    main.dataset.busy='yes';b.disabled=true;
+   let attempted;
+   const outcome=a==='alert-clear'?'已恢复待处理':snooze?'已暂缓 '+days+' 天':'已标记；条件变化时会重新提醒';
    try{
     await refreshReminderInputs();if(context!==scope)return;
     const row=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===key);
@@ -2195,13 +2197,23 @@ async function click(e){
     }
     const old=one('reminders',key);
     if(a==='alert-clear'){if(old)await remove('reminders',old,{optimistic:true});}
-    else if(row.state==='pending')await save('reminders',{id:key,_rev:old?old._rev??1:0,
-     fingerprint:row.fingerprint,state:snooze?'snoozed':'done',until},{optimistic:true});
-    if(context===scope){
-     render();pop(a==='alert-clear'?'已恢复待处理':snooze?'已暂缓 '+days+' 天':'已标记；条件变化时会重新提醒');
+    else if(row.state==='pending'){
+     attempted={id:key,_rev:old?old._rev??1:0,fingerprint:row.fingerprint,state:snooze?'snoozed':'done',until};
+     await save('reminders',attempted,{optimistic:true,signal:AbortSignal.timeout(12000)});
     }
+    if(context===scope){render();pop(outcome);}
    }catch(err){
     if(context!==scope)return;
+    if(attempted&&(!err.status||err.status>=500)){
+     try{
+      await refreshReminderInputs(AbortSignal.timeout(8000),()=>context===scope);if(context!==scope)return;
+      const hit=one('reminders',key),latest=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===key);
+      const confirmed=hit&&hit._rev===attempted._rev+1&&hit.fingerprint===attempted.fingerprint&&
+       hit.state===attempted.state&&(hit.until||null)===attempted.until&&latest?.state===attempted.state&&latest.fingerprint===attempted.fingerprint;
+      render();pop(confirmed?outcome:'未能确认本次提醒已保存，请核对当前状态。');
+     }catch{if(context===scope)pop('暂时无法核对提醒。没有自动重试，请刷新后核对。');}
+     return;
+    }
     if(err.status===409){try{await refreshReminderInputs();if(context!==scope)return;render();}catch{}}
     pop(err.message);
    }finally{delete main.dataset.busy;if(b.isConnected)b.disabled=false;}
