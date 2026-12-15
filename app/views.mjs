@@ -2399,11 +2399,16 @@ function draftBox({url,canEdit,settingsIdentity}){
   const details=edit?garmentEditorURL(true,d.garmentId,new URLSearchParams()):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),type==='book'?'book':'all'):garmentEditorURL(false,d.id,origin);
   const capture=edit?captureURL(new URLSearchParams(),{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,type==='book'?'book':'all'):captureURL(origin,{draftId:d.id});
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
+  const name=d.name||'未命名草稿';
+  const secondary=saved?'':btn(missingBack?'查看草稿':'补拍',missingBack?details:capture,'tiny');
+  const actions='<details class="m52-row-menu" name="m52-draft-menu"><summary aria-label="'+tx('管理草稿：'+name)+'"><svg width="21" height="12" viewBox="0 0 21 12" aria-hidden="true" fill="currentColor"><circle cx="3" cy="6" r="1.6"/><circle cx="10.5" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/></svg></summary>'+
+   '<div class="m52-actions m52-row-menu-actions">'+secondary+control('丢弃','delete-draft',d.id,'tiny danger')+'</div></details>';
   return '<article class="m52-row" id="'+tx(m52DraftAnchor(d.id))+'"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
-   (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div><h2>'+tx(d.name||'未命名草稿')+'</h2>'+
+   (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div class="m52-row-content"><h2>'+tx(name)+'</h2>'+
    '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+dateLabel(d)+'</small>'+
    '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small><span data-m52-draft="'+tx(d.id)+'">'+(saved?'已入库 · 保留草稿':match?'待选择版本':missingBack?'待补背面':'未提交')+'</span>'+
-   (canEdit?'<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}),'tiny primary'):btn(match?'查看候选':missingBack?'补拍背面':'继续录入',missingBack?capture+'&slot=back':details,'tiny primary')+btn(missingBack?'查看草稿':'补拍',missingBack?details:capture,'tiny'))+control('丢弃','delete-draft',d.id,'tiny danger')+'</div>':'')+'</div></article>';
+   '<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}),'tiny primary'):
+    btn(match?'查看候选':missingBack?'继续拍照':book?'继续录入':'继续确认',missingBack?capture+'&slot=back':details,'tiny primary'))+'</div>'+actions+'</div></article>';
  };
  return head+'<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+
  '<section class="m52-hero">'+icon('observation')+'<div><h2>'+(visible.some(confirmed)?'已入库的衣物可以直接查看。':'未确认的草稿，还不会入库。')+'</h2><p class="m52-count">'+(type?(type==='book'?'图书':'衣物')+' '+visible.length+' 份 · 全部 '+all.length+' 份':all.length+' 份已保存草稿')+'</p></div></section>'+

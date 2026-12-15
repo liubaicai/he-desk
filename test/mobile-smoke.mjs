@@ -3544,8 +3544,9 @@ try{
  assert(await js('!document.querySelector("main").textContent.includes("蓝色开衫")&&[...document.querySelectorAll(".m52-row a")].some(a=>a.pathname.endsWith("/matches"))'));
  await open('/drafts?type=garment','蓝色开衫');
  await putHome('drafts','m52-shirt',{...d52,name:'另一页刚改的蓝色开衫'});
- await js('window.confirm=()=>true');await click('[data-action=delete-draft][data-value=m52-shirt]');
+ await js('window.confirm=()=>true');await click('#draft-row-m52-shirt .m52-row-menu summary');await click('[data-action=delete-draft][data-value=m52-shirt]');
  await wait('document.querySelector("#notice").textContent.includes("草稿已变化")&&document.querySelector("main").textContent.includes("另一页刚改的蓝色开衫")');
+ await js("document.querySelector('#draft-row-m52-shirt .m52-row-menu').open=true");
  await click('[data-action=delete-draft][data-value=m52-shirt]');
  await wait('!document.querySelector("[data-action=delete-draft][data-value=m52-shirt]")');
  const m52records=await fetch(origin+'/api/records').then(r=>r.json());

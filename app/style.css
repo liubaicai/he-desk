@@ -2739,3 +2739,14 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 
 /* Give the draft's retake and discard actions the same touch height as resume. */
 .m52-actions .btn{min-width:44px;min-height:44px}
+
+/* Per-draft overflow is the secondary-action affordance shown in the design. */
+.m52-row-content{position:relative;min-width:0}
+.m52-row-content>h2{padding-inline-end:44px;min-height:1.15em;overflow-wrap:anywhere}
+.m52-row-menu{position:absolute;inset-block-start:-4px;inset-inline-end:-4px;z-index:2}
+.m52-row-menu summary{width:44px;height:44px;list-style:none;display:grid;place-items:center;color:#65594f;cursor:pointer;border-radius:50%}
+.m52-row-menu summary::-webkit-details-marker{display:none}
+.m52-row-menu[open]{z-index:3}
+.m52-row-menu[open] summary{background:#f8e9dc}
+.m52-row-menu-actions{position:absolute;inset-block-start:calc(100% + 3px);inset-inline-end:0;display:grid;gap:4px;margin:0;padding:5px;min-width:96px;background:#fffaf5;border:1px solid #ebd3bf;border-radius:12px;box-shadow:0 4px 16px #5d3c3023}
+.m52-row-menu-actions .btn{justify-content:center;min-width:44px;min-height:44px;font-size:13px}
