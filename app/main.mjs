@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -3334,7 +3334,8 @@ async function submitted(e){
   }
   if(m==='book'){await saveBookEditor(f,data,e.submitter?.value||'confirm');return;
   }else if(m==='reading'){
-   const readingPage=context,previous=id?one('reading',id):null,key=o.sourceKey;
+   const readingPage=context,previous=id?one('reading',id):null,key=o.sourceKey,session=userFlow.session;
+   const active=()=>context===readingPage&&userFlow.session===session&&f.isConnected;
    const status=f.querySelector('[data-m30-status]');
    let resume;
    const confirmEdition=f.querySelector('[data-action=m30-accept-edition]');
@@ -3355,10 +3356,19 @@ async function submitted(e){
     const viewedEdition=changed?option?.dataset.editionKey:undefined;
     const recordId=id||(f.dataset.requestId||=uid());
     resume=pauseSubmittedInputs(f);
-    const r=await save('reading',{...previous,...values,id:recordId,readingEntry:1,source:readingSources[key],growthTheme:o.growthTheme,
+    const attempt={...previous,...values,id:recordId,readingEntry:1,source:readingSources[key],growthTheme:o.growthTheme,
      ...(viewedEdition!==undefined?{viewedEdition}:{}),
      ...(!previous&&state.settings.childId?{childId:state.settings.childId}:{}),
-     ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})},{optimistic:true});
+     ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})};
+    const canReadBack=!!previous&&!changed&&Number.isSafeInteger(previous._rev);
+    let r;
+    try{r=await save('reading',attempt,{optimistic:true,signal:canReadBack?AbortSignal.timeout(10000):undefined});}
+    catch(e){
+     if(!canReadBack||!active()||!(e instanceof TypeError||e.name==='TimeoutError'||e.status>=500))throw e;
+     reportReading(f,'未收到回执，正在核对原共读记录…');
+     r=await readingEditReadback(attempt,values,active).catch(()=>null);
+     if(!r){if(active())reportReading(f,'暂时无法确认这次修改，当前输入仍保留。请核对原记录后再保存。');return;}
+    }
     let editionKnown=!!one('editions',r.editionId);
     if(outside&&!editionKnown){try{await refreshReadingInputs();editionKnown=!!one('editions',r.editionId);}catch{}}
     if(context!==readingPage)return;

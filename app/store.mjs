@@ -78,6 +78,20 @@ export async function observationReadback(id,scope,stillHere){
  current.observations=[...(found?[found]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return {observation:found,neverCreated:observation===null&&neverCreated===true};
 }
+export async function readingEditReadback(attempt,values,stillHere){
+ const current=live,prior=current.reading;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return null;
+ const records=await response.json();
+ if(!stillHere()||current!==live||current.reading!==prior)return null;
+ const hit=records.reading?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+ const sameKeys=['source','bookId','editionId','childId','name','tag','isbn'];
+ if(!hit||hit._rev!==attempt._rev+1||sameKeys.some(k=>(hit[k]??null)!==(attempt[k]??null))||
+    Object.entries(values).some(([k,v])=>hit[k]!==v))return null;
+ if(attempt.growthTheme==='inherit'?Object.hasOwn(hit,'growthTheme'):hit.growthTheme!==attempt.growthTheme)return null;
+ current.reading=[hit,...(prior||[]).filter(x=>x.id!==hit.id)];
+ return hit;
+}
 export async function wearEditReadback(attempt,stillHere){
  const current=live,prior=current.wear,garments=current.garments;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
