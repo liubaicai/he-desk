@@ -2014,11 +2014,33 @@ async function click(e){
    const scope=context,wish=await addWish(e,scope);if(context===scope&&wish)pop(wish.created?'已加入想读，不会入库':'已在想读清单，原记录保留');return;
   }
   case 'catalog-intake':{
-   const e=one('editions',v);if(!e)throw Error('没有找到这条馆外书目');
-   const old=list('drafts').find(d=>d.kind==='books'&&d.editionId===e.id&&!d.wishlistId);
-   const {id:editionId,name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths}=e;
-   const d=old||await save('drafts',{name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths,editionId,kind:'books',created:day()});
-   go('/books/drafts/'+d.id+'/review');return;
+   const from=context,session=userFlow.session;
+   if(b.disabled||from.page?.id!=='M54'||from.id!==v||session.account?.role==='viewer')return;
+   const active=()=>from===context&&session===userFlow.session;
+   const findDraft=()=>list('drafts').find(d=>d.kind==='books'&&d.editionId===v&&!d.wishlistId);
+   const changed=()=>{render(false);pop('原馆外书目已不可用，没有新建草稿。');};
+   b.disabled=true;
+   try{
+    await refreshBookCheck(active,AbortSignal.timeout(8000));
+    if(!active())return;
+    const editionRow=one('editions',v);if(!editionRow){changed();return;}
+    let d=findDraft();
+    if(!d){
+     const {id:editionId,name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths}=editionRow;
+     try{d=await save('drafts',{id:uid(),_rev:0,catalogIntake:1,name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths,editionId,kind:'books',created:day()},{optimistic:true,signal:AbortSignal.timeout(8000)});}
+     catch(e){
+      if(!active()||e.status&&e.status<500&&e.status!==409)throw e;
+      try{await refreshBookCheck(active,AbortSignal.timeout(8000));}catch{throw Error('没能确认草稿状态，稍后再试，不会重复提交。');}
+      if(!active())return;
+      if(!one('editions',v)){changed();return;}
+      d=findDraft();
+      if(!d)throw Error('未找到已保存的草稿，请核对馆外书目后再试。');
+     }
+    }
+    if(active())go('/books/drafts/'+encodeURIComponent(d.id)+'/review');
+   }catch(e){if(active())pop(e.message);}
+   finally{if(b.isConnected)b.disabled=false;}
+   break;
   }
   case 'wishlist-book':{
    const b=one('books',v);if(!b)return;

@@ -328,8 +328,8 @@ export async function remove(kind,x,{optimistic=false}={}){if(x.demo)return save
 export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
 export const spend=(records,period,asof=day())=>ledgerSum(records,period,asof);
-export async function refreshBookCheck(active){
- const current=live,rows=await readRecords();
+export async function refreshBookCheck(active,signal){
+ const current=live,rows=await readRecords(signal);
  if(live!==current)throw Error('小屋已切换');
  if(!active())return;
  for(const k of ['books','drafts','editions'])live[k]=rows[k]||[];
