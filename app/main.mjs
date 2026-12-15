@@ -1303,9 +1303,9 @@ async function mutateGarment(button,row,change,message,{exit=false,deleted=false
  const pending={scope};garmentMutation=pending;button.disabled=true;
  try{
   let saved;
-  if(deleted)await remove('garments',row,{optimistic:true});
+  if(deleted)await remove('garments',row,{optimistic:true,scoped:true});
   else{
-   try{saved=await save('garments',{...row,...change},{optimistic:true,signal:checkCare?AbortSignal.timeout(10000):undefined});}
+   try{saved=await save('garments',{...row,...change},{optimistic:true,scoped:true,signal:checkCare?AbortSignal.timeout(10000):undefined});}
    catch(e){
     if(!checkCare||!active()||(e.status&&e.status<500))throw e;
     pop('未收到回执，正在核对这件衣物，不会重复提交。');
@@ -3510,7 +3510,7 @@ async function submitted(e){
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');fields.forEach(e=>e.disabled=true);
   report('正在恢复原记录…');
   try{
-   try{await save(kind,attempt,{optimistic:true,signal:AbortSignal.timeout(8000)});}
+   try{await save(kind,attempt,{optimistic:true,scoped:true,signal:AbortSignal.timeout(8000)});}
    catch(e){
     if(!active()||e.status&&e.status<500)throw e;
     report('未收到回执，正在核对原记录，不会重复提交。');

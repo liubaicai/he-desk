@@ -162,11 +162,11 @@ export async function observationReadback(id,scope,stillHere){
  return {observation:found,neverCreated:observation===null&&neverCreated===true};
 }
 export async function garmentCareReadback(previous,care,stillHere){
- const current=live,prior=current.garments;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ const current=live,prior=current.garments,scope=recordScope;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000),...(scope?{headers:{'x-he-record-scope':scope}}:{})});
  if(!response.ok)return null;
  const {garments}=await response.json();
- if(!stillHere()||current!==live||current.garments!==prior)return null;
+ if(!stillHere()||current!==live||current.garments!==prior||recordScope!==scope)return null;
  const next=garments?.find(x=>x.id===previous.id&&!x.deleted&&!x.archived);
  if(!next||next._rev!==previous._rev+1||next.care!==care)return null;
  if(['name','category','size','fit','notes','photo','back','label'].some(k=>next[k]!==previous[k]))return null;
@@ -175,11 +175,11 @@ export async function garmentCareReadback(previous,care,stillHere){
 }
 export async function archiveRestoreReadback(kind,attempt,active){
  if(kind!=='garments'&&kind!=='books')return null;
- const current=live,prior=current[kind];
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ const current=live,prior=current[kind],scope=recordScope;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000),...(scope?{headers:{'x-he-record-scope':scope}}:{})});
  if(!response.ok)return null;
  const records=await response.json();
- if(!active()||live!==current||current[kind]!==prior)return null;
+ if(!active()||live!==current||current[kind]!==prior||recordScope!==scope)return null;
  const next=records[kind]?.find(row=>row.id===attempt.id&&!row.archived&&!row.deleted);
  const projected=kind==='garments'?['_rev','modelVersion','_alertInventoryRevision','_alertFitRevision']:['_rev'];
  const fields=row=>JSON.stringify(Object.keys(row).filter(k=>!projected.includes(k)).sort().map(k=>[k,row[k]]));
@@ -464,10 +464,10 @@ export async function captureGarmentReadback({before,attempt,scope},active,match
  current.garments=[garment,...(prior||[]).filter(row=>row.id!==garment.id)];
  return garment;
 }
-export async function remove(kind,x,{optimistic=false,signal}={}){
- if(x.demo)return save(kind,{...x,deleted:true},{optimistic,signal});
+export async function remove(kind,x,{optimistic=false,signal,scoped=false}={}){
+ if(x.demo)return save(kind,{...x,deleted:true},{optimistic,signal,scoped});
  const current=live;
- const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',signal,headers:optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}});
+ const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',signal,headers:{...(optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}),...(scoped&&recordScope?{'x-he-record-scope':recordScope}:{})}});
  if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'删除失败'),{status:r.status});}
  if(live!==current)throw Error('小屋已切换');
  current[kind]=(current[kind]||[]).filter(y=>y.id!==x.id);
