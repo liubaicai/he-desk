@@ -2978,7 +2978,18 @@ document.addEventListener('change',e=>{
  const previous=context.id&&one('reading',context.id);
  const same=previous&&(outside?previous.editionId===f.elements.editionId.value:previous.bookId===f.elements.bookId.value);
  const title=same?previous.name:book?.name;
- header.querySelector('h2').textContent=title?'《'+title+'》':'选择一本书';
+ const heading=header.querySelector('h2');
+ heading.textContent=title?'《'+title+'》':'选择一本书';
+ if(!context.id){
+  const current=isbnKey(book?.isbn),summary=header.querySelector('[data-m30-edition-summary]');
+  if(!current)summary?.remove();
+  else{
+   const line=summary||document.createElement('small');
+   line.setAttribute('data-m30-edition-summary','');
+   line.textContent='ISBN '+current;
+   if(!summary)heading.after(line);
+  }
+ }
  const old=header.querySelector('.m30-cover'),photo=pic(book?.photo);
  const keep=same&&isbnKey(previous.isbn)&&isbnKey(previous.isbn)!==isbnKey(book?.isbn);
  const next=document.createElement(photo&&!keep?'img':'span');next.className='m30-cover'+(next.tagName==='SPAN'?' m30-placeholder':'');
