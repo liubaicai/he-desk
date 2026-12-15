@@ -769,7 +769,7 @@ const versionFields=['name','author','translator','publisher','edition','isbn','
 const pathForDraft=(id,step='review')=>'/books/drafts/'+encodeURIComponent(id)+'/'+step;
 const related=q=>candidates(list('books'),q,{archive:list('books',{archive:true})});
 function matches({id,url:u,canEdit=true}){
- const d=one('drafts',id),header=`<header class="m22-head"><a href="${d?'/books/new?draftId='+encodeURIComponent(id):'/drafts'}" class="m22-back" aria-label="返回">${icon('back')}</a><h1>确认书目版本</h1><span class="m22-decor" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/prop-whale-plush.webp')}</span></header>`;
+ const d=one('drafts',id),header=`<header class="m22-head"><a href="${d?'/books/new?draftId='+encodeURIComponent(id):'/drafts'}" class="m22-back" aria-label="返回">${icon('back')}</a><h1>确认书目版本</h1>${media('decorations/m22-matches-shelf-original.webp','m22-decor')}</header>`;
  if(!d||d.kind!=='books')return header+blank('没有找到这次录入草稿',btn('重新录入','/books/new','primary'));
  const p=u.searchParams,q=bookMatchQuery(p,d),hits=matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q);
  const queryText=(p.get('q')||'').trim().slice(0,140),searchISBN=isbnKey(queryText);
