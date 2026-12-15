@@ -2771,3 +2771,7 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m08-find summary{width:44px;height:44px}
 .m08-find input,.m08-find .btn{min-height:44px}
 .m08-find .btn{min-width:44px}
+
+/* Keep the overflow link separate from the bay label when its tap area grows. */
+.m08-more{min-width:44px;min-height:44px}
+@media(max-width:345px){.m08-bay:has(.m08-more) .m08-bay-content{min-height:112px}}
