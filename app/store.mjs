@@ -187,21 +187,22 @@ export async function archiveRestoreReadback(kind,attempt,active){
  current[kind]=prior.map(row=>row.id===attempt.id?next:row);
  return next;
 }
-export async function saveBookEditorRow(attempt,active){
- const current=live,prior=current.books,scope=recordScope;
- try{return await save('books',attempt,{scoped:true,optimistic:true,signal:AbortSignal.timeout(8000)});}
+export async function saveBookEditorRow(attempt,active,{draft=false}={}){
+ const kind=draft?'drafts':'books',current=live,prior=current[kind],scope=recordScope;
+ try{return await save(kind,attempt,{scoped:true,optimistic:true,signal:AbortSignal.timeout(8000)});}
  catch(e){
   if(e.status&&e.status<500)throw e;
-  const stillHere=()=>active()&&live===current&&current.books===prior&&recordScope===scope;
+  const stillHere=()=>active()&&live===current&&current[kind]===prior&&recordScope===scope;
   if(!stillHere())throw e;
   let records;
   try{records=await readRecords(AbortSignal.timeout(3500));}catch{}
   if(!stillHere())throw e;
-  const row=records?.books?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+  const row=records?.[kind]?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted&&(!draft||x.kind==='books'));
   const fields=x=>JSON.stringify(Object.keys(x).filter(k=>k!=='_rev'&&k!=='archivedOn').sort().map(k=>[k,x[k]]));
   if(!row||row._rev!==attempt._rev+1||fields(row)!==fields(attempt))
-   throw Object.assign(Error('暂未核对到这次修改，请核对书架或读回最新版本后再保存'),{status:409});
-  current.books=[row,...(prior||[]).filter(x=>x.id!==row.id)];
+   throw Object.assign(Error(draft?'暂未核对到这份草稿，请读回最新版本后再保存':'暂未核对到这次修改，请核对书架或读回最新版本后再保存'),{status:409});
+  current[kind]=[row,...(prior||[]).filter(x=>x.id!==row.id)];
+  if(draft&&records.draftLastSaved?.[row.id])current.draftLastSaved={...current.draftLastSaved,[row.id]:records.draftLastSaved[row.id]};
   return row;
  }
 }

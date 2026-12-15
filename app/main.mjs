@@ -2822,7 +2822,7 @@ async function saveBookEditor(f,data,mode){
    if((subject.chosenFrom||subject.editionId||subject.wishlistId)&&fields.isbn!==isbnKey(subject.isbn))throw Error('请先用“更正 ISBN 或补拍资料”更新号码，再核对书目信息。');
    if(mode==='draft'){
     const picks=bookEditorMembers(members,bid=>one('books',bid),fields,id,{partial:true});
-    const saved=await save('drafts',{...subject,...fields,members:picks,editorNameEntered:!!fields.name,editorPurchase:purchase,_rev:rev,updated:day()},{optimistic:true});
+    const saved=await saveBookEditorRow({...subject,...fields,members:picks,editorNameEntered:!!fields.name,editorPurchase:purchase,_rev:rev,updated:day()},()=>context===scope,{draft:true});
     if(context===scope){render(false);const panel=app.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent='草稿已保存，还没有加入书架。';}
     return saved;
    }
