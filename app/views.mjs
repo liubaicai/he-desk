@@ -83,15 +83,16 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
  const link=(label,href,key)=>'<a href="'+href+'">'+mark(key)+'<span>'+label+'</span>'+mark('chevron-right')+'</a>';
  return '<header class="m44-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>隐私与 AI 授权</h1>'+media('brand/wordmark-zh-light.svg','m44-brand')+'</header>'+
  '<section class="m44-banner">'+media('decorations/m44-privacy-original.webp','m44-original-art')+
- '<h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></section>'+
- '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>发送：无</small><small>用途：'+purpose+'</small></div><span class="m44-grant-state"><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用，当前未接入"><small aria-hidden="true">未接入</small></span></div>'+
+ '<span class="m44-banner-mark" aria-hidden="true">!</span><div><h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></div></section>'+
+ '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>'+mark('upload')+'发送：无</small><small>'+mark('info')+'用途：'+purpose+'</small></div><span class="m44-grant-state"><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用，当前未接入"><small aria-hidden="true">未接入</small></span></div>'+
  '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
  (optionalSources.length?'<section class="m44-withdraw m44-optional-sources"><h2>已启用的外部查询</h2><p>以下不是 AI 照片处理，打开此页不会发起查询。</p>'+
   optionalSources.map(([title,body,label,href])=>'<details><summary>'+title+'</summary><p>'+body+'</p>'+(canRecord?btn(label,href,'tiny m44-alternate'):'')+'</details>').join('')+'</section>':'')+
  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
  '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets','camera')+link('查看任务','/tasks','settings'):'')+
  link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help?article=privacy&from=privacy#privacy','primary m44-privacy-link')+
- '<p class="m44-foot">原图和缩小预览分别保存在小屋服务中，不是公开链接。'+(manage?'':' 全家素材清理由管理员处理。')+'</p>';
+ '<footer class="m44-footer">'+media('decorations/m44-footer-books-original.webp','m44-footer-art')+
+ '<p class="m44-foot">'+mark('info')+'<span>原图和缩小预览分别保存在小屋服务中，不是公开链接。'+(manage?'':' 全家素材清理由管理员处理。')+'</span></p></footer>';
 }
 const todayIcon=name=>'<svg aria-hidden="true" class="today-icon today-icon-'+name+'" viewBox="0 0 24 24" focusable="false" '+(name==='shirt'? 'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"')+'>'+({
  shirt:'<path d="M8 4.6 4.1 6l-2 4.1L6 12l1.2-2v8.5h9.6V10l1.1 2 3.9-1.9-2-4.1-3.9-1.4a4.1 4.1 0 0 1-7.9 0Z"/><path fill="none" stroke="#fff0e4" stroke-width="1" stroke-linecap="round" d="M8.4 5.2c.8 1.4 2 2.2 3.6 2.2s2.8-.8 3.6-2.2"/>',

@@ -2922,3 +2922,15 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m43-city-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .m43-city-picker p{margin:0;font-size:13px}
 .m43-city-picker [data-m43-city-match]:empty,.m43-city-results:empty{display:none}
+
+/* M44: design warning and shelf. Independent 44 px controls, no activated service. */
+.m44-head a{width:44px;height:44px}
+.m44-banner{display:flex;align-items:center;gap:8px}
+.m44-banner-mark{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#d0654f;color:white;font-size:20px;font-weight:800;line-height:1}
+.m44-grant-head>div small{display:flex;align-items:center;gap:4px}
+.m44-grant-head small .icon{inline-size:13px;block-size:13px;flex:none}
+.m44-grant summary,.m44-grant .m44-alternate,.m44-actions a,.m44-privacy-link{min-height:44px}
+.m44-footer{position:relative;isolation:isolate;min-height:44px;padding:0 min(23%,90px) 7px 3px}
+.m44-footer .m44-foot{display:flex;gap:5px;align-items:flex-start}
+.m44-footer .m44-foot .icon{width:14px;height:14px;flex:none}
+.m44-footer-art{position:absolute;right:-11px;bottom:-13px;z-index:-1;width:clamp(68px,22vw,100px);height:auto;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 23%),linear-gradient(180deg,transparent,#000 24%);mask-composite:intersect}
