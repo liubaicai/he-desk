@@ -80,7 +80,7 @@ function privacySettings({settingsIdentity}){
  '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
  '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets','camera')+link('查看任务','/tasks','settings'):'')+
- link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help#privacy','primary m44-privacy-link')+
+ link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help?article=privacy&from=privacy#privacy','primary m44-privacy-link')+
  '<p class="m44-foot">原图和缩小预览分别保存在小屋服务中，不是公开链接。'+(manage?'':' 全家素材清理由管理员处理。')+'</p>';
 }
 const todayIcon=name=>'<svg aria-hidden="true" class="today-icon today-icon-'+name+'" viewBox="0 0 24 24" focusable="false" '+(name==='shirt'? 'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"')+'>'+({
@@ -2308,6 +2308,9 @@ function missingPrices({url:u,canEdit}){
 function helpPage({url,settingsIdentity,appVersion}){
  const q=(url.searchParams.get('q')||'').trim().slice(0,70),article=url.searchParams.get('article')||url.hash.slice(1)||(!q?'photo':'');
  const publicMode=settingsIdentity?.mode==='mail'&&!settingsIdentity.account;
+ const privacyOrigin=url.searchParams.getAll('from').length===1&&url.searchParams.get('from')==='privacy'&&
+  (settingsIdentity?.mode==='local'||!!settingsIdentity?.account?.home);
+ const helpPath=key=>'/help'+(key?'?article='+key+(privacyOrigin?'&from=privacy':'')+'#'+key:privacyOrigin?'?from=privacy':'');
  const rows=[
   ['photo','camera','衣服正反面怎么拍？','衣物正面、背面与洗标分开拍。图书先拍封面，可选补拍版权页、目录或套装外盒，不需要另拍封底。光线均匀，物品铺平，避免拍进孩子、姓名或住址。用带清晰条码的照片，可在本机尝试读取 ISBN 并自行核对，不是自动识别整张封面。读不到也可手工录入。'],
   ['photo-format','camera','相册里的 HEIC 照片为什么打不开？','小屋支持 20 MB 以内的 JPEG、PNG 和 WebP。原始 HEIC／HEIF 暂不支持；如果手机已转换成支持的格式，即使还带着 HEIC 标签，也能读取。可从相册另存为 JPEG 或 PNG 后重选，也可以继续手动录入。选图失败会保留上一张。只选图不会上传，点存草稿、开始核对等提交按钮才把照片存入小屋。'],
@@ -2327,13 +2330,13 @@ function helpPage({url,settingsIdentity,appVersion}){
  const typed=q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
  const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
  const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
- const quick=(key,label,symbol,sub)=>'<a href="/help?article='+key+'#'+key+'">'+(key==='photo'?media('decorations/m50-help-camera-original.webp','m50-quick-camera'):icon(symbol))+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
- const jump=(key,label,symbol)=>'<a href="/help?article='+key+'#'+key+'">'+icon(symbol)+label+'</a>';
- const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':'/settings')+'" aria-label="返回">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
+ const quick=(key,label,symbol,sub)=>'<a href="'+helpPath(key)+'">'+(key==='photo'?media('decorations/m50-help-camera-original.webp','m50-quick-camera'):icon(symbol))+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
+ const jump=(key,label,symbol)=>'<a href="'+helpPath(key)+'">'+icon(symbol)+label+'</a>';
+ const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':privacyOrigin?'/settings/privacy':'/settings')+'" aria-label="'+(privacyOrigin?'返回隐私与 AI 授权':'返回')+'">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
  return header+'<section class="m50-hero">'+media('decorations/m50-help-whale-original.webp','m50-whale')+'<small class="m50-home-mark">'+icon('nav-today-active')+'小鲸成长屋</small><h2>一起把小屋<span>用得更顺手。</span></h2><p>拍照、换装、记账、共读和数据说明。</p></section>'+
- '<form class="m50-search" action="/help" method="GET">'+icon('search')+'<input name="q" aria-label="搜索使用问题" maxlength="70" placeholder="搜索使用问题" value="'+tx(q)+'"><button class="btn tiny" type="submit">搜索</button></form>'+
+ '<form class="m50-search" action="/help" method="GET">'+(privacyOrigin?'<input type="hidden" name="from" value="privacy">':'')+icon('search')+'<input name="q" aria-label="搜索使用问题" maxlength="70" placeholder="搜索使用问题" value="'+tx(q)+'"><button class="btn tiny" type="submit">搜索</button></form>'+
  '<div class="m50-quick">'+quick('photo','拍照小技巧','camera','衣物、图书拍摄更清晰')+quick('try-on','3D 试穿说明','stage','直观地看模板搭配')+'</div>'+
- '<section class="m50-section"><h2>'+(q?'搜索结果 · '+matches.length+' 条':'常见问题')+'</h2>'+(q?btn('清除搜索','/help','tiny m50-clear'):'')+(matches.map(draw).join('')||'<p>没有找到匹配的问题。'+btn('查看全部帮助','/help','tiny')+'</p>')+'</section>'+
+ '<section class="m50-section"><h2>'+(q?'搜索结果 · '+matches.length+' 条':'常见问题')+'</h2>'+(q?btn('清除搜索',helpPath(''),'tiny m50-clear'):'')+(matches.map(draw).join('')||'<p>没有找到匹配的问题。'+btn('查看全部帮助',helpPath(''),'tiny')+'</p>')+'</section>'+
  '<div class="m50-footer-links">'+jump('privacy','隐私政策','observation')+jump('terms','服务条款','book-open')+jump('version','版本说明','settings')+jump('feedback','反馈问题','compare')+'</div>'+
  ((article==='version'||article==='feedback')?'<section class="m50-section m50-feedback" id="'+article+'"><h2>版本与反馈</h2><p>应用版本 '+tx(appVersion||'未标记')+'。</p><p>可复制不含个人资料的诊断摘要，不会自动发送。</p>'+control('复制诊断摘要','m50-copy','','primary')+'</section>':'');
 }
