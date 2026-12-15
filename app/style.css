@@ -2693,3 +2693,13 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 /* M11 · optional local clothing-label text review */
 .btn.m11-label-trigger,.btn.m11-label-option{min-height:44px}
+
+/* M18: keep the small painted pills while giving the actual controls a mobile touch area. */
+.m18-head{min-height:44px}
+.m18-head .m18-back{z-index:0;top:0;width:44px;min-height:44px;border-color:transparent;background:transparent;box-shadow:none}
+.m18-head .m18-back::before{content:"";position:absolute;z-index:-1;inset:5px;border-radius:50%;background:#fff4e8;box-shadow:0 2px 4px #b5795625;pointer-events:none}
+button.m18-city{position:relative;isolation:isolate;min-height:44px;background:transparent}
+button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;border-radius:21px;background:#e7eff1;pointer-events:none}
+.m18-modes a,.m18-no-hours a,.m18-row .field :is(select,input),.m18-space label span,.m18-location input[name=city],.m18-fields .m18-manual .field :is(input,select){min-height:44px}
+.m18-row .field :is(select,input),.m18-fields .m18-manual .field :is(input,select){font-size:16px}
+.m18-location summary,.m18-fields .m18-manual summary{align-content:center;min-height:44px}
