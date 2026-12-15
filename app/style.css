@@ -2315,6 +2315,8 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 
 /* M05 second pass: balance the main heading in one row and make shares readable. */
 .m05-title{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;padding-top:5px;min-height:48px}
+.m05-title{isolation:isolate;min-height:clamp(48px,14vw,56px)}
+.m05-masthead-art{position:absolute;inset:auto 0 0;width:100%;height:auto;z-index:-1;pointer-events:none}
 .m05-title h1{font-family:inherit;font-size:clamp(20px,6vw,26px);font-weight:830;line-height:1.1;white-space:nowrap}
 .m05-title .btn{position:static;justify-self:end;white-space:nowrap;padding-inline:7px}
 .m05-brand{justify-self:start;display:flex;align-items:center;gap:3px;color:#28617c;font-size:clamp(9px,2.9vw,11px);font-weight:800;text-decoration:none;white-space:nowrap}

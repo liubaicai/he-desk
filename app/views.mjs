@@ -1423,11 +1423,12 @@ function spending({url:u,canEdit,canExport=canEdit}){
  const headingLabel=period==='all'?'累计':period==='year'?(year===now.slice(0,4)?'本年':year+' 年'):(month===now.slice(0,7)?'本月':month.replace('-',' 年 ')+' 月');
  const shortPeriod=period==='all'?'全部日期':period==='year'?year+'年':month.replace('-','年')+'月';
  const legend=(title,amount)=>{const p=title==='衣物'?clothesPercent:booksPercent;return `<div class="m05-legend-row"><i class="${title==='图书'?'book':''}" aria-hidden="true"></i><span>${title}${p===null?'':`<small data-m05-share="${p}">${pctLabel(p)}</small>`}</span><b>${shownYuan(amount)}</b></div>`;};
+ const calendarMark='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/></svg>';
  const exportMark='<svg viewBox="0 0 22 22" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 14V3m-4 4 4-4 4 4M4 12v7h14v-7"/></svg>';
  const hero=`<aside class="m05-hero"><div class="m05-hero-copy"><h2>${headingLabel}净投入</h2><strong data-net="${v.net}">${shownYuan(v.net)}</strong><small>实付 ${yuan(v.paid)} <span>−</span> 退款 ${yuan(v.refund)}</small></div>
  ${media('backgrounds/bg-spending-whale-wave.webp','m05-whale')}<svg class="m05-waves" aria-hidden="true" viewBox="0 0 400 44" preserveAspectRatio="none"><path fill="#c6e1e3" d="M0 34q30-22 63-11T133 28Q182 42 223 20T304 19Q360 29 400 6v38H0z"/><path fill="#79bbcb" d="M0 39q44 0 61-5t49 1q34 9 84-5t90 4q34 5 55-7t61-1v18H0z"/></svg></aside>`;
- return `<div class="m05-title"><a href="/today" class="m05-brand" aria-label="回到今日小屋">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a><h1>花费账本</h1>${canExport?btn(exportMark+' 导出','/settings/data','tiny'):'<span></span>'}</div>
- <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${icon('nav-today-outline')}${shortPeriod} ▾</summary>
+ return `<div class="m05-title">${media('backgrounds/bg-spending-original-masthead.webp','m05-masthead-art')}<a href="/today" class="m05-brand" aria-label="回到今日小屋">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a><h1>花费账本</h1>${canExport?btn(exportMark+' 导出','/settings/data','tiny'):'<span></span>'}</div>
+ <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${calendarMark}${shortPeriod} ▾</summary>
  <form data-form="spending-period" class="m05-period-fields">
  ${select('查看范围','period',Object.entries(spendPeriods),period)}
  ${field('月份','month',month,'month')}
