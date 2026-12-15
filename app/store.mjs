@@ -187,6 +187,24 @@ export async function archiveRestoreReadback(kind,attempt,active){
  current[kind]=prior.map(row=>row.id===attempt.id?next:row);
  return next;
 }
+export async function saveBookEditorRow(attempt,active){
+ const current=live,prior=current.books,scope=recordScope;
+ try{return await save('books',attempt,{scoped:true,optimistic:true,signal:AbortSignal.timeout(8000)});}
+ catch(e){
+  if(e.status&&e.status<500)throw e;
+  const stillHere=()=>active()&&live===current&&current.books===prior&&recordScope===scope;
+  if(!stillHere())throw e;
+  let records;
+  try{records=await readRecords(AbortSignal.timeout(3500));}catch{}
+  if(!stillHere())throw e;
+  const row=records?.books?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+  const fields=x=>JSON.stringify(Object.keys(x).filter(k=>k!=='_rev'&&k!=='archivedOn').sort().map(k=>[k,x[k]]));
+  if(!row||row._rev!==attempt._rev+1||fields(row)!==fields(attempt))
+   throw Object.assign(Error('暂未核对到这次修改，请核对书架或读回最新版本后再保存'),{status:409});
+  current.books=[row,...(prior||[]).filter(x=>x.id!==row.id)];
+  return row;
+ }
+}
 export async function bookCustodyReadback(previous,patch,stillHere){
  const current=live,prior=current.books;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -348,10 +366,10 @@ export async function changeBookSet(id,expected,command,signal){
  live.books=[result,...(live.books||[]).filter(x=>x.id!==id)];
  return result;
 }
-export async function save(kind,x,{optimistic=false,signal}={}){
+export async function save(kind,x,{optimistic=false,signal,scoped=false}={}){
  const current=live;
  x={...x,id:x.id||uid()};
- const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',signal,headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
+ const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',signal,headers:{'content-type':'application/json',...(scoped&&recordScope?{'x-he-record-scope':recordScope}:{}),...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
  if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'没有收到保存确认'),{status:r.status,reason:error?.reason,edition:error?.edition});}
  const record=await r.json();
  if(live!==current)throw Error('小屋已切换');
