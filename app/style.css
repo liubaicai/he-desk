@@ -354,10 +354,11 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-read-info b{color:#285f7c}
 .m03-reading .btn{padding:6px 10px;min-height:36px;border-radius:24px;white-space:nowrap;font-size:12px}
 .m03-reading .btn .icon{width:16px;height:16px;filter:brightness(0) invert(1)}
-.m03-check{display:flex;gap:9px;align-items:center;padding:5px 10px;min-height:43px;border:1px solid #ecd9b3;border-radius:11px;background:linear-gradient(95deg,#ffedc9,#fff6e6);box-shadow:0 2px 3px #75533212}
-.m03-check>span{color:#9d641f;font-size:24px;line-height:1}.m03-check b{font-size:15px;white-space:nowrap}
-.m03-check small{flex:1;border-left:1px solid #e4caa1;padding-left:8px;color:#684d39;line-height:1.3}
-.m03-check svg{width:18px;height:18px;color:#7d5d44;flex:none}
+.m03-check{display:flex;gap:4px;align-items:center;padding:0 5px 0 9px;min-height:44px;border:1px solid #ecd9b3;border-radius:11px;background:linear-gradient(95deg,#ffedc9,#fff6e6);box-shadow:0 2px 3px #75533212}
+.m03-check-link{display:flex;flex:1;min-width:0;min-height:44px;gap:7px;align-items:center}.m03-check b{font-size:15px;white-space:nowrap}
+.m03-check small{flex:1;border-left:1px solid #e4caa1;padding-left:7px;color:#684d39;line-height:1.3}
+.m03-check svg{width:18px;height:18px;color:#7d5d44;flex:none}.m03-check-link>svg{width:20px;height:20px;color:#a76b28}
+.m03-cover-quick.btn{min-width:44px;min-height:44px;padding:0;border:0;background:rgba(255,251,242,.7);border-radius:10px}
 .m03-next-title{font-size:16px;line-height:1.1;margin:1px 0 -3px}
 .m03-next-title:before,.m03-next-title:after{content:"✦";color:#bd822e;font-size:12px;margin:0 5px}
 .m03-next{display:flex;align-items:center;min-height:67px;padding:4px 5px;gap:10px}

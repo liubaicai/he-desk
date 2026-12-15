@@ -507,7 +507,8 @@ function bookshelf({url:u,canEdit}){
  (top?card(`${shelfCover(top)}<div class="m03-read-info"><h2>继续一起读</h2>
  <small>${tx(top.name)} · 已共读 <b>${counts.get(top.id)||0}</b> 次</small>${likes(top)?'<span class="m03-reading-like">'+shelfHeart+'喜欢</span>':''}</div>${cta}`,'m03-reading'):
   all.length?card(`<div class="m03-read-info"><h2>一起读一本</h2><small>从现有书目选择，或查看共读记录</small></div>${cta}`,'m03-reading m03-first'):'')+
- `<a href="/books/check" class="m03-check"><span aria-hidden="true">⌕</span><b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small>${shelfScan}</a>
+ `<div class="m03-check"><a href="/books/check" class="m03-check-link">${editorGlyph('cart')}<b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small></a>
+ ${canEdit?control(shelfScan+'<span class="visuallyhidden">拍封面查重</span>','book-shelf-cover','','m03-cover-quick'):''}</div>
  <h2 class="m03-next-title" id="shelf-next">下一本读什么</h2>`+
  (next?`<a class="m03-next" href="${tx(detail(next.book,'shelf-next'))}">${shelfCover(next.book)}<div class="grow"><h3>${tx(next.book.name)}</h3>
  <small><span>推荐理由</span> ${!next.last?'换一本还没记录过共读的书。':'从家里的书轮流读。'}</small><small>${next.copies.length} 个可用副本</small></div>${arrow}</a>`:

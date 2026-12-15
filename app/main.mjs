@@ -1771,6 +1771,9 @@ async function click(e){
   }
   case 'book-check-scan':openISBN('check');break;
   case 'book-check-cover':openCoverCompare(v);break;
+  case 'book-shelf-cover':
+   if(context.page?.id!=='M03'||userFlow.session.account?.role==='viewer')break;
+   go('/books/check');openCoverCompare('/books/new?from=check');break;
   case 'capture-slot':
    if(v==='isbn'){openISBN();break;}
    if(!camera.busy&&captureSlots(camera.kind).some(([k])=>k===v)){camera.slot=v;showPhoto();}break;
