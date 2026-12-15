@@ -143,7 +143,7 @@ function task(j,role,u){
  ${edit&&processing?button('请求取消','media-cancel',j.id,'danger m13-secondary'):''}
  ${edit&&j.status==='failed'&&j.inputsCurrent?button('重试','media-retry',j.id,'m13-secondary'):''}
  ${edit&&review?button('确认素材核对完成','media-confirm',j.id,'m13-secondary'):''}
- ${link(taskGlyph('timer')+'稍后处理',taskReturn(u)||'/tasks','m13-secondary')}
+ ${link(taskGlyph('timer')+'稍后处理',taskReturn(u,j)||'/tasks','m13-secondary')}
  <p class="m13-note">离开页面后仍可返回查看</p></div>`;
 }
 export function mediaView(c,data,role){
