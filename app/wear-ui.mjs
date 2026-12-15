@@ -46,15 +46,17 @@ function metaFields(x){
  return '<div class="m17-meta-fields"><label>日期<input type="date" name="date" required'+(legacyFuture?'':' max="'+today+'"')+' value="'+tx(date)+'"'+(legacyFuture?' aria-describedby="m17-date-help"':'')+'>'+(legacyFuture?'<small id="m17-date-help">原日期晚于今天。可保留原日期更正备注；要改日期或标记待洗，请选今天或更早（北京时间）。</small>':'')+'</label><label>搭配标题<input type="text" name="name" maxlength="80" required value="'+tx(x.name||'今天这套衣服')+'"></label><label>场景<input type="text" maxlength="60" name="scene" value="'+tx(x.scene||'')+'" placeholder="例如：户外 · 公园"></label><label>备注<textarea name="notes" rows="2" maxlength="600">'+tx(x.notes||'')+'</textarea></label></div>';
 }
 const noRows=(label,action='')=>'<div class="m17-empty"><b>'+label+'</b>'+action+'</div>';
-export function wearView({url:u,id,canEdit=true}){
+export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
  const q=u.searchParams,ofilter=q.get('outfitId'),gfilter=q.get('garmentId'),today=q.get('today')==='1',fresh=u.pathname==='/wear-logs/new';
  const x=one('wear',id),o=ofilter&&one('outfits',ofilter);
  const edit=fresh&&canEdit||x&&canEdit&&q.get('mode')==='edit';
- const root=wearPath({source:ofilter,garment:gfilter}),search=new URL(root,u).search,create=wearPath({source:ofilter,garment:gfilter,create:true});
+ const root=wearPath({source:ofilter,garment:gfilter,archiveScope:archiveReturn.token}),search=new URL(root,u).search,create=wearPath({source:ofilter,garment:gfilter,create:true});
  const detail=(id,edit=false)=>'/wear-logs/'+encodeURIComponent(id)+search+(edit?(search?'&':'?')+'mode=edit':'');
  const rows=list('wear').filter(v=>(!gfilter||v.garmentIds?.includes(gfilter))&&(!ofilter||v.sourceOutfitId===ofilter)).sort(ordered);
- const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','m17-back',x||fresh?root:'/wardrobe','btn m17-back');
- const createBtn=canEdit&&!fresh&&(!ofilter||o)?link(m15Icon('plus')+'新记录',create,'btn primary m17-new'):'<span class="m17-head-spacer"></span>';
+ const backLabel=m15Icon('back')+'<span class="visuallyhidden">返回</span>';
+ const back=archiveReturn.returnPath?link(backLabel,id||fresh?root:archiveReturn.returnPath,'btn m17-back'):
+  control(backLabel,'m17-back',x||fresh?root:'/wardrobe','btn m17-back');
+ const createBtn=!archiveReturn.returnPath&&canEdit&&!fresh&&(!ofilter||o)?link(m15Icon('plus')+'新记录',create,'btn primary m17-new'):'<span class="m17-head-spacer"></span>';
  const header='<header class="m17-head">'+back+'<h1>穿着记录</h1>'+createBtn+'</header>';
  const sourceId=x?x.sourceOutfitId:ofilter;
  const currentSource=sourceId?one('outfits',sourceId):null;

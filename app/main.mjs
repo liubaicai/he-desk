@@ -17,7 +17,7 @@ import {init,loadJoinedFamily,changeBookSet,bookSetReadback,changePurchaseRefund
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from './media-ui.mjs';
@@ -1557,7 +1557,7 @@ async function click(e){
    b.disabled=true;
    try{
     await remove('wear',{...row,_rev:Number(b.dataset.revision)},{optimistic:true});
-    if(context===scope){const q=scope.url.searchParams;go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId')}));pop('穿着记录已删除，衣物状态不变');}
+    if(context===scope){const q=scope.url.searchParams;go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q).token}));pop('穿着记录已删除，衣物状态不变');}
    }finally{if(b.isConnected)b.disabled=false;}
    break;
   }
@@ -3768,7 +3768,7 @@ async function submitted(e){
     let ready=true;
     if(laundry.length&&!recovered)try{await refreshGarments();}catch{ready=false;}
     if(!active())return;
-    go(wearPath({source,garment:q.get('garmentId')}));
+    go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token}));
     if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
    }finally{resume();}
   }

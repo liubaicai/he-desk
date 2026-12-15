@@ -2173,6 +2173,19 @@ function archiveReadingReturn(value,book){
     !archiveMatches(book,'books',type,reason,term))return '';
  return archiveBack(q,book,'books');
 }
+export function archiveWearContext(params,id){
+ const tokens=params.getAll('archiveScope'),garmentId=params.get('garmentId');
+ if(tokens.length!==1||tokens[0].length>3600||params.getAll('garmentId').length!==1||
+    params.has('outfitId')||!/^[-A-Za-z0-9_]{1,100}$/.test(garmentId||''))return {};
+ const token=tokens[0],scope=new URLSearchParams(token),filters=archiveFilters(scope);
+ const canonical=new URLSearchParams({garmentId,...Object.fromEntries(filters)}).toString();
+ if(canonical!==token)return {};
+ const g=one('garments',garmentId)||list('garments',{archive:true}).find(r=>r.id===garmentId);
+ const wear=id&&one('wear',id);
+ if(!g||wear&&!wear.garmentIds?.includes(garmentId))return {};
+ if(!archiveMatches(g,'garments',filters.get('type'),filters.get('reason'),filters.get('q')||''))return {};
+ return {token,returnPath:archiveBack(filters,g,'garments')};
+}
 function archive({canEdit,url}){
  const p=url.searchParams,type=archiveTypes.some(([k])=>k===p.get('type'))?p.get('type'):'',reason=archiveReasons.some(([k])=>k===p.get('reason'))?p.get('reason'):'';
  const term=(p.get('q')||'').trim().slice(0,60);
@@ -2187,7 +2200,7 @@ function archive({canEdit,url}){
  const items=available.map(({kind,row:r})=>{
   const cloth=kind==='garments',count=cloth?list('wear').filter(w=>(w.garmentIds||[]).includes(r.id)).length:list('reading').filter(w=>w.bookId===r.id).length;
   const bookId=r.id,archiveScope=new URLSearchParams({bookId,...(type?{type}:{}),...(reason?{reason}:{}),...(term?{q:term}:{})});
-  const memories=cloth?btn('查看回忆','/wear-logs?garmentId='+encodeURIComponent(r.id),'tiny'):
+  const memories=cloth?btn('查看回忆',wearPath({garment:r.id,archiveScope:new URLSearchParams({garmentId:r.id,...Object.fromEntries(archiveFilters(p))}).toString()}),'tiny'):
    r.format==='set'?btn('查看册目',rowURL(kind,r),'tiny'):btn('查看回忆','/reading-logs?'+new URLSearchParams({bookId,archiveScope}),'tiny');
   const anchor=archiveRowId(kind,r.id);
   return '<article class="m48-row'+(url.hash==='#'+anchor?' m48-returned':'')+'" id="'+tx(anchor)+'">'+(img(r.photo,'','m48-thumb')||'<span class="m48-thumb">'+icon(cloth?'nav-wardrobe-outline':'book-open')+'</span>')+
@@ -2351,7 +2364,7 @@ export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
  M14:outfitCollection,
  M15:outfitEditorView,M16:outfit,
- M17:wearView,
+ M17:c=>wearView({...c,archiveReturn:archiveWearContext(c.url.searchParams,c.id)}),
  M18:weatherPage,M19:remindersPage,
  M20:bookList,M21:bookCapture,M22:matches,M23:bookEdit,M24:bookDetail,M25:bookSet,M26:duplicates,M27:compare,M28:recommendations,
  M29:bookReadingHistory,

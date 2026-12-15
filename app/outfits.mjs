@@ -83,10 +83,11 @@ export function tryOnOrigin(params,get){
  if(key==='fromOutfit'?params.getAll('ids').length!==1||params.has('garmentId'):params.has('ids')||params.has('garmentId'))return '';
  return keyOf(id)&&get(id)?id:'';
 }
-export function wearPath({ids,source,garment,create=false,today=false}={}){
+export function wearPath({ids,source,garment,create=false,today=false,archiveScope}={}){
  const q=new URLSearchParams();
  if(source)q.set('outfitId',source);
  if(garment)q.set('garmentId',garment);
+ if(garment&&archiveScope)q.set('archiveScope',archiveScope);
  if(ids?.length)q.set('ids',ids.join(','));
  if(today)q.set('today','1');
  return '/wear-logs'+(create?'/new':'')+(q.size?'?'+q:'');
