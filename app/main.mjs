@@ -2470,6 +2470,7 @@ async function click(e){
     }
    }
    if(a==='weather-city-cancel'&&before){
+    if(fields.city.value.trim()!==before.city.trim())clearM18Forecast();
     fields.city.value=before.city;form.dataset.city=before.city.trim();
     if(fields.date.value===before.date&&fields.period.value===before.period){
      fields.temp.value=before.temp;fields.rain.value=before.rain;
