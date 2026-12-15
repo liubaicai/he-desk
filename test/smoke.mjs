@@ -1030,3 +1030,20 @@ test('reminder inventory round trip retains only its actual local status/type fi
  assert.equal(reminderWardrobeBack(new URLSearchParams('alert=bogus&remindStatus=open&remindType=laundry&returnTo=https://outside.invalid')),'/reminders');
  assert.equal(reminderWardrobeBack(new URLSearchParams('alert=fit-0&remindType=size&remindType=laundry')),'/reminders');
 });
+
+test('static text negotiates gzip without compressing private data',async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+ t.after(()=>new Promise(resolve=>app.close(resolve)));
+ const origin='http://127.0.0.1:'+app.address().port;
+ const get=(path,encoding)=>fetch(origin+path,{headers:{'accept-encoding':encoding}});
+ const [zip,plain,records]=await Promise.all([get('/app/style.css','gzip'),get('/app/style.css','gzip;q=0'),get('/api/records','gzip')]);
+ for(const response of [zip,plain,records])assert.equal(response.status,200);
+ assert.equal(zip.headers.get('content-encoding'),'gzip');
+ assert.equal(plain.headers.get('content-encoding'),null);
+ assert.equal(plain.headers.get('vary'),'Accept-Encoding');
+ assert.equal(records.headers.get('content-encoding'),null);
+ assert.equal(records.headers.get('cache-control'),'no-store');
+ assert.equal(await zip.text(),await plain.text());
+ await records.arrayBuffer();
+});

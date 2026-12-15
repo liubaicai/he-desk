@@ -10,6 +10,8 @@ import {demoGarment} from './demo-garments.mjs';
 import {validatePurchase,purchaseOrder,purchaseClaims,purchaseKinds,purchaseChildId,purchaseLines,purchaseUnallocated,refundHistory,refundIssue,refundLimit,isCents,isoDate,demoPurchaseRows,todayInHouse} from './ledger.mjs';
 import {hasGrowthTheme,observationTypes} from './growth.mjs';
 import { createServer } from 'node:http';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { readFile, mkdir, stat } from 'node:fs/promises';
 import { resolve, sep, extname, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +25,18 @@ import {isbnKey,candidates,bookStates} from './books.mjs';
 import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields,editSetMember} from './book-editor.mjs';
 import {createHash} from 'node:crypto';
 import {updateReminderConditions} from './wardrobe.mjs';
+
+const gzipStatic=promisify(gzip);
+const staticText=new Set(['.html','.css','.mjs','.js','.svg','.webmanifest']);
+function acceptsGzip(value){
+ return String(value||'').split(',').some(part=>{
+  const [name,...params]=part.trim().toLowerCase().split(';');
+  if(name.trim()!=='gzip')return false;
+  const q=params.map(x=>/^q\s*=\s*(.*)$/.exec(x.trim())).find(Boolean);
+  const weight=q?Number(q[1]):1;
+  return weight>0&&weight<=1;
+ });
+}
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
@@ -826,8 +840,15 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       const st=await stat(target);if(!st.isFile())return json(res,404,{error:'文件不存在'});
       const canCacheTestCode=staticCacheSeconds>0&&(pre==='/app/'||pre==='/vendor/three/');
       const cache=pre==='/assets/'?'public, max-age=3600':canCacheTestCode?'public, max-age='+staticCacheSeconds:'no-cache';
-      res.writeHead(code,{'Content-Type':mime,'Content-Length':st.size,'Cache-Control':cache});
-      res.end(req.method==='HEAD'?undefined:await readFile(target));
+      // Negotiate only public static text here. Private API and photo responses
+      // have already been handled, and compressed/binary assets stay unchanged.
+      const compressible=st.size>=1024&&st.size<=2*1024*1024&&staticText.has(extname(target));
+      const compress=compressible&&acceptsGzip(req.headers['accept-encoding']);
+      let staticBody=req.method==='HEAD'&&!compress?null:await readFile(target);
+      if(compress)staticBody=await gzipStatic(staticBody,{level:4});
+      res.writeHead(code,{'Content-Type':mime,'Content-Length':staticBody?.length??st.size,'Cache-Control':cache,
+        ...(compressible?{Vary:'Accept-Encoding'}:{}),...(compress?{'Content-Encoding':'gzip'}:{})});
+      res.end(req.method==='HEAD'?undefined:staticBody);
     } catch(e){if(!res.headersSent)json(res,typeof e.code==='number'?e.code:e.code==='ENOENT'?404:500,{error:typeof e.code==='number'?e.message:'未能加载内容'});else res.destroy();}
   });
   server.on('close',()=>{media.close();db.close();});
