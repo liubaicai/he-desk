@@ -21,7 +21,7 @@ import {mediaAPI} from './media-server.mjs';
 import {modelAPI} from './model-server.mjs';
 import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
 import {exportAPI} from './export-server.mjs';
-import {isbnKey,candidates,bookStates} from './books.mjs';
+import {isbnKey,candidates,bookStates,catalogWishlistMatch} from './books.mjs';
 import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields,editSetMember} from './book-editor.mjs';
 import {createHash} from 'node:crypto';
 import {coverOCRResources} from './cover-ocr-resources.mjs';
@@ -517,8 +517,12 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(!previous){
               const chosen=typeof x.editionId==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.editionId)?get.get(scope+'editions',x.editionId):null;
               const e=chosen?JSON.parse(chosen.data):null;
-              if(x.kind!=='books'||x.wishlistId||!e||e.deleted||e.archived||isbnKey(e.isbn)!==isbnKey(x.isbn)||e.name!==x.name)
+              const linkedWish=x.wishlistId&&stored(scope,'wishlist',x.wishlistId);
+              if(x.kind!=='books'||!e||e.deleted||e.archived||isbnKey(e.isbn)!==isbnKey(x.isbn)||e.name!==x.name)
                 return json(res,409,{error:'馆外书目已变化，不能新建录入草稿'});
+              if(x.wishlistId&&(!linkedWish||!catalogWishlistMatch(e,[linkedWish])))
+                return json(res,409,{error:'馆外书目与关联收藏不匹配，未新建草稿'});
+              if(e.photo)x.photo=e.photo;else delete x.photo;
               if(exact.all(scope+'drafts').some(item=>{const d=JSON.parse(item.data);return d.kind==='books'&&d.editionId===x.editionId&&!d.wishlistId&&!d.deleted&&!d.archived;}))
                 return json(res,409,{error:'已有这条馆外书目的录入草稿，请继续原草稿'});
             }
