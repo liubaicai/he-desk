@@ -547,6 +547,13 @@ export async function refreshBookCheck(active,signal,{includeWishlist=false}={})
  for(const k of ['books','drafts','editions',...(includeWishlist?['wishlist']:[])])live[k]=rows[k]||[];
  live.draftLastSaved=rows.draftLastSaved||{};
 }
+export async function refreshExactWishlistNote(id,active,captureScope){
+ const current=live,scope=recordScope,prior=current.wishlist;
+ const row=await exactScopedReceipt('wishlist','wishlist',id,captureScope,AbortSignal.timeout(8000));
+ if(!active()||current!==live||recordScope!==scope||current.wishlist!==prior)throw Error('收藏或小屋已变化');
+ const others=(prior||[]).filter(x=>x.id!==id);
+ current.wishlist=row?[row,...others]:others;
+}
 export async function refreshWishlist(active=()=>true,signal){
  const current=live,rows=await readRecords(signal);
  if(live!==current)throw Error('小屋已切换');
