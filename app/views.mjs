@@ -14,7 +14,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,catalogWishlistMatch,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -1265,7 +1265,11 @@ function catalogDetail({id,url,canEdit}){
  const proof=e.catalogEvidence,manualFields=proof?.manualFields?.map(k=>({name:'书名',author:'作者',publisher:'出版社',edition:'版本'})[k]).filter(Boolean)||[];
  const src=proof?.isbn===isbnKey(e.isbn)&&/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(e.sourceUrl||'')?'<a href="'+tx(e.sourceUrl)+'" rel="noreferrer" target="_blank">查看原书目</a>':'';
  const age=e.minMonths!=null||e.maxMonths!=null?tx(e.minMonths??'未定')+'–'+tx(e.maxMonths??'未定')+' 月':'适龄待核实';
- const saveWish=canEdit?control('加入想读','catalog-wish',id,'primary'):'';
+ const wish=catalogWishlistMatch(e,list('wishlist')),anchor=wish&&wishlistAnchor(wish.id);
+ const wishFilter=wish?.status==='已购买'?'已购买':wish&&wishDeferred(wish)?'':'想读';
+ const wishPath=wish&&anchor?'/books/wishlist'+(wishFilter?'?'+new URLSearchParams({status:wishFilter}):'')+'#'+anchor:'';
+ const wishLabel=wish?.status==='已购买'?'查看已购买的收藏':wishDeferred(wish)?'查看暂缓的收藏':'查看想读收藏';
+ const saveWish=wishPath?btn(wishLabel,wishPath,'primary m54-wishlist-link'):canEdit?control('加入想读','catalog-wish',id,'primary'):'';
  const cover=img(e.photo,'','m54-cover')||'<span class="m54-cover">'+icon('book-open')+'</span>';
  return head+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/prop-oak-plank-thumb.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
  '<small>ISBN：'+tx(e.isbn||'未填写')+'</small><span>'+tx(tag||'主题待定')+' · '+age+'</span></div></section>'+

@@ -66,6 +66,11 @@ export function matchCandidates(active,archive,catalog,q){
  return heights.map((h,i)=>({...h,key:h.source+'~'+h.book.id+(h.member?'~'+i:''),selectable:['owned','catalog'].includes(h.source)&&(!q.isbn||isbnKey(h.book.isbn)===q.isbn)}))
   .sort((a,b)=>Number(b.selectable)-Number(a.selectable)||b.rank-a.rank||Number(b.held)-Number(a.held)||completeness(b)-completeness(a));
 }
+export function catalogWishlistMatch(edition,rows){
+ if(!edition?.id||!Array.isArray(rows))return null;
+ const isbn=isbnKey(edition.isbn);
+ return rows.find(row=>isbn?isbnKey(row.isbn)===isbn:row.editionId===edition.id&&!isbnKey(row.isbn))||null;
+}
 export function wishlistCheckContext(params){
  const keys=['fromWishlist','wishStatus','wishQ'];
  if(keys.some(key=>params.getAll(key).length>1))return null;

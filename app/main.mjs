@@ -16,7 +16,7 @@ import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from
 import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
-import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
+import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
@@ -2308,8 +2308,20 @@ async function click(e){
    const scope=context,wish=await addWish(vBook,scope);if(context===scope&&wish)pop(wish.created?'已加入想读，不影响库存':'已在想读清单，原记录保留');break;
   }
   case 'catalog-wish':{
-   const e=one('editions',v);if(!e)throw Error('没有找到这条馆外书目');
-   const scope=context,wish=await addWish(e,scope);if(context===scope&&wish)pop(wish.created?'已加入想读，不会入库':'已在想读清单，原记录保留');return;
+   const e=one('editions',v),scope=context,session=userFlow.session;
+   const detail=scope.page?.id==='M54';
+   if(!e||!['M27','M28','M54'].includes(scope.page?.id)||detail&&scope.id!==v||b.disabled||session.account?.role==='viewer')return;
+   const focused=detail&&document.activeElement===b;
+   b.disabled=true;
+   try{
+    const wish=await addWish(e,scope,{edition:true});
+    if(context===scope&&session===userFlow.session&&wish){
+     if(detail)render(false);
+     if(focused)app.querySelector('.m54-wishlist-link')?.focus({preventScroll:true});
+     pop(wish.created?'已加入想读，不会入库':'已在想读清单，原记录保留');
+    }
+   }finally{if(b.isConnected)b.disabled=false;}
+   return;
   }
   case 'catalog-intake':{
    const from=context,session=userFlow.session;
@@ -2713,13 +2725,18 @@ async function draft(kind,extra={},step='review'){
    c.busy=false;if(current===context){showPhoto();captureBusy(c);}
  }
 }
-async function addWish(x,scope){
- const identity=isbnKey(x.isbn)||[normText(x.name),normText(x.author)].filter(Boolean).join(':');
+async function addWish(x,scope,{edition=false}={}){
+ if(edition){
+  const existing=catalogWishlistMatch(x,list('wishlist'));
+  if(existing)return {created:false,record:existing};
+ }
+ const identity=isbnKey(x.isbn)||(edition?'catalog\0'+x.id:[normText(x.name),normText(x.author)].filter(Boolean).join(':'));
  if(!identity)throw Error('请先填写书名');
  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity)));
  if(context!==scope)return null;
  const id='wish-'+Array.from(digest.slice(0,12),v=>v.toString(16).padStart(2,'0')).join('');
  const fields=Object.fromEntries(['name','isbn','author','tag','photo','edition','notes'].filter(k=>x[k]).map(k=>[k,x[k]]));
+ if(edition)fields.editionId=x.id;
  try{return {created:true,record:await save('wishlist',{...fields,id,status:'想读',_rev:0},{optimistic:true})};}
  catch(e){
   if(e.status!==409)throw e;
