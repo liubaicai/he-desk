@@ -131,6 +131,11 @@ const familyMarks={
  admin:'<path d="m3 7 4 3 5-5 5 5 4-3-3 11H6zM6 21h12"/>',
  editor:'<path d="m13 5 6 6M4 20l5-1L21 7l-5-5L4 14z"/>',
  viewer:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',
+ mobile:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 5h2m-2 13h2"/>',
+ tablet:'<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M11 18.5h2"/>',
+ desktop:'<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>',
+ signout:'<path d="M11 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6m5-12 4 4-4 4m-7-4h11"/>',
+ arrow:'<path d="m9 6 6 6-6 6"/>',
  link:'<path d="m9 15 6-6m-8 3-3 3a3.5 3.5 0 0 0 5 5l4-4m-2-8 4-4a3.5 3.5 0 0 1 5 5l-3 3"/>'
 };
 const familyMark=kind=>'<svg class="m41-mark m41-mark-'+kind+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(familyMarks[kind]||'')+'</svg>';
@@ -200,10 +205,14 @@ function invitation(c){
 }
 export function accountDeviceContent(c){
  const v=userFlow.page,local=userFlow.session.mode==='local';
+ const devices=[...(v?.devices||[])].sort((a,b)=>Number(!!b.current)-Number(!!a.current));
+ const deviceIcon=x=>familyMark(/iPad|平板/i.test(x.device)?'tablet':/iPhone|Android|手机/i.test(x.device)?'mobile':'desktop');
  const device=c.devicesError?'<p class="m49-hint" role="status">暂时读不到登录设备，并不表示没有其他会话。'+nav('/settings/account','重试读取','tiny m49-devices-retry')+'</p>':v?'':'<p class="m49-hint" role="status">正在读取登录设备…</p>';
- return '<h2><img class="icon" src="/assets/icons/settings.svg" alt="">登录设备</h2>'+(local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':'<p class="m49-hint" data-m49-feedback role="status"'+(c.deviceFeedback?'':' hidden')+'>'+tx(c.deviceFeedback||'')+'</p>'+device+
- (v?.devices||[]).map(x=>'<div class="m49-device"><div><strong>'+tx(x.device)+'</strong><small>登录于 '+date(x.created)+'</small></div>'+(x.current?'<span>当前设备</span>':'')+'</div>').join('')+
- (v?.devices?.some(x=>!x.current)?button('family-devices','退出其他设备','tiny'):v?'<p class="m49-hint">没有其他有效会话。</p>':''));
+ return '<h2>'+familyMark('desktop')+'登录设备</h2>'+(local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':'<p class="m49-hint" data-m49-feedback role="status"'+(c.deviceFeedback?'':' hidden')+'>'+tx(c.deviceFeedback||'')+'</p>'+device+
+ devices.map(x=>'<details class="m49-device" name="m49-device-detail"><summary>'+deviceIcon(x)+'<span class="m49-device-info"><strong>'+tx(x.device||'浏览器')+'</strong><small>登录于 '+date(x.created)+'</small></span>'+
+ (x.current?'<span class="m49-device-current">当前设备</span>':'')+familyMark('arrow')+'</summary><p class="m49-hint">'+
+ (x.current?'这是此页面的登录会话。退出其他设备不会结束当前会话。':'这是另一条登录会话。退出其他设备会结束该会话，不会删除家庭资料。')+'</p></details>').join('')+
+ (devices.some(x=>!x.current)?button('family-devices',familyMark('signout')+'<span>退出其他设备</span>'+familyMark('arrow'),'m49-signout-others'):v?'<p class="m49-hint">没有其他有效会话。</p>':''));
 }
 function account(c){
  const u=userFlow.session.account,local=userFlow.session.mode==='local',admin=u?.role==='admin';

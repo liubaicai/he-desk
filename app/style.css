@@ -2263,7 +2263,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m49-identity>.family-avatar{width:62px;height:62px;flex:none;border:2px solid #fff;border-radius:50%;background:#e2edf0}
 .m49-identity>div{min-width:0}.m49-identity h1{font-size:21px;margin:0;color:#254453;overflow-wrap:anywhere}
 .m49-identity p{font-size:12px;margin:3px 0;color:#596d79;overflow-wrap:anywhere}
-.m49-verified,.m49-device>span{display:inline-block;border-radius:13px;padding:1px 5px;background:#e1efdf;color:#2d6549;font-weight:750;font-size:11px;white-space:nowrap}
+.m49-verified,.m49-device-current{display:inline-block;border-radius:13px;padding:1px 5px;background:#e1efdf;color:#2d6549;font-weight:750;font-size:11px;white-space:nowrap}
 .m49-prop{position:absolute;z-index:-1;right:-3px;bottom:0;width:63px}
 .m49-identity-reference{--m49-art-width:clamp(68px,24vw,102px);padding-right:calc(var(--m49-art-width) + 4px)}
 .m49-original-art{position:absolute;z-index:-1;right:0;bottom:0;width:var(--m49-art-width);height:auto;pointer-events:none}
@@ -2272,10 +2272,20 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m49-card{border:1px solid #ebdbcd;border-radius:14px;background:#fff9f3;padding:0 7px 5px;overflow:hidden}
 .m49-card h2{display:flex;align-items:center;gap:7px;margin:0 -7px 1px;background:#dfeaed;padding:5px 9px;color:#305c71;font-size:16px}
 .m49-card h2 .icon,.m49-link .icon{width:17px;height:17px}
-.m49-row,.m49-device{display:flex;align-items:center;gap:7px;min-height:42px;padding:2px 3px;border-bottom:1px solid #ede0d5}
+.m49-row{display:flex;align-items:center;gap:7px;min-height:42px;padding:2px 3px;border-bottom:1px solid #ede0d5}
+.m49-device{border-bottom:1px solid #ede0d5}
+.m49-device summary,.m49-signout-others.btn{display:flex;gap:7px;align-items:center;width:100%;min-height:44px;padding:4px 3px;list-style:none;color:#354c59;text-align:left}
+.m49-device summary{cursor:pointer}
+.m49-device summary::-webkit-details-marker{display:none}
+.m49-device-info{flex:1;min-width:0;overflow-wrap:anywhere}
+.m49-device summary .m41-mark,.m49-signout-others .m41-mark,.m49-card h2 .m41-mark{width:18px;height:18px;color:#35677d;flex:none}
+.m49-device summary .m41-mark-arrow,.m49-signout-others .m41-mark-arrow{margin-left:auto;width:14px;height:14px}
+.m49-device[open] .m41-mark-arrow{rotate:90deg}
+.m49-device>p{margin:0 3px 6px 28px}
+.m49-signout-others.btn{border:0;background:none;border-radius:0;font-size:14px;font-weight:750}
 .m49-row strong{flex:none;font-size:14px}.m49-row>span{margin-left:auto;text-align:right;overflow-wrap:anywhere;font-size:12px;color:#61717d}
 .m49-device strong{font-size:14px}.m49-device small{display:block;color:#657987;font-size:11px}
-.m49-device>span{margin-left:auto}.m49-details{padding:5px 3px}
+.m49-details{padding:5px 3px}
 .m49-details summary{font-size:14px;font-weight:750;cursor:pointer;min-height:44px;align-content:center}
 .m49-link{display:flex;gap:7px;min-height:36px;align-items:center;color:#354c59;text-decoration:none;font-size:14px;font-weight:750}
 .m49-link .icon:last-child{margin-left:auto;width:14px;height:14px}
