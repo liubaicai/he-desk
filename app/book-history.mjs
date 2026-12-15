@@ -5,7 +5,7 @@ import {isoDate} from './ledger.mjs';
 export const readingMoods=['喜欢','很喜欢','不喜欢','暂不确定'];
 export const readingOrder=(a,b)=>String(isoDate(b.date)?b.date:'').localeCompare(isoDate(a.date)?a.date:'')||String(a.id).localeCompare(String(b.id));
 
-export function childReading(logs,childId){
+export function childReading(logs,childId='home'){
  const seen=new Set(),identified=new Set(logs.map(r=>r.childId).filter(Boolean));
  return logs.filter(r=>{
   if(!r.id||r.deleted||r.archived||seen.has(r.id))return false;

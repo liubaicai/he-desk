@@ -1,5 +1,5 @@
 import {childPreferences} from './preferences.mjs';
-import {childProfile,currentChildId,profilePatch,measurementInput} from './child-profile.mjs';
+import {childProfile,currentChildId,childForNewRecord,profilePatch,measurementInput} from './child-profile.mjs';
 import {priceBatchLimit,recordRevision,priceGap,dateGap,setMembers as registeredSetMembers,backfillKey,backfillId,backfillInput} from './price-backfill.mjs';
 import {readingSnapshot,readingSources,readingInput,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {demoBook} from './store.mjs';
@@ -656,6 +656,12 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const outside=!!x.editionId;
             const same=!!old&&(old.editionId||null)===(x.editionId||null)&&(outside||(old.bookId||null)===(x.bookId||null));
             if(old){if(Object.hasOwn(old,'childId'))x.childId=old.childId;else delete x.childId;}
+            else if(readingForm){
+              const child=childForNewRecord(homeSettings(scope),x);
+              if(!child)
+                return json(res,409,{error:'宝宝资料已变化，请重新打开共读记录后再保存。'});
+              x.childId=child;
+            }
             const kind=outside?'editions':'books', id=outside?x.editionId:x.bookId;
             const row=id&&get.get(scope+kind,String(id));
             const options=get.get(scope+'settings','home');
@@ -705,8 +711,8 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }else{
               delete x.laundryGarmentIds;
               if(form){
-               const child=currentChildId(record('settings','home'));
-               if(!key(child)||Object.hasOwn(x,'childId')&&x.childId!==child)
+               const child=childForNewRecord(record('settings','home'),x);
+               if(!child)
                 return json(res,409,{error:'宝宝资料已变化，请重新打开穿着记录后再保存。'});
                x.childId=child;
               }
@@ -798,6 +804,14 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }
           }
           if(m[1]==='observations'){
+            const old=previous?JSON.parse(previous.data):null;
+            if(old){if(Object.hasOwn(old,'childId'))x.childId=old.childId;else delete x.childId;}
+            else if(req.headers['if-match']==='"0"'){
+              const child=childForNewRecord(homeSettings(scope),x);
+              if(!child)
+                return json(res,409,{error:'宝宝资料已变化，请重新打开家长观察后再保存。'});
+              x.childId=child;
+            }
             const date=typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?new Date(x.date+'T00:00:00Z'):null;
             if(typeof x.name!=='string'||!x.name.trim()||x.name.trim().length>100||!hasGrowthTheme(x.tag)||!date||!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==x.date||(x.evidence!=null&&(typeof x.evidence!=='string'||!Object.hasOwn(observationTypes,x.evidence))))
               return json(res,400,{error:'请确认观察的名称、日期、成长主题和类型'});

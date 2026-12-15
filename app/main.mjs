@@ -715,7 +715,7 @@ async function saveObservation(f){
   if(picked&&input.removePhoto!=='yes'){picked.saved||=await storeImage(picked.source,picked.preview);photo=picked.saved;}
   if(!active())return;
   const next={...prev,id:recordId,_rev:Number(f.dataset.revision),name,date:input.date,tag:input.tag,evidence:input.evidence,notes,photo,
-   ...(!prev&&state.settings.childId?{childId:state.settings.childId}:{})};
+   ...(!prev?{childId:state.settings.childId||'home'}:{})};
   attempted={input,picked,next,prev,scope,session};
   f.m32Last=attempted;
   const saved=await save('observations',next,{optimistic:true});
@@ -3870,7 +3870,7 @@ async function submitted(e){
     resume=pauseSubmittedInputs(f);
     const attempt={...previous,...values,id:recordId,readingEntry:1,source:readingSources[key],growthTheme:o.growthTheme,
      ...(viewedEdition!==undefined?{viewedEdition}:{}),
-     ...(!previous&&state.settings.childId?{childId:state.settings.childId}:{}),
+     ...(!previous?{childId:state.settings.childId||'home'}:{}),
      ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})};
     // Keep the pending ID and the exact edition snapshot for a read-only receipt.
     const manualOutside=!previous&&outside&&!o.editionId&&!!attempt.editionName;
