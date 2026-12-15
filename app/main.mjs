@@ -361,8 +361,10 @@ async function fetchMedia(){
  const timeout=timeoutMessage?setTimeout(()=>{timedOut=true;ctl.abort();},10000):null;
  try{
   const selection=current.m46Selection;
-  const x=selection?await fetch('/api/media',{signal:ctl.signal,cache:'no-store',headers:{'x-he-cleanup-scope':selection.scope}}).then(async response=>{
-   if(!response.ok)throw Error('未能核对照片范围');
+  const x=current.page.id==='M46'?await fetch('/api/media',{signal:ctl.signal,cache:'no-store',headers:{
+   'x-he-cleanup-scope':selection?.scope||JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home])
+  }}).then(async response=>{
+   if(!response.ok)throw Object.assign(Error('未能核对照片范围'),{status:response.status});
    const rows=await response.json();if(!Array.isArray(rows))throw Error('未能核对照片范围');
    return rows;
   }):await loadMedia(current,ctl.signal);
@@ -3542,7 +3544,7 @@ async function submitted(e){
   const closeCurrent=()=>{if(f.isConnected&&sheet.open)sheet.close();};
   let result;
   try{
-   try{result=await info('media/batch-remove',{photos});}
+   try{result=await info('media/batch-remove',{photos},undefined,{'x-he-cleanup-scope':scope});}
    catch(e){
     if(!active())return;
     if(e.status&&e.status<500){closeCurrent();await fetchMedia();if(active())pop(e.message);return;}

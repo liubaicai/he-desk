@@ -64,6 +64,10 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   return {scope:a.home?a.home+':':'',role:a.role,actor:a.id};
  };
  const requireWrite=a=>{if(!['admin','editor'].includes(a.role))throw error(403,'当前角色不可更改素材或任务');};
+ function checkCleanupScope(req,a){
+  const token=req.headers['x-he-cleanup-scope'];
+  if(token!=null&&token!==JSON.stringify([a.actor,family.local?null:a.scope.slice(0,-1)]))throw error(403,'小屋会话已变更，请刷新后重新核对清理范围');
+ }
  function references(scope,url,clear=false){
   return all.all(scope+'%',scope).filter(x=>x.kind!==scope+'settings').flatMap(row=>{
    const r=JSON.parse(row.data),state={count:0},next=transform(r,url,clear,state);
@@ -155,8 +159,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   }
   if(p==='/api/media'&&read){
    if(a.role!=='admin')throw error(403,'只有管理员可以管理原图');
-   const token=req.headers['x-he-cleanup-scope'];
-   if(token!=null&&token!==JSON.stringify([a.actor,family.local?null:s.slice(0,-1)]))throw error(403,'小屋会话已变更');
+   checkCleanupScope(req,a);
    return reply(q('SELECT id,creator,mime,length(original) AS bytes,length(preview) AS previewBytes,sha,created FROM media WHERE scope=? ORDER BY created DESC').all(s).map(x=>{
     const refs=references(s,assetURL(x.id));
     return {...x,preview:assetURL(x.id),version:refVersion(refs),owners:refs.map(({kind,id,name})=>({kind,id,name}))};
@@ -177,6 +180,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   }
   if(p==='/api/media/batch-remove'&&req.method==='POST'){
    if(a.role!=='admin')throw error(403,'只有管理员可以清理素材');
+   checkCleanupScope(req,a);
    const {photos}=await body(req)||{},fresh=account(req);
    if(fresh.scope!==s||fresh.actor!==a.actor||fresh.role!=='admin')throw error(403,'家庭访问权限已改变');
    if(!Array.isArray(photos)||!photos.length||photos.length>12||photos.some(x=>!x||!idRx.test(x.id)||typeof x.version!=='string')||new Set(photos.map(x=>x.id)).size!==photos.length)
