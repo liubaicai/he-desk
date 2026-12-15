@@ -120,8 +120,12 @@ function today({url:u,canEdit=true}){
  const reminderText=reminders.length?reminders.map(([count,label])=>count+' '+label).join(' · '):'暂无待处理提醒';
  const reminderCopy=reminders.length?reminders.map(([count,label])=>'<strong>'+count+'</strong> '+tx(label)).join(' · '):tx(reminderText);
  const drafts=canEdit?list('drafts').length:0;
- const weatherChip=w&&w.temp!=null&&w.temp!==''&&Number.isFinite(Number(w.temp))?`${tx(w.city)} · ${tx(w.temp)}℃ <small>${when}</small>`:'设置天气';
- const header=`<div class="today-title"><h1>今天，也在好好长大。<span aria-hidden="true">♥</span></h1>${btn(media('decorations/decoration-sun.svg')+weatherChip,'/weather','tiny today-weather')}</div>`;
+ const hasTemp=w&&w.temp!=null&&w.temp!==''&&Number.isFinite(Number(w.temp));
+ const isRain=hasTemp&&['light','heavy'].includes(w.rain);
+ const rainText=hasTemp&&w.rain!=='unknown'?conditions.find(([value])=>value===w.rain)?.[1]:null;
+ const weatherMark=`<svg aria-hidden="true" data-weather-mark="${isRain?'rain':'temperature'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${isRain?'<path d="M2 13a10 10 0 1 1 20 0H2Zm10 0v5a2 2 0 0 0 4 0M12 3V2"/>':'<path d="M10 15.3V5a2 2 0 0 1 4 0v10.3a4 4 0 1 1-4 0ZM12 10v7"/> '}</svg>`;
+ const weatherChip=hasTemp?`<span class="today-weather-copy"><strong>${w.city?tx(w.city)+' · ':''}${tx(w.temp)}℃</strong><small>${when} · ${rainText||'降雨未确认'}</small></span>`:'设置天气';
+ const header=`<div class="today-title"><h1>今天，也在好好长大。<span aria-hidden="true">♥</span></h1>${btn(weatherMark+weatherChip,'/weather','tiny today-weather')}</div>`;
  const illustrated=demo();
  const intro=illustrated?'samples/scenes/sample-hero-toddler.webp':'backgrounds/bg-nursery-room-mobile.webp';
  const hero=`<div class="today-hero${illustrated?'':' today-hero-room'}"><img src="${A+intro}" alt="${illustrated?'演示场景中的卡通女孩':'小屋插画'}" width="${illustrated?941:480}" height="${illustrated?586:360}">${canEdit?'<details class="today-add"><summary>'+icon('camera')+' 拍照录入</summary><div>'+btn('拍衣物','/wardrobe/items/new','tiny')+btn('拍图书','/books/new','tiny')+'</div></details>':''}</div>`;
