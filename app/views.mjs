@@ -666,10 +666,9 @@ function bookDetail({id,url:u,canEdit=true}){
 
  const sourceLink=/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(sourceURL)?` <a href="${tx(sourceURL)}" rel="noreferrer" target="_blank">打开书目页</a>`:'';
  const fold=(title,kind,content)=>`<details class="m24-fold"><summary>${icon(kind)}<span>${title}</span>${icon('chevron-down')}</summary><div>${content}</div></details>`;
- const Art='decorations/prop-';
  return mast(writable?btn('编辑',booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
  `<section class="m24-hero">
- ${media(Art+'pothos-thumb.webp','m24-plant')}${media('backgrounds/bg-book-detail-original-shelf.webp','m24-plush')}
+ ${media('decorations/m24-detail-vine-original.webp','m24-plant')}${media('backgrounds/bg-book-detail-original-shelf.webp','m24-plush')}
  <div class="m24-cover-wrap">${media('backgrounds/bg-book-detail-original-pedestal.webp','m24-pedestal')}${img(b.photo,b.name,'m24-cover')}<div class="m24-cover m24-empty"${pic(b.photo)?' hidden':''}>${icon('book-closed')}<span>封面待补</span></div></div>
  <div class="m24-meta"><h2>${tx(b.name)}</h2><p>${tx([b.edition||b.medium,b.author].filter(Boolean).join(' · ')||'版本与作者待补')}</p>
  ${growth.length?`<div class="m24-tags">${growth.map(tag=>`<a href="/growth/nodes/${encodeURIComponent(tag)}">${growthIcon(tag)}${tx(tag)}</a>`).join('')}</div>`:''}
