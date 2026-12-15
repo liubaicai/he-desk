@@ -77,7 +77,7 @@ function login(c){
   <div id="m06-code-status" class="family-code-status" role="status"></div>
   ${submit('验证并登录','primary family-cta')}
   <p class="m06-account-note">首次验证将创建家长账号</p>
-  <div class="m06-consent"><input type="checkbox" id="m06-consent" name="consent" required ${userFlow.consent?'checked':''}><span><label for="m06-consent">我已阅读并同意</label> ${button('family-policy','《隐私政策》','m06-policy','privacy')} 和 ${button('family-policy','《服务条款》','m06-policy','terms')}</span></div>
+  <div class="m06-consent"><label class="m06-consent-choice"><input type="checkbox" id="m06-consent" name="consent" required ${userFlow.consent?'checked':''}><span>我已阅读并同意</span></label><span class="m06-policy-links">${button('family-policy','《隐私政策》','m06-policy','privacy')} 和 ${button('family-policy','《服务条款》','m06-policy','terms')}</span></div>
   <div class="m06-recover"><span>验证码失效？</span>${button('family-code','重新获取','m06-policy m06-resend','recover')}</div>
   <input type="hidden" name="returnTo" value="${tx(back)}">`));
 }

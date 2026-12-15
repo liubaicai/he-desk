@@ -2995,3 +2995,11 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .try-main .try-angle-dock .btn{min-width:44px;min-height:44px}
 .try-main .try-tray-title .line{flex-wrap:wrap;justify-content:flex-end}
 .try-main .try-details summary{min-height:44px;padding-block:9px}
+
+/* M06: touch the field's label, the whole consent label, or either separate policy. */
+.m06-header a,.m06-send,.m06-policy.btn{min-height:44px}
+.m06-header a{min-width:44px}
+.m06-field label{min-height:44px;align-content:center;cursor:text}
+.m06-consent{flex-wrap:wrap;column-gap:5px;row-gap:0}
+.m06-consent-choice{display:flex;align-items:center;gap:5px;min-height:44px;white-space:nowrap}
+.m06-policy-links{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
