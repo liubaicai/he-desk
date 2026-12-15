@@ -164,9 +164,9 @@ export async function refreshReminderInputs(){
  if(live!==current)throw Error('小屋已切换');
  for(const k of ['garments','reminders','settings'])live[k]=records[k]||[];
 }
-export async function refreshBooks(){
- const current=live,records=await readRecords();
- if(live!==current)throw Error('小屋已切换');
+export async function refreshBooks(signal,active=()=>true){
+ const current=live,records=await readRecords(signal);
+ if(live!==current||!active())throw Error('小屋已切换');
  live.books=records.books||[];
 }
 export async function refreshPriceBackfill(active){

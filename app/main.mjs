@@ -3243,22 +3243,24 @@ async function submitted(e){
  }
  if(m==='book-batch'){
   if(f.dataset.busy||userFlow.session.account?.role==='viewer')return;
-  const scope=context,chosen=[...f.querySelectorAll('[name=selectedBook]:checked:enabled')],op=o.bookOperation;
+  const scope=context,session=userFlow.session,chosen=[...f.querySelectorAll('[name=selectedBook]:checked:enabled')],op=o.bookOperation;
   if(!chosen.length)throw Error('请先选择图书');
   if(!['read','unread','store','home','archive'].includes(op))throw Error('请选择有效操作');
   if(op==='archive'&&!confirm('归档所选图书？借出的副本会保留，套装归档不影响关联单册或历史。'))return;
   f.dataset.busy='yes';for(const ctl of f.elements)ctl.disabled=true;
+  const active=()=>context===scope&&userFlow.session===session&&f.isConnected;
+  const deadline=AbortSignal.timeout(10000);
   const updates=await Promise.allSettled(chosen.map(async el=>{
    const book=one('books',el.value),issue=bookBatchIssue(book,op);
    if(issue)throw Object.assign(Error(issue),{status:422});
    const patch=op==='archive'?{archived:true}:bookStates(book,op==='read'?{readingStatus:'常读'}:op==='unread'?{readingStatus:'未读'}:{inventoryStatus:op==='store'?'暂收起':'在家'});
-   return save('books',{...book,...patch,_rev:Number(el.dataset.rev)},{optimistic:true});
+   return save('books',{...book,...patch,_rev:Number(el.dataset.rev)},{optimistic:true,signal:deadline});
   }));
-  if(context!==scope)return;
+  if(!active())return;
   const failures=updates.flatMap((r,i)=>r.status==='rejected'?[{i,id:chosen[i].value,name:chosen[i].getAttribute('aria-label').slice(3),reason:r.reason}]:[]);
   let refreshed=false;
-  if(failures.length)try{await refreshBooks();refreshed=true;}catch{}
-  if(context!==scope)return;
+  if(failures.length)try{await refreshBooks(AbortSignal.timeout(8000),active);refreshed=true;}catch{}
+  if(!active())return;
   render();
   if(!failures.length){pop('已更新 '+chosen.length+' 项图书');return;}
   const next=app.querySelector('[data-form=book-batch]');
