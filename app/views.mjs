@@ -1027,7 +1027,7 @@ function recommendations({url:u,canEdit=true}){
  const intro=head+`<div class="m28-filter-bank">${nav}${groups}</div>`;
  if(discover){
   const results=discoveryPicks(published,held,filters),searchISBN=(q.get('isbn')||'').slice(0,25),exactISBN=isbnKey(searchISBN),checked=q.get('checked')==='1'&&!!exactISBN;
-  const local=checked?[...held.map(x=>[x,'藏书',bookPath(x)]),...archived.map(x=>[x,'曾持有',bookURL(x)]),...published.map(x=>[x,'馆外书目','/catalog/books/'+encodeURIComponent(x.id)])].filter(([x])=>isbnKey(x.isbn)===exactISBN):[];
+  const local=checked?[...held.map(x=>[x,'藏书',bookPath(x)]),...archived.map(x=>[x,'曾持有',bookURL(x)]),...published.map(x=>[x,'馆外书目','/catalog/books/'+encodeURIComponent(x.id)+'?'+new URLSearchParams({fromLocalISBN:exactISBN})])].filter(([x])=>isbnKey(x.isbn)===exactISBN):[];
   const exact=checked?card(`<h2>本机 ISBN 结果</h2><p>${tx(exactISBN)} · 不受推荐筛选影响</p>`+
     (local.length?local.map(([x,label,link])=>item(label+' · '+x.name,link)).join(''):'<p>本机未核实到同版；不代表没有这本书。</p>'),'m28-exact'):'';
   const formLookup=`<form class="stack m28-lookup" data-form="catalog-lookup">${field('按 ISBN 查书目','isbn',searchISBN,'text','inputmode="numeric" required maxlength="25"')}<div class="line wrap"><button class="btn tiny" type="submit" value="local">查本机</button>${canEdit?'<button class="btn tiny" type="submit" value="outside">查外部目录</button>':''}</div><small>${canEdit?'如已配置目录，点击外部查询才提交公开 ISBN，不发送照片或家庭资料。':'仅查看本机书目。'}</small><p role="status" class="m28-lookup-status" data-m28-local-status hidden></p></form>`;
@@ -1088,8 +1088,11 @@ export function catalogForm(x={},value=''){
   `<div class="two-cols">${field('适龄起点（月，可不填）','minMonths',x.minMonths,'number','min="0" max="216"')}${field('适龄上限（月，可不填）','maxMonths',x.maxMonths,'number','min="0" max="216"')}</div>`+
   field('参考价格（元，可不填）','refPrice',Number.isSafeInteger(x.referencePrice)?(x.referencePrice/100).toFixed(2):'','number','min="0" max="9999999.99" step="0.01"')+field('出处备注（可不填）','provenance',x.provenance,'text','maxlength="200"')+area('简介','summary',x.summary)+area('目录（每行一项）','toc',x.toc),'保存为馆外书目');
 }
-function catalogDetail({id,canEdit}){
- const e=one('editions',id),back='/books/recommendations?mode=discover';
+function catalogDetail({id,url,canEdit}){
+ const e=one('editions',id),isbn=isbnKey(e?.isbn);
+ const source=url.searchParams.getAll('fromLocalISBN');
+ const fromLocal=!!isbn&&!e.archived&&source.length===1&&source[0]===isbn;
+ const back='/books/recommendations?'+new URLSearchParams(fromLocal?{mode:'discover',isbn,checked:'1'}:{mode:'discover'})+(fromLocal?'#m28-lookup':'');
  const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+back+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
