@@ -78,6 +78,21 @@ export async function observationReadback(id,scope,stillHere){
  current.observations=[...(found?[found]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return {observation:found,neverCreated:observation===null&&neverCreated===true};
 }
+export async function wearEditReadback(attempt,stillHere){
+ const current=live,prior=current.wear,garments=current.garments;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return false;
+ const records=await response.json();
+ if(!stillHere()||current!==live||current.wear!==prior||current.garments!==garments)return false;
+ const hit=records.wear?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+ const keys=['date','scene','feedback','notes','sourceOutfitId'];
+ if(!hit||hit._rev!==attempt._rev+1||hit.name!==attempt.name.trim()||keys.some(key=>(hit[key]??'')!==(attempt[key]??'')))return false;
+ const laundry=[...new Set([...(Array.isArray(attempt.laundryGarmentIds)?attempt.laundryGarmentIds:[]),...attempt.laundry.map(x=>x.id)])];
+ if(JSON.stringify(hit.garmentIds)!==JSON.stringify(attempt.garmentIds)||JSON.stringify(hit.laundryGarmentIds??[])!==JSON.stringify(laundry))return false;
+ current.wear=[hit,...(prior||[]).filter(x=>x.id!==hit.id)];
+ if(attempt.laundry.length)current.garments=records.garments||[];
+ return true;
+}
 export async function purchaseReadback(attempt,stillHere){
  const current=live,prior=current.purchases;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});

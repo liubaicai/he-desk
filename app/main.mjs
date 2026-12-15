@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -3402,7 +3402,8 @@ async function submitted(e){
    return;
   }
   else if(m==='wear'){
-   const scope=context,q=scope.url.searchParams,old=one('wear',id),ids=old?.garmentIds||data.getAll('worn');
+   const scope=context,q=scope.url.searchParams,old=one('wear',id),ids=old?.garmentIds||data.getAll('worn'),session=userFlow.session;
+   const active=()=>context===scope&&session===userFlow.session&&f.isConnected;
    const row=f.querySelector('[data-m17-status]');
    const fail=(message)=>{row.hidden=false;row.textContent=message;row.scrollIntoView({block:'nearest'});};
    row.hidden=true;
@@ -3413,12 +3414,22 @@ async function submitted(e){
    const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid()),resume=pauseSubmittedInputs(f);
    row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{
-    try{
-     await save('wear',{...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})},{optimistic:true});
-    }catch(e){if(context===scope)fail(!old&&!e.status?'未收到保存确认。保留当前内容，原样再点保存不会重复新增。':e.message+'。本页输入仍保留。');return;}
+    const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1'}:{})};
+    let recovered=false;
+    try{await save('wear',attempt,{optimistic:true,signal:old?AbortSignal.timeout(10000):undefined});}
+    catch(e){
+     if(old&&(!e.status||e.status>=500)&&active()){
+      row.textContent='未收到回执，正在只读核对穿着和洗护记录…';
+      recovered=await wearEditReadback(attempt,active).catch(()=>false);
+     }
+     if(!recovered){
+      if(active())fail(!old&&!e.status?'未收到保存确认。保留当前内容，原样再点保存不会重复新增。':e.message+'。本页输入仍保留。');
+      return;
+     }
+    }
     let ready=true;
-    if(laundry.length)try{await refreshGarments();}catch{ready=false;}
-    if(context!==scope)return;
+    if(laundry.length&&!recovered)try{await refreshGarments();}catch{ready=false;}
+    if(!active())return;
     go(wearPath({source,garment:q.get('garmentId')}));
     if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
    }finally{resume();}
