@@ -2945,3 +2945,7 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m46-owners .btn{min-height:44px;max-width:100%;white-space:normal;text-align:left}
 
 .m46-asset-owner-link.btn{min-height:44px;max-width:100%;white-space:normal}
+
+.m47-filter-notice{padding:7px 8px;border-radius:10px;background:#e8f0ef;color:#254f61;border:1px solid #d7e3e2}
+.m47-filter-notice p{margin:0 0 3px;font-size:13px}
+.m47-filter-notice .btn{min-height:44px}
