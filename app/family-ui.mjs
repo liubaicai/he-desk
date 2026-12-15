@@ -114,10 +114,19 @@ function setup(c){
 export function inviteScope(session=userFlow.session){
  const a=session?.account;return session?.mode==='mail'&&a?.id&&a.home&&a.role==='admin'?JSON.stringify([a.id,a.home]):null;
 }
+const familyMarks={
+ members:'<circle cx="12" cy="7" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2zM5 6a3 3 0 0 0 0 6m14-6a3 3 0 0 1 0 6M4 15a4 4 0 0 0-2 4v1m18-5a4 4 0 0 1 2 4v1"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+ admin:'<path d="m3 7 4 3 5-5 5 5 4-3-3 11H6zM6 21h12"/>',
+ editor:'<path d="m13 5 6 6M4 20l5-1L21 7l-5-5L4 14z"/>',
+ viewer:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',
+ link:'<path d="m9 15 6-6m-8 3-3 3a3.5 3.5 0 0 0 5 5l4-4m-2-8 4-4a3.5 3.5 0 0 1 5 5l-3 3"/>'
+};
+const familyMark=kind=>'<svg class="m41-mark m41-mark-'+kind+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(familyMarks[kind]||'')+'</svg>';
 export function familyInviteRows(invites){
- const mark='<img src="'+A+'icons/bookmark.svg" alt="">';
+ const mark=familyMark('mail');
  return '<h2>'+mark+'待接受邀请（'+invites.length+'）</h2>'+
-  (invites.map(x=>'<div class="m41-person">'+mark+'<span class="grow"><strong>家庭成员邀请</strong><small>'+role(x.role)+'邀请 · 有效至 '+date(x.expires)+'</small></span>'+button('family-revoke','撤销','tiny',x.id)+'</div>').join('')||'<p>还没有待接受邀请。</p>');
+  (invites.map(x=>'<div class="m41-person"><span class="m41-mail-medallion">'+mark+'</span><span class="grow"><strong>家庭成员邀请</strong><small>'+role(x.role)+'邀请 · 有效至 '+date(x.expires)+'</small></span>'+button('family-revoke','撤销','tiny m41-revoke',x.id)+'</div>').join('')||'<p>还没有待接受邀请。</p>');
 }
 function members(){
  const v=userFlow.page,u=userFlow.session.account;
@@ -131,17 +140,17 @@ function members(){
  return '<section class="m41-home">'+prop('prop-oak-plank-thumb','m41-plank')+prop('m41-home-left-original','m41-home-left')+prop('m41-home-right-original','m41-home-right')+
  '<div class="m41-home-name"><h1>'+tx(v.name||'本机小屋')+'</h1>'+rename+
  (isLocal&&!u?.home?nav('/onboarding','设置小屋','tiny'):'')+'</div></section>'+
- '<section class="m41-box"><h2>'+mark('nav-growth-outline')+'已加入（'+v.members.length+'）</h2>'+
- v.members.map(m=>'<div class="m41-person">'+avatar()+'<span class="grow"><strong>'+tx(m.nickname)+(m.id===u?.id?'（我）':'')+'</strong><span class="m41-role is-'+m.role+'">'+role(m.role)+'</span><small>'+why[m.role]+'</small></span>'+
+ '<section class="m41-box"><h2>'+familyMark('members')+'已加入（'+v.members.length+'）</h2>'+
+ v.members.map(m=>'<div class="m41-person">'+avatar()+'<span class="grow"><strong>'+tx(m.nickname)+(m.id===u?.id?'（我）':'')+'</strong><span class="m41-role is-'+m.role+'">'+familyMark(m.role)+role(m.role)+'</span><small>'+why[m.role]+'</small></span>'+
  (admin?button('family-role',mark('chevron-right')+'<span class="m41-visually-hidden">管理 '+tx(m.nickname)+'</span>','tiny m41-member',m.id):'')+'</div>').join('')+'</section>'+
  (isLocal?'<p class="family-soft">目前只供此设备使用。家庭邀请需要启用邮箱登录。</p>':!admin?'<p class="family-soft">仅家庭管理员可查看完整成员及管理邀请。</p>':
  '<section class="m41-box" data-m41-invites>'+familyInviteRows(v.invites)+'</section>'+
  '<section class="m41-box m41-invite"><h2>邀请新成员</h2>'+
  form('invite','<fieldset><legend>选择成员角色</legend><div class="m41-role-picks">'+
- [['editor','可查看、添加与编辑'],['viewer','仅可查看共享内容']].map(([r,label])=>'<label><input type="radio" name="role" value="'+r+'"'+(r==='editor'?' checked':'')+locked+'><strong>'+role(r)+'</strong><small>'+label+'</small></label>').join('')+'</div></fieldset>'+
+ [['editor','可查看、添加与编辑'],['viewer','仅可查看共享内容']].map(([r,label])=>'<label><input type="radio" name="role" value="'+r+'"'+(r==='editor'?' checked':'')+locked+'>'+familyMark(r)+'<strong>'+role(r)+'</strong><small>'+label+'</small></label>').join('')+'</div></fieldset>'+
  '<details class="m41-invite-extra"><summary>有效期与指定邮箱</summary>'+field('email','指定接收邮箱（选填）','','maxlength="254"'+locked,'email')+
  '<label class="field">有效期<select name="days"'+locked+'><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option></select></label></details>'+
- '<button type="submit" class="btn primary family-cta"'+locked+'>生成邀请链接</button><p role="status" data-m41-invite-progress'+(generating?'':' hidden')+'>'+(generating?'正在生成邀请链接，请稍等。':'')+'</p><small class="m41-share-note">链接需手动分享，不会自动发送。</small>',generating)+
+ '<button type="submit" class="btn primary family-cta"'+locked+'>'+familyMark('link')+'生成邀请链接</button><p role="status" data-m41-invite-progress'+(generating?'':' hidden')+'>'+(generating?'正在生成邀请链接，请稍等。':'')+'</p><small class="m41-share-note">链接需手动分享，不会自动发送。</small>',generating)+
  (userFlow.inviteLink&&v.invites.some(x=>x.id===userFlow.inviteId)?'<div class="m41-share-result"><label class="field">邀请链接<input id="family-share" readonly value="'+tx(userFlow.inviteLink)+'"></label>'+
  (userFlow.inviteExpires?'<small>有效至 '+date(userFlow.inviteExpires)+'</small>':'')+button('family-copy','复制链接','tiny')+'</div>':'')+
  '<p class="m41-admin-note">至少保留一位管理员。</p></section>')+

@@ -2613,3 +2613,15 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m48-search .m48-clear-search{min-height:44px}
 .m48-hero .m48-wardrobe-title{font-size:clamp(16px,4.6vw,20px);line-height:1.3}
 .m48-wardrobe-title::after{content:"";display:block;width:58px;height:3px;border-radius:100%;background:#f3ac80;margin-top:5px}
+
+.m41-mark{flex:none;width:19px;height:19px;vertical-align:middle}
+.m41-box>h2 .m41-mark{color:#3a738b}
+.m41-mail-medallion{flex:none;display:grid;place-items:center;width:37px;height:37px;border-radius:50%;background:#f9e5d4;color:#b45e35}
+.m41-role{display:inline-flex;align-items:center;gap:3px}
+.m41-role .m41-mark{width:13px;height:13px}
+.m41-member,.m41-revoke{min-width:44px;min-height:44px}
+.m41-role-picks label{display:grid;grid-template-columns:18px minmax(0,1fr) 16px;grid-template-areas:"mark role radio" ". description description";column-gap:4px;align-items:center;min-height:44px}
+.m41-role-picks label .m41-mark{grid-area:mark;width:18px;height:18px;color:#396b80}
+.m41-role-picks label strong{grid-area:role}.m41-role-picks label small{grid-area:description}
+.m41-role-picks label input{grid-area:radio;margin:0}
+.m41-invite .family-cta .m41-mark{margin-right:6px;width:22px;height:22px}
