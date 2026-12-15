@@ -58,6 +58,12 @@ try{
  const js=async e=>{const x=await c('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true});if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description||x.exceptionDetails.text);return x.result.value;};
  const wait=async(expr,n=6000)=>{const end=Date.now()+n;while(Date.now()<end){try{if(await js(expr))return;}catch{}await nap(80);}throw Error('Missing expected state: '+expr+' @ '+(await js('location.pathname+location.search').catch(()=>''))+'\n'+(await js('document.body?.innerText?.slice(0,360)').catch(()=>'')));};
  const open=async(p,expected,host=origin)=>{await c('Page.navigate',{url:host+p});await wait(`location.pathname===${JSON.stringify(p.split('?')[0])}&&!!document.querySelector('main')&&document.querySelector('main').textContent.includes(${JSON.stringify(expected)})`,12000);};
+ const garmentDraftPhotoLink=(id,slot)=>js(`(()=>{
+  const row=document.getElementById(${JSON.stringify('draft-row-'+id)});
+  const u=[...(row?.querySelectorAll('a[href]')||[])].map(a=>new URL(a.href)).find(a=>a.pathname==='/wardrobe/items/new'&&a.searchParams.get('draftId')===${JSON.stringify(id)});
+  if(!u)throw Error('No retake link for the just-saved garment draft');
+  u.searchParams.set('slot',${JSON.stringify(slot)});return u.pathname+u.search;
+ })()`);
  const click=sel=>js(`document.querySelector(${JSON.stringify(sel)}).click()`);
  const fill=(sel,v)=>js(`document.querySelector(${JSON.stringify(sel)}).value=${JSON.stringify(v)}`);
  const submit=()=>js("document.querySelector('main form').requestSubmit()");
@@ -879,7 +885,7 @@ try{
  assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,m10MediaBeforeAck+1);
  assert.equal((await fetch(origin+'/api/records/drafts/'+m10Commit.id)).status,403);
  assert.equal((await fetch(origin+'/api/records/drafts/'+m10Commit.id,{headers:{'x-he-capture-scope':JSON.stringify(['local','other-account',null])}})).status,403);
- const frontDraft=await js(`(()=>{const u=new URL(document.querySelector('[href*="?draftId="]').href);u.searchParams.set("slot","photo");return u.pathname+u.search;})()`);
+ const frontDraft=await garmentDraftPhotoLink(m10Commit.id,'photo');
  await open(frontDraft,'录入一件衣服');await wait('document.querySelector("#photo-frame img")?.complete');await snap('wardrobe-resume');await snap('m10-front');
  const firstPhoto=await js('document.querySelector("#photo-frame img").getAttribute("src")');
  assert.deepEqual(Buffer.from(await (await fetch(origin+firstPhoto.replace('/preview','/source'))).arrayBuffer()),Buffer.from(await (await fetch(JSON.parse(sample))).arrayBuffer()));
@@ -909,7 +915,7 @@ try{
  const m10Later=(await fetch(origin+'/api/records').then(r=>r.json())).drafts.find(x=>x.id===m10Prior.id);
  assert.deepEqual(m10Later,{...m10Prior,_rev:m10Prior._rev+1,notes:'另一页已补备注'});
  await open('/drafts','2 张照片');
- const draftLink=await js(`(()=>{const u=new URL(document.querySelector('[href*="?draftId="]').href);u.searchParams.set("slot","label");return u.pathname+u.search;})()`);
+ const draftLink=await garmentDraftPhotoLink(m10Later.id,'label');
  await open(draftLink,'录入一件衣服');
  const dims=await js(`(async()=>{const x=document.querySelector("#photo-frame img").getAttribute("src");return await Promise.all([x,x.replace('/preview','/source')].map(async p=>{const f=await fetch(p);return (await createImageBitmap(await f.blob())).width}))})()`);
  assert.deepEqual(dims,[1080,1618]);

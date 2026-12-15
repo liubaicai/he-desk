@@ -13,7 +13,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
+import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -288,13 +288,16 @@ export function captureFrame(slot,src,status='',error=false){
  return `<div class="m10-frame-empty">${captureIcon(slot==='label'?'tag':'shirt')}<h2>${title}</h2><small>${slot==='photo'?'先拍正面，背面可稍后补拍':'请使用同一件衣服'}</small></div>`+notice;
 }
 function garmentCapture({url:u,canEdit}){
- const p=u.searchParams,scope=captureTarget(p,'garments',one),row=scope.row,slot=captureSlot(p,'garments');
- const back=scope.mode==='edit'?wardrobeOriginURL(garmentURL(row)+'/edit',p):scope.mode==='draft'?(p.get('editor')==='1'?garmentEditorURL(false,row.id,p):'/drafts'):wardrobeURL('/wardrobe/items',p,{batch:''});
+ const p=u.searchParams,scope=captureTarget(p,'garments',one),row=scope.row,slot=captureSlot(p,'garments'),shelf=wardrobeDraftSource(p);
+ const shelfReturn=scope.mode==='draft'&&p.get('editor')!=='1'&&shelf;
+ const back=scope.mode==='edit'?wardrobeOriginURL(garmentURL(row)+'/edit',p):
+  scope.mode==='draft'?(p.get('editor')==='1'?garmentEditorURL(false,row.id,p):m52DraftBack(shelf,row.id&&shelf?row.id:'')):
+  scope.mode==='missing'&&shelf?m52DraftBack(shelf):wardrobeURL('/wardrobe/items',p,{batch:''});
  if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn('回衣物列表',back,'tiny'));
  if(!canEdit)return heading('录入一件衣服')+blank('只读成员不能新增或补拍衣物',btn('回衣物列表',back,'tiny'));
  const steps=garmentSlots.map(([k,n],i)=>`<button type="button" class="chip${slot===k?' on':''}${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-step="${i+1}" aria-pressed="${slot===k}"><span data-step-mark>${row?.[k]?'✓':i+1}</span>${n}</button>`).join('');
  const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">已有照片</small></button>`;
- return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" aria-label="返回">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
+ return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelfReturn?'返回草稿箱':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
  ${scope.mode==='edit'?'<span></span>':control('存草稿','capture-save','garments','m10-save tiny')}</div>
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
  <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'')}</div>
@@ -354,13 +357,14 @@ const editorGlyph=(kind)=>`<svg class="m11-glyph" viewBox="0 0 24 24" fill="none
 })[kind]||''}</svg>`;
 function garmentEdit({id,url:u,canEdit,editor}){
  const inventory=u.pathname.startsWith('/wardrobe/items/'),item=inventory?one('garments',id):one('drafts',id),p=u.searchParams;
+ const shelf=!inventory?wardrobeDraftSource(p):'';
  const e=inventory||item?.kind==='garments'?item:null;
  const savedRecord=!inventory&&one('garments',id);
- if(!e||!canEdit||savedRecord)return heading('确认这件衣服')+blank(!canEdit?'只读成员不能修改衣物':savedRecord?'这份草稿已入库':'这件衣物或草稿已不存在',savedRecord?btn('打开已有衣物',garmentEditorURL(true,id,p),'tiny'):btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny'));
+ if(!e||!canEdit||savedRecord)return heading('确认这件衣服')+blank(!canEdit?'只读成员不能修改衣物':savedRecord?'这份草稿已入库':'这件衣物或草稿已不存在',savedRecord?btn('打开已有衣物',garmentEditorURL(true,id,p),'tiny'):shelf?btn('回草稿箱',m52DraftBack(shelf),'tiny'):btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny'));
  const purchased=list('purchases').find(x=>purchaseHas(x,'garments',id));
  const row={...e,...editor?.values};
  const side=p.get('side')==='back'?'back':'';
- const back=inventory?wardrobeOriginURL(garmentURL(e),p,{side}):'/drafts';
+ const back=inventory?wardrobeOriginURL(garmentURL(e),p,{side}):m52DraftBack(shelf,shelf?id:'');
  const cameraURL=slot=>captureURL(p,{[inventory?'update':'draftId']:e.id,slot,editor:true});
  const photo=(k,n)=>{
   const src=img(e[k],n),capture=tx(cameraURL(k)),retake=`<a class="m11-retake" data-editor-retake href="${capture}" aria-label="补拍${n}">补拍${n}</a>`;
@@ -375,7 +379,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  const purchasePanel=`<p>${tx(linked)}</p>${purchased?'':field('价格备注（元，不计入账本）','cost',row.price==null?'':row.price/100,'number','min="0" step="0.01"')}`
   +`<button class="btn tiny m11-secondary" type="submit" value="purchase">${purchased?'保存后编辑原购买记录':'保存后添加购买记录'}</button>`;
  const fitLabel=row.fit||'待复查',careLabel=row.care||'洗护待确认';
- return `<header class="m11-title"><a class="m11-back" href="${tx(back)}" aria-label="返回">‹</a><h1>确认这件衣服</h1><button class="btn m11-draft tiny" type="submit" value="draft" form="m11-editor" formnovalidate>存草稿</button></header>
+ return `<header class="m11-title"><a class="m11-back" href="${tx(back)}" ${shelf?'data-garment-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">‹</a><h1>确认这件衣服</h1><button class="btn m11-draft tiny" type="submit" value="draft" form="m11-editor" formnovalidate>存草稿</button></header>
  <form id="m11-editor" class="m11-form" data-form="garment" data-id="${tx(e.id)}" data-rev="${tx(editor?.revision??e._rev??0)}">
  <section class="m11-hero"><div class="m11-pair">${photo('photo','正面')}${photo('back','背面')}</div><label class="m11-name">${media('decorations/decoration-whale.svg')}<input name="name" aria-label="名称" value="${tx(row.name)}" maxlength="120" required placeholder="给衣服起个名字"></label></section>
  <div class="m11-editor-status" role="status" aria-live="polite" ${editor?.stale||editor?.saved?'':'hidden'}>
@@ -396,10 +400,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  <button class="btn primary m11-confirm" type="submit" value="confirm"><span aria-hidden="true">✓</span>确认保存</button>
  <p class="m11-caption">未接入自动识别，不确定的信息可稍后补。${demo()?' · M11 演示数据':''}</p></form>`;
 }
-export function m52DraftSource(q){
- const from=q.getAll('from'),scope=q.getAll('draftType');
- return from.length===1&&from[0]==='drafts'&&scope.length===1&&['all','garment'].includes(scope[0])?scope[0]:'';
-}
+export const m52DraftSource=wardrobeDraftSource;
 const m52DraftAnchor=id=>'draft-row-'+encodeURIComponent(id);
 export const m52DraftBack=(scope,id='')=>'/drafts'+(scope==='garment'?'?type=garment':'')+(id?'#'+m52DraftAnchor(id):'');
 function garmentDetail({id,url:u,canEdit}){
@@ -2394,8 +2395,9 @@ function draftBox({url,canEdit,settingsIdentity}){
   const book=d.kind==='books',edit=d.kind==='garmentedit',id=encodeURIComponent(d.id),saved=confirmed(d);
   const steps=book?bookSlots:garmentSlots,ready=steps.filter(([key])=>!!d[key]),first=ready.find(([key])=>key==='photo')||ready[0];
   const match=book&&(d.editionNeedsReview||d.isbn&&!d.editionId),missingBack=!book&&!edit&&d.photo&&!d.back;
-  const details=edit?garmentEditorURL(true,d.garmentId,new URLSearchParams()):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),type==='book'?'book':'all'):'/wardrobe/drafts/'+id+'/review';
-  const capture=edit?captureURL(new URLSearchParams(),{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,type==='book'?'book':'all'):'/wardrobe/items/new?draftId='+id;
+  const origin=new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'});
+  const details=edit?garmentEditorURL(true,d.garmentId,new URLSearchParams()):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),type==='book'?'book':'all'):garmentEditorURL(false,d.id,origin);
+  const capture=edit?captureURL(new URLSearchParams(),{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,type==='book'?'book':'all'):captureURL(origin,{draftId:d.id});
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
   return '<article class="m52-row" id="'+tx(m52DraftAnchor(d.id))+'"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
    (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div><h2>'+tx(d.name||'未命名草稿')+'</h2>'+

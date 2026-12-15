@@ -65,12 +65,18 @@ export function tryOnDetailLink(path,items,avatar,live,origin){
 }
 // Known wardrobe return sources travel through photo, edit and view; never accept a URL to follow.
 
+export function wardrobeDraftSource(q){
+ const from=q.getAll('from'),scope=q.getAll('draftType');
+ return from.length===1&&from[0]==='drafts'&&scope.length===1&&['all','garment'].includes(scope[0])?scope[0]:'';
+}
 export function wardrobeOriginURL(path,input,overrides={}){
  const href=wardrobeURL(path,input,{batch:'',...overrides});
  const from=Object.hasOwn(overrides,'from')?overrides.from:input.get('from');
  const side=Object.hasOwn(overrides,'side')?overrides.side:input.get('side');
  const extra=new URLSearchParams();
  if(from==='cabinet'||from==='list')extra.set('from',from);
+ const drafts=from==='drafts'&&wardrobeDraftSource(input);
+ if(drafts){extra.set('from','drafts');extra.set('draftType',drafts);}
  if(from==='archive'){
   extra.set('from','archive');
   const type=input.get('type'),reason=input.get('reason');

@@ -1684,17 +1684,26 @@ async function click(e){
    if(form?.dataset.saving==='yes'){pop('正在保存这笔购买，请等保存结果。');return;}
    if(form?.dataset.m35Initial&&form.dataset.m35Initial!==purchaseEditSnapshot(form)&&!confirm('这笔购买有未保存的改动，要离开吗？'))return;
   }
-  if(link.hasAttribute('data-book-draft-return')&&['M21','M22','M23'].includes(context.page?.id)){
-   const current=context,shelf=bookDraftShelf(current.url.searchParams),scope=outfitWriteScope(userFlow.session);
-   const id=current.page.id==='M21'?captureTarget(current.url.searchParams,'books',one).row?.id:current.id;
+  const bookDraftReturn=link.hasAttribute('data-book-draft-return')&&['M21','M22','M23'].includes(context.page?.id);
+  const garmentDraftReturn=link.hasAttribute('data-garment-draft-return')&&['M10','M11'].includes(context.page?.id);
+  if(bookDraftReturn||garmentDraftReturn){
+   const current=context,kind=bookDraftReturn?'books':'garments',scope=outfitWriteScope(userFlow.session);
+   const shelf=bookDraftReturn?bookDraftShelf(current.url.searchParams):m52DraftSource(current.url.searchParams);
+   const capture=['M10','M21'].includes(current.page.id);
+   const id=capture?captureTarget(current.url.searchParams,kind,one).row?.id:current.id;
    if(!shelf||!id||link.getAttribute('aria-busy')==='true')return;
-   if(camera.busy||app.querySelector('#m23-editor[aria-busy="true"]')){pop('正在保存图书资料，请稍等。');return;}
-   const active=()=>context===current&&link.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
+   const f=garmentDraftReturn&&app.querySelector('#m11-editor'),editor=current.editor;
+   if(camera.busy||f?.dataset.saving||app.querySelector('#m23-editor[aria-busy="true"]')){pop('正在保存录入资料，请稍等。');return;}
+   if(f&&editor){
+    const retained=keepEditor(f,editor);
+    if((Object.keys(retained.values).length||retained.configure!==!!editor.row.editorConfigure)&&!confirm('衣物有未保存的资料，要返回草稿箱吗？'))return;
+   }
+   const back=bookDraftReturn?bookDraftShelfBack:m52DraftBack,active=()=>context===current&&link.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
    link.setAttribute('aria-busy','true');
    try{
-    const draft=await refreshDraftReturn(id,scope,active,'books');
-    if(active())go(bookDraftShelfBack(shelf,draft?.id));
-   }catch{if(active()){go(bookDraftShelfBack(shelf));pop('暂未能核对原草稿的位置。');}}
+    const draft=await refreshDraftReturn(id,scope,active,kind);
+    if(active())go(back(shelf,draft?.id));
+   }catch{if(active()){go(back(shelf));pop('暂未能核对原草稿的位置。');}}
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
    return;
   }
@@ -2628,8 +2637,8 @@ async function draft(kind,extra={},step='review'){
     }catch(e){if(current===context){go(to);pop('草稿已保存。'+e.message);}}
     return;
    }
-   const shelf=kind==='books'?bookDraftShelf(origin):'';
-   go(step==='saved'?(shelf?bookDraftShelfBack(shelf,d.id):'/drafts'):kind==='books'?bookDraftShelfLink(path+step,shelf):wardrobeOriginURL(path+step,origin));
+   const shelf=kind==='books'?bookDraftShelf(origin):m52DraftSource(origin);
+   go(step==='saved'?(shelf?(kind==='books'?bookDraftShelfBack:m52DraftBack)(shelf,d.id):'/drafts'):kind==='books'?bookDraftShelfLink(path+step,shelf):wardrobeOriginURL(path+step,origin));
    if(step==='saved')pop('草稿已保存，可稍后继续');
  }catch(e){
    if(current!==context)return;
