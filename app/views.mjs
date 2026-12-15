@@ -1239,7 +1239,7 @@ function catalogDetail({id,url,canEdit}){
  (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'');
 }
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
-const m30Art={heart:'decoration-heart.svg',star:'decoration-star.svg',cloud:'decoration-cloud.svg',bubble:'decoration-bubble.svg'};
+const m30Art={heart:'m30-mood-heart-original.webp',star:'m30-mood-star-original.webp',cloud:'m30-mood-cloud-original.webp',bubble:'m30-mood-thought-original.webp'};
 const m30Symbol=(name)=>{
  const paths={clock:'<path d="M6 3h12M6 21h12M7 3v4c0 3 3 3 5 5-2 2-5 2-5 5v4m10-18v4c0 3-3 3-5 5 2 2 5 2 5 5v4"/>',pencil:'<path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/>',save:'<path d="M4 3h14l3 3v15H3V3h1Zm4 0v6h8V3M7 21v-7h10v7"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>'};
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
