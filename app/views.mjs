@@ -1187,6 +1187,7 @@ function recommendations({url:u,canEdit=true}){
   blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?tag=&language=&months=','tiny')))+restoreOwned+
   `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
 }
+const m53Mark=key=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${key==='note'?'<path d="M20 11a8 6 0 0 1-8 6l-3-.4L5 19l.9-4A5.4 5.4 0 0 1 4 11a8 6 0 0 1 16 0Z"/><path d="M9 11h.05m2.95 0h.05m2.95 0h.05"/>':'<path d="M4 12 11 5h7v7l-7 7z"/><path d="M15 8h.05"/>'}</svg>`;
 function wishlist({url:u,canEdit}){
  const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);
  const rows=list('wishlist').filter(x=>wishlistInFilter(x,f)&&(!query||normText(x.name).includes(query)));
@@ -1203,8 +1204,8 @@ function wishlist({url:u,canEdit}){
   return '<article class="m53-row"'+(anchor?' id="'+tx(anchor)+'"':'')+'>'+photo+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
    (canEdit?control(deferred?'<span aria-hidden="true">♡</span><span class="m53-sr">恢复想读</span>':'<span aria-hidden="true">♥</span><span class="m53-sr">移除收藏</span>',deferred?'wishlist-defer':'wishlist-remove',w.id,'tiny m53-heart'+(deferred?' is-paused':'')):'')+'</div>'+
    '<div class="m53-tags"><small>'+tx(w.tag||edition?.tag||'主题待定')+'</small>'+(paid?'<small class="m53-paid">已购买</small>':deferred?'<small>暂缓</small>':same?'<small class="m53-paid">已有同 ISBN 藏书</small>':'')+'</div>'+
-   (w.notes?'<p class="m53-note">'+tx(w.notes)+'</p>':'')+
-   '<p class="m53-price">'+(Number.isSafeInteger(cents)&&cents>=0?'参考价 '+yuan(cents):'价格待核实')+'</p><div class="m53-actions">'+
+   (w.notes?'<p class="m53-note">'+m53Mark('note')+'<span>'+tx(w.notes)+'</span></p>':'')+
+   '<p class="m53-price">'+m53Mark('price')+'<span>'+(Number.isSafeInteger(cents)&&cents>=0?'参考价 '+yuan(cents):'价格待核实')+'</span></p><div class="m53-actions">'+
    (owned?btn('查看藏书',bookPath(owned)+(ownedOrigin?'?'+ownedOrigin:''),'tiny'):same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+(!paid&&!deferred?btn('买前查重','/books/check?'+new URLSearchParams({q:exactISBN||w.name,...(anchor?{fromWishlist:w.id,...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{})}:{})}),'tiny'):'')+
    (!paid&&!deferred&&canEdit?control('已买，去录入','wishlist-intake',w.id,'primary tiny'):'')+
    (canEdit&&!paid&&!w.ownedId?(deferred?control('移除收藏','wishlist-remove',w.id,'tiny'):control('暂缓','wishlist-defer',w.id,'tiny')):'')+

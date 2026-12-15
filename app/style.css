@@ -2254,17 +2254,21 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m53-tabs a{display:grid;place-items:center;text-decoration:none;min-height:44px;border-radius:18px;font-size:14px;font-weight:750;background:#f3e3d2;color:#5e493d}
 .m53-tabs a.on{background:#427d94;color:white}
 .m53-row{display:grid;grid-template-columns:91px minmax(0,1fr);gap:8px;align-items:start;min-height:93px;padding:6px;border-radius:13px;background:#fff9f4;border:1px solid #edddcf;box-shadow:0 2px 7px #89573314}
-.m53-cover{display:grid;place-items:center;border-radius:9px;width:91px;height:91px;object-fit:cover;background:#f1e3d8}
+.m53-cover{display:grid;place-items:center;border-radius:9px;width:91px;height:auto;aspect-ratio:8/9;object-fit:contain;background:#f1e3d8}
 .m53-title{display:flex;align-items:flex-start;gap:4px}.m53-title h2{font-size:16px;line-height:1.15;margin:0;overflow-wrap:anywhere}
 .m53-heart{margin-left:auto;min-width:44px;min-height:44px;flex:none;background:none!important;border:none!important;color:#c56e55;padding:0 6px;font-size:15px}
 .m53-heart.is-paused{color:#756b60;font-size:19px}
 .m53-tags{display:flex;gap:4px}.m53-tags small{padding:1px 5px;border-radius:10px;background:#e1edf3;color:#33576d;font-size:11px}
 .m53-tags .m53-paid{background:#fae2d0;color:#8b4c30}
 .m53-note,.m53-price,.m53-foot{font-size:11px;margin:3px 0;color:#615144;overflow-wrap:anywhere}
+.m53-note,.m53-price{display:flex;align-items:flex-start;gap:4px}
+.m53-note{width:fit-content;max-width:100%;padding:3px 7px;border-radius:12px;background:#f8e9dc}
+.m53-note>span,.m53-price>span{min-width:0}
+.m53-note>svg,.m53-price>svg{width:15px;height:15px;flex:none;color:#876755}
 .m53-actions{display:flex;gap:4px;flex-wrap:wrap}.m53-actions .btn{min-height:44px;font-size:11px;padding:1px 5px}
 .m53-add{border:1px solid #eddbcc;border-radius:12px;background:#fff8f1;padding:6px 9px}.m53-add summary{font-size:14px;font-weight:750}
 .m53-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:345px){.m53-row{grid-template-columns:74px minmax(0,1fr);gap:5px}.m53-cover{width:74px;height:81px}}
+@media(max-width:345px){.m53-row{grid-template-columns:74px minmax(0,1fr);gap:5px}.m53-cover{width:74px}}
 
 /* M54 · local-first catalogue detail */
 #app:has(.m54-head){background:linear-gradient(#ebf8ff,#f9fcf7 34%,#fff9ef)}
