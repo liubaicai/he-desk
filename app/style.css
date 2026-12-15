@@ -2575,3 +2575,5 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m17-feelings label span,.m17-wash-row:has(input:not(:disabled)),.m17-save{min-height:44px}
 .m17-meta-fields :is(input:not([type]),input[type=text],textarea){font-size:16px}
+
+.m10-frame .m10-selected-tools .m10-zoom.btn,.m21-frame .m21-selected-tools .m21-zoom.btn{min-height:44px;min-width:44px}
