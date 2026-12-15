@@ -302,9 +302,11 @@ export async function weatherReadback(id,values,revision,stillHere){
  return true;
 }
 export async function refreshGrowthInputs(stillHere){
- const kinds=['reading','books','editions','observations'],current=live,prior=kinds.map(k=>live[k]);
- const records=await readRecords();
- if(live!==current||!stillHere()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('成长来源已变化，请重试');
+ const kinds=['reading','books','editions','observations'],current=live,scope=recordScope,prior=kinds.map(k=>live[k]);
+ const records=await readRecords(AbortSignal.timeout(8000));
+ if(live!==current||recordScope!==scope||!stillHere()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('成长来源已变化，请重试');
+ if(!records||typeof records!=='object'||Array.isArray(records)||kinds.some(k=>Object.hasOwn(records,k)&&!Array.isArray(records[k])))
+  throw Error('未能核对成长来源');
  for(const k of kinds)live[k]=records[k]||[];
 }
 export async function refreshReminderInputs(signal,active=()=>true){

@@ -2248,11 +2248,12 @@ async function click(e){
   case 'm31-refresh':
   case 'm33-refresh':{
    if(b.disabled)return;
-   const key=a==='m31-refresh'?'m31':'m33',before=context,status=app.querySelector('[data-'+key+'-status]');
-   b.disabled=true;status.textContent='正在读取最新成长记录…';
-   try{await refreshGrowthInputs(()=>before===context);if(before===context){render();app.querySelector('[data-'+key+'-status]').textContent='已重新核对来源。';app.querySelector('[data-action='+key+'-refresh]').focus({preventScroll:true});}}
-   catch{if(before===context)status.textContent='没能读取最新资料，仍显示上次加载的记录。可再试一次。';}
-   finally{if(b.isConnected)b.disabled=false;}
+   const key=a==='m31-refresh'?'m31':'m33',before=context,session=userFlow.session,status=app.querySelector('[data-'+key+'-status]');
+   const active=()=>before===context&&session===userFlow.session;
+   b.disabled=true;b.setAttribute('aria-busy','true');status.textContent='正在读取最新成长记录…';
+   try{await refreshGrowthInputs(active);if(active()){render();app.querySelector('[data-'+key+'-status]').textContent='已重新核对来源。';app.querySelector('[data-action='+key+'-refresh]').focus({preventScroll:true});}}
+   catch{if(active())status.textContent='没能读取最新资料，仍显示上次加载的记录。可再试一次。';}
+   finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
    break;
   }
   case 'm09-filters':{
