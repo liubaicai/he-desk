@@ -2642,3 +2642,7 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m49-row>.m41-mark{width:17px;height:17px;color:#3e7187}
 .m49-danger-note{margin:0 -7px;padding:5px 9px 8px;background:#faeee6;color:#775d55;font-size:12px}
 .m49-email-change{flex:none;min-width:48px;white-space:nowrap}
+
+.m48-archive-photo-tabs{width:max-content;margin:4px auto 8px}
+.m48-read-only .m48-photo-empty{display:grid;min-height:132px;place-items:center;border-radius:12px;background:#faf0e6;color:#6d5c50;text-align:center}
+.m48-read-only .actions .btn{min-height:44px}

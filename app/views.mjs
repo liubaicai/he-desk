@@ -413,7 +413,20 @@ function garmentDetail({id,url:u,canEdit}){
  const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}"${draftScope?' data-m52-return':''} aria-label="${draftScope?'返回草稿箱':fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
  if(!g&&source==='archive'){
   const a=archivedRow;
-  if(a)return title+card(img(a.photo,a.name,'m48-detail-photo')+'<h2>'+tx(a.name)+'</h2><p>已归档 · '+tx(a.category||'未分类')+' · '+tx(archiveReason(a,'garments'))+'</p>'+btn('查看穿着记录','/wear-logs?garmentId='+encodeURIComponent(a.id),'tiny')+btn('返回收藏箱',home,'tiny'),'m48-read-only');
+  if(a){
+   const filters=archiveFilters(p),archiveDetail=(rear)=>{
+    const q=new URLSearchParams({from:'archive',...Object.fromEntries(filters)});
+    if(rear)q.set('side','back');
+    return '/wardrobe/items/'+encoded+'?'+q;
+   };
+   const side=back?'背面':'正面',phase=back?a.back:a.photo;
+   const gallery='<div class="m12-toggle m48-archive-photo-tabs" aria-label="查看衣物照片"><a href="'+tx(archiveDetail(false))+'" '+(!back?'aria-current="true"':'')+'>正面</a><a href="'+tx(archiveDetail(true))+'" '+(back?'aria-current="true"':'')+'>背面</a></div>'+
+    (img(phase,a.name+' · '+side,'m48-detail-photo')||'<p class="m48-photo-empty">没有可查看的'+side+'照片</p>');
+   const details=[a.category||'未分类',archiveReason(a,'garments'),a.size&&'尺码 '+a.size,a.fit,a.care].filter(Boolean);
+   const memories=wearPath({garment:a.id,archiveScope:new URLSearchParams({garmentId:a.id,...Object.fromEntries(filters)}).toString()});
+   return title+card('<h2>'+tx(a.name)+'</h2><p>已归档 · '+tx(details.join(' · '))+'</p>'+gallery+
+    '<div class="actions">'+btn('查看穿着记录',memories,'tiny')+btn('返回收藏箱',home,'tiny')+'</div>','m48-read-only');
+  }
  }
  if(!g){
   const archived=list('garments',{archive:true}).some(x=>x.id===id);
