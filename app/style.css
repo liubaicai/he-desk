@@ -2516,3 +2516,7 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
  .bay-hang:has(.m08-more) .m08-bay-content{min-height:112px}
  .m08-bay .m08-more{position:absolute;z-index:4;left:-65px;bottom:2px;width:63px;display:grid;place-items:center;padding-inline:1px;text-align:center}
 }
+
+/* Keep manual text entry readable without iOS focus magnification.
+   The garment title already uses a responsive size; leave other controls as drawn. */
+:is(.m11-main,.m23-main) .field :is(input:not([type]),input[type=text],input[type=number],textarea){font-size:16px}
