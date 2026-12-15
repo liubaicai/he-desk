@@ -424,9 +424,9 @@ async function refreshExactDraft(id,scope,active,signal){
  else if(current.draftLastSaved)delete current.draftLastSaved[id];
  return draft;
 }
-export async function refreshDraftReturn(id,scope,active){
+export async function refreshDraftReturn(id,scope,active,kind='garments'){
  const draft=await refreshExactDraft(id,scope,active,AbortSignal.timeout(1500));
- return draft&&!draft.deleted&&!draft.archived&&draft.kind==='garments'?draft:null;
+ return draft&&!draft.deleted&&!draft.archived&&draft.kind===kind?draft:null;
 }
 export async function discardedDraftReadback(id,scope,active){
  const draft=await refreshExactDraft(id,scope,active,AbortSignal.timeout(8000));
