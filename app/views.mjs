@@ -2247,10 +2247,10 @@ function helpPage({url,settingsIdentity,appVersion}){
  const typed=q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
  const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
  const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(x[0]!=='try-on'||article==='try-on')||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
- const quick=(key,label,symbol,sub)=>'<a href="/help?article='+key+'#'+key+'">'+icon(symbol)+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
+ const quick=(key,label,symbol,sub)=>'<a href="/help?article='+key+'#'+key+'">'+(key==='photo'?media('decorations/m50-help-camera-original.webp','m50-quick-camera'):icon(symbol))+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
  const jump=(key,label,symbol)=>'<a href="/help?article='+key+'#'+key+'">'+icon(symbol)+label+'</a>';
  const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':'/settings')+'" aria-label="返回">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
- return header+'<section class="m50-hero">'+media('decorations/prop-whale-plush.webp','m50-whale')+media('decorations/prop-oak-plank-thumb.webp','m50-plank')+'<h2>一起把小屋用得更顺手。</h2><p>拍照、换装、记账、共读和数据说明。</p></section>'+
+ return header+'<section class="m50-hero">'+media('decorations/m50-help-whale-original.webp','m50-whale')+'<small class="m50-home-mark">'+icon('nav-today-active')+'小鲸成长屋</small><h2>一起把小屋<span>用得更顺手。</span></h2><p>拍照、换装、记账、共读和数据说明。</p></section>'+
  '<form class="m50-search" action="/help" method="GET">'+icon('search')+'<input name="q" aria-label="搜索使用问题" maxlength="70" placeholder="搜索使用问题" value="'+tx(q)+'"><button class="btn tiny" type="submit">搜索</button></form>'+
  '<div class="m50-quick">'+quick('photo','拍照小技巧','camera','衣物、图书拍摄更清晰')+quick('try-on','3D 试穿说明','stage','直观地看模板搭配')+'</div>'+
  '<section class="m50-section"><h2>'+(q?'搜索结果 · '+matches.length+' 条':'常见问题')+'</h2>'+(q?btn('清除搜索','/help','tiny m50-clear'):'')+(matches.map(draw).join('')||'<p>没有找到匹配的问题。'+btn('查看全部帮助','/help','tiny')+'</p>')+'</section>'+
