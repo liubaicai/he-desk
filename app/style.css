@@ -2977,3 +2977,6 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
  position:sticky;bottom:max(5px,env(safe-area-inset-bottom));z-index:2;
  box-shadow:0 1px 4px #92604635,0 5px 16px #8b533729;
 }
+
+.m39-limited-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.m39-limited-actions .btn{min-height:44px}

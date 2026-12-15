@@ -2270,7 +2270,10 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
 function childSettings({id,url,canEdit}){
  const profile=childProfile(one('settings','home'));
  const back='<header class="m39-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝资料</h1></header>';
- if(url.pathname.endsWith('/new'))return back+note('当前版本只编辑一个孩子，暂不支持新增。');
+ if(url.pathname.endsWith('/new'))return back+blank('当前版本只编辑一个孩子，暂不支持新增。',
+  '<p>已有资料仍属于当前宝宝。不要通过更改这份资料来代替新增。</p>'+
+  '<div class="m39-limited-actions">'+btn('返回当前宝宝资料','/settings/children/home','primary')+
+  btn('了解多宝宝支持状态','/help?article=children#children','tiny')+'</div>');
  if(id!=='home'&&id!==profile.id)return back+note('没有找到这个孩子。');
  const editable=canEdit?'':' disabled';
  const photo=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':profile.avatarPreset==='whale'?'decorations/prop-whale-plush.webp':'decorations/decoration-whale.svg','m39-avatar');
@@ -2525,7 +2528,8 @@ function helpPage({url,settingsIdentity,appVersion}){
   ['growth','nav-growth-outline','读完一本书会点亮什么？','共读记录表示接触过的主题，家长观察与动手尝试分别记录，不用一次共读推断孩子掌握了技能。'],
   ['weather','observation','天气预报与手填有什么不同？','默认不联网，手填天气也能生成穿搭建议。部署者开启逐时天气后，只有你点击查询，才会发送所选城市的粗略中心坐标和日期，不读取定位或小屋资料。缓存预报只供查看；新预报可选带入温度，降雨和保存由你确认，不会自动更改家庭默认城市。'],
   ['install','settings','怎么把小屋放到手机桌面？','iPhone 可在 Safari 的分享菜单选择“添加到主屏幕”；Android 可在 Chrome 菜单寻找“安装应用”或“添加到主屏幕”。名称随系统和浏览器版本而异；没看到入口时，可继续从浏览器打开。添加到主屏幕可能只创建网页快捷方式，有图标不代表应用已安装。图标打开的是同一小屋地址，仍需连到小屋服务；部分浏览器可能要求重新登录。本版不支持离线编辑，也不支持离线重新打开；不会自动开启推送。'],
-  ['restore','backup','怎样导出家庭资料？','JSON、CSV 或照片包用于查阅与留存，并不等于整库备份。未配置自动备份。恢复应由部署管理员在隔离环境核对版本、范围和已删除资料后完成。']
+  ['restore','backup','怎样导出家庭资料？','JSON、CSV 或照片包用于查阅与留存，并不等于整库备份。未配置自动备份。恢复应由部署管理员在隔离环境核对版本、范围和已删除资料后完成。'],
+  ['children','baby','可以新增或切换宝宝吗？','当前版本只记录一个宝宝，暂不支持新增、切换或在宝宝之间转交衣物。不建议用修改昵称或出生月份的方式代替切换：已有测量和记录仍归当前宝宝。家庭成员是登录的家长，不等同于宝宝资料。']
  ];
  const legal=[
   ['privacy','observation','隐私政策','照片和记录保存在小屋服务；家庭成员按角色访问获准资料。未配置外部图像识别或宝宝照片处理。逐时预报默认关闭；如果主动查询，只发送城市中心的粗略坐标及日期。仅邮箱模式发送验证码。邀请链接由家长手动分享，不发送给陌生人。'],
@@ -2537,8 +2541,8 @@ function helpPage({url,settingsIdentity,appVersion}){
  (key==='photo'?'<div class="m50-photo">'+[['cardigan-blue','正面'],['cardigan-blue-back','背面']].map(([n,side])=>'<figure>'+media('samples/garments/sample-garment-'+n+'-thumb.webp')+'<figcaption>'+side+'</figcaption></figure>').join('')+'</div>':'')+(key==='feedback'?diagnosticBody(body):'<p>'+body+'</p>')+'</details>';
  const normalizeHelp=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  const typed=q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
- const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'label-size':'衣服标签 标签识别 尺码 读标签 OCR', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',weather:'温度 降雨 预报 缓存 城市 出行 穿衣 逐时 Open-Meteo',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议',feedback:'版本号 软件版本 版本说明 报错 提交反馈 排查 复制诊断 摘要'};
- const matches=([...rows,...legal,...(q?[feedback]:[])]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format','weather'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
+ const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'label-size':'衣服标签 标签识别 尺码 读标签 OCR', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',weather:'温度 降雨 预报 缓存 城市 出行 穿衣 逐时 Open-Meteo',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议',children:'多宝宝 多个孩子 二孩 新增孩子 切换宝宝 更换宝宝 衣物转交 兄弟姐妹',feedback:'版本号 软件版本 版本说明 报错 提交反馈 排查 复制诊断 摘要'};
+ const matches=([...rows,...legal,...(q?[feedback]:[])]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format','weather','children'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
  const quick=(key,label,symbol,sub)=>'<a href="'+helpPath(key)+'">'+(key==='photo'?media('decorations/m50-help-camera-original.webp','m50-quick-camera'):icon(symbol))+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
  const jump=(key,label,symbol)=>'<a href="'+helpPath(key)+'">'+icon(symbol)+label+'</a>';
  const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':privacyOrigin?'/settings/privacy':weatherOrigin?'/weather'+(weatherPlan?'?plan=1':''):'/settings')+'" aria-label="'+(privacyOrigin?'返回隐私与 AI 授权':weatherOrigin?'返回天气':'返回')+'">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
