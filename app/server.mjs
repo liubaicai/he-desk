@@ -387,7 +387,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const at=new Date().toISOString(),write=(k,record)=>put.run(scope+k,record.id,JSON.stringify(record),at);
             write('books',book);
             let wish;
-            if(w){wish={...w,ownedId:id,status:'已购买',_rev:(w._rev??1)+1};write('wishlist',wish);}
+            if(w){wish={...w,ownedId:id,status:'已购买',_rev:(w._rev??1)+1};delete wish.deferred;write('wishlist',wish);}
             if(purchase){purchase._rev=1;write('purchases',purchase);}
             del.run(scope+'drafts',id);
             db.prepare('INSERT INTO book_confirmations(scope,id,signature) VALUES (?,?,?)').run(scope,id,signature);
@@ -508,7 +508,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           if(m[1]==='drafts'&&!previous&&x.kind==='books'&&x.wishlistId!=null){
             const savedWish=typeof x.wishlistId==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.wishlistId)?get.get(scope+'wishlist',x.wishlistId):null;
             const w=savedWish?JSON.parse(savedWish.data):null;
-            if(!w||w.deleted||w.archived||w.ownedId||w.status==='已购买')return json(res,409,{error:'原收藏已更改，不能新建录入草稿'});
+            if(!w||w.deleted||w.archived||w.ownedId||w.status==='已购买'||w.deferred===true)return json(res,409,{error:'原收藏已更改，不能新建录入草稿'});
             if(exact.all(scope+'drafts').some(item=>{const d=JSON.parse(item.data);return d.kind==='books'&&d.wishlistId===x.wishlistId&&!d.deleted&&!d.archived;}))
               return json(res,409,{error:'已有这条收藏的录入草稿，请继续原草稿'});
           }

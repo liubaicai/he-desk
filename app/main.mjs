@@ -2349,8 +2349,8 @@ async function click(e){
    const from=context,session=userFlow.session;
    const active=()=>from===context&&session===userFlow.session;
    const findDraft=()=>list('drafts').find(x=>x.kind==='books'&&x.wishlistId===v);
-   const usable=w=>w&&w.status!=='已购买'&&!w.ownedId;
-   const changed=()=>{render(false);pop('这条收藏已购买或不在清单里，没有新建草稿。');};
+   const usable=w=>w&&w.status!=='已购买'&&!w.ownedId&&w.deferred!==true;
+   const changed=()=>{render(false);pop('这条收藏已购买、已暂缓或不在清单里，没有新建草稿。');};
    b.disabled=true;
    try{
     await refreshBookEditor(AbortSignal.timeout(8000),active);
@@ -2374,6 +2374,29 @@ async function click(e){
     if(active())go('/books/drafts/'+encodeURIComponent(d.id)+'/review');
    }catch(e){if(active())pop(e.message);}
    finally{if(b.isConnected)b.disabled=false;}
+   break;
+  }
+  case 'wishlist-defer':{
+   const prior=one('wishlist',v),before=context,session=userFlow.session;
+   if(!prior||prior.status==='已购买'||prior.ownedId||b.disabled||before.page?.id!=='M53'||session.account?.role==='viewer')return;
+   const desired=prior.deferred!==true,active=()=>context===before&&session===userFlow.session;
+   const snapshot=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='_rev'&&k!=='deferred').sort().map(k=>[k,row[k]]));
+   const done=()=>{if(active()){render(false);pop(desired?'已暂缓，可在「全部」恢复想读。':'已恢复想读。');}};
+   b.disabled=true;
+   try{
+    await save('wishlist',{...prior,deferred:desired},{optimistic:true,signal:AbortSignal.timeout(8000)});done();
+   }catch(error){
+    if(!active())return;
+    const uncertain=!error.status||error.status>=500;
+    if(error.status!==409&&!uncertain){pop(error.message);return;}
+    try{
+     await refreshWishlist(active,AbortSignal.timeout(8000));
+     if(!active())return;
+     const latest=one('wishlist',v);
+     if(uncertain&&latest&&baseRev(latest)===baseRev(prior)+1&&latest.deferred===desired&&snapshot(latest)===snapshot(prior)){done();return;}
+     render(false);pop(baseRev(latest)!==baseRev(prior)?'收藏已更新，请核对当前状态。':'未能确认更改，请核对后再试。');
+    }catch{if(active())pop('暂时无法核对收藏，没有重复提交。');}
+   }finally{if(b.isConnected)b.disabled=false;}
    break;
   }
   case 'm53-notes':{

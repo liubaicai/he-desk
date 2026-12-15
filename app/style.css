@@ -2257,6 +2257,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m53-cover{display:grid;place-items:center;border-radius:9px;width:91px;height:91px;object-fit:cover;background:#f1e3d8}
 .m53-title{display:flex;align-items:flex-start;gap:4px}.m53-title h2{font-size:16px;line-height:1.15;margin:0;overflow-wrap:anywhere}
 .m53-heart{margin-left:auto;min-width:44px;min-height:44px;flex:none;background:none!important;border:none!important;color:#c56e55;padding:0 6px;font-size:15px}
+.m53-heart.is-paused{color:#756b60;font-size:19px}
 .m53-tags{display:flex;gap:4px}.m53-tags small{padding:1px 5px;border-radius:10px;background:#e1edf3;color:#33576d;font-size:11px}
 .m53-tags .m53-paid{background:#fae2d0;color:#8b4c30}
 .m53-note,.m53-price,.m53-foot{font-size:11px;margin:3px 0;color:#615144;overflow-wrap:anywhere}

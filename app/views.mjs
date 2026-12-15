@@ -647,12 +647,14 @@ function checkBack(u){
  const draft=one('drafts',p.get('draftId'));
  return bookEvidenceURL('/books/check',safe,draft?.kind==='books'?draft.id:null);
 }
+const wishDeferred=w=>w?.status!=='已购买'&&!w?.ownedId&&w?.deferred===true;
+const wishlistInFilter=(w,status)=>!status||(status==='已购买'?w.status==='已购买':w.status!=='已购买'&&!wishDeferred(w));
 const wishlistAnchor=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)?'wishlist-row-'+id:'';
 function wishlistCheckReturn(params){
  const scope=wishlistCheckContext(params);
  if(!scope)return '';
  const {id,status,term}=scope,w=one('wishlist',id);
- const inResults=w&&(!status||(status==='已购买'?w.status==='已购买':w.status!=='已购买'))&&normText(w.name).includes(normText(term));
+ const inResults=w&&wishlistInFilter(w,status)&&normText(w.name).includes(normText(term));
  const link=new URLSearchParams();
  if(term)link.set('q',term);if(status)link.set('status',status);
  return '/books/wishlist'+(link.size?'?'+link:'')+(inResults?'#'+wishlistAnchor(id):'');
@@ -1185,24 +1187,25 @@ function recommendations({url:u,canEdit=true}){
 }
 function wishlist({url:u,canEdit}){
  const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);
- const rows=list('wishlist').filter(x=>(!f||(f==='已购买'?x.status==='已购买':x.status!=='已购买'))&&(!query||normText(x.name).includes(query)));
+ const rows=list('wishlist').filter(x=>wishlistInFilter(x,f)&&(!query||normText(x.name).includes(query)));
  const tabs=[['','全部'],['想读','想读'],['已购买','已购买']].map(([k,n])=>{
   const q=new URLSearchParams();if(typed)q.set('q',typed);if(k)q.set('status',k);
   return '<a href="/books/wishlist'+(q.size?'?'+q:'')+'" '+(f===k?'class="on" aria-current="page"':'')+'>'+n+'</a>';
  }).join('');
  const row=w=>{
-  const owned=w.ownedId&&historicalBook(w.ownedId),paid=w.status==='已购买',edition=w.editionId&&one('editions',w.editionId);
+  const owned=w.ownedId&&historicalBook(w.ownedId),paid=w.status==='已购买',deferred=wishDeferred(w),edition=w.editionId&&one('editions',w.editionId);
   const exactISBN=isbnKey(w.isbn||edition?.isbn),same=!paid&&exactISBN&&list('books').find(b=>isbnKey(b.isbn)===exactISBN);
   const cents=Number.isSafeInteger(w.referencePrice)?w.referencePrice:edition?.referencePrice;
   const photo=img(w.photo||edition?.photo,'','m53-cover')||'<span class="m53-cover">'+icon('book-open')+'</span>';
   const anchor=wishlistAnchor(w.id),ownedOrigin=wishlistOriginBook(owned)&&paid&&anchor?new URLSearchParams({from:'wishlist',wishId:w.id,...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{})}):null;
   return '<article class="m53-row"'+(anchor?' id="'+tx(anchor)+'"':'')+'>'+photo+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
-   (canEdit?control('<span aria-hidden="true">♥</span><span class="m53-sr">移除收藏</span>','wishlist-remove',w.id,'tiny m53-heart'):'')+'</div>'+
-   '<div class="m53-tags"><small>'+tx(w.tag||edition?.tag||'主题待定')+'</small>'+(paid?'<small class="m53-paid">已购买</small>':same?'<small class="m53-paid">已有同 ISBN 藏书</small>':'')+'</div>'+
+   (canEdit?control(deferred?'<span aria-hidden="true">♡</span><span class="m53-sr">恢复想读</span>':'<span aria-hidden="true">♥</span><span class="m53-sr">移除收藏</span>',deferred?'wishlist-defer':'wishlist-remove',w.id,'tiny m53-heart'+(deferred?' is-paused':'')):'')+'</div>'+
+   '<div class="m53-tags"><small>'+tx(w.tag||edition?.tag||'主题待定')+'</small>'+(paid?'<small class="m53-paid">已购买</small>':deferred?'<small>暂缓</small>':same?'<small class="m53-paid">已有同 ISBN 藏书</small>':'')+'</div>'+
    (w.notes?'<p class="m53-note">'+tx(w.notes)+'</p>':'')+
    '<p class="m53-price">'+(Number.isSafeInteger(cents)&&cents>=0?'参考价 '+yuan(cents):'价格待核实')+'</p><div class="m53-actions">'+
-   (owned?btn('查看藏书',bookPath(owned)+(ownedOrigin?'?'+ownedOrigin:''),'tiny'):same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+(!paid?btn('买前查重','/books/check?'+new URLSearchParams({q:exactISBN||w.name,...(anchor?{fromWishlist:w.id,...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{})}:{})}),'tiny'):'')+
-   (!paid&&canEdit?control('已买，去录入','wishlist-intake',w.id,'primary tiny'):'')+
+   (owned?btn('查看藏书',bookPath(owned)+(ownedOrigin?'?'+ownedOrigin:''),'tiny'):same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+(!paid&&!deferred?btn('买前查重','/books/check?'+new URLSearchParams({q:exactISBN||w.name,...(anchor?{fromWishlist:w.id,...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{})}:{})}),'tiny'):'')+
+   (!paid&&!deferred&&canEdit?control('已买，去录入','wishlist-intake',w.id,'primary tiny'):'')+
+   (canEdit&&!paid&&!w.ownedId?(deferred?control('移除收藏','wishlist-remove',w.id,'tiny'):control('暂缓','wishlist-defer',w.id,'tiny')):'')+
    (canEdit?control('编辑备注','m53-notes',w.id,'tiny'):'')+'</div></div></article>';
  };
  return '<header class="m53-head"><a aria-label="返回书架" href="/bookshelf">'+icon('back')+'</a><h1>想读清单</h1>'+media('brand/wordmark-zh-light.svg','m53-brand')+'</header>'+
