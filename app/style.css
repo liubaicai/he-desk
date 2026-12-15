@@ -1387,9 +1387,8 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m30-book h2{color:#30291f;overflow-wrap:anywhere;font-size:clamp(15px,4.45vw,21px);position:relative;z-index:1}
 .m30-cover{width:100%;height:66px;object-fit:contain;border-radius:7px;padding:0 2px;filter:drop-shadow(0px 2px 3px #8d66352e)}
 .m30-placeholder{display:grid;place-items:center;background:#f5e3ca;color:#785f49;font-size:11px}
-.m30-book-art{align-self:end;height:46px;position:relative;display:flex;align-items:flex-end;gap:2px;border-bottom:4px solid #d8ab78;border-radius:3px}
-.m30-book-art>.icon{width:43%;height:34px;transform:rotate(-10deg)}
-.m30-book-art>img:last-child{width:55%;height:54px;object-fit:contain}
+.m30-book-art{align-self:end;min-width:0;height:46px;display:grid;align-items:end;pointer-events:none}
+.m30-book-art img{display:block;width:100%;height:auto;mask-image:linear-gradient(to right,transparent,#000 6%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 10%,#000 90%,transparent);mask-composite:intersect}
 .m30-editor{display:grid;gap:6px;min-width:0}.m30-editor fieldset{border:0;padding:0;margin:0;min-width:0}.m30-editor fieldset[hidden],.m30-editor button[hidden]{display:none}.m30-editor svg,.m30-bottom svg,.m30-editor .icon{width:19px;height:19px;flex:none}
 .m30-date,.m30-progress{min-height:40px;display:flex;align-items:center;gap:6px;padding:4px 10px!important;background:#fbf4e9;border-radius:11px;border:1px solid #f0e5d5!important;color:#274756}
 .m30-date svg{color:#649aa9}.m30-date label{display:grid;width:100%;grid-template-columns:clamp(69px,20vw,88px) minmax(0,1fr);align-items:center;color:#274756}

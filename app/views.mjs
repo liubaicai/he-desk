@@ -1157,7 +1157,7 @@ function reading({id,url:u,canEdit=true}){
  const name=r?.name||target?.name||'选择一本书';
  const canUseCover=target&&(!r||String(r.name||'').trim()===String(target.name||'').trim()&&isbnKey(r.isbn)===isbnKey(target.isbn));
  const photo=img(r?.photo||(canUseCover?target.photo:''),'','m30-cover');
- const previewArt=icon('book-set')+media('decorations/prop-pothos-thumb.webp');
+ const previewArt=media('decorations/m30-reading-shelf-original.webp');
  const openSource=(!target&&!r)||!source,editing=canEdit&&(!r||q.get('mode')!=='view');
  const changeSource=editing&&!openSource?'<button type="button" data-action="m30-source" aria-expanded="false" aria-controls="m30-source-panel">更换图书或来源</button>':'';
 
