@@ -359,6 +359,13 @@ export async function refreshPriceBackfill(active,signal){
  if(live!==current)throw Error('小屋已切换');
  if(active())for(const k of ['purchases','garments','books'])live[k]=records[k]||[];
 }
+export async function refreshExactPurchase(id,active,captureScope){
+ const current=live,scope=recordScope,prior=current.purchases;
+ const row=await exactScopedReceipt('purchases','purchase',id,captureScope,AbortSignal.timeout(8000));
+ if(!active()||current!==live||recordScope!==scope||current.purchases!==prior)throw Error('小屋或账目已变化');
+ const list=prior||[],match=list.some(x=>x.id===id);
+ current.purchases=match?list.flatMap(x=>x.id!==id?[x]:row?[row]:[]):row?[row,...list]:list;
+}
 export async function refreshPurchases(active,signal=AbortSignal.timeout(8000)){
  const current=live,scope=recordScope,prior=live.purchases,records=await readRecords(signal);
  if(live!==current||scope!==recordScope||prior!==current.purchases)throw Error('小屋或账目已变化');

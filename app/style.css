@@ -1716,6 +1716,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m36-more>div{padding:5px 9px 6px;border-radius:9px;background:#f9eee4;color:#6f584c}.m36-more p{font-size:12px;margin:1px 0 0;line-height:1.38}
 .m36-more .m36-order-delete{border:none;background:none;color:#a6392e;padding:1px 0;min-height:31px;font-size:14px}
 .m36-alert,.m36-empty,.m36-panel [data-m36-panel-status]{background:#fff3e8;color:#804e38;padding:6px 9px;border-radius:9px;font-size:13px;margin:0}
+.m36-panel [data-m36-reload="refund"]{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px;color:#295970;text-decoration:underline;white-space:nowrap}
 .m36-main [hidden]{display:none!important}
 .m36-panel{display:grid;gap:6px;padding:10px;border:1px solid #edd7c6;border-radius:14px;background:#fff9ef;box-shadow:0 3px 10px #95533222;scroll-margin:12px}
 .m36-panel header{display:flex;align-items:center;justify-content:space-between;background:none;padding:0;min-height:33px}.m36-panel header h2{font-weight:880;font-size:18px}
