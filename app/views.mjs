@@ -221,7 +221,7 @@ function closet({url:u,canEdit}){
  ${gs.length?`<div class="m08-cabinet">${media('decorations/prop-pothos-thumb.webp','m08-vine')}${media('decorations/prop-whale-plush.webp','m08-plush')}${rooms}<a class="m08-all" href="${tx(listURL)}">${wardrobeGlyph('hanger')} 查看全部 ›</a></div>`:
  `<section class="m08-blank">${media('ui/ui-state-empty-wardrobe.svg')}<h2>${focused?'没有符合条件的衣物':'衣柜里还没有衣服'}</h2>${focused?btn('清空筛选','/wardrobe','tiny'):''}</section>`}
  <div class="m08-actions">${canEdit?btn(icon('camera')+' 拍照录入','/wardrobe/items/new','primary'):''}${btn(wardrobeGlyph('hanger')+' 去试穿','/try-on','danger')}</div>
- ${(list('garments',{archive:true}).some(g=>!g.demo)||list('garments').some(g=>!g.demo&&garmentDisposition(g)))?btn('查看衣物收藏箱','/archive?type=garments','tiny m08-retired'):''}
+ ${(list('garments',{archive:true}).some(g=>!g.demo)||list('garments').some(g=>!g.demo&&garmentDisposition(g)))?btn('查看衣物收藏箱','/archive?'+new URLSearchParams({type:'garments',wardrobeScope:packArchiveWardrobe(p)}),'tiny m08-retired'):''}
  ${demo()?'<p class="caption m08-demo">演示数据</p>':''}`;
 }
 export function garmentListHeader(){
@@ -2036,11 +2036,34 @@ const archiveValue=(row,kind)=>kind==='garments'&&garmentDisposition(row)||(['gi
 const archiveReason=(row,kind)=>archiveReasons.find(([key])=>key===archiveValue(row,kind))[1];
 const archiveRowId=(kind,id)=>'archive-'+kind+'-'+encodeURIComponent(id);
 const archiveMatches=(row,kind,type,reason,term)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase())));
+const archiveWardrobeOptions={
+ category:categories,season:seasons,fit:fitStates,care:careStates,sort:garmentSort.map(([key])=>key),
+ bay:wardrobeBays.map(row=>row.id),wearable:['1']
+};
+function packArchiveWardrobe(input){
+ const values=new URLSearchParams(wardrobeURL('/wardrobe',input).split('?')[1]);
+ const safe=new URLSearchParams({v:'1'});
+ for(const key of [...garmentFilters,'bay','wearable']){
+  if(input.getAll(key).length!==1)continue;
+  const value=values.get(key)?.trim()||'';
+  if(key==='q'||key==='size'){
+   if(value.length<=(key==='q'?140:120)&&value&&!/[\u0000-\u001f\u007f]/.test(value))safe.set(key,value);
+  }else if(archiveWardrobeOptions[key]?.includes(value))safe.set(key,value);
+ }
+ return safe.toString();
+}
+function archiveWardrobeScope(p){
+ const tokens=p.getAll('wardrobeScope'),token=tokens[0];
+ if(tokens.length!==1||!token||token.length>2500)return '';
+ const input=new URLSearchParams(token);
+ return packArchiveWardrobe(input)===token?token:'';
+}
 function archiveFilters(p){
  const q=new URLSearchParams(),type=p.get('type'),reason=p.get('reason');
  if(archiveTypes.some(([k])=>k&&k===type))q.set('type',type);
  if(archiveReasons.some(([k])=>k&&k===reason))q.set('reason',reason);
  const term=(p.get('q')||'').trim().slice(0,60);if(term)q.set('q',term);
+ const origin=archiveWardrobeScope(p);if(origin)q.set('wardrobeScope',origin);
  return q;
 }
 function archiveBack(p,row,kind){
@@ -2079,8 +2102,9 @@ function archive({canEdit,url}){
  ].map(row=>({kind,row})));
  const available=all.filter(({kind,row})=>archiveMatches(row,kind,type,reason,term));
  const filter=(key,value)=>{const q=new URLSearchParams(p);value?q.set(key,value):q.delete(key);return archiveBack(q);};
- const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
- const head='<header class="m48-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+'</header>';
+ const wardrobeScope=archiveWardrobeScope(p);
+ const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);if(wardrobeScope&&kind==='garments')q.set('wardrobeScope',wardrobeScope);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
+ const head='<header class="m48-head"><a href="'+tx(wardrobeScope?wardrobeURL('/wardrobe',new URLSearchParams(wardrobeScope)):'/settings')+'" aria-label="'+(wardrobeScope?'返回衣柜':'返回设置')+'">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+'</header>';
  const items=available.map(({kind,row:r})=>{
   const cloth=kind==='garments',count=cloth?list('wear').filter(w=>(w.garmentIds||[]).includes(r.id)).length:list('reading').filter(w=>w.bookId===r.id).length;
   const bookId=r.id,archiveScope=new URLSearchParams({bookId,...(type?{type}:{}),...(reason?{reason}:{}),...(term?{q:term}:{})});
@@ -2094,7 +2118,7 @@ function archive({canEdit,url}){
    (canEdit?(r.archived?control(cloth&&r.lifecycle&&r.lifecycle!=='在用'?'解除归档':'恢复使用','m48-review',kind+':'+r.id,'tiny primary'):btn('核对去向',rowURL(kind,r),'tiny primary')):'')+'</div></div></article>';
  }).join('');
  return head+'<section class="m48-hero">'+media('decorations/prop-whale-plush.webp','m48-whale')+media('decorations/prop-oak-plank-thumb.webp','m48-plank')+'<h2>把用过的好物留在回忆里</h2><p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
- '<form class="m48-search" action="/archive" method="GET">'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+'<input name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
+ '<form class="m48-search" action="/archive" method="GET">'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+'<input name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+
  (items||blank('这个筛选下还没有归档物品'))+
