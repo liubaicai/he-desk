@@ -1966,7 +1966,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
   </fieldset>
  </form>
  ${example?'<p class="m18-caption">M18 · 演示数据，不会用于实际穿搭 · <a href="/weather">返回手填</a></p>':
-    `<p class="m18-caption">${place==='缓存'&&!w?'手动天气':place+'条件'} · ${plan?'<a href="/weather">查看今天</a>':'<a href="/weather?plan=1">查看出行计划</a>'}</p>`}
+    `<p class="m18-caption">${place==='缓存'&&!w?'手动天气':place+'条件'} · ${plan?'<a href="/weather">查看今天</a>':'<a href="/weather?plan=1">查看出行计划</a>'} · <a data-m18-weather-help href="/help?article=weather&from=weather${plan?'&plan=1':''}#weather">天气说明</a></p>`}
  ${!edit&&!example?note('仅可查看。家庭编辑成员可以生成建议。'):''}`+
  (current?card(`<p class="m18-status" data-m18-saved-advice hidden>旧建议 · ${tx(w.city)} · ${tx(storedPeriod)} · ${tx(w.temp)}℃ · ${tx(w.space||'室外')} · ${tx(w.minutes||60)}分钟。条件已改，重新生成后可操作。</p><h2 id="m18-suggestion-title" tabindex="-1">从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny m18-advice-action'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
  <details class="manual-weather" open><summary>为什么这样搭</summary><ul>${current.reasons.map(x=>'<li>'+tx(x)+'</li>').join('')}</ul></details>
@@ -2468,7 +2468,11 @@ function helpPage({url,settingsIdentity,appVersion}){
  const publicMode=settingsIdentity?.mode==='mail'&&!settingsIdentity.account;
  const privacyOrigin=url.searchParams.getAll('from').length===1&&url.searchParams.get('from')==='privacy'&&
   (settingsIdentity?.mode==='local'||!!settingsIdentity?.account?.home);
- const helpPath=key=>'/help'+(key?'?article='+key+(privacyOrigin?'&from=privacy':'')+'#'+key:privacyOrigin?'?from=privacy':'');
+ const weatherOrigin=url.searchParams.getAll('from').length===1&&url.searchParams.get('from')==='weather'&&
+  (settingsIdentity?.mode==='local'||!!settingsIdentity?.account?.home);
+ const weatherPlan=weatherOrigin&&url.searchParams.getAll('plan').length===1&&url.searchParams.get('plan')==='1';
+ const helpOrigin=()=>privacyOrigin?{from:'privacy'}:weatherOrigin?{from:'weather',...(weatherPlan?{plan:'1'}:{})}:{};
+ const helpPath=key=>{const p=new URLSearchParams(key?{article:key,...helpOrigin()}:helpOrigin());return '/help'+(p.size?'?'+p:'')+(key?'#'+key:'');};
  const rows=[
   ['photo','camera','衣服正反面怎么拍？','衣物正面、背面与洗标分开拍。图书先拍封面，可选补拍版权页、目录或套装外盒，不需要另拍封底。光线均匀，物品铺平，避免拍进孩子、姓名或住址。用带清晰条码的照片，可在本机尝试读取 ISBN 并自行核对，不是自动识别整张封面。买前查重还可尝试在本机读封面文字；字可能认错，须自己核对书名或扫 ISBN。读不到也可手工录入。'],
   ['photo-format','camera','相册里的 HEIC 照片为什么打不开？','小屋支持 20 MB 以内的 JPEG、PNG 和 WebP。如果当前浏览器能原生打开 HEIC 静态照片，小屋会保留 HEIC 原图，并另存 JPEG 预览。浏览器打不开时，可另存 JPEG 或 PNG 再选，也可手动录入。选图失败会保留上一张；点击存草稿、开始核对等提交按钮后，照片才存入小屋。'],
@@ -2476,24 +2480,25 @@ function helpPage({url,settingsIdentity,appVersion}){
   ['try-on','stage','3D 试穿说明','试穿只用模板展示外观和搭配，不判断实际合身。模型或设备无法加载时，仍可看二维搭配。内置模型不需要宝宝照片。'],
   ['spending','wallet','套装图书怎么记账？','套装按一笔实际购买记录，子册不重复记账。退款按实际到账日期记录。礼物、待补价格与实付 0 元是不同状态。'],
   ['growth','nav-growth-outline','读完一本书会点亮什么？','共读记录表示接触过的主题，家长观察与动手尝试分别记录，不用一次共读推断孩子掌握了技能。'],
+  ['weather','observation','天气预报与手填有什么不同？','默认不联网，手填天气也能生成穿搭建议。部署者开启逐时天气后，只有你点击查询，才会发送所选城市的粗略中心坐标和日期，不读取定位或小屋资料。缓存预报只供查看；新预报可选带入温度，降雨和保存由你确认，不会自动更改家庭默认城市。'],
   ['install','settings','怎么把小屋放到手机桌面？','iPhone 可在 Safari 的分享菜单选择“添加到主屏幕”；Android 可在 Chrome 菜单寻找“安装应用”或“添加到主屏幕”。名称随系统和浏览器版本而异；没看到入口时，可继续从浏览器打开。添加到主屏幕可能只创建网页快捷方式，有图标不代表应用已安装。图标打开的是同一小屋地址，仍需连到小屋服务；部分浏览器可能要求重新登录。本版不支持离线编辑，也不支持离线重新打开；不会自动开启推送。'],
   ['restore','backup','怎样导出家庭资料？','JSON、CSV 或照片包用于查阅与留存，并不等于整库备份。未配置自动备份。恢复应由部署管理员在隔离环境核对版本、范围和已删除资料后完成。']
  ];
  const legal=[
-  ['privacy','observation','隐私政策','照片和记录保存在小屋服务；家庭成员按角色访问获准资料。未配置外部图像识别或宝宝照片处理。仅邮箱模式发送验证码。邀请链接由家长手动分享，不发送给陌生人。'],
+  ['privacy','observation','隐私政策','照片和记录保存在小屋服务；家庭成员按角色访问获准资料。未配置外部图像识别或宝宝照片处理。逐时预报默认关闭；如果主动查询，只发送城市中心的粗略坐标及日期。仅邮箱模式发送验证码。邀请链接由家长手动分享，不发送给陌生人。'],
   ['terms','book-open','服务条款','请只添加你有权保存和分享的记录或图片。小屋用于家庭记录与搭配示意，不提供医疗、教育测评或尺寸保证。账号或家庭权限问题由小屋管理员协助。']
  ];
  const draw=([key,symbol,title,body])=>'<details class="m50-item" id="'+key+'" '+(article===key||q?'open':'')+'><summary>'+icon(symbol)+'<strong>'+title+'</strong>'+icon('chevron-down')+'</summary>'+
  (key==='photo'?'<div class="m50-photo">'+[['cardigan-blue','正面'],['cardigan-blue-back','背面']].map(([n,side])=>'<figure>'+media('samples/garments/sample-garment-'+n+'-thumb.webp')+'<figcaption>'+side+'</figcaption></figure>').join('')+'</div>':'')+'<p>'+body+'</p></details>';
  const normalizeHelp=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  const typed=q.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
- const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'label-size':'衣服标签 标签识别 尺码 读标签 OCR', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
- const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
+ const aliases={photo:'相册 拍正面 拍背面 扫条码 扫码 录入识别', 'photo-format':'HEIF HEIC JPEG 相册 图片格式 录入失败 上传失败 打不开', 'label-size':'衣服标签 标签识别 尺码 读标签 OCR', 'try-on':'换衣服 穿搭 模特 三维',spending:'支出 退款账本 退钱 买书',growth:'亲子阅读 观察 成长技能',weather:'温度 降雨 预报 缓存 城市 出行 穿衣 逐时 Open-Meteo',install:'PWA 桌面图标 添加到主屏幕 安装应用 手机版 添加快捷方式 离线访问 离线使用',restore:'导出备份 下载家庭记录 下载照片 怎么备份',privacy:'照片隐私 宝宝数据 保存位置 权限',terms:'使用协议'};
+ const matches=([...rows,...legal]).filter(x=>!q?rows.includes(x)&&(!['try-on','photo-format','weather'].includes(x[0])||article===x[0])||(legal.includes(x)&&article===x[0]):typed.every(t=>normalizeHelp(x.slice(2).join(' ')+(aliases[x[0]]||'')).includes(t)));
  const quick=(key,label,symbol,sub)=>'<a href="'+helpPath(key)+'">'+(key==='photo'?media('decorations/m50-help-camera-original.webp','m50-quick-camera'):icon(symbol))+'<span><strong>'+label+'</strong><small>'+sub+'</small></span></a>';
  const jump=(key,label,symbol)=>'<a href="'+helpPath(key)+'">'+icon(symbol)+label+'</a>';
- const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':privacyOrigin?'/settings/privacy':'/settings')+'" aria-label="'+(privacyOrigin?'返回隐私与 AI 授权':'返回')+'">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
+ const header='<header class="m50-head"><a href="'+(publicMode?'/auth/login':privacyOrigin?'/settings/privacy':weatherOrigin?'/weather'+(weatherPlan?'?plan=1':''):'/settings')+'" aria-label="'+(privacyOrigin?'返回隐私与 AI 授权':weatherOrigin?'返回天气':'返回')+'">'+icon('back')+'</a><h1>使用帮助</h1>'+media('brand/wordmark-zh-light.svg','m50-brand')+'</header>';
  return header+'<section class="m50-hero">'+media('decorations/m50-help-whale-original.webp','m50-whale')+'<small class="m50-home-mark">'+icon('nav-today-active')+'小鲸成长屋</small><h2>一起把小屋<span>用得更顺手。</span></h2><p>拍照、换装、记账、共读和数据说明。</p></section>'+
- '<form class="m50-search" action="/help" method="GET">'+(privacyOrigin?'<input type="hidden" name="from" value="privacy">':'')+icon('search')+'<input name="q" aria-label="搜索使用问题" maxlength="70" placeholder="搜索使用问题" value="'+tx(q)+'"><button class="btn tiny" type="submit">搜索</button></form>'+
+ '<form class="m50-search" action="/help" method="GET">'+Object.entries(helpOrigin()).map(([key,value])=>'<input type="hidden" name="'+tx(key)+'" value="'+tx(value)+'">').join('')+icon('search')+'<input name="q" aria-label="搜索使用问题" maxlength="70" placeholder="搜索使用问题" value="'+tx(q)+'"><button class="btn tiny" type="submit">搜索</button></form>'+
  '<div class="m50-quick">'+quick('photo','拍照小技巧','camera','衣物、图书拍摄更清晰')+quick('try-on','3D 试穿说明','stage','直观地看模板搭配')+'</div>'+
  '<section class="m50-section"><h2>'+(q?'搜索结果 · '+matches.length+' 条':'常见问题')+'</h2>'+(q?btn('清除搜索',helpPath(''),'tiny m50-clear'):'')+(matches.map(draw).join('')||'<p>没有找到匹配的问题。'+btn('查看全部帮助',helpPath(''),'tiny')+'</p>')+'</section>'+
  '<div class="m50-footer-links">'+jump('privacy','隐私政策','observation')+jump('terms','服务条款','book-open')+jump('version','版本说明','settings')+jump('feedback','反馈问题','compare')+'</div>'+

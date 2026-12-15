@@ -1783,11 +1783,12 @@ async function click(e){
    finally{link.removeAttribute('aria-busy');}
    return;
   }
-  if(link.hasAttribute('data-m18-mode')&&context.page?.id==='M18'){
-   if(new URL(link.href).searchParams.get('plan')===context.url.searchParams.get('plan'))return;
+  const weatherHelp=link.hasAttribute('data-m18-weather-help');
+  if((weatherHelp||link.hasAttribute('data-m18-mode'))&&context.page?.id==='M18'){
+   if(!weatherHelp&&new URL(link.href).searchParams.get('plan')===context.url.searchParams.get('plan'))return;
    const weather=app.querySelector('form[data-form=weather]');
    if(weather?.dataset.saving){pop('正在保存手填天气，请稍等。');return;}
-   if(weather?.dataset.m18Initial&&weather.dataset.m18Initial!==JSON.stringify([...new FormData(weather)])&&!confirm('当前天气条件还没保存，切换后会丢失本次输入。确定切换？'))return;
+   if(hasM18Edits(weather)&&!confirm(weatherHelp?'当前天气条件还没保存。确定打开帮助并放弃本次修改？':'当前天气条件还没保存，切换后会丢失本次输入。确定切换？'))return;
   }
   const f=document.querySelector('#m11-editor');
   if(link.hasAttribute('data-editor-retake')&&f&&context.editor){
