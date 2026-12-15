@@ -233,6 +233,19 @@ export async function bookCustodyReadback(previous,patch,stillHere){
  current.books=[next,...(prior||[]).filter(x=>x.id!==next.id)];
  return next;
 }
+export async function probeReadingDeletion(attempt,active){
+ const current=live,scope=recordScope,prior=live.reading,records=await readRecords(AbortSignal.timeout(3500));
+ if(!active()||current!==live||scope!==recordScope||current.reading!==prior)throw Error('小屋或共读已变化');
+ if(!records||typeof records!=='object'||Array.isArray(records)||Object.hasOwn(records,'reading')&&!Array.isArray(records.reading))
+  throw Error('无法核对共读记录');
+ const row=records.reading?.find(x=>x?.id===attempt.id);
+ if(!row&&attempt.demo)return {absent:false,revision:0};
+ if(!row||row.deleted===true){
+  current.reading=[...(row?[row]:[]),...(prior||[]).filter(x=>x.id!==attempt.id)];
+  return {absent:true};
+ }
+ return {absent:false,revision:row.archived?null:row._rev??1};
+}
 export async function readingEditReadback(attempt,values,stillHere){
  const current=live,prior=current.reading,priorEditions=current.editions;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});

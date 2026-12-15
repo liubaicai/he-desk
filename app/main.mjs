@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2148,15 +2148,26 @@ async function click(e){
     await mutateGarment(b,x,{archived:a==='archive'},a==='archive'?'已归档，可在收藏箱恢复':a==='restore'?'已恢复':'衣物已删除，账本未改',{exit:a!=='restore',deleted:a==='delete'});return;
    }
    if(kind==='reading'&&a==='delete'){
-    if(userFlow.session.account?.role==='viewer'||b.disabled||app.querySelector('[data-form=reading]')?.dataset.saving)return;
+    const before=context,session=userFlow.session,f=app.querySelector('[data-form=reading]');
+    if(!f||f.dataset.id!==id||session.account?.role==='viewer'||b.disabled||f.dataset.saving||f.dataset.conflict==='yes'||f.m30DeleteCheck)return;
     if(!confirm('删除共读记录后会重算阅读次数、最近喜好和成长主题的共读来源。单独记录的家长观察、藏书及账目不会删除。确定删除？'))return;
-    const before=context; b.disabled=true;
-    try{await remove(kind,x,{optimistic:true});if(context===before){go(growthNodeReturn(before.url)||growthTimelineReturn(before.url).split('#')[0]||growthTreeReturn(before.url)||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');pop('共读已删除，成长记录已更新');}}
-    catch(e){if(context===before){
-     const f=app.querySelector('[data-form=reading]');
-     if(f)reportReading(f,e.status===409?'这条记录已修改，未删除。请先查看最新记录。':'未能确认删除，请重试。',e.status===409);
+    const active=()=>context===before&&session===userFlow.session&&f.isConnected;
+    const submit=f.querySelector('[type=submit]'),attempt={id,demo:x.demo,revision:Number(f.dataset.rev)||0,session,b};
+    b.disabled=true;submit.disabled=true;f.m30Deleting=true;
+    reportReading(f,'正在删除这条共读记录…');
+    try{
+     await remove(kind,{...x,_rev:attempt.revision},{optimistic:true,signal:AbortSignal.timeout(8000)});
+     if(active())finishReadingDeletion(before);
+    }catch(e){if(active()){
+     if(e.status===409)reportReading(f,'这条记录已修改，未删除。请先查看最新记录。',true);
+     else if(!e.status||e.status>=500){f.m30DeleteCheck=attempt;await checkReadingDeletion(f,before,attempt);}
+     else reportReading(f,'未能删除，请检查后重试。');
     }}
-    finally{if(b.isConnected)b.disabled=false;}break;
+    finally{
+     f.m30Deleting=false;
+     if(active()&&!f.m30DeleteCheck&&f.dataset.conflict!=='yes'){b.disabled=false;submit.disabled=false;}
+    }
+    break;
    }
    if(kind==='books'&&a==='delete'){
     if(bookInventory(x)==='借出')throw Error('请先归还借出的图书');
@@ -2197,6 +2208,11 @@ async function click(e){
    f.pendingEdition=null;b.hidden=true;
    reportReading(f,'已确认新版次。输入仍保留，请点保存共读记录。');
    break;
+  }
+  case 'm30-delete-check':{
+   const f=b.closest('[data-form=reading]'),attempt=f?.m30DeleteCheck;
+   if(!attempt||f.m30Deleting||b.disabled||attempt.session!==userFlow.session)return;
+   await checkReadingDeletion(f,context,attempt);break;
   }
   case 'm30-refresh':{
    const f=b.closest('[data-form=reading]');if(!f||b.disabled||!confirm('重新加载会清除本页未保存的改动，确定继续？'))return;
@@ -3178,6 +3194,32 @@ function pauseSubmittedInputs(form){
   form.removeAttribute('aria-busy');
   for(const field of fields)field.disabled=false;
  };
+}
+function finishReadingDeletion(before,verified=false){
+ go(growthNodeReturn(before.url)||growthTimelineReturn(before.url).split('#')[0]||growthTreeReturn(before.url)||readingListReturn(before.url.searchParams.get('history'))||'/reading-logs');
+ pop(verified?'已核对：原共读已不在记录中，成长来源已更新':'共读已删除，成长记录已更新');
+}
+async function checkReadingDeletion(form,before,attempt){
+ const check=form.querySelector('[data-action=m30-delete-check]');
+ const active=()=>context===before&&attempt.session===userFlow.session&&form.isConnected;
+ check.disabled=true;check.hidden=true;
+ reportReading(form,'正在核对原共读记录，不会重复删除…');
+ try{
+  const result=await probeReadingDeletion(attempt,active);
+  if(!active())return;
+  delete form.m30DeleteCheck;
+  if(result.absent){finishReadingDeletion(before,true);return;}
+  if(result.revision!==attempt.revision){
+   reportReading(form,'原记录已有变化，请先载入最新版。已保留当前输入。',true);
+   return;
+  }
+  attempt.b.disabled=false;form.querySelector('[type=submit]').disabled=false;
+  reportReading(form,'原共读仍在，可以重新确认删除。');
+ }catch{if(active()){
+  reportReading(form,'暂不能确认删除结果。原输入仍在，请先核对。');
+  check.hidden=false;
+ }}
+ finally{if(check.isConnected)check.disabled=false;}
 }
 function reportReading(form,message,conflict=false){
  const status=form.querySelector('[data-m30-status]'),refresh=form.querySelector('[data-action=m30-refresh]');
@@ -4297,6 +4339,7 @@ async function submitted(e){
    const status=f.querySelector('[data-m30-status]');
    let resume;
    const confirmEdition=f.querySelector('[data-action=m30-accept-edition]');
+   if(f.m30Deleting||f.m30DeleteCheck){reportReading(f,'请先核对删除结果，当前输入仍保留。');return;}
    if(f.pendingEdition){reportReading(f,'请先核对所选新版次；共读输入仍保留。');return;}
    reportReading(f,'正在保存共读记录…');
    try{

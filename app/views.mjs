@@ -1433,11 +1433,12 @@ function reading({id,url:u,canEdit=true}){
   picker('家长评价 <small>· 选填</small>',m30Symbol('pencil'),area('家长评价','parentReview',r?.parentReview))+
   picker('页码、角色与趣事 <small>· 选填</small>',icon('book-open'),field('页码','pages',r?.pages,'text','maxlength="80"')+field('角色','characters',r?.characters,'text','maxlength="120"')+area('这次的趣事','notes',r?.notes))+
   picker('关联成长主题',media('decorations/decoration-sprout.svg'),themeLink+select('主题','growthTheme',[['inherit','随书目主题'],['','不关联'],...growthThemes],growthChoice));
- return mast+hero+`<form data-form="reading" data-id="${tx(r?.id||'')}" class="m30-editor">
+ return mast+hero+`<form data-form="reading" data-id="${tx(r?.id||'')}" data-rev="${r?._rev??(r?.demo?0:r?1:0)}" class="m30-editor">
  ${sourcePick}${body}
  <p class="m30-status" data-m30-status role="status" aria-live="polite" hidden></p>
  <button type="button" class="btn tiny" data-action="m30-accept-edition" hidden>确认所选新版次</button>
  <button type="button" class="btn tiny" data-action="m30-refresh" hidden>重新加载最新记录</button>
+ <button type="button" class="btn tiny" data-action="m30-delete-check" hidden>核对删除结果</button>
  <button class="btn primary m30-save" type="submit">${m30Symbol('save')} 保存共读记录</button>
  </form>`+(r?`<div class="m30-bottom">${control(m30Symbol('trash')+' 删除记录','delete','reading:'+r.id,'m30-delete')}${btn('查看记录',viewed.pathname+viewed.search,'tiny')}</div>`:'')+
  `<div class="m30-end-art" aria-hidden="true">${media('decorations/m30-footer-closed-original.webp')}${media('decorations/m30-footer-open-original.webp')}</div>`;
