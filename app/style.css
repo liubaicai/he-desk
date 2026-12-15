@@ -712,7 +712,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 
 /* M14: saved sets on a wardrobe rail. The layout and controls remain live. */
 .m14-head{min-height:66px;overflow:hidden;background:#fff8f0;padding:4px 12px 3px;isolation:isolate}
-.m14-head-art{position:absolute;z-index:-1;inset:0 0 0 58%;background:url('/assets/backgrounds/bg-login-house-art.webp') 64% 52%/auto 100% no-repeat;mask-image:linear-gradient(to right,transparent,#000 22%);pointer-events:none}
+.m14-head-art{position:absolute;z-index:-1;inset:0 0 0 auto;width:clamp(140px,49vw,186px);background:url('/assets/decorations/m14-heading-shelf-original.webp') right center/auto 100% no-repeat;mask-image:linear-gradient(to right,transparent,#000 24%);pointer-events:none}
 .m14-brand{display:flex;align-items:center;gap:6px;color:#243e52;line-height:1.22;white-space:nowrap}
 .m14-brand img{width:41px;height:41px;object-fit:contain}
 .m14-brand b{font-size:clamp(15px,4.1vw,21px);font-weight:900;letter-spacing:.015em}
