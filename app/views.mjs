@@ -8,7 +8,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -1786,10 +1786,19 @@ function purchaseEdit({id,url:u,canEdit}){
  const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="返回">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
  const category=e?.category||(routeB?'图书':'衣物');
- const links=e?purchaseLines(e):routeG?[{id:routeG.id,kind:'garments',name:routeG.name}]:routeB?[{id:routeB.id,kind:'books',name:routeB.name}]:[];
- const resolved=(kind,id)=>one(kind,id)||list(kind,{archive:true}).find(x=>x.id===id);
+ const inventory=['books','garments'].map(kind=>[kind,list(kind),list(kind,{archive:true})]);
+ const index=new Map(inventory.map(([kind,active,archived])=>[kind,new Map([...archived,...active].map(row=>[row.id,row]))]));
+ const resolved=(kind,id)=>index.get(kind)?.get(id);
+ const otherOrders=[...list('purchases'),...list('purchases',{archive:true})].filter(p=>p.id!==id);
+ const directClaims=new Set(otherOrders.flatMap(p=>purchaseLines(p).map(line=>line?.kind+':'+line?.id)));
+ const claimed=new Set(otherOrders.flatMap(p=>purchaseClaims(p,resolved)));
+ const claims=(kind,id)=>purchaseClaims({lines:[{kind,id}]},resolved);
+ const occupied=(kind,id)=>claims(kind,id).some(key=>claimed.has(key));
+ const requested=routeG?{id:routeG.id,kind:'garments',name:routeG.name}:routeB?{id:routeB.id,kind:'books',name:routeB.name}:null;
+ const blocked=!e&&requested&&occupied(requested.kind,requested.id);
+ const links=e?purchaseLines(e):requested&&!blocked?[requested]:[];
  const selected=new Map(links.map(l=>[l.kind+':'+l.id,l]));
- const choices=[...list('books').map(x=>({kind:'books',x})),...list('garments').map(x=>({kind:'garments',x}))];
+ const choices=inventory.flatMap(([kind,active])=>active.map(x=>({kind,x})));
  for(const l of links)if(!choices.some(a=>a.x.id===l.id&&a.kind===l.kind))choices.unshift({kind:l.kind,x:resolved(l.kind,l.id)||{id:l.id,name:l.name,archived:true}});
  const ranks=new Map(links.map((l,i)=>[l.kind+':'+l.id,i]));
  choices.sort((a,b)=>(ranks.get(a.kind+':'+a.x.id)??Infinity)-(ranks.get(b.kind+':'+b.x.id)??Infinity));
@@ -1801,9 +1810,10 @@ function purchaseEdit({id,url:u,canEdit}){
  const photo=img(item0?.photo,'','m35-cover')||'<span class="m35-cover m35-cover-icon">'+icon(primary?.kind==='garments'?'wallet':'book-set')+'</span>';
  const available=choices.map(({kind,x})=>{
   const key=kind+':'+x.id,l=selected.get(key);
-  const busy=!l&&list('purchases').some(p=>p.id!==id&&purchaseHas(p,kind,x.id));
+  const busy=!l&&occupied(kind,x.id);
+  const busyReason=busy?(directClaims.has(key)?'已记账':x.format==='set'?'含已记账的册目':'所属套装已记账'):'';
   const title=x.name+(x.format==='set'&&x.setCount?' · 共'+x.setCount+'册':'');
-  return '<label class="m35-choice" data-m35-choice data-cat="'+purchaseKinds[kind]+'" data-title="'+tx(title)+'" data-name="'+tx(x.name)+'" data-thumb="'+pic(x.photo)+'" data-kind="'+kind+'" data-key="'+tx(key)+'" data-search="'+tx([x.name,x.isbn,x.size,x.category].filter(Boolean).join(' ').toLocaleLowerCase('zh-CN'))+'"><input type="checkbox" name="linked" value="'+tx(key)+'" '+(l?'checked':'')+(busy?' disabled':'')+'> <span>'+tx(title)+'</span>'+(busy?'<small>已记账</small>':x.archived?'<small>已归档</small>':'')+'</label>';
+  return '<label class="m35-choice" data-m35-choice data-cat="'+purchaseKinds[kind]+'" data-title="'+tx(title)+'" data-name="'+tx(x.name)+'" data-thumb="'+pic(x.photo)+'" data-kind="'+kind+'" data-key="'+tx(key)+'" data-search="'+tx([x.name,x.isbn,x.size,x.category].filter(Boolean).join(' ').toLocaleLowerCase('zh-CN'))+'"><input type="checkbox" name="linked" value="'+tx(key)+'" '+(l?'checked':'')+(busy?' disabled':'')+'> <span>'+tx(title)+'</span>'+(busy?'<small>'+busyReason+'</small>':x.archived?'<small>已归档</small>':'')+'</label>';
  }).join('');
  const allocations=choices.map(({kind,x})=>{const key=kind+':'+x.id;return '<label data-m35-allocation="'+tx(key)+'" class="m35-allocation" '+(selected.has(key)?'':'hidden')+'><span>'+tx(x.name)+'</span><input type="text" inputmode="decimal" maxlength="14" name="lineCents" data-key="'+tx(key)+'" aria-label="'+tx(x.name)+' 分摊金额（元）" value="'+moneyInput(selected.get(key)?.amount)+'" placeholder="待分摊"></label>';}).join('');
  const more=(title,ico,body,open=false)=>'<details class="m35-fold" '+(open?'open':'')+'><summary>'+m35Glyph(ico)+'<span>'+title+'</span>'+icon('chevron-down')+'</summary><div class="m35-fold-body">'+body+'</div></details>';
@@ -1813,6 +1823,7 @@ function purchaseEdit({id,url:u,canEdit}){
   area('其他备注','notes',e?.notes);
  return mast+`<form id="m35-editor" class="m35-form" data-form="purchase" data-id="${tx(id)}" data-rev="${e?e._rev??(e.demo?0:1):0}">
  <section class="m35-link-card"><div data-m35-cover>${photo}</div><div class="m35-link-copy"><small data-m35-linked>${stateText}</small><strong data-m35-title>${tx(heroName)}</strong></div><button type="button" data-m35-pick aria-expanded="false">${primary?'更换':'选择'} ›</button></section>
+ ${blocked?'<p class="m35-status" role="status">这个物品或它的套装已有账目，没有重复选中它。</p>':''}
  <section class="m35-picker" hidden data-m35-picker><div class="m35-picker-bar"><h2>选择关联物品</h2><button type="button" data-m35-close class="btn tiny">完成</button></div>${select('账本类别','category',ledgerCategories,category)}${field('搜索库存','search','', 'search','maxlength="120" placeholder="名称、ISBN 或尺码"')}<div class="m35-choices">${available||'<small>还没有入库物品，可以先记一笔。</small>'}</div></section>
  <section class="m35-types"><h2>${m35Glyph('wallet')} 付款类型</h2><select name="source" hidden>${purchaseTypes.map(x=>'<option '+(x===source?'selected':'')+'>'+x+'</option>').join('')}</select><div>${typeButtons}</div></section>
  <section class="m35-money"><label for="m35-amount">${m35Glyph('coins')} 购买金额</label><div data-m35-paid ${source==='购买'?'':'hidden'}><span>¥</span><input id="m35-amount" name="amount" type="text" inputmode="decimal" maxlength="14" value="${moneyInput(e?.amount)}" placeholder="0.00" autocomplete="off"></div><p data-m35-unpriced ${source==='购买'?'hidden':''}>${source==='礼物'?'礼物不计入支出。':'价格留空，不计入支出。'}</p></section>
