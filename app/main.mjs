@@ -2022,18 +2022,25 @@ async function click(e){
    if(history.state?.internal)history.back();else go(v);break;
   }
   case 'm11-review':{
-   const current=context,f=document.querySelector('#m11-editor'),editor=current.editor;
+   const current=context,f=document.querySelector('#m11-editor'),editor=current.editor,session=userFlow.session;
    if(!f||!editor||f.dataset.saving||b.disabled)return;
-   const retained=keepEditor(f,editor);b.disabled=true;
+   const active=()=>context===current&&userFlow.session===session&&f.isConnected;
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   const caption=b.textContent;b.disabled=true;b.setAttribute('aria-busy','true');
+   const showWait=setTimeout(()=>{if(active()&&b.isConnected)b.textContent='正在核对最新记录…';},400);
    try{
-    await refreshEditorRows();
-    if(context!==current)return;
+    await refreshEditorRows(editor.id,editor.inventory,captureScope,active);
+    if(!active())return;
+    const retained=keepEditor(f,editor);
     const latest=one(editor.inventory?'garments':'drafts',editor.id);
     if(!latest||!editor.inventory&&one('garments',editor.id)){editorMemory=null;render();return;}
     editorMemory={...retained,revision:baseRev(latest),review:true};
     render();
-   }catch(e){if(context===current)setEditorStatus(f,e.message+'，输入仍保留，请稍后再试。',true);}
-   finally{b.disabled=false;}
+   }catch{if(active())setEditorStatus(f,'暂时未能核对最新记录，输入仍保留，请稍后再试。',true);}
+   finally{
+    clearTimeout(showWait);
+    if(b.isConnected){b.disabled=false;b.textContent=caption;b.removeAttribute('aria-busy');}
+   }
    break;
   }
   case 'care':modal('更新洗护状态',['可穿','待洗','晾晒','收纳'].map(s=>control(s,'set-care',v+':'+s)).join(''));break;

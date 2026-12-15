@@ -666,6 +666,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m11-editor-status{padding:7px 8px;border-radius:8px;background:#fff2db;border:1px solid #ead6b3;color:#624a3c;font-size:13px}
 .m11-editor-status:has(button){display:grid;gap:5px}
 .m11-editor-status .btn{justify-self:start}
+.m11-editor-status [data-action=m11-review]{min-height:44px}
 .m11-next{display:flex;align-items:center;gap:9px;min-height:36px;padding:4px 11px;border-radius:11px;background:#fff8ee;color:#263843;font-size:15px;font-weight:800;box-shadow:0 2px 4px #997f6325}
 .m11-next span{flex:1}
 .m11-next input{appearance:none;background:#a1a7a8;width:40px;height:23px;border:1px solid #959f9f;border-radius:16px;padding:0;margin:0;position:relative;cursor:pointer}

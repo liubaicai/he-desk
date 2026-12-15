@@ -363,7 +363,18 @@ export async function refreshPurchases(active,signal=AbortSignal.timeout(8000)){
  if(active())live.purchases=records.purchases||[];
 }
 export async function refreshGarments(active=()=>true,signal){const current=live,records=await readRecords(signal);if(live!==current)throw Error('小屋已切换');if(active())live.garments=records.garments||[];}
-export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];live.draftLastSaved=records.draftLastSaved||{};}
+export async function refreshEditorRows(id,inventory,captureScope,stillHere){
+ const current=live,scope=recordScope,garments=current.garments,drafts=current.drafts,signal=AbortSignal.timeout(6500);
+ const active=()=>stillHere()&&live===current&&recordScope===scope&&current.garments===garments&&current.drafts===drafts;
+ const garment=await exactScopedReceipt('garments','garment',id,captureScope,signal);
+ if(!active())throw Error('衣物或小屋已变化');
+ if(!inventory&&(!garment||garment.archived||garment.deleted))
+  await refreshExactDraft(id,captureScope,active,signal);
+ if(!stillHere()||live!==current||recordScope!==scope||current.garments!==garments)
+  throw Error('衣物或小屋已变化');
+ const others=(garments||[]).filter(x=>x.id!==id);
+ current.garments=garment?[garment,...others]:others;
+}
 export async function refreshOutfits(active=()=>true,signal){
  const current=live,records=await readRecords(signal);
  if(live!==current||!active())throw Error('小屋已切换');
