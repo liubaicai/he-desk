@@ -2481,18 +2481,20 @@ function unavailable({url,startup=false,errorKind,settingsIdentity,sourceAllowed
   const to=new URL(requested,url.origin);
   if(to.origin===url.origin&&sourceAllowed?.(to))source=to.pathname+to.search+to.hash;
  }catch{}
+ const localForbidden=kind==='forbidden'&&settingsIdentity?.mode==='local';
+ const noOfflineSource=kind==='offline'&&!startup&&url?.pathname==='/offline'&&!source;
  const data={
   missing:['这个页面暂时找不到了。','内容可能已移走，或链接已经失效。','404'],
-  forbidden:['现在无法访问','此页面仅向家庭管理员开放。你可以请家庭管理员核对权限，或换一个家长账号。','ui-state-empty-tasks.svg'],
-  offline:['暂时连不上小屋','先检查网络。重试会留在原页面；已经保存在小屋里的草稿不会因此被清空。','ui-state-empty-tasks.svg'],
+  forbidden:['现在无法访问','此页面仅向家庭管理员开放。'+(localForbidden?'本机模式不能切换邮箱账号。你可以返回今日小屋或查看帮助。':'你可以请家庭管理员核对权限，或换一个家长账号。'),'ui-state-empty-tasks.svg'],
+  offline:['暂时连不上小屋','先检查网络。'+(noOfflineSource?'没有可恢复的原页面地址，重试会打开今日小屋。':'重试会回到原页面。')+'已经保存在小屋里的草稿不会因此被清空。','ui-state-empty-tasks.svg'],
   render:['这个页面暂时打不开','小屋已连上，但打开这页时出了问题。重试会留在原页面；已保存的记录不会因此被清空。','ui-state-empty-tasks.svg']
  }[kind];
  return '<header class="m51-head"><a href="/today" aria-label="回到今日小屋">'+icon('back')+'</a>'+media('brand/wordmark-zh-light.svg','m51-brand')+'</header>'+
  '<section class="m51-hero">'+(kind==='missing'?'<div class="m51-art m51-art-reference" aria-hidden="true"><img alt="" src="/assets/decorations/m51-missing-original.webp" width="744" height="445"></div>':'<div class="m51-art" aria-hidden="true">'+media('decorations/prop-whale-plush.webp','m51-whale')+media('decorations/prop-pothos-thumb.webp','m51-plant')+'<div class="m51-door"><b>'+(kind==='forbidden'?'403':kind==='render'?'异常':'离线')+'</b></div></div>')+'<h1>'+data[0]+'</h1><p>'+data[1]+'</p></section>'+
- '<div class="m51-actions">'+(['offline','render'].includes(kind)?(kind==='offline'&&source?'<a class="btn primary" data-native href="'+tx(source)+'">返回原页面重试</a>':control('重新加载','m51-retry','','primary')):
- kind==='forbidden'?(settingsIdentity?.mode==='mail'&&settingsIdentity.account?control('切换家长账号','family-switch',source,'primary'):btn('登录家长账号','/auth/login'+(source?'?returnTo='+encodeURIComponent(source):''),'primary')):
+ '<div class="m51-actions">'+(['offline','render'].includes(kind)?(kind==='offline'&&source?'<a class="btn primary" data-native href="'+tx(source)+'">返回原页面重试</a>':control(noOfflineSource?'重试打开小屋':'重新加载','m51-retry',noOfflineSource?'today':'','primary')):
+ kind==='forbidden'?(localForbidden?btn('回到今日小屋','/today','primary'):settingsIdentity?.mode==='mail'&&settingsIdentity.account?control('切换家长账号','family-switch',source,'primary'):btn('登录家长账号','/auth/login'+(source?'?returnTo='+encodeURIComponent(source):''),'primary')):
  btn('回到今日小屋','/today','primary'))+(source&&kind!=='offline'?btn('返回上一页',source,''):'')+
- (kind!=='missing'?btn('回到今日小屋','/today',''):'')+'</div>'+btn(icon('book-open')+'需要帮助？查看使用说明','/help','m51-help');
+ (kind!=='missing'&&!localForbidden?btn('回到今日小屋','/today',''):'')+'</div>'+btn(icon('book-open')+'需要帮助？查看使用说明','/help','m51-help');
 }
 function fallback({page}){
  if(!page||page.id==='M51')return unavailable({url:new URL('/not-found',location.origin)});

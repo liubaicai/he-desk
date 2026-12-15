@@ -2187,7 +2187,7 @@ async function click(e){
    finally{if(b.isConnected)b.disabled=false;}
    break;
   }
-  case 'm51-retry':location.reload();return;
+  case 'm51-retry':if(v==='today'&&location.pathname==='/offline')location.replace('/today');else location.reload();return;
   case 'm50-copy':{
    if(context.page?.id!=='M50')return;
    const summary=['小鲸成长屋手机版','页面：帮助与产品说明','应用版本：'+String(manifest.appVersion||'未标记'),'摘要不含照片、账号、邀请链接或家庭记录。'].join('\n');
