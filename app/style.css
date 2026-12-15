@@ -2565,3 +2565,10 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m20-main .search input{font-size:16px}
 .m20-main{gap:6px}
 .m20-brand{height:36px}
+
+.m12-basket-art{position:absolute;right:0;bottom:0;width:clamp(31px,9.8vw,45px);height:auto;pointer-events:none;opacity:.9}
+.m12-title .btn{min-height:44px}
+.m12-title>a:first-child{width:44px;min-height:44px}
+.m12-toggle a{position:relative;isolation:isolate;min-width:44px;min-height:44px;border-radius:6px}
+.m12-toggle a[aria-current=true]{background:none}
+.m12-toggle a[aria-current=true]::before{content:"";position:absolute;inset:5px 0;border-radius:28px;background:linear-gradient(#7098a9,#41687e);z-index:-1;pointer-events:none}

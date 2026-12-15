@@ -440,7 +440,7 @@ function garmentDetail({id,url:u,canEdit}){
  const purchaseRow=purchase||canEdit?`<a class="m12-row m12-purchase" href="${tx(linked)}">${glyph('cart')}<b>购买摘要</b>${cost}</a>`:`<div class="m12-row m12-purchase">${glyph('cart')}<b>购买摘要</b>${cost}</div>`;
  const row=(art,name,href,num)=>`<a class="m12-row" href="${tx(href)}">${art}<b>${name}</b><span class="m12-num">${num}</span>${arrow}</a>`;
  return title+
- `<section class="m12-hero"><div class="m12-props" aria-hidden="true">${media('decorations/m12-cabinet-original.webp','m12-cabinet-art')}</div>
+ `<section class="m12-hero"><div class="m12-props" aria-hidden="true">${media('decorations/m12-cabinet-original.webp','m12-cabinet-art')}${media('decorations/m12-basket-original.webp','m12-basket-art')}</div>
  <div class="m12-product">${photo}</div><div class="m12-ident"><h2>${tx(g.name)}</h2><div class="m12-toggle"><a href="${tx(detail(false))}" ${back?'':'aria-current="true"'}>正面</a><a href="${tx(detail(true))}" ${back?'aria-current="true"':''}>背面</a></div>${picture?'<span class="m12-photo-hint">点按照片放大</span>':''}${g.lifecycle&&g.lifecycle!=='在用'?`<small>${tx(g.lifecycle)}</small>`:''}</div></section>
  ${metrics}
  <section class="m12-care"><span class="m12-washer" aria-hidden="true"></span><div><small>洗护状态</small><strong class="${g.care==='可穿'?'clean':''}">${tx(g.care||'待确认')}</strong></div>${canEdit?control('改为'+nextCare+' '+arrow,'set-care',id+':'+nextCare,'m12-care-change'):''}</section>
