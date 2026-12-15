@@ -2149,7 +2149,7 @@ async function click(e){
    }
    if(kind==='reading'&&a==='delete'){
     const before=context,session=userFlow.session,f=app.querySelector('[data-form=reading]');
-    if(!f||f.dataset.id!==id||session.account?.role==='viewer'||b.disabled||f.dataset.saving||f.dataset.conflict==='yes'||f.m30DeleteCheck)return;
+    if(!f||f.dataset.id!==id||session.account?.role==='viewer'||b.disabled||f.dataset.saving||f.dataset.conflict==='yes'||f.m30Deleting||f.m30DeleteCheck||f.m30Reloading)return;
     if(!confirm('删除共读记录后会重算阅读次数、最近喜好和成长主题的共读来源。单独记录的家长观察、藏书及账目不会删除。确定删除？'))return;
     const active=()=>context===before&&session===userFlow.session&&f.isConnected;
     const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
@@ -2216,9 +2216,14 @@ async function click(e){
    await checkReadingDeletion(f,context,attempt);break;
   }
   case 'm30-refresh':{
-   const f=b.closest('[data-form=reading]');if(!f||b.disabled||!confirm('重新加载会清除本页未保存的改动，确定继续？'))return;
-   const before=context;b.disabled=true;
-   try{await refreshReadingInputs();if(context===before){
+   const f=b.closest('[data-form=reading]');
+   if(!f||b.disabled||f.dataset.saving||f.m30Deleting||f.m30DeleteCheck||f.m30Reloading||
+      !confirm('成功载入最新版后会放弃本页未保存的改动，确定继续？'))return;
+   const before=context,session=userFlow.session,locked=[...f.elements,...app.querySelectorAll('.m30-delete')].filter(e=>'disabled'in e&&!e.disabled);
+   const active=()=>context===before&&session===userFlow.session&&f.isConnected;
+   f.m30Reloading=true;f.setAttribute('aria-busy','true');for(const field of locked)field.disabled=true;
+   reportReading(f,'正在读取最新共读记录…');
+   try{await refreshReadingInputs(AbortSignal.timeout(8000),active);if(active()){
     const saved=f.dataset.requestId&&one('reading',f.dataset.requestId);
     const history=readingListReturn(before.url.searchParams.get('history'))||'/reading-logs';
     const returnQ=new URLSearchParams({mode:'view',history});
@@ -2226,8 +2231,11 @@ async function click(e){
     if(saved)go('/reading-logs/'+encodeURIComponent(saved.id)+'?'+returnQ);
     else render();
    }}
-   catch{if(context===before)reportReading(f,'未能加载最新记录，可重试。',true);}
-   finally{if(b.isConnected)b.disabled=false;}
+   catch{if(active())reportReading(f,'未能加载最新记录，当前输入仍保留。可重试。',true);}
+   finally{
+    f.m30Reloading=false;
+    if(f.isConnected){f.removeAttribute('aria-busy');for(const field of locked)field.disabled=false;}
+   }
    break;
   }
   case 'm32-refresh': await loadObservation(b);break;
@@ -4341,6 +4349,7 @@ async function submitted(e){
    let resume;
    const confirmEdition=f.querySelector('[data-action=m30-accept-edition]');
    if(f.m30Deleting||f.m30DeleteCheck){reportReading(f,'请先核对删除结果，当前输入仍保留。');return;}
+   if(f.m30Reloading){reportReading(f,'正在读取最新共读记录…');return;}
    if(f.pendingEdition){reportReading(f,'请先核对所选新版次；共读输入仍保留。');return;}
    reportReading(f,'正在保存共读记录…');
    try{
@@ -4532,7 +4541,7 @@ async function submitted(e){
    }finally{delete f.dataset.saving;resume?.();}
   }
   pop('已保存');
- }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict&&!f.m30Deleting&&!f.m30DeleteCheck)button.disabled=false;}}
+ }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict&&!f.m30Deleting&&!f.m30DeleteCheck&&!f.m30Reloading)button.disabled=false;}}
 }
 function syncM18Date(f){
  const label=f?.querySelector('[data-m18-date-text]');

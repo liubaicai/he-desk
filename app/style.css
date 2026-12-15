@@ -1430,6 +1430,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m30-fold[open] summary>img:last-child{transform:rotate(180deg)}
 .m30-fold-body{display:grid;gap:8px;padding:3px 10px 10px}.m30-fold-body fieldset:not([hidden]){display:grid;gap:8px}.m30-theme-link{justify-self:start}
 .m30-save{width:100%;border-radius:21px;min-height:45px;font-size:17px;font-weight:850;margin-top:4px;letter-spacing:.025em}
+.m30-editor :is([data-action=m30-refresh],[data-action=m30-delete-check]){min-height:44px}
 .m30-save svg{height:19px;width:19px}.m30-save:disabled{opacity:.69;cursor:wait}.m30-status{padding:7px 9px;background:#f0ebe1;color:#4d5859;border-radius:9px}
 .m30-bottom{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:-4px}
 .m30-delete{color:#b65b40;background:transparent;border:0;font-size:13px;min-height:38px}

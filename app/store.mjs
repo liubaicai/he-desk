@@ -74,11 +74,13 @@ export async function loadJoinedFamily(scope,stillHere,signal,nextRecordScope=nu
  if(live!==current||!stillHere())return false;
  live=records;recordScope=nextRecordScope;return true;
 }
-export async function refreshReadingInputs(signal,stillHere=()=>true){
- const current=live,records=await readRecords(signal);
- if(live!==current)throw Error('小屋已切换');
+export async function refreshReadingInputs(signal=AbortSignal.timeout(8000),stillHere=()=>true){
+ const kinds=['reading','books','editions'],current=live,scope=recordScope,prior=kinds.map(k=>live[k]),records=await readRecords(signal);
+ if(live!==current||recordScope!==scope||kinds.some((k,i)=>current[k]!==prior[i]))throw Error('小屋或共读资料已变化');
  if(!stillHere())return;
- for(const k of ['reading','books','editions'])live[k]=records[k]||[];
+ if(!records||typeof records!=='object'||Array.isArray(records)||kinds.some(k=>Object.hasOwn(records,k)&&!Array.isArray(records[k])))
+  throw Error('共读资料不完整');
+ for(const k of kinds)live[k]=records[k]||[];
 }
 export async function refreshObservation(id,stillHere){
  const current=live,prior=live.observations,records=await readRecords();
