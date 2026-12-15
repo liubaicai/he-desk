@@ -714,6 +714,13 @@ function recommendationReadReturn(values){
  const params=recommendationReturnParams(values,'owned');
  return params?'/books/recommendations?'+params:'';
 }
+function catalogReadingReturn(row,query){
+ const params=new URLSearchParams(),isbn=isbnKey(row.isbn);
+ const local=query.getAll('fromLocalISBN'),discovery=recommendationReturnParams(query.getAll('fromRecommendation'),'discover');
+ if(isbn&&local.length===1&&local[0]===isbn)params.set('fromLocalISBN',isbn);
+ if(discovery)params.set('fromRecommendation',String(discovery));
+ return '/catalog/books/'+encodeURIComponent(row.id)+(params.size?'?'+params:'');
+}
 function localBookReturn(value,id){
  const path='/books/'+encodeURIComponent(id);
  if(typeof value!=='string'||!(value===path||value.startsWith(path+'?')))return '';
@@ -1128,7 +1135,10 @@ function catalogDetail({id,url,canEdit}){
  const e=one('editions',id),isbn=isbnKey(e?.isbn);
  const source=url.searchParams.getAll('fromLocalISBN');
  const fromLocal=!!isbn&&!e.archived&&source.length===1&&source[0]===isbn;
- const backParams=recommendationReturnParams(url.searchParams.getAll('fromRecommendation'),'discover')||new URLSearchParams({mode:'discover'});
+ const discoveryOrigin=recommendationReturnParams(url.searchParams.getAll('fromRecommendation'),'discover');
+ const backParams=new URLSearchParams(discoveryOrigin||{mode:'discover'});
+ const readingScope={editionId:id,fromCatalog:id,...(fromLocal?{fromLocalISBN:isbn}:{}),
+  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})};
  if(fromLocal){backParams.set('isbn',isbn);backParams.set('checked','1');}
  const back='/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
  const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+tx(back)+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
@@ -1150,7 +1160,7 @@ function catalogDetail({id,url,canEdit}){
  (manualFields.length?'<small>手动编辑：'+tx(manualFields.join('、'))+'。匹配仅核验 ISBN。</small>':'')+(e.provenance?'<p>来源备注：'+tx(e.provenance)+'</p>':'')+'</section>'+
  '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(same?'本机已有同 ISBN 版次记录，可先核对藏书。':hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p>'+(same?btn('查看同 ISBN 藏书',bookPath(same),'tiny'):'')+'</section>'+
  '<div class="m54-actions">'+btn('买前查重','/books/check?q='+encodeURIComponent(ref),'tiny')+btn('比较内容','/books/compare?left='+encodeURIComponent(compareBookRef('catalog',id)),'tiny')+saveWish+'</div>'+
- (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?'+new URLSearchParams({editionId:id,fromCatalog:id}),'primary')+'</div>':'')+
+ (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?'+new URLSearchParams(readingScope),'primary')+'</div>':'')+
  (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'');
 }
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
@@ -1168,7 +1178,7 @@ function reading({id,url:u,canEdit=true}){
  const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&(bookEditReadingReturn(q,originBook,key=>one('books',key))||localBookReturn(q.get('returnTo'),originBook));
  const catalogOrigin=q.getAll('fromCatalog'),catalogRow=selected.catalog;
  const fromCatalog=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&!selected.book&&catalogRow&&!catalogRow.archived&&
-  catalogOrigin.length===1&&catalogOrigin[0]===catalogRow.id?'/catalog/books/'+encodeURIComponent(catalogRow.id):'';
+  catalogOrigin.length===1&&catalogOrigin[0]===catalogRow.id?catalogReadingReturn(catalogRow,q):'';
  const todayOrigin=q.getAll('fromToday'),fromToday=!id&&u.pathname==='/reading-logs/new'&&todayOrigin.length===1&&todayOrigin[0]==='1'&&!selected.invalid&&
   selected.book&&!selected.book.archived&&bookInventory(selected.book)==='在家'?'/today#today-reading':'';
  const fromRecommendation=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&selected.book&&!selected.book.archived?
