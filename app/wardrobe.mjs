@@ -13,6 +13,7 @@ export const wardrobeBays=[
 export const garmentBay=g=>wardrobeBays.find(b=>b.categories.includes(g?.category))||wardrobeBays[3];
 const reminderAlert=/^(temporary|shortage|fit)-[0-6]$/;
 const reminderStates=['open','snoozed','done'],reminderKinds=['laundry','size','stock'];
+const wardrobePageNumber=/^[1-9]\d{0,5}$/;
 const wardrobeKeys=[...garmentFilters,'bay','wearable','alert','remindStatus','remindType'];
 export function reminderWardrobeLink(id,status,type){
  if(!reminderAlert.test(id||''))return '/wardrobe/items';
@@ -34,7 +35,8 @@ export function wardrobeURL(path,input,overrides={}){
   const value=Object.hasOwn(overrides,k)?overrides[k]:input.get(k);
   if(value)p.set(k,value);
  }
- if(path==='/wardrobe'){p.delete('batch');p.delete('page');p.delete('alert');}
+ if(path==='/wardrobe'){p.delete('batch');p.delete('alert');}
+ if((!Object.hasOwn(overrides,'page')&&input.getAll('page').length!==1)||!wardrobePageNumber.test(p.get('page')||''))p.delete('page');
  if(input.getAll('alert').length>1||!reminderAlert.test(p.get('alert')||''))p.delete('alert');
  if(!p.has('alert')||input.getAll('remindStatus').length>1||!reminderStates.includes(p.get('remindStatus')))p.delete('remindStatus');
  if(!p.has('alert')||input.getAll('remindType').length>1||!reminderKinds.includes(p.get('remindType')))p.delete('remindType');
@@ -107,7 +109,7 @@ export function wardrobeOriginURL(path,input,overrides={}){
 }
 export function wardrobePage(rows,input,size=16){
  const last=Math.max(1,Math.ceil(rows.length/size));const raw=input.get('page');
- const page=/^[1-9]\d{0,5}$/.test(raw||'')?Math.min(Number(raw),last):1;
+ const page=input.getAll('page').length===1&&wardrobePageNumber.test(raw||'')?Math.min(Number(raw),last):1;
  return {page,last,items:rows.slice((page-1)*size,page*size)};
 }
 export const garmentDisposition=g=>g?.lifecycle==='已送人'?'gifted':g?.lifecycle==='已出售'?'sold':g?.lifecycle==='已退货'?'returned':'';

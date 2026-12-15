@@ -205,17 +205,17 @@ function closet({url:u,canEdit}){
  const listURL=wardrobeURL('/wardrobe/items',p);
  const patches={hang:'decoration-leaf.svg',fold:'decoration-sun.svg',shoe:'decoration-sparkle.svg'};
  const seasonLinks=[['','全部'],['春秋','春秋'],['夏季','夏季'],['秋冬','冬季'],['四季','四季']].map(([value,label],i)=>
-  `<a href="${tx(wardrobeURL('/wardrobe',p,{season:value}))}" class="chip" ${f.season===value?'aria-current="true"':''}>${i&&i<=3?media('decorations/'+Object.values(patches)[i-1]):''}${label}</a>`).join('');
+  `<a href="${tx(wardrobeURL('/wardrobe',p,{season:value,...(f.season===value?{}:{page:''})}))}" class="chip" ${f.season===value?'aria-current="true"':''}>${i&&i<=3?media('decorations/'+Object.values(patches)[i-1]):''}${label}</a>`).join('');
  const visible=wardrobeBays.filter(b=>!bay||bay===b.id).filter(b=>!f.category||b.id===garmentBay({category:f.category}).id);
  const searchCabinet=`<details class="m08-find" ${f.q?'open':''}><summary aria-label="查找衣物">${icon('search')}</summary><form data-form="m08-find" role="search"><input type="search" name="q" maxlength="140" aria-label="搜索衣物名称或尺码" placeholder="名称或尺码" value="${tx(f.q)}"><button type="submit" class="btn tiny">查找</button>${f.q?btn('清除关键词',wardrobeURL('/wardrobe',p,{q:'',page:''}),'tiny'):''}</form></details>`;
 
  const rooms=visible.map(b=>{
   const rows=gs.filter(g=>garmentBay(g).id===b.id);
   if(b.id==='accessory'&&!rows.length&&!bay&&!f.category)return '';
-  const more=wardrobeURL('/wardrobe/items',p,{bay:b.id});
+  const more=wardrobeURL('/wardrobe/items',p,{bay:b.id,page:''});
   return `<section class="m08-bay bay-${b.id}" data-bay="${b.id}" aria-label="${b.name}">
    <a class="m08-bay-label" href="${tx(more)}">${wardrobeGlyph(b.id)}<span>${b.name} <b>${rows.length}</b></span></a>
-   <div class="m08-bay-content">${rows.length?`<div class="m08-rack">${rows.slice(0,b.limit).map(g=>`<a id="${tx(garmentRowId(g.id))}" class="m08-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}" href="${tx(wardrobeOriginURL(garmentURL(g),p,{from:'cabinet',page:'',side:''}))}">${shelfPhoto(g)}</a>`).join('')}</div>`:'<p class="m08-empty-bay">这一格还空着</p>'}
+   <div class="m08-bay-content">${rows.length?`<div class="m08-rack">${rows.slice(0,b.limit).map(g=>`<a id="${tx(garmentRowId(g.id))}" class="m08-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}" href="${tx(wardrobeOriginURL(garmentURL(g),p,{from:'cabinet',side:''}))}">${shelfPhoto(g)}</a>`).join('')}</div>`:'<p class="m08-empty-bay">这一格还空着</p>'}
    ${b.id==='shoe'?cabinetDrawerFront:''}
    ${rows.length>b.limit?`<a class="m08-more" href="${tx(more)}">还有 ${rows.length-b.limit} 件 ›</a>`:''}</div>
   </section>`;
@@ -246,7 +246,7 @@ function garmentList({url:u,canEdit}){
  const {f,bay,matches:gs,wearable,wash}=wardrobeQuery(alertIds?all.filter(g=>alertIds.has(g.id)):all,p);
  const multi=canEdit&&p.get('batch')==='1';
  const {page,last,items}=wardrobePage(gs,p),path='/wardrobe/items';
- const back=alertId?reminderWardrobeBack(p):wardrobeURL('/wardrobe',p),clear=path+(multi?'?batch=1':'');
+ const back=alertId?reminderWardrobeBack(p):wardrobeURL('/wardrobe',p,{page:page>1?page:''}),clear=path+(multi?'?batch=1':'');
  const lists=[['类别','category',cats],['季节','season',seasons],['合身','fit',fit],['洗护','care',care],['尺码','size',[...new Set(list('garments').map(x=>x.size).filter(Boolean))].sort()]];
  const active=garmentFilters.filter(k=>f[k]&&k!=='q'&&k!=='sort');
  const toggle=(k,value,label)=>chip(f[k]===value?label+' ×':label,wardrobeURL(path,p,{[k]:f[k]===value?'':value,page:''}),f[k]===value);
