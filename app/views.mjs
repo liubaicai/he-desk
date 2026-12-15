@@ -47,8 +47,8 @@ const garmentURL=x=>'/wardrobe/items/'+x.id, bookURL=x=>(x.format==='set'?'/book
 const linkRows=(rows)=>rows.map(r=>item(...r)).join('');
 
 function dataSettings(){
- const band=(mark,title,subtitle,cls='')=>`<div class="data-band ${cls}"><i aria-hidden="true">${mark}</i><div><h2>${title}</h2><small>${subtitle}</small></div></div>`;
- return '<header class="m45-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>数据导出与备份</h1>'+media('brand/wordmark-zh-light.svg','m45-brand')+media('decorations/prop-oak-plank-thumb.webp','m45-plank')+media('decorations/decoration-little-book.svg','m45-book')+'</header>'+
+ const band=(mark,title,subtitle,cls='')=>`<div class="data-band ${cls}"><i aria-hidden="true">${mark}</i><div><h2>${title}</h2><small>${subtitle}</small></div>${cls==='warm'?media('decorations/m45-export-recent-original.webp','m45-recent-art'):''}</div>`;
+ return '<header class="m45-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>数据导出与备份</h1>'+media('brand/wordmark-zh-light.svg','m45-brand')+media('decorations/m45-export-shelf-original.webp','m45-shelf-art')+'</header>'+
  card(band('↓','导出家庭数据','将小屋记录保存为本地文件')+
  `<form class="data-form" data-form="export-records">
  <fieldset class="data-options"><legend class="visuallyhidden">导出格式</legend><span aria-hidden="true">导出格式</span><label><input type="radio" name="format" value="json" checked> JSON</label><label><input type="radio" name="format" value="csv"> CSV</label></fieldset>
@@ -60,7 +60,7 @@ function dataSettings(){
  card(band('◷','最近导出','下载仅向当前小屋管理员提供','warm')+
  '<p data-export-status role="status" aria-live="polite">本次打开页面后还没有导出。不会在服务器生成共享链接。</p><button type="button" data-action="m45-cancel" class="btn m45-cancel" hidden>取消本次下载</button><button type="button" data-action="m45-repeat" class="btn tiny m45-repeat" hidden>重新下载上次选项</button>','data-card')+
  card(band('▤','最近备份与恢复','自动备份尚未配置','pink')+
- '<details class="data-range"><summary>查看恢复流程</summary><ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境对当前保护快照和候选快照运行只读预检，核对版本、家庭范围、原图与已删除素材。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></details>','data-card');
+ '<details class="data-range m45-restore"><summary>查看恢复流程</summary><div class="m45-restore-guide">'+media('decorations/m45-export-restore-original.webp','m45-restore-art')+'<ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境对当前保护快照和候选快照运行只读预检，核对版本、家庭范围、原图与已删除素材。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></div></details>','data-card');
 }
 function privacySettings({settingsIdentity}){
  const manage=settingsIdentity?.mode==='local'||settingsIdentity?.account?.role==='admin';
