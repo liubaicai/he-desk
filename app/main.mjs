@@ -405,20 +405,57 @@ function openCoverCompare(intake){
  <div class="m21-sources"><label class="btn">拍封面<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" capture="environment" data-cover-file aria-label="拍封面"></label>
  <label class="btn">选相册<input class="visuallyhidden" type="file" accept="${localPhotoAccept}" data-cover-file aria-label="从相册选封面"></label></div>
  <p data-cover-status role="status">可随时返回，改用书名或扫 ISBN。</p><div data-cover-result></div>
+ <section data-cover-ocr hidden>
+  <button type="button" class="btn tiny" data-cover-ocr-run disabled>读封面文字（本机）</button>
+  <small>首次需下载约 16 MB 本机识别资料。照片不会上传。文字可能读错，请核对后再搜索。</small>
+  <p data-cover-ocr-status role="status" hidden></p><div data-cover-ocr-results></div>
+ </section>
  ${/^\/books\/new(?:\?|$)/.test(intake)?btn('转到图书录入',intake,'tiny'):''}</section>`);
  const panel=sheet.querySelector('.m26-local-cover'),line=panel.querySelector('[data-cover-status]'),result=panel.querySelector('[data-cover-result]');
- let pending;
+ const ocr=panel.querySelector('[data-cover-ocr]'),ocrButton=ocr.querySelector('[data-cover-ocr-run]');
+ const ocrStatus=ocr.querySelector('[data-cover-ocr-status]'),ocrResults=ocr.querySelector('[data-cover-ocr-results]');
+ ocr.hidden=typeof Worker!=='function'||typeof createImageBitmap!=='function'||!globalThis.WebAssembly;
+ let pending,ocrTask,picked;
+ const panelActive=()=>context===origin&&sheet.open&&panel.isConnected;
+ const resetOCR=()=>{ocrTask?.abort();picked=null;ocrButton.disabled=true;ocrStatus.hidden=true;ocrResults.replaceChildren();};
+ const ocrMessage=value=>{ocrStatus.hidden=false;ocrStatus.textContent=value;};
+ ocrButton.addEventListener('click',async ()=>{
+  if(!picked||ocrButton.disabled||!panelActive())return;
+  const file=picked,task=new AbortController();ocrTask=task;ocrButton.disabled=true;ocrResults.replaceChildren();
+  const active=()=>panelActive()&&ocrTask===task&&picked===file&&!task.signal.aborted;
+  ocrMessage('正在此设备读取封面文字，首次需要加载识别资料…');
+  const deadline=setTimeout(()=>{if(active()){task.abort();ocrMessage('本机读取未完成，可重试、手动输入或扫 ISBN。');ocrButton.disabled=false;}},25000);
+  try{
+   const {readLocalCoverWords}=await import('./cover-ocr.mjs');
+   if(!active())return;
+   const words=await readLocalCoverWords(file,task.signal);
+   if(!active())return;
+   ocrMessage(words.length?'选择要核对的文字，只填入搜索框。':'没有读出清楚的文字。可换一张照片、手动输入或扫 ISBN。');
+   for(const word of words){
+    const b=document.createElement('button');b.className='btn tiny';b.type='button';b.textContent=word;
+    b.addEventListener('click',()=>{
+     if(!active())return;
+     const input=app.querySelector('[data-form="book-check"] input[name=q]');
+     if(!input)return;
+     input.value=word;sheet.close();input.focus();
+    });
+    ocrResults.append(b);
+   }
+  }catch{if(active())ocrMessage('本机没能完成读字，可手动输入书名或扫 ISBN。');}
+  finally{clearTimeout(deadline);if(active())ocrButton.disabled=false;}
+ });
  panel.addEventListener('change',async e=>{
   const input=e.target;if(!input.matches('[data-cover-file]'))return;
   const file=input.files[0];input.value='';if(!file)return;
-  pending?.abort();const ctrl=new AbortController();pending=ctrl;
-  const current=()=>context===origin&&sheet.open&&panel.isConnected&&!ctrl.signal.aborted;
+  resetOCR();pending?.abort();const ctrl=new AbortController();pending=ctrl;
+  const current=()=>panelActive()&&!ctrl.signal.aborted;
   line.textContent='正在此设备比较封面…';result.replaceChildren();
   const timeout=setTimeout(()=>{if(current()){ctrl.abort();line.textContent='封面对比暂未完成，可改用书名或扫 ISBN。';}},8000);
   try{
    let type;
    try{type=await validateLocalPhoto(file);}catch(error){if(current())line.textContent=error.message+'，也可改用书名或扫 ISBN。';return;}
    if(!current())return;
+   picked=file;ocrButton.disabled=false;
    const source=file.type?file:file.slice(0,file.size,type);
    const r=await compareSavedCovers(source,list('books'),ctrl.signal);if(!current())return;
    const coverage=r.checked?'已比较 '+r.checked+' / '+r.total+' 张可比封面。':'';
@@ -427,7 +464,7 @@ function openCoverCompare(intake){
    const a=document.createElement('a');a.className='btn tiny';a.href='/books/'+encodeURIComponent(r.candidate.id);a.textContent='查看藏书《'+r.candidate.name+'》';result.append(a);
   }catch{if(current())line.textContent='未能读到这张封面，可重拍或改用书名和 ISBN。';}finally{clearTimeout(timeout);}
  });
- sheet.addEventListener('close',()=>pending?.abort(),{once:true});
+ sheet.addEventListener('close',()=>{pending?.abort();ocrTask?.abort();},{once:true});
 }
 document.addEventListener('change',async e=>{
  const target=e.target;if(!target.matches('[data-isbn-photo]'))return;

@@ -24,6 +24,7 @@ import {exportAPI} from './export-server.mjs';
 import {isbnKey,candidates,bookStates} from './books.mjs';
 import {readBookEditor,bookEditorInventory,bookEditorMembers,bookEditorPurchase,bookMediaFields,editSetMember} from './book-editor.mjs';
 import {createHash} from 'node:crypto';
+import {coverOCRResources} from './cover-ocr-resources.mjs';
 import {updateReminderConditions} from './wardrobe.mjs';
 
 const gzipStatic=promisify(gzip);
@@ -119,6 +120,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media});
   const exportData=exportAPI(db,family,all);
+  const coverResources=coverOCRResources(root,acceptsGzip);
   const server=serverFactory(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -832,6 +834,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         }
       }
       if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'方式不支持'});
+      if(await coverResources(req,res,p))return;
       const prefixes={'/assets/':'public/assets','/app/':'app','/vendor/three/':'node_modules/three'};
       const pre=Object.keys(prefixes).find(k=>p.startsWith(k));
       let target, code=200;
@@ -840,7 +843,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       else if(p.startsWith('/vendor/isbn-decoder'))return json(res,404,{error:'资源不存在'});
       else if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/local-photo-input.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/cover-ocr.mjs','/app/local-photo-input.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(malformedBrowser||p!=='/'&&!routes.some(r=>r.rx.test(p)))code=404;

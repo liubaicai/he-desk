@@ -2651,3 +2651,9 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m26-title-hints p{font-size:13px;margin:4px 0 6px}
 .m26-title-hints>div{display:flex;flex-wrap:wrap;gap:5px}
 .m26-title-hints .btn{min-height:44px;white-space:normal;text-align:left;overflow-wrap:anywhere;max-width:100%}
+
+.m26-local-cover [data-cover-ocr]{display:grid;gap:6px;padding:8px;border-top:1px solid #dbe6e7;margin-top:5px}
+.m26-local-cover [data-cover-ocr][hidden]{display:none}
+.m26-local-cover [data-cover-ocr] .btn{min-height:44px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.m26-local-cover [data-cover-ocr] small{line-height:1.4;color:#496373}
+.m26-local-cover [data-cover-ocr-results]{display:flex;gap:5px;flex-wrap:wrap}

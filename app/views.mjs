@@ -67,7 +67,7 @@ function privacySettings({settingsIdentity}){
  const canRecord=manage||settingsIdentity?.account?.role==='editor';
  const rows=[
   ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','提取衣物信息','不向外部服务发送衣物照片。手动录入时，只有保存后的照片才进入当前小屋。',canRecord?'手动录入衣物':'','/wardrobe/items/new'],
-  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码在设备上读号码，不上传条码照片。',canRecord?'扫码或手动录入':'','/books/new'],
+  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码和买前查重的封面读字在设备上运行，不上传选中的照片。',canRecord?'扫码或手动录入':'','/books/new'],
   ['衣物 3D 生成','decorations/decoration-little-book.svg','衣物模型','不外发衣物原图、宝宝模型或尺寸。现有换装使用部署端已有的材质和模板。','查看内置试穿','/try-on'],
   ['宝宝参考照片处理','decorations/decoration-whale.svg','个性化模型','不向外部模型供应商发送参考照片。内置试穿可不使用宝宝照片。','查看当前宝宝形象','/avatar']
  ];
@@ -909,7 +909,7 @@ function duplicates({url:u,canEdit=true}){
  <div class="m26-secondary">${valid?(draft?btn('✓ 确认不同，核对草稿',again,'m26-different'):q.isbn&&q.name?btn('✓ 改按书名核对',again,'m26-different'):canEdit&&exact.length?btn('＋ 加到想读清单',wishlistPath,'m26-different'):''):''}
  ${btn('⚖ 比较内容',comparePath,'m26-compare')}</div></div>`;
  return top+'<p class="m26-sync" role="status" data-m26-sync hidden></p><div class="m26-results" data-m26-results>'+(feedback?`<p role="status" class="m26-warning">${tx(feedback)}</p>`:'')+
- (q.invalid||q.conflict?'':firstBlock||blank(valid&&!other?'当前本机数据里没查到':valid?'当前本机数据里没查到同版':'查询你已经拥有的绘本',valid?'<p>这不是确认不重复。借阅和馆外目录不算家庭藏书。</p>':'<p>输入书名或 ISBN 查当前藏书。拍封面可与已存图片做相似比较，结果不代表同一 ISBN。</p>'))+
+ (q.invalid||q.conflict?'':firstBlock||blank(valid&&!other?'当前本机数据里没查到':valid?'当前本机数据里没查到同版':'查询你已经拥有的绘本',valid?'<p>这不是确认不重复。借阅和馆外目录不算家庭藏书。</p>':'<p>输入书名或 ISBN 查当前藏书。拍封面可在本机比较相似图片、读取候选文字，不能直接认定同版。</p>'))+
  hintTitles+(valid?fold(editions.length&&editions.every(h=>h.rank===3&&h.type.includes('ISBN 不同'))?'同作品不同版':'不同版本与书名候选','icons/book-open.svg',editions)+fold('套装包含','icons/book-set.svg',members)+fold('主题相近','decorations/decoration-sprout.svg',topics,'本')+
  (history.length?fold('曾经拥有','decorations/decoration-little-book.svg',history):'')+
  (unknown?`<p class="m26-warning">ⓘ 有 ${unknown} 个套装的册目不全或未核实，查重可能不完整。${media('decorations/m26-check-warning-original.webp')}</p>`:''):'')+
@@ -2318,7 +2318,7 @@ function helpPage({url,settingsIdentity,appVersion}){
   (settingsIdentity?.mode==='local'||!!settingsIdentity?.account?.home);
  const helpPath=key=>'/help'+(key?'?article='+key+(privacyOrigin?'&from=privacy':'')+'#'+key:privacyOrigin?'?from=privacy':'');
  const rows=[
-  ['photo','camera','衣服正反面怎么拍？','衣物正面、背面与洗标分开拍。图书先拍封面，可选补拍版权页、目录或套装外盒，不需要另拍封底。光线均匀，物品铺平，避免拍进孩子、姓名或住址。用带清晰条码的照片，可在本机尝试读取 ISBN 并自行核对，不是自动识别整张封面。读不到也可手工录入。'],
+  ['photo','camera','衣服正反面怎么拍？','衣物正面、背面与洗标分开拍。图书先拍封面，可选补拍版权页、目录或套装外盒，不需要另拍封底。光线均匀，物品铺平，避免拍进孩子、姓名或住址。用带清晰条码的照片，可在本机尝试读取 ISBN 并自行核对，不是自动识别整张封面。买前查重还可尝试在本机读封面文字；字可能认错，须自己核对书名或扫 ISBN。读不到也可手工录入。'],
   ['photo-format','camera','相册里的 HEIC 照片为什么打不开？','小屋支持 20 MB 以内的 JPEG、PNG 和 WebP。原始 HEIC／HEIF 暂不支持；如果手机已转换成支持的格式，即使还带着 HEIC 标签，也能读取。可从相册另存为 JPEG 或 PNG 后重选，也可以继续手动录入。选图失败会保留上一张。只选图不会上传，点存草稿、开始核对等提交按钮才把照片存入小屋。'],
   ['try-on','stage','3D 试穿说明','试穿只用模板展示外观和搭配，不判断实际合身。模型或设备无法加载时，仍可看二维搭配。内置模型不需要宝宝照片。'],
   ['spending','wallet','套装图书怎么记账？','套装按一笔实际购买记录，子册不重复记账。退款按实际到账日期记录。礼物、待补价格与实付 0 元是不同状态。'],
