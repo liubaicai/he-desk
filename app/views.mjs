@@ -1905,7 +1905,7 @@ function tryon({url:u,canEdit=true}){
  ${waiting?note('衣柜有 '+waiting+' 件待洗','/wardrobe/items?care=待洗'):''}</section>`;
 }
 const manualIds=(u)=>u.searchParams.getAll('pick').reduce((o,v)=>{const j=v.indexOf(':');if(j>0)o[v.slice(0,j)]=v.slice(j+1);return o;},{});
-function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false}){
+function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCities=[]}){
  const example=u.searchParams.get('example')==='1',plan=u.searchParams.get('plan')==='1',today=day();
  const w=example?{date:'2026-12-08',city:'杭州',temp:20,rain:'no',period:'afternoon',space:'室外',minutes:60,activity:'户外散步'}:
    plan?state.weatherPlan:state.weather;
@@ -1915,6 +1915,9 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false}){
  const knownCities=[...new Set([city,prefs.city,state.weather?.city,state.weatherPlan?.city].map(x=>typeof x==='string'?x.trim():'')
   .filter(x=>x&&x.length<=40))].slice(0,3);
  const cityChoices=knownCities.length?'<div class="m18-city-choices" aria-label="小屋使用过的城市">'+knownCities.map(x=>control(tx(x),'weather-city-choose',x,'tiny')).join('')+'</div>':'';
+ const forecastChoices=weatherForecastEnabled&&Array.isArray(forecastCities)&&forecastCities.length?
+  '<details class="m18-forecast-cities"><summary>选一个支持预报的城市</summary><div class="m18-city-choices" aria-label="支持逐时天气的城市">'+
+   forecastCities.slice(0,16).map(x=>control(tx(x),'weather-city-choose',x,'tiny')).join('')+'</div></details>':'';
 
  const current=valid&&!example?outfitAdvice(list('garments'),{...w,minutes:w.minutes||60,space:w.space||'室外',activity:scene},prefs,manualIds(u)):null;
  const ids=current?.rows.map(x=>x.item.id).join(',')||'';
@@ -1955,7 +1958,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false}){
     ${row('activity',select('活动','activity',activeKinds.map(s=>[s,s==='户外散步'?'公园散步':s]),scene))}
     ${example?'':row('date',field('出行日期','date',initially,'date','required min="'+today+'"'))}
    </section>
-   ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}${cityChoices}<small>${weatherForecastEnabled?'不使用定位；只有点击查看预报才查询选定城市。':'不使用定位，也不会把城市发送给天气服务。'}</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
+   ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')} ${cityChoices}${forecastChoices}<small>${weatherForecastEnabled?'不使用定位；只有点击查看预报才查询选定城市。':'不使用定位，也不会把城市发送给天气服务。'}</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
    <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
    <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期、城市或时段后，请重新填写天气。'}</p>
    <p class="m18-status" data-m18-status role="status" hidden></p>
