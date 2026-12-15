@@ -1966,7 +1966,7 @@ async function click(e){
    if(snooze&&(!until||!sheet.open))return;
    if(!main||scope.page?.id!=='M19'||main.dataset.busy||userFlow.session.account?.role==='viewer')return;
    const card=[...main.querySelectorAll('[data-alert-card]')].find(x=>x.dataset.alertId===key);
-   if(!card||a==='alert-handled'&&!card.open)return;
+   if(!card||a==='alert-handled'&&(!card.open||main.querySelectorAll('[data-alert-card][open]').length!==1))return;
    if(snooze)sheet.close();
    main.dataset.busy='yes';b.disabled=true;
    try{
@@ -3535,7 +3535,11 @@ function clearM18Weather(f,reason){
 }
 document.addEventListener('toggle',e=>{
  if(!e.target.matches?.('[data-alert-card]'))return;
- const main=e.target.closest('.m19-main'),selected=main?.querySelector('[data-alert-card][open]'),button=main?.querySelector('.m19-done');
+ const main=e.target.closest('.m19-main');
+ if(!main)return;
+ // Maintain one current reminder even if the browser does not group details by name.
+ if(e.target.open)for(const other of main.querySelectorAll('[data-alert-card][open]'))if(other!==e.target)other.open=false;
+ const selected=main.querySelector('[data-alert-card][open]'),button=main.querySelector('.m19-done');
  if(button){button.hidden=selected?.dataset.alertState!=='pending';button.dataset.value=selected?.dataset.alertId||'';}
 },true);
 document.addEventListener('change',e=>{
