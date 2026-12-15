@@ -8,9 +8,9 @@ import {createApp} from '../app/server.mjs';
 import {todayInHouse} from '../app/ledger.mjs';
 import {growthThemes} from '../app/growth.mjs';
 
-const {values:{lan,port='4173',cert,key,ca,workflows=false,help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},cert:{type:'string'},key:{type:'string'},ca:{type:'string'},workflows:{type:'boolean'},help:{type:'boolean',short:'h'}}});
+const {values:{lan,port='4173',cert,key,ca,workflows=false,family=false,help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},cert:{type:'string'},key:{type:'string'},ca:{type:'string'},workflows:{type:'boolean'},family:{type:'boolean'},help:{type:'boolean',short:'h'}}});
 if(help){
- console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4] [--cert 证书.pem --key 私钥.pem [--ca 签发CA.pem]] [--workflows]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
+ console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4] [--cert 证书.pem --key 私钥.pem [--ca 签发CA.pem]] [--workflows] [--family]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
  process.exit(0);
 }
 if(!/^\d{1,5}$/.test(port)||Number(port)>65535)throw Error('端口必须为 0 至 65535。');
@@ -25,30 +25,53 @@ const host=lan??'127.0.0.1';
 if((cert!==undefined)!==(key!==undefined)||cert!==undefined&&(!cert||!key)||ca!==undefined&&(!ca||!cert))throw Error('HTTPS 需要同时指定 --cert 和 --key；--ca 仅用于 HTTPS。');
 const tls=cert?{cert:await readFile(cert),key:await readFile(key),minVersion:'TLSv1.2'}:null;
 const trust=ca?await readFile(ca):undefined;
-const seedOverHTTPS=(url,origin,method,contentType,payload)=>new Promise((ok,no)=>{
- const request=secureRequest(url,{method,ca:trust,rejectUnauthorized:true,headers:{'content-type':contentType,'content-length':Buffer.byteLength(payload),origin}},response=>{
+const seedOverHTTPS=(url,origin,method,contentType,payload,cookie)=>new Promise((ok,no)=>{
+ const request=secureRequest(url,{method,ca:trust,rejectUnauthorized:true,headers:{'content-type':contentType,'content-length':Buffer.byteLength(payload),origin,...(cookie?{cookie}:{})}},response=>{
   let text='';response.setEncoding('utf8');response.on('data',s=>text+=s);
-  response.on('end',()=>ok({status:response.statusCode,text}));response.on('error',no);
+  response.on('end',()=>ok({status:response.statusCode,text,setCookie:response.headers['set-cookie']?.[0]}));response.on('error',no);
  });
  request.setTimeout(8000,()=>request.destroy(Error('HTTPS 初始化超时。')));request.on('error',no);request.end(payload);
 });
 const day=todayInHouse(),month=day.slice(0,7);
-const app=await createApp({file:':memory:',mode:'local',deliver:null,catalogLookup:null,secure:!!tls,serverFactory:tls?handler=>createSecureServer(tls,handler):undefined});
+const fixtureParent='review-parent@example.test',fixtureGuest='review-guest@example.test';
+let initialCode=null,initializing=family;
+const fixtureDelivery=family?(email,code)=>{
+ if(email!==fixtureParent&&email!==fixtureGuest)throw Error('仅接受终端列出的合成邮箱，不发送真实邮件。');
+ if(initializing){if(email===fixtureParent)initialCode=code;}
+ else console.log('合成验证码（仅本次验收） '+email+' '+code);
+}:null;
+const app=await createApp({file:':memory:',mode:family?'mail':'local',deliver:fixtureDelivery,catalogLookup:null,secure:!!tls,serverFactory:tls?handler=>createSecureServer(tls,handler):undefined});
 try{
  app.listen(Number(port),host);
  await once(app,'listening');
  const origin=(tls?'https://':'http://')+host+':'+app.address().port;
- const call=async(path,method,payload,contentType='application/json')=>{
+ let cookie='';
+ const requestFixture=async(path,method,payload,contentType='application/json')=>{
   const url=origin+path;
-  let status,text;
-  if(tls)({status,text}=await seedOverHTTPS(url,origin,method,contentType,payload));
+  let result;
+  if(tls)result=await seedOverHTTPS(url,origin,method,contentType,payload,cookie);
   else{
-   const response=await fetch(url,{method,headers:{'content-type':contentType,origin},body:payload,signal:AbortSignal.timeout(8000)});
-   status=response.status;text=await response.text();
+   const response=await fetch(url,{method,headers:{'content-type':contentType,origin,...(cookie?{cookie}:{})},body:payload,signal:AbortSignal.timeout(8000)});
+   result={status:response.status,text:await response.text(),setCookie:response.headers.get('set-cookie')};
   }
-  if(status!==200)throw Error('不能初始化合成记录 '+path+'：'+status+' '+text);
-  return JSON.parse(text);
+  if(result.status!==200)throw Error('不能初始化合成记录 '+path+'：'+result.status+' '+result.text);
+  return {value:JSON.parse(result.text),setCookie:result.setCookie};
  };
+ const call=async(...args)=>(await requestFixture(...args)).value;
+ let familyInvite='';
+ if(family){
+  await call('/api/family/code','POST',JSON.stringify({email:fixtureParent}));
+  if(!initialCode)throw Error('未收到合成家长验证码。');
+  const verified=await requestFixture('/api/family/verify','POST',JSON.stringify({email:fixtureParent,code:initialCode}));
+  initialCode=null;
+  cookie=verified.setCookie?.split(';')[0]||'';
+  if(!cookie.startsWith('he_session='))throw Error('未建立合成家长会话。');
+  await call('/api/family/setup','POST',JSON.stringify({name:'合成验收小屋',nickname:'验收宝宝',birth:'2023-12',finish:true}));
+  const invite=await call('/api/family/new-invite','POST',JSON.stringify({role:'viewer',days:'1',email:fixtureGuest}));
+  if(!/^\/invite\/[-\w]{43}$/.test(invite.path||''))throw Error('未创建合成邀请。');
+  familyInvite=invite.path;
+  initializing=false;
+ }
  const write=(kind,id,fields)=>call('/api/records/'+kind+'/'+id,'PUT',JSON.stringify(fields));
  async function seedWorkflows(){
   const upload=async angle=>{
@@ -105,6 +128,12 @@ try{
  console.log('书架 '+origin+'/bookshelf');
  console.log('成长 '+origin+'/growth');
  console.log('账本 '+origin+'/spending?period=month&month='+month);
+ if(familyInvite){
+  console.log('仅合成邮箱有效，验证码只在此终端显示，不发邮件。家长 '+fixtureParent+'；只读访客 '+fixtureGuest+'。');
+  console.log('家长登录 '+origin+'/auth/login');
+  console.log('家庭成员 '+origin+'/settings/family');
+  console.log('合成邀请 '+origin+familyInvite);
+ }
  if(workflowLinks.length){
   console.log('可选流程已准备：使用预置合成照片、草稿、套装和本地核对队列；不会启动云端处理。');
   for(const [name,path] of workflowLinks)console.log(name+' '+origin+path);
