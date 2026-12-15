@@ -2913,3 +2913,12 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m41-head a{width:44px;height:44px}
 
 .family-M42 [data-action=family-accept][hidden],.family-M42 [data-m42-recheck][hidden]{display:none}
+
+.m43-city-trigger.btn{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:44px;padding:5px 9px;text-align:left;background:#fcf4ec;border:1px solid #e8d9cf;border-radius:10px;color:#554438}
+.m43-city-trigger span{min-width:0;overflow-wrap:anywhere}
+.m43-city-trigger .icon{inline-size:16px;block-size:16px;flex:none}
+.m43-city-picker input{min-height:44px;font-size:16px}
+.m43-city-picker .btn{min-height:44px}
+.m43-city-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.m43-city-picker p{margin:0;font-size:13px}
+.m43-city-picker [data-m43-city-match]:empty,.m43-city-results:empty{display:none}

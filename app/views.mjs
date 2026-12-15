@@ -2067,7 +2067,7 @@ function preferences({url,canEdit,settingsIdentity,display}){
  const header='<header class="m43-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>偏好与提醒</h1>'+'<span class="m43-brand">'+media('decorations/decoration-whale.svg')+'小鲸成长屋</span>'+media('backgrounds/bg-preferences-original-header.webp','m43-original-art')+'</header>';
  return header+'<form data-form="preferences" data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'">'+
  (canEdit?section('weather-profile','outfit','穿衣与天气','nav-wardrobe-outline',fitting+
- '<label class="field m43-field m43-outfit-field"><span class="m43-field-label">'+prefMarker('city')+'城市</span><input name="city" list="m43-cities" maxlength="40" value="'+tx(x.city||'')+'" placeholder="手动选择或输入"></label><datalist id="m43-cities">'+['北京','上海','广州','深圳','杭州','成都','武汉','南京','天津','重庆','西安','苏州'].map(c=>'<option value="'+c+'"></option>').join('')+'</datalist>'+
+ '<div class="field m43-field m43-outfit-field"><span class="m43-field-label">'+prefMarker('city')+'城市</span><input name="city" type="hidden" value="'+tx(x.city||'')+'"><button type="button" class="btn m43-city-trigger" data-action="m43-city" aria-haspopup="dialog" aria-label="'+tx(x.city?'选择天气城市，当前 '+x.city:'选择天气城市')+'"><span data-m43-selected-city>'+tx(x.city?x.city+' · 手动选择':'手动选择或输入')+'</span>'+icon('chevron-right')+'</button></div>'+
  activity)+
  section('reading-profile','reading','阅读偏好','book-open',
  select('阅读语言','readingLanguage',[['','不限'],...languages],x.readingLanguage||'')+select('阅读主题','readingTheme',[['','不限'],...themes],x.readingTheme||'')+field('参考预算（元）','readingBudget',x.readingBudget,'number','min="0" max="1000000" step="0.01"'),[x.readingLanguage,x.readingTheme].filter(Boolean).join(' / '))+

@@ -405,6 +405,36 @@ function modal(title,body){
  sheet.setAttribute('aria-labelledby','sheet-heading');
  if(!sheet.open)sheet.showModal();
 }
+const manualPreferenceCities=['北京','上海','广州','深圳','杭州','成都','武汉','南京','天津','重庆','西安','苏州'];
+function openPreferenceCity(trigger){
+ const scope=context,form=trigger.closest('form'),field=form?.elements.city;
+ if(scope.page?.id!=='M43'||form?.dataset.form!=='preferences'||!field||form.hasAttribute('aria-busy'))return;
+ modal('选择天气城市','<form class="stack m43-city-picker"><label class="field">城市名称<input name="cityQuery" type="search" maxlength="40" autocomplete="off" placeholder="搜索或输入城市名称"></label>'+
+  '<p>只保存手动选择的城市，不请求定位。</p><div class="m43-city-results" data-m43-cities aria-label="常用城市"></div>'+
+  '<p data-m43-city-match role="status"></p><button type="submit" class="btn primary" data-m43-city-use disabled>使用输入的城市</button>'+
+  '<button type="button" class="btn" data-m43-city-clear>不设默认城市</button></form>');
+ const picker=sheet.querySelector('.m43-city-picker'),query=picker.elements.cityQuery,items=picker.querySelector('[data-m43-cities]'),status=picker.querySelector('[data-m43-city-match]'),use=picker.querySelector('[data-m43-city-use]');
+ query.value=field.value;
+ const update=()=>{
+  const word=query.value.trim(),normalized=word.replace(/市$/,'');
+  const hits=manualPreferenceCities.filter(name=>!normalized||name.includes(normalized));
+  items.innerHTML=hits.map(name=>'<button type="button" class="btn" data-m43-city-option="'+name+'">'+name+'</button>').join('');
+  status.textContent=hits.length?'':'常用列表中没有这个城市，可以直接使用输入的名称。';
+  use.disabled=!word;
+ };
+ const choose=city=>{
+  if(context!==scope||!form.isConnected||form.hasAttribute('aria-busy')||!picker.isConnected)return;
+  field.value=city;
+  trigger.querySelector('[data-m43-selected-city]').textContent=city?city+' · 手动选择':'手动选择或输入';
+  trigger.setAttribute('aria-label',city?'选择天气城市，当前 '+city:'选择天气城市');
+  sheet.close();trigger.focus({preventScroll:true});
+ };
+ query.addEventListener('input',update);
+ items.addEventListener('click',e=>{const item=e.target.closest('[data-m43-city-option]');if(item)choose(item.dataset.m43CityOption);});
+ picker.querySelector('[data-m43-city-clear]').addEventListener('click',()=>choose(''));
+ picker.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const city=query.value.trim().slice(0,40);if(city)choose(city);});
+ update();
+}
 function openISBN(purpose='capture'){
  const check=purpose==='check';
  if(check?!['M03','M26'].includes(context.page?.id):camera.kind!=='books'||camera.busy||camera.target?.mode==='missing')return;
@@ -2466,6 +2496,7 @@ async function click(e){
    catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){render();pop('收藏已在另一页更新，没有移除。');}}else throw e;}
    finally{if(b.isConnected)b.disabled=false;}break;
   }
+  case 'm43-city':openPreferenceCity(b);return;
   case 'weather-forecast':return fetchM18Forecast(b);
   case 'weather-forecast-use':return useM18ForecastTemperature();
   case 'weather-city':{
