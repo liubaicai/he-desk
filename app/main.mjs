@@ -3308,18 +3308,20 @@ async function submitted(e){
    go(q.pathname+q.search);return;
   }
   if(m==='garment-batch'){
-   if(f.dataset.busy)return;
+   if(f.dataset.busy||userFlow.session.account?.role==='viewer')return;
    const ids=[...new Set(data.getAll('selected'))];if(!ids.length)throw Error('请先选衣物');
    const op=e.submitter?.value||o.operation;if(![...careStates,'fit','archive'].includes(op))throw Error('请选择洗护操作');
    if(op==='archive'&&!confirm('归档选中的衣物？可从收藏箱恢复，历史账目和穿着不变。'))return;
-   const scope=context;
+   const scope=context,session=userFlow.session;
+   const active=()=>scope===context&&session===userFlow.session&&f.isConnected;
    f.dataset.busy='true';for(const c of f.elements)c.disabled=true;
    const source=ids.map(id=>one('garments',id));
-   const statuses=await Promise.allSettled(source.map(g=>g?save('garments',{...g,...(op==='archive'?{archived:true}:op==='fit'?{fit:'待复查'}:{care:op})},{optimistic:true}):Promise.reject(Object.assign(Error('衣物不存在'),{status:404}))));
+   const deadline=AbortSignal.timeout(10000);
+   const statuses=await Promise.allSettled(source.map(g=>g?save('garments',{...g,...(op==='archive'?{archived:true}:op==='fit'?{fit:'待复查'}:{care:op})},{optimistic:true,signal:deadline}):Promise.reject(Object.assign(Error('衣物不存在'),{status:404}))));
    const failed=statuses.flatMap((result,i)=>result.status==='rejected'?[{id:ids[i],name:source[i]?.name||'衣物',size:source[i]?.size,reason:result.reason}]:[]);
    let refreshed=false;
-   if(failed.length&&scope===context){try{await refreshGarments();refreshed=true;}catch{}}
-   if(scope!==context)return;
+   if(failed.length&&active()){try{await refreshGarments(active,AbortSignal.timeout(8000));refreshed=true;}catch{}}
+   if(!active())return;
    render();
    if(!failed.length){pop('已更新 '+ids.length+' 件衣物');return;}
    const conflicts=new Set(failed.filter(x=>x.reason.status===409||x.reason.status===412).map(x=>x.id));
