@@ -3630,11 +3630,13 @@ async function submitted(e){
      ...(viewedEdition!==undefined?{viewedEdition}:{}),
      ...(!previous&&state.settings.childId?{childId:state.settings.childId}:{}),
      ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})};
-    // Only confirm a missing response for the exact draft ID and the book/version
-    // that was shown. A manually named outside edition still uses explicit retry.
-    const knownTarget=!previous&&one(outside?'editions':'books',outside?o.editionId:o.bookId);
+    // Keep the pending ID and the exact edition snapshot for a read-only receipt.
+    const manualOutside=!previous&&outside&&!o.editionId&&!!attempt.editionName;
+    const knownEditionId=outside&&(o.editionId||(manualOutside&&attempt.editionIsbn?'edition-'+attempt.editionIsbn:''));
+    const knownTarget=!previous&&one(outside?'editions':'books',outside?knownEditionId:o.bookId);
     const receipt=previous&&!changed&&Number.isSafeInteger(previous._rev)?attempt:
-     knownTarget&&knownTarget.format!=='set'?{...attempt,...readingSnapshot(knownTarget),_rev:0}:null;
+     knownTarget&&knownTarget.format!=='set'?{...attempt,...readingSnapshot(knownTarget),...(outside?{editionId:knownEditionId}:{}),_rev:0}:
+     manualOutside?{...attempt,_rev:0}:null;
     let r;
     try{r=await save('reading',attempt,{optimistic:true,signal:AbortSignal.timeout(10000)});}
     catch(e){

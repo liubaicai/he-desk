@@ -349,7 +349,7 @@ try{
  await click('.m29-entry[href*=m29-changed-read]');
  await wait('location.pathname==="/reading-logs/m29-changed-read"&&!!document.querySelector(".m30-readout")');
  for(const [kind,id] of [['reading','m29-changed-read'],['books','m29-changed']])assert.equal((await fetch(readingOrigin+'/api/records/'+kind+'/'+id,{method:'DELETE'})).status,200);
- // M30: do not invent optional values; a dropped success response replays the actual committed log.
+ // M30: do not invent optional values; a dropped success response reads back the actual committed log.
  await putM29('reading','m30-visual',{bookId:'m29-bear',date:'2026-12-08',progress:'读了一会儿'});
  const m30Edit='/reading-logs/m30-visual?mode=edit';
  await open(m30Edit,'小熊的四季',readingOrigin);await wait('document.querySelector(".m30-cover")?.naturalWidth>0');
@@ -370,17 +370,23 @@ try{
  assert.equal(await js('!!document.querySelector("[name=progress]:checked,[name=mood]:checked")'),false);
  await fill('[name=editionName]','从朋友那读的书');
  await fill('[name=notes]','只记这次共读');
- await js(`(()=>{const real=window.fetch;let count=0;window.fetch=async(input,init)=>{const r=await real(input,init);
-  if(typeof input==='string'&&input.startsWith('/api/records/reading/')&&r.ok&&++count===1){
+ await js(`(()=>{const real=window.fetch;window.m30Writes=[];window.fetch=async(input,init)=>{
+  const isWrite=typeof input==='string'&&input.startsWith('/api/records/reading/')&&init?.method==='PUT';
+  if(isWrite)window.m30Writes.push({url:input,method:init.method,headers:Object.fromEntries(new Headers(init.headers)),body:init.body});
+  const r=await real(input,init);
+  if(isWrite&&r.ok&&window.m30Writes.length===1){
    await r.text();await new Promise(resolve=>{window.m30ReleaseLostReceipt=resolve;});throw new TypeError('synthetic dropped save receipt');}return r;};})()`);
  await submit();await wait('typeof window.m30ReleaseLostReceipt==="function"');
  assert(await js('document.querySelector("[data-form=reading]").getAttribute("aria-busy")==="true"&&document.querySelector("[name=notes]").disabled'));
- await js('window.m30ReleaseLostReceipt();window.m30ReleaseLostReceipt=null;void 0');
- await wait('document.querySelector("[data-m30-status]")?.textContent.includes("未收到保存确认")');
- assert(await js('document.querySelector("[name=notes]").value==="只记这次共读"&&!document.querySelector("[name=notes]").disabled&&!document.querySelector("[data-form=reading]").hasAttribute("aria-busy")'));
  const state30=()=>fetch(readingOrigin+'/api/records').then(r=>r.json());
  const committed30=(await state30()).reading.filter(r=>r.name==='从朋友那读的书');assert.equal(committed30.length,1);
- await submit();await wait('location.pathname==="/reading-logs"&&document.querySelector("main").textContent.includes("从朋友那读的书")');
+ await js('window.m30ReleaseLostReceipt();window.m30ReleaseLostReceipt=null;void 0');
+ await wait('location.pathname==="/reading-logs"&&document.querySelector("main").textContent.includes("从朋友那读的书")');
+ const writes30=await js('window.m30Writes');assert.equal(writes30.length,1);
+ // An explicit identical retry is still idempotent at the server.
+ const {url:retryURL30,...retry30}=writes30[0];
+ const replay30=await fetch(readingOrigin+retryURL30,retry30);
+ assert.equal(replay30.status,200);assert.deepEqual(await replay30.json(),committed30[0]);
  const data30=await state30(),after30=data30.reading.filter(r=>r.name==='从朋友那读的书');
  assert.deepEqual(after30,committed30);assert.equal(after30[0].source,'其他');
  assert.deepEqual([after30[0].bookId,after30[0].progress,after30[0].mood,after30[0].minutes],[null,'','',null]);

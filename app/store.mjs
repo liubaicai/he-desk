@@ -1,3 +1,4 @@
+import {readingSnapshot} from './book-history.mjs';
 import {demoGarments,demoGarmentPhoto} from './demo-garments.mjs';
 import {ledgerSum,demoPurchaseRows,todayInHouse,refundHistory} from './ledger.mjs';
 export const A='/assets/';
@@ -131,17 +132,30 @@ export async function bookCustodyReadback(previous,patch,stillHere){
  return next;
 }
 export async function readingEditReadback(attempt,values,stillHere){
- const current=live,prior=current.reading;
+ const current=live,prior=current.reading,priorEditions=current.editions;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
  if(!response.ok)return null;
  const records=await response.json();
  if(!stillHere()||current!==live||current.reading!==prior)return null;
  const hit=records.reading?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+ if(!hit||hit._rev!==attempt._rev+1)return null;
+ let expected=attempt,newEdition;
+ if(attempt._rev===0&&attempt.editionName&&!attempt.editionId){
+  if(current.editions!==priorEditions||hit.bookId||!hit.editionId)return null;
+  const isbn=attempt.editionIsbn||'';
+  // Confirm only the new manual title actually linked by this exact reading.
+  if(isbn?hit.editionId!=='edition-'+isbn:!/^reading-edition-[a-f0-9]{32}$/.test(hit.editionId))return null;
+  newEdition=records.editions?.find(x=>x.id===hit.editionId&&!x.archived&&!x.deleted);
+  if(!newEdition||newEdition._rev!==1||newEdition.sourceLabel!=='手动登记书目'||
+    newEdition.name!==attempt.editionName||newEdition.isbn!==isbn)return null;
+  expected={...attempt,...readingSnapshot(newEdition),editionId:newEdition.id};
+ }
  const sameKeys=['source','bookId','editionId','childId','name','tag','isbn'];
- if(!hit||hit._rev!==attempt._rev+1||sameKeys.some(k=>(hit[k]??null)!==(attempt[k]??null))||
+ if(sameKeys.some(k=>(hit[k]??null)!==(expected[k]??null))||
     Object.entries(values).some(([k,v])=>hit[k]!==v))return null;
  if(attempt.growthTheme==='inherit'?Object.hasOwn(hit,'growthTheme'):hit.growthTheme!==attempt.growthTheme)return null;
  current.reading=[hit,...(prior||[]).filter(x=>x.id!==hit.id)];
+ if(newEdition)current.editions=[newEdition,...(priorEditions||[]).filter(x=>x.id!==newEdition.id)];
  return hit;
 }
 export async function wearEditReadback(attempt,stillHere){
