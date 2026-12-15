@@ -646,6 +646,7 @@ function bookDetail({id,url:u,canEdit=true}){
  const isbn=isbnKey(b.isbn),copyHistory=readingHistoryLink(id,{returnTo:u.pathname+u.search});
  const history=isbn?'/reading-logs?'+new URLSearchParams({editionId:'edition-'+isbn,returnTo:u.pathname+u.search}):copyHistory;
  const reading=versionReads(b),reaction=lastBookReaction(reading);
+ const reactionDay=reaction.date&&(reaction.date.slice(0,4)===day().slice(0,4)?reaction.date.slice(5).replace('-','月')+'日':readingDateText(reaction.date));
  const unverified=isbn?reading.filter(r=>!isbnKey(r.isbn)).length:0;
  const otherCopies=isbn?reading.filter(r=>!r.editionId&&r.bookId&&r.bookId!==id).length:0;
  const outsideReads=isbn?reading.filter(r=>r.editionId).length:0;
@@ -677,7 +678,7 @@ function bookDetail({id,url:u,canEdit=true}){
  <section class="m24-reading"><h2>${media('decorations/decoration-little-book.svg')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
  ${readingScope?`<p class="m24-reading-scope" data-m24-reading-scope>同版共读汇总 · 含${tx(readingScope)}。</p>`:''}
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
- <div class="m24-reactions"><p><i aria-hidden="true">♡</i><span>孩子最近喜好</span><b>${reaction.date?tx(reaction.moods.join('、')+' · '+reaction.date.slice(5).replace('-','月')+'日'):reading.length?'暂未记录喜好':'未读'}</b></p>
+ <div class="m24-reactions"><p><i aria-hidden="true">♡</i><span>孩子最近喜好</span><b>${reactionDay?tx(reaction.moods.join('、'))+' · <time datetime="'+tx(reaction.date)+'">'+tx(reactionDay)+'</time>':reading.length?'暂未记录喜好':'未读'}</b></p>
  <p><i aria-hidden="true">⋯</i><span>家长评价</span><strong>${parent?tx(parent.parentReview):'暂未记录'}</strong></p></div></section>
  <div class="m24-quick"><a href="${tx(history)}">${icon('book-open')}<b> ${isbn?'同版阅读历史':'阅读历史'}</b>${arrow}</a><a href="${growth.length===1?'/growth/nodes/'+encodeURIComponent(growth[0]):'/growth'}">${media('decorations/decoration-sprout.svg')}<b>相关成长主题</b>${arrow}</a></div>`+
  fold('目录与来源 · '+(b.demo?'演示资料':source&&!unverifiedLink?'已登记':'待核实'),'book-set',
