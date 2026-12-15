@@ -1235,10 +1235,10 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 
 /* M26 · Buy-before check */
 .m26-main{max-width:520px;margin:auto;padding:4px 14px calc(14px + env(safe-area-inset-bottom));gap:4px;background:#fff7ee;color:#263e47}
-.m26-head{position:relative;display:grid;grid-template-columns:73px 1fr 73px;align-items:center;gap:3px;min-height:62px;margin-bottom:6px;padding:0 5px 4px}
+.m26-head{position:relative;isolation:isolate;display:grid;grid-template-columns:73px 1fr 73px;align-items:center;gap:3px;min-height:62px;margin-bottom:6px;padding:0 5px 4px}
 .m26-head a{display:flex;align-items:center;gap:3px;min-height:36px;font-weight:750;font-size:13px;white-space:nowrap}
 .m26-head a:first-child .icon{width:16px;height:16px}.m26-brand{justify-self:center}.m26-brand img{width:33px;height:27px;object-fit:contain}
-.m26-shelf-decor{width:57px;height:37px;justify-self:end;object-fit:contain;opacity:.78;rotate:14deg}
+.m26-shelf-decor{position:absolute;top:-4px;right:-10px;width:clamp(63px,21.87vw,93px);height:auto;pointer-events:none;z-index:-1}
 .m26-head h1{grid-column:1/-1;text-align:center;font-size:clamp(20px,5.8vw,25px);margin:0;font-weight:850;letter-spacing:.01em}
 .m26-query{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:stretch;margin:0 4px 16px}
 .m26-query form{display:flex;align-items:center;gap:6px;min-width:0;padding:0 7px;background:#fffcf6;border:1px solid #cfc3b1;border-radius:14px;min-height:46px;box-shadow:0 1px 2px #6e524317}
@@ -1260,9 +1260,9 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m26-fold summary::-webkit-details-marker{display:none}.m26-fold summary img{width:22px;height:22px;object-fit:contain}
 .m26-fold summary .icon{height:16px;width:16px;justify-self:end}.m26-fold[open] summary .icon{rotate:180deg}.m26-fold small{font-weight:500}.m26-fold>div{padding:0 6px 5px}
 .m26-warning{display:flex;align-items:center;gap:5px;min-height:33px;margin:4px 0;padding:4px 7px;background:#fff0cc;border-radius:11px;font-size:12px;color:#624624;line-height:1.25}
-.m26-warning img{width:27px;max-height:29px;margin-left:auto;object-fit:contain}
-.m26-actions{display:grid;gap:6px;margin-top:8px}.m26-actions .m26-primary{width:100%;min-height:42px;border-radius:18px;font-size:17px;font-weight:800}
-.m26-secondary{display:flex;gap:7px}.m26-secondary a{min-height:41px;flex:1;padding:3px 5px;font-size:13px;color:#315768}
+.m26-warning img{flex:none;width:clamp(42px,14vw,61px);height:auto;margin-left:auto;object-fit:contain}
+.m26-actions{display:grid;gap:6px;margin-top:8px}.m26-actions .m26-primary{width:100%;min-height:44px;border-radius:18px;font-size:17px;font-weight:800}
+.m26-secondary{display:flex;gap:7px}.m26-secondary a{min-height:44px;flex:1;padding:3px 5px;font-size:13px;color:#315768}
 .m26-secondary .m26-compare{background:#e6f0f0}.m26-demo{display:block;text-align:center;color:#75675e;font-size:10px;margin:8px 0 0}
 @media(max-width:350px){.m26-main{padding-inline:10px}.m26-query{margin-inline:0}.m26-query .m26-capture{font-size:12px;padding:4px 6px}.m26-head h1{font-size:21px}.m26-book{gap:8px}.m26-match{padding-inline:8px}.m26-stock{font-size:11px}.m26-fold summary{font-size:14px}}
 
@@ -2388,11 +2388,6 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m26-results{display:contents}
 .m26-results[hidden],.m26-sync[hidden]{display:none}
 .m26-sync{padding:9px 12px;background:#fff0cc;border-radius:11px;font-size:13px;color:#624624}
-.m26-shelf-decor{position:relative;width:62px;height:37px;rotate:none;opacity:1;pointer-events:none}
-.m26-shelf-decor img{position:absolute;object-fit:contain}
-.m26-decor-plank{width:61px;height:16px;right:0;bottom:0}
-.m26-decor-pot{width:26px;height:35px;right:1px;bottom:3px}
-.m26-decor-book{width:22px;height:22px;left:5px;bottom:10px;rotate:-10deg}
 
 .m27-edition-proof{display:flex;gap:8px;align-items:flex-start;margin:2px 0;padding:8px 10px;border-radius:11px;background:#f4ead8;color:#53604d;font-size:.78rem;line-height:1.35}
 .m27-edition-proof .icon{width:17px;height:17px;flex:0 0 auto}
