@@ -315,7 +315,10 @@ async function fetchMedia(){
   if(context!==current||mediaLoad!==ctl||e.name==='AbortError'&&!timedOut)return;
   delete current.m46Selection;
   const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?timeoutMessage:e.message)+' '+control('重新加载','media-refresh','','tiny');
-  if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
+  if(current.page.id==='M47'&&[401,403].includes(e.status)){
+   mediaRows=null;mediaLastSync='';
+   main.innerHTML='<p data-media-error class="notice" role="status">暂不能查看任务：登录状态或权限已变化。'+control('重新读取','media-refresh','','tiny')+'</p>';
+  }else if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
    mediaRows=null;
    main.innerHTML=taskLoading(msg);
   }else{
