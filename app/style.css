@@ -2586,3 +2586,5 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m13-corner-art.right{right:-8px}
 
 .m23-group>summary{min-height:44px}
+
+.m39-fields input,.m39-measure input{min-height:44px;font-size:16px}
