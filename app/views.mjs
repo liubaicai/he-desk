@@ -291,11 +291,12 @@ const captureIcon=n=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none
  pencil:'<path d="M4 20l1-5L17 3l4 4L9 19l-5 1Zm10-14 4 4"/>',
  shirt:'<path d="M8 3 4 5l-2 7 4 2 1-3v10h10V11l1 3 4-2-2-7-4-2a4 4 0 0 1-8 0Z"/>'
  })[n]}</svg>`;
-export function captureFrame(slot,src,status='',error=false){
+export function captureFrame(slot,src,status='',error=false,revert=''){
  const title=slot==='label'?'拍清尺码和洗护标签':'平铺拍摄，整件入镜';
  const visual=src&&/^blob:/.test(src)?`<img src="${tx(src)}" alt="当前录入照片">`:img(src,'已保存照片');
  const notice=`<span class="m10-photo-state${error?' is-error':''}" role="status"${status?'':' hidden'}>${tx(status)}</span>`;
- if(visual)return `<div class="m10-selected-media">${visual}</div><div class="m10-selected-tools">${notice}${control('放大查看','m10-zoom',slot,'tiny m10-zoom')}</div>`;
+ if(visual)return `<div class="m10-selected-media">${visual}</div><div class="m10-selected-tools">${notice}${control('放大查看','m10-zoom',slot,'tiny m10-zoom')}</div>`+
+  (revert?'<div class="m10-revert">'+control('撤回这张新照片','m10-revert-photo',slot,'tiny')+'<small>'+tx(revert)+'</small></div>':'');
  return `<div class="m10-frame-empty">${captureIcon(slot==='label'?'tag':'shirt')}<h2>${title}</h2><small>${slot==='photo'?'先拍正面，背面可稍后补拍':'请使用同一件衣服'}</small></div>`+notice;
 }
 function garmentCapture({url:u,canEdit}){
