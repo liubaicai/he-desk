@@ -1556,7 +1556,15 @@ async function click(e){
  if(a.startsWith('media-'))return mediaAction(a,v,b);
  switch(a){
   case 'back':if(context.page?.id==='M16'&&/^\/outfits(?:\?[^#\\]*)?$/.test(v||''))go(v);else if(history.state?.internal)history.back();else go(context.page?.id==='M16'?'/outfits':'/today');break;
-  case 'm17-back':if(history.state?.internal)history.back();else go(v);break;
+  case 'm48-search-toggle':{
+   const form=app.querySelector('#m48-search');
+   if(context.page?.id!=='M48'||!form)break;
+   const opening=form.hidden;
+   form.hidden=!opening;b.setAttribute('aria-expanded',String(opening));
+   if(opening)form.elements.q.focus();else b.focus();
+   break;
+ }
+ case 'm17-back':if(history.state?.internal)history.back();else go(v);break;
   case 'm17-delete':{
    const scope=context,row=one('wear',v);
    if(scope.page?.id!=='M17'||scope.id!==v||!row||b.disabled||userFlow.session.account?.role==='viewer')break;

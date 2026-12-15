@@ -2604,3 +2604,12 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m48-fit-review>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .m48-fit-review .btn{min-height:44px;justify-content:center;white-space:normal;text-align:center;padding-inline:4px}
 .m48-fit-review .m48-fit-detail{border-color:#37748d;color:#28596e;background:#f6fafb}
+
+.m48-search[hidden]{display:none}
+.m48-search-toggle{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#463229}
+.m48-search-toggle[aria-expanded=true]{background:#f5e6d6}
+.m48-search-toggle .icon{width:22px;height:22px}
+.m48-search input{font-size:16px}
+.m48-search .m48-clear-search{min-height:44px}
+.m48-hero .m48-wardrobe-title{font-size:clamp(16px,4.6vw,20px);line-height:1.3}
+.m48-wardrobe-title::after{content:"";display:block;width:58px;height:3px;border-radius:100%;background:#f3ac80;margin-top:5px}
