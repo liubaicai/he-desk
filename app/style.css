@@ -2775,3 +2775,8 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 /* Keep the overflow link separate from the bay label when its tap area grows. */
 .m08-more{min-width:44px;min-height:44px}
 @media(max-width:345px){.m08-bay:has(.m08-more) .m08-bay-content{min-height:112px}}
+
+/* The open timeline filters need full targets, not just their disclosure buttons. */
+.m33-time-pick :is(input,button,.m33-clear-month),.m33-topic-options>a{min-width:44px;min-height:44px}
+
+.m33-topic-options{row-gap:9px}
