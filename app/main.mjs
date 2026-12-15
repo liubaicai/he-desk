@@ -959,7 +959,9 @@ app.addEventListener('input',e=>{
  updateCode();
 });
 async function reloadFamily(signal){
- const s=await refreshUser(signal);await init(s.mode==='local'||!!s.account?.home,signal,householdReadScope(s));
+ const s=await refreshUser(signal);
+ if(!s||userFlow.session!==s)return false;
+ return init(s.mode==='local'||!!s.account?.home,signal,householdReadScope(s));
 }
 const setupFields=['name','nickname','birth','height','weight','city','displayScale','motion','avatarPreset'];
 function rememberSetup(f){
@@ -3719,7 +3721,7 @@ async function submitted(e){
    await familyRequest('delete-account',o);await reloadFamily();
    go('/auth/login',{replace:true});pop('本人账号已注销');return;
   }
-  if(m==='family-nickname'){await familyRequest('nickname',o);await refreshUser();render();pop('昵称已保存');return;}
+  if(m==='family-nickname'){await familyRequest('nickname',o);if(await refreshUser()){render();pop('昵称已保存');}return;}
   if(m==='book-filters'){
   go(booksURL('/books',context.url.searchParams,{theme:o.theme,format:o.format,inventoryStatus:o.inventoryStatus,sort:o.sort==='latest'?'':o.sort,page:''}));return;
  }
