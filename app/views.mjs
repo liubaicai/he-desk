@@ -869,12 +869,13 @@ function bookReadingHistory({url:u,canEdit=true}){
   const verifiedCover=candidate&&!stale&&!unrecordedVersion?candidate.photo:'';
   const photo=img(r.photo||verifiedCover,'','m29-cover');
   const title=r.name||'书名未记录',to='/reading-logs/'+encodeURIComponent(r.id)+'?'+new URLSearchParams({history,mode:'view'});
+  const theme=readingGrowthTheme(r,physical&&!physical.archived?physical:null);
   const mood=r.mood||'喜好未记录',minutes=typeof r.minutes==='number'&&Number.isFinite(r.minutes)&&r.minutes>0?r.minutes+'分钟':'未记录';
   const portrait=photo||`<span class="m29-cover m29-fallback">${icon('book-closed')}<small>封面未记录</small></span>`;
   // Keep historical details without assuming an ISBN that was not recorded.
   const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
   return `<article class="item m29-item">${cover}<a class="m29-entry" href="${tx(to)}">
-   <div class="m29-title"><h3>《${tx(title)}》</h3>${r.tag?`<span>${media('decorations/decoration-leaf.svg')}${tx(r.tag)}</span>`:''}${arrow}</div>
+   <div class="m29-title"><h3>《${tx(title)}》</h3>${hasGrowthTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
    <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':unrecordedVersion?'<span>版本未记录</span>':''}</div>
    <div class="m29-meta"><span>${m29Glyph('person')}${tx(r.caregiver||'陪读者未记')}</span><span class="m29-mood${mood==='喜欢'||mood==='很喜欢'?' liked':''}">${mood==='喜欢'||mood==='很喜欢'?'♥':'♡'} ${tx(mood)}</span><span>${m29Glyph('clock')}${tx(minutes)}</span></div></a></article>`;
  };
@@ -1388,7 +1389,7 @@ function reading({id,url:u,canEdit=true}){
  const changeSource=editing&&!openSource?'<button type="button" data-action="m30-source" aria-expanded="false" aria-controls="m30-source-panel">更换图书或来源</button>':'';
 
  const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
- const theme=r?(Object.hasOwn(r,'growthTheme')?r.growthTheme:r.tag||target?.tag):target?.tag;
+ const theme=r?readingGrowthTheme(r,r.bookId&&target&&!target.archived?target:null):target?.tag;
  const themeLink=hasGrowthTheme(theme)?btn(growthIcon(theme)+tx(theme),growthNode(theme),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
  const meaning=(label,v)=>`<div><dt>${label}</dt><dd>${tx(v||'未记录')}</dd></div>`;
  if(r&&(!canEdit||q.get('mode')==='view')){
