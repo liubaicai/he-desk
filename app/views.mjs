@@ -956,6 +956,9 @@ function duplicates({url:u,canEdit=true}){
    [h.type,h.member?'册目线索，不计库存':h.held?bookInventory(h.book):'曾经拥有，不计当前库存',h.reason,!h.member&&h.held&&copyLabels.get(h.book.id)].filter(Boolean).join(' · '),
    h.held?btn(h.member?'看套装':'详情',detail(h.book),'tiny'):'');
  const fold=(label,asset,rows,countLabel='条')=>`<details class="m26-fold"${rows.length?'':' data-empty'}><summary>${media(asset)}<b>${label} <small>（${rows.length} ${countLabel}）</small></b>${icon('chevron-down')}</summary><div>${rows.length?rows.map(row).join(''):'<p class="muted">暂无这类证据</p>'}</div></details>`;
+ const wishScope=!p.has('draftId')&&p.getAll('showCopies').length===1&&p.get('showCopies')==='1'&&wishlistCheckContext(p);
+ const wishCopy=wishScope&&one('wishlist',wishScope.id),wishCopyISBN=wishlistExactISBN(wishCopy);
+ const openCopies=!!wishCopy&&wishCopy.status!=='已购买'&&!!q.isbn&&q.isbn===wishCopyISBN;
  const first=exact[0]?.book;
  const firstBlock=first?`<section class="m26-match"><span class="m26-badge">✓ 同版已有</span>
    <div class="m26-book">${img(first.photo,first.name,'m26-cover')||'<span class="m26-cover m26-fallback" aria-label="封面待补">▤</span>'}
@@ -963,7 +966,7 @@ function duplicates({url:u,canEdit=true}){
    <p>出版社：${tx(first.publisher||'待补')}</p><p>版本：${tx([first.medium,first.edition].filter(Boolean).join(' · ')||'待核实')}</p>
    <p>ISBN：${tx(first.isbn)}</p><b class="m26-proof">✓ 证据：同版 ISBN 一致</b></div></div>
    <div class="m26-stock">${media('decorations/decoration-little-book.svg')}<span>我的藏书：已有 ${exact.length} ${exact.every(h=>h.book.format==='set')?'套':exact.every(h=>h.book.format!=='set')?'册':'份'}${exact.some(h=>bookInventory(h.book)==='借出')?'（含借出）':'（同一版本）'}<br><small data-m26-shown-stock>当前展示${first.format==='set'?'套装':'副本'}：${tx([bookInventory(first),copyLabels.get(first.id)].filter(Boolean).join(' · '))}</small></span>${btn('查看藏书 ›',detail(first),'tiny')}</div>
-   ${exact.length>1?`<details class="m26-copies"><summary>查看其它同版记录</summary>${exact.slice(1).map(row).join('')}</details>`:''}</section>`:'';
+   ${exact.length>1?`<details class="m26-copies"${openCopies?' open':''}><summary>查看其它同版记录</summary>${exact.slice(1).map(row).join('')}</details>`:''}</section>`:'';
  const other=editions.length+members.length+topics.length+history.length;
  const similar=valid&&!draft&&!candidate&&!q.isbn&&!exact.length&&!other?nearbyBookTitles(active,q.name):[];
  const hintTitles=titleHintPanel(similar,'这不是同版或持有证据。选中只填入搜索框。');
@@ -1243,7 +1246,7 @@ function wishlist({url:u,canEdit}){
   const photo=img(w.photo||edition?.photo,'','m53-cover')||'<span class="m53-cover">'+icon('book-open')+'</span>';
   const anchor=wishlistAnchor(w.id),scope={...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{})};
   const ownedOrigin=wishlistOriginBook(owned)&&paid&&anchor?new URLSearchParams({from:'wishlist',wishId:w.id,...scope}):null;
-  const check='/books/check?'+new URLSearchParams({q:exactISBN||w.name,...(anchor?{fromWishlist:w.id,...scope}:{})});
+  const check='/books/check?'+new URLSearchParams({q:exactISBN||w.name,...(anchor?{fromWishlist:w.id,...scope,...(copies.length>1?{showCopies:'1'}:{})}:{})});
   const matchOrigin=anchor?'?'+new URLSearchParams({from:'wishlist-match',wishId:w.id,...scope}):'';
   return '<article class="m53-row"'+(anchor?' id="'+tx(anchor)+'"':'')+'>'+photo+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
    (canEdit?control(deferred?'<span aria-hidden="true">♡</span><span class="m53-sr">恢复想读</span>':'<span aria-hidden="true">♥</span><span class="m53-sr">移除收藏</span>',deferred?'wishlist-defer':'wishlist-remove',w.id,'tiny m53-heart'+(deferred?' is-paused':'')):'')+'</div>'+

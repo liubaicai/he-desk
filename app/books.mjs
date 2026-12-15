@@ -117,7 +117,7 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
   const v=params.get(k);if(v)query.set(k,v.slice(0,lim));
  }
  const wish=!draftId&&['/books/check','/books/compare'].includes(path)?wishlistCheckContext(params):null;
- if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);}
+ if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);if(params.getAll('showCopies').length===1&&params.get('showCopies')==='1')query.set('showCopies','1');}
  const catalog=!draftId&&!wish&&['/books/check','/books/compare'].includes(path)?catalogEvidenceContext(params):null;
  if(catalog){
   query.set('fromCatalogEvidence',catalog.id);query.set('catalogStep',catalog.step);
