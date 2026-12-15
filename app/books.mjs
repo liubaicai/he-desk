@@ -66,6 +66,13 @@ export function matchCandidates(active,archive,catalog,q){
  return heights.map((h,i)=>({...h,key:h.source+'~'+h.book.id+(h.member?'~'+i:''),selectable:['owned','catalog'].includes(h.source)&&(!q.isbn||isbnKey(h.book.isbn)===q.isbn)}))
   .sort((a,b)=>Number(b.selectable)-Number(a.selectable)||b.rank-a.rank||Number(b.held)-Number(a.held)||completeness(b)-completeness(a));
 }
+export function wishlistCheckContext(params){
+ const keys=['fromWishlist','wishStatus','wishQ'];
+ if(keys.some(key=>params.getAll(key).length>1))return null;
+ const id=params.get('fromWishlist')||'',status=params.get('wishStatus')||'',term=params.get('wishQ')||'';
+ if(!/^[A-Za-z0-9_-]{1,160}$/.test(id)||status&&!['想读','已购买'].includes(status)||term!==term.trim().slice(0,100))return null;
+ return {id,status,term};
+}
 export function bookEvidenceURL(path,params,draftId,extra={}){
  const query=new URLSearchParams();
  if(draftId){
@@ -74,6 +81,8 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  for(const [k,lim] of Object.entries({q:140,isbn:26,...(draftId?{pick:180}:{candidateId:100})})){
   const v=params.get(k);if(v)query.set(k,v.slice(0,lim));
  }
+ const wish=!draftId&&['/books/check','/books/compare'].includes(path)?wishlistCheckContext(params):null;
+ if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);}
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
  return path+(query.size?'?'+query:'');
 }
