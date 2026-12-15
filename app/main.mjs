@@ -293,7 +293,14 @@ function paintMedia(current,x){
    const target=document.getElementById(current.url.hash.slice(1));
    if(target?.classList.contains('m47-returned'))target.scrollIntoView({block:'nearest'});
   }
-  if(action||href)[...main.querySelectorAll('[data-action],a[href]')].find(b=>action?b.dataset.action===action&&b.dataset.value===value:b.getAttribute('href')===href)?.focus({preventScroll:true});
+  if(action||href){
+   const replacement=[...main.querySelectorAll('[data-action],a[href]')].find(b=>action?b.dataset.action===action&&b.dataset.value===value:b.getAttribute('href')===href);
+   if(replacement)replacement.focus({preventScroll:true});
+   else if(current.page.id==='M47'&&focus?.matches('.m47-task')){
+    const next=main.querySelector('.m47-filters [aria-current="page"]')||main.querySelector('.m47-filters a');
+    next?.focus();
+   }
+  }
  }
 }
 async function fetchMedia(){
