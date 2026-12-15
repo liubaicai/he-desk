@@ -415,14 +415,11 @@ export async function setOutfitFavorite(row,favorite){
  if(live.outfits?.some(x=>x.id===row.id))live.outfits=live.outfits.map(x=>x.id===row.id&&(x._rev??1)<=(record._rev??1)?record:x);
  return record;
 }
-export async function bookSetReadback(previous,rev,members,active){
- const current=live,prior=current.books;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
- if(!response.ok)return null;
- const {books}=await response.json();
- if(live!==current||!active()||current.books!==prior)return null;
- const next=books?.find(row=>row?.id===previous.id&&row.format==='set'&&!row.archived&&!row.deleted);
- if(!next||next._rev!==rev+1||JSON.stringify(next.members)!==JSON.stringify(members))return null;
+export async function bookSetReadback(previous,rev,members,active,captureScope){
+ const current=live,scope=recordScope,prior=current.books;
+ const next=await exactScopedReceipt('books','book',previous.id,captureScope,AbortSignal.timeout(8000));
+ if(live!==current||recordScope!==scope||!active()||current.books!==prior)return null;
+ if(!next||next.format!=='set'||next.archived||next.deleted||next._rev!==rev+1||JSON.stringify(next.members)!==JSON.stringify(members))return null;
  const unchanged=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='members'&&k!=='_rev').sort().map(k=>[k,row[k]]));
  if(unchanged(next)!==unchanged(previous))return null;
  current.books=[next,...(prior||[]).filter(row=>row.id!==next.id)];

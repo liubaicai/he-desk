@@ -3184,7 +3184,8 @@ async function submitSetOperation(button,command){
   catch(e){
    if(!active()||e.status&&e.status<500)throw e;
    reportSetOperation('未收到回执，正在核对原套装，不会重复提交。',false);
-   const confirmed=expectedMembers&&await bookSetReadback(b,rev,expectedMembers,active).catch(()=>null);
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   const confirmed=expectedMembers&&await bookSetReadback(b,rev,expectedMembers,active,captureScope).catch(()=>null);
    if(!confirmed){if(active())reportSetOperation('暂时无法确认保存，已填内容仍保留。可读取最新册目再核对。',true);return;}
   }
   if(!active())return;
