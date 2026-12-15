@@ -2591,3 +2591,6 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m37-amount,.m37-amount input,.m37-choices .btn,.m37-date input{min-height:44px}
 .m37-amount input{font-size:16px}
+
+.m54-head{grid-template-columns:44px minmax(0,1fr) auto}
+.m54-head>a{width:44px;height:44px}

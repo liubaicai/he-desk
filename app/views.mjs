@@ -694,20 +694,25 @@ function bookDetail({id,url:u,canEdit=true}){
  `<div class="m24-bottom">${writable?btn(icon('book-open')+'记录一次共读','/reading-logs/new?bookId='+key+'&returnTo='+encodeURIComponent(u.pathname+u.search),'primary'):''}${btn('查看这册记录',copyHistory,'m24-history')}</div>`+
  (b.demo?'<small class="m24-demo">M24 · 演示数据</small>':'');
 }
-function ownedRecommendationParams(query){
- const result=new URLSearchParams({mode:'owned'});
- for(const [key,limit] of Object.entries({tag:60,language:40,months:3})){
+const recommendationFilters=mode=>({tag:60,language:40,months:3,...(mode==='discover'?{budget:16}:{})});
+function recommendationParams(query,mode){
+ const result=new URLSearchParams({mode});
+ for(const [key,limit] of Object.entries(recommendationFilters(mode))){
   const values=query.getAll(key);
   if(values.length===1&&values[0].length<=limit)result.set(key,values[0]);
-  else if(key==='months'&&values.length)result.set(key,'');
+  else if((key==='months'||key==='budget')&&values.length)result.set(key,'');
  }
  return result;
 }
+function recommendationReturnParams(values,mode){
+ if(values.length!==1||values[0].length>1200)return null;
+ const q=new URLSearchParams(values[0]),keys=[...q.keys()],allowed=recommendationFilters(mode);
+ if(q.get('mode')!==mode||keys.some(k=>k!=='mode'&&!Object.hasOwn(allowed,k))||new Set(keys).size!==keys.length)return null;
+ return recommendationParams(q,mode);
+}
 function recommendationReadReturn(values){
- if(values.length!==1||values[0].length>1024)return '';
- const q=new URLSearchParams(values[0]),keys=[...q.keys()];
- if(q.get('mode')!=='owned'||keys.some(k=>!['mode','tag','language','months'].includes(k))||new Set(keys).size!==keys.length)return '';
- return '/books/recommendations?'+ownedRecommendationParams(q);
+ const params=recommendationReturnParams(values,'owned');
+ return params?'/books/recommendations?'+params:'';
 }
 function localBookReturn(value,id){
  const path='/books/'+encodeURIComponent(id);
@@ -1035,10 +1040,11 @@ function recommendations({url:u,canEdit=true}){
  const title=(b,label)=>`<div class="m28-hero">${shelfCover(b,true)}<div><h2>《${tx(b.name)}》</h2><small>${tx(label)}</small>${b.tag?`<span>${media('decorations/decoration-leaf.svg')}主题：${tx(b.tag)}</span>`:''}${media('decorations/decoration-sprout.svg','m28-sprout')}</div></div>`;
  const ageLabel=b=>{const {min,max}=recommendationAge(b,months);return min==null&&max==null?'适龄待核实':min===max?`登记适龄 ${min} 月`:min==null?`登记适龄 ≤${max} 月`:max==null?`登记适龄 ≥${min} 月`:`登记适龄 ${min}–${max} 月`;};
  const badges=(source,price)=>`<p class="m28-badges"><span>ⓘ 来源：${tx(source)}</span>${price?`<span>${tx(price)}</span>`:''}</p>`;
+ const listOrigin=String(recommendationParams(q,'discover'));
  const catalogueCard=b=>{
   const sameTheme=held.find(x=>x.format!=='set'&&b.tag&&normText(x.tag)===normText(b.tag)),close=candidates(held,b).filter(x=>x.rank>=2);
   const near=close[0],comparisonBook=close.find(x=>!x.member)?.book||sameTheme;
-  const links=btn('详情','/catalog/books/'+encodeURIComponent(b.id),'tiny')+(comparisonBook?btn('和家中藏书比较','/books/compare?left='+encodeURIComponent(compareBookRef('owned',comparisonBook.id))+'&right='+encodeURIComponent(compareBookRef('catalog',b.id)),'tiny'):'');
+  const links=btn('详情','/catalog/books/'+encodeURIComponent(b.id)+'?'+new URLSearchParams({fromRecommendation:listOrigin}),'tiny')+(comparisonBook?btn('和家中藏书比较','/books/compare?left='+encodeURIComponent(compareBookRef('owned',comparisonBook.id))+'&right='+encodeURIComponent(compareBookRef('catalog',b.id)),'tiny'):'');
   const price=Number.isSafeInteger(b.referencePrice)?'录入参考价 '+yuan(b.referencePrice):'价格：待核实';
   const overlap=near?near.type+'：《'+(near.member?.name||near.book.name)+'》，未证实内容重复':sameTheme?'已有同主题《'+sameTheme.name+'》，未证实内容重复':'本机未查到相近线索，不代表确认没有';
   // The comparison explanation and action refer to the same actual record.
@@ -1057,7 +1063,7 @@ function recommendations({url:u,canEdit=true}){
  const intro=head+`<div class="m28-filter-bank">${nav}${groups}</div>`;
  if(discover){
   const results=discoveryPicks(published,held,filters),searchISBN=(q.get('isbn')||'').slice(0,25),exactISBN=isbnKey(searchISBN),checked=q.get('checked')==='1'&&!!exactISBN;
-  const local=checked?[...held.map(x=>[x,'藏书',bookPath(x)]),...archived.map(x=>[x,'曾持有',bookURL(x)]),...published.map(x=>[x,'馆外书目','/catalog/books/'+encodeURIComponent(x.id)+'?'+new URLSearchParams({fromLocalISBN:exactISBN})])].filter(([x])=>isbnKey(x.isbn)===exactISBN):[];
+  const local=checked?[...held.map(x=>[x,'藏书',bookPath(x)]),...archived.map(x=>[x,'曾持有',bookURL(x)]),...published.map(x=>[x,'馆外书目','/catalog/books/'+encodeURIComponent(x.id)+'?'+new URLSearchParams({fromLocalISBN:exactISBN,fromRecommendation:listOrigin})])].filter(([x])=>isbnKey(x.isbn)===exactISBN):[];
   const exact=checked?card(`<h2>本机 ISBN 结果</h2><p>${tx(exactISBN)} · 不受推荐筛选影响</p>`+
     (local.length?local.map(([x,label,link])=>item(label+' · '+x.name,link)).join(''):'<p>本机未核实到同版；不代表没有这本书。</p>'),'m28-exact'):'';
   const formLookup=`<form class="stack m28-lookup" data-form="catalog-lookup">${field('按 ISBN 查书目','isbn',searchISBN,'text','inputmode="numeric" required maxlength="25"')}<div class="line wrap"><button class="btn tiny" type="submit" value="local">查本机</button>${canEdit?'<button class="btn tiny" type="submit" value="outside">查外部目录</button>':''}</div><small>${canEdit?'如已配置目录，点击外部查询才提交公开 ISBN，不发送照片或家庭资料。':'仅查看本机书目。'}</small><p role="status" class="m28-lookup-status" data-m28-local-status hidden></p></form>`;
@@ -1075,7 +1081,7 @@ function recommendations({url:u,canEdit=true}){
   evidence(media('decorations/decoration-heart.svg'),'推荐理由',last?'优先轮读较久未读的版本 · 上次 '+last:'暂无可确认的共读日期，换一本试试')+
   evidence(icon('book-open'),'可用副本',copies.length+' 册在家 · '+ageLabel(book))+
   badges('本机藏书','不需购买')+
-  `<div class="m28-actions">${canEdit?control('不感兴趣','exclude-pick',book.id,'m28-ignore'):''}${canEdit?btn('一起读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromRecommendation:String(ownedRecommendationParams(q))}),'primary m28-wish'):btn('阅读记录','/reading-logs?bookId='+encodeURIComponent(book.id),'primary m28-wish')}</div>
+  `<div class="m28-actions">${canEdit?control('不感兴趣','exclude-pick',book.id,'m28-ignore'):''}${canEdit?btn('一起读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromRecommendation:String(recommendationParams(q,'owned'))}),'primary m28-wish'):btn('阅读记录','/reading-logs?bookId='+encodeURIComponent(book.id),'primary m28-wish')}</div>
    <div class="m28-links">${btn('看图书',bookURL(book),'tiny')}${canEdit?control('加入想读','wishlist-book',book.id,'tiny'):''}</div>`,'m28-card')).join(''):
   blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?tag=&language=&months=','tiny')))+restoreOwned+
   `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
@@ -1122,8 +1128,10 @@ function catalogDetail({id,url,canEdit}){
  const e=one('editions',id),isbn=isbnKey(e?.isbn);
  const source=url.searchParams.getAll('fromLocalISBN');
  const fromLocal=!!isbn&&!e.archived&&source.length===1&&source[0]===isbn;
- const back='/books/recommendations?'+new URLSearchParams(fromLocal?{mode:'discover',isbn,checked:'1'}:{mode:'discover'})+(fromLocal?'#m28-lookup':'');
- const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+back+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
+ const backParams=recommendationReturnParams(url.searchParams.getAll('fromRecommendation'),'discover')||new URLSearchParams({mode:'discover'});
+ if(fromLocal){backParams.set('isbn',isbn);backParams.set('checked','1');}
+ const back='/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
+ const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+tx(back)+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const expectedISBN=isbnKey(e.isbn),same=expectedISBN&&list('books').find(x=>isbnKey(x.isbn)===expectedISBN);
