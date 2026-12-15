@@ -1350,7 +1350,7 @@ function reading({id,url:u,canEdit=true}){
  <button type="button" class="btn tiny" data-action="m30-refresh" hidden>重新加载最新记录</button>
  <button class="btn primary m30-save" type="submit">${m30Symbol('save')} 保存共读记录</button>
  </form>`+(r?`<div class="m30-bottom">${control(m30Symbol('trash')+' 删除记录','delete','reading:'+r.id,'m30-delete')}${btn('查看记录',viewed.pathname+viewed.search,'tiny')}</div>`:'')+
- `<div class="m30-end-art" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/decoration-branch.svg')}</div>`;
+ `<div class="m30-end-art" aria-hidden="true">${media('decorations/m30-footer-closed-original.webp')}${media('decorations/m30-footer-open-original.webp')}</div>`;
 }
 
 const growthItems=[
