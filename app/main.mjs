@@ -2152,7 +2152,8 @@ async function click(e){
     if(!f||f.dataset.id!==id||session.account?.role==='viewer'||b.disabled||f.dataset.saving||f.dataset.conflict==='yes'||f.m30DeleteCheck)return;
     if(!confirm('删除共读记录后会重算阅读次数、最近喜好和成长主题的共读来源。单独记录的家长观察、藏书及账目不会删除。确定删除？'))return;
     const active=()=>context===before&&session===userFlow.session&&f.isConnected;
-    const submit=f.querySelector('[type=submit]'),attempt={id,demo:x.demo,revision:Number(f.dataset.rev)||0,session,b};
+    const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+    const submit=f.querySelector('[type=submit]'),attempt={id,demo:x.demo,revision:Number(f.dataset.rev)||0,session,scope,b};
     b.disabled=true;submit.disabled=true;f.m30Deleting=true;
     reportReading(f,'正在删除这条共读记录…');
     try{
@@ -4530,7 +4531,7 @@ async function submitted(e){
    }finally{delete f.dataset.saving;resume?.();}
   }
   pop('已保存');
- }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict)button.disabled=false;}}
+ }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict&&!f.m30Deleting&&!f.m30DeleteCheck)button.disabled=false;}}
 }
 function syncM18Date(f){
  const label=f?.querySelector('[data-m18-date-text]');

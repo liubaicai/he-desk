@@ -445,7 +445,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             return json(res,409,{error:'这次保存无法核对，搭配可能已更改或删除，不会重新创建。请查看搭配收藏'});
           return json(res,200,{outfit:JSON.parse(row.data)});
         }
-        if(req.method==='GET'&&['drafts','observations','garments'].includes(m[1])){
+        if(req.method==='GET'&&['drafts','observations','garments','reading'].includes(m[1])){
           const expected=JSON.stringify([mode,access?.id,family.local?null:access?.home]);
           if(req.headers['x-he-capture-scope']!==expected||!['admin','editor'].includes(access?.role))
             return json(res,403,{error:'小屋会话或编辑权限已变更'});
@@ -457,7 +457,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(!row||receipt?.owner!==access.id||receipt.token!==token||receipt.snapshot!==outfitDigest(row.data))
               return json(res,409,{error:'无法确认这次入库，衣物可能已变更。'});
           }
-          const key={drafts:'draft',observations:'observation',garments:'garment'}[m[1]];
+          const key={drafts:'draft',observations:'observation',garments:'garment',reading:'reading'}[m[1]];
           const record=row?JSON.parse(row.data):null;
           if(m[1]==='observations')return json(res,200,{observation:record,neverCreated:!row&&!getObservationCreation.get(scope,m[2])});
           if(m[1]==='drafts'&&row)res.setHeader('X-He-Draft-Saved-At',row.updated);
