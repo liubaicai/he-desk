@@ -1004,6 +1004,9 @@ function recommendations({url:u,canEdit=true}){
  const held=list('books'),archived=list('books',{archive:true}),published=list('editions');
  const filters={theme:tag,language:lang,months,budget};
  const picks=ownedPicks(held,list('reading'),{...filters,archive:archived,childId:state.settings.childId,editions:[...published,...list('editions',{archive:true})],asOf:day()});
+ const hiddenOwned=canEdit?held.filter(b=>b.exclude&&b.format!=='set'):[];
+ const restoreOwned=hiddenOwned.length?`<details class="card m28-manual" data-m28-owned-hidden><summary>已隐藏的家中藏书（${hiddenOwned.length}）</summary><p>恢复后，这册书会按当前筛选重新参与推荐，不改库存或共读记录。</p><div class="m28-hidden-books">${hiddenOwned.map(b=>control('恢复《'+tx(b.name)+'》','m28-restore-owned',b.id,'tiny')).join('')}</div></details>`:'';
+
  const head=`<header class="m28-head"><a href="/bookshelf" aria-label="返回书架">‹</a><h1>为宝宝找本好书</h1><div aria-hidden="true">${media('decorations/m28-recommendation-shelf-original.webp')}</div></header>`;
  const nav=`<div class="m28-tabs" aria-label="推荐来源">${chip('家里选一本',withQ(u,'mode','owned'),!discover)}${chip('发现新书',withQ(u,'mode','discover'),discover)}</div>`;
  const groups=`<form class="m28-filters" data-form="recommend" data-mode="${mode}">
@@ -1055,7 +1058,7 @@ function recommendations({url:u,canEdit=true}){
   badges('本机藏书','不需购买')+
   `<div class="m28-actions">${canEdit?control('不感兴趣','exclude-pick',book.id,'m28-ignore'):''}${canEdit?btn('一起读','/reading-logs/new?bookId='+encodeURIComponent(book.id),'primary m28-wish'):btn('阅读记录','/reading-logs?bookId='+encodeURIComponent(book.id),'primary m28-wish')}</div>
    <div class="m28-links">${btn('看图书',bookURL(book),'tiny')}${canEdit?control('加入想读','wishlist-book',book.id,'tiny'):''}</div>`,'m28-card')).join(''):
-  blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?tag=&language=&months=','tiny')))+
+  blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?tag=&language=&months=','tiny')))+restoreOwned+
   `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
 }
 function wishlist({url:u,canEdit}){

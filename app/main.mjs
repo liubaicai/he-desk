@@ -1931,13 +1931,28 @@ async function click(e){
   }
   case 'm28-exclude':
   case 'm28-restore':
+  case 'm28-restore-owned':
   case 'exclude-pick':{
-   const scope=context,kind=a==='exclude-pick'?'books':'editions',id=kind==='books'?v:v.replace(/^catalog~/,'');
-   const record=one(kind,id),hide=a!=='m28-restore';
-   if(!record||userFlow.session.account?.role==='viewer')return;
+   const scope=context,kind=['exclude-pick','m28-restore-owned'].includes(a)?'books':'editions',id=kind==='books'?v:v.replace(/^catalog~/,'');
+   const record=one(kind,id),hide=a==='exclude-pick'||a==='m28-exclude';
+   if(!record||!!record.exclude===hide||b.disabled||userFlow.session.account?.role==='viewer')return;
+   b.disabled=true;
    try{await save(kind,{...record,exclude:hide},{optimistic:true});}
-   catch(e){if(context===scope){if(e.status===409){await refreshBookComparison();if(context===scope)render(false);}pop(e.message+'，未修改推荐偏好。');}return;}
-   if(context===scope){render(false);pop(hide?kind==='books'?'已隐藏这册，可在藏书编辑中恢复':'已隐藏这本，可在下方恢复':'已恢复推荐');}break;
+   catch(e){
+    if(context===scope){
+     if(e.status===409){await refreshBookComparison();if(context===scope)render(false);}
+     if(context===scope)pop(e.status&&e.status<500?e.message+'，未修改推荐偏好。':'未能确认推荐偏好是否已更新，请先核对列表。');
+    }
+    return;
+   }finally{if(b.isConnected)b.disabled=false;}
+   if(context===scope){
+    render(false);
+    if(a==='m28-restore-owned'){
+     const hidden=app.querySelector('[data-m28-owned-hidden]');
+     if(hidden){hidden.open=true;hidden.querySelector('summary')?.focus({preventScroll:true});}
+    }
+    pop(hide?'已隐藏，可在下方恢复':'已恢复推荐');
+   }break;
   }
   case 'm27-toc':{
    if(context.page?.id!=='M27'||userFlow.session.account?.role==='viewer')return;

@@ -1342,6 +1342,7 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m28-ignore{background:#fffaf2;border:1px solid #d9c8b6;color:#695140;flex:none}
 .m28-search,.m28-manual{padding:9px 10px}.m28-search h2{font-size:15px}.m28-search .line{justify-content:flex-start}
 .m28-lookup small,.m28-tip{font-size:11px;color:#66574e;margin:0}.m28-manual>summary{cursor:pointer;padding:4px 0;font-weight:600}
+.m28-hidden-books{display:grid;gap:6px}.m28-hidden-books .btn{min-height:44px;justify-self:start;white-space:normal;text-align:left}
 .m28-manual-choice{display:flex;align-items:center;gap:5px;font-size:13px}.m28-manual-choice input{width:auto;min-height:0;margin:0}
 @media(max-width:350px){.m28-main{padding-inline:7px}.m28-head{grid-template-columns:34px minmax(0,1fr) 72px}.m28-card{padding:7px}.m28-evidence{font-size:12px}.m28-filter-fields .field{padding-inline:2px}}
 
