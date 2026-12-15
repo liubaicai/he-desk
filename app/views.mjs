@@ -9,7 +9,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -733,11 +733,12 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const outsideReads=isbn?reading.filter(r=>r.editionId).length:0;
  const readingScope=[otherCopies?'其他副本 '+otherCopies+' 次':'',outsideReads?'馆外 '+outsideReads+' 次':''].filter(Boolean).join('、');
  const parent=reading.find(x=>typeof x.parentReview==='string'&&x.parentReview.trim());
- const books=[...list('books'),...list('books',{archive:true})];
+ const activeBooks=list('books'),books=[...activeBooks,...list('books',{archive:true})];
+ const booksById=new Map(activeBooks.map(item=>[item.id,item]));
  const {purchase,parent:setPurchase}=linkedBookPurchase(list('purchases'),books,id);
  const set=books.filter(x=>x.format==='set'&&Array.isArray(x.members)&&x.members.some(m=>m?.bookId===id));
  const price=setPurchase?'套装购买 · 不单独计账':purchase?linePayment(purchase,'books',id,n=>'¥'+(n/100).toFixed(2)):'价格待补';
- const growth=[...new Set([b.tag,...reading.map(x=>x.tag)].filter(hasGrowthTheme))];
+ const growth=[...new Set([b.tag,...reading.map(x=>readingGrowthTheme(x,booksById.get(x.bookId)))].filter(hasGrowthTheme))];
  const catalog=b.editionId?one('editions',b.editionId):null;
  const linked=catalog&&isbnKey(b.isbn)&&isbnKey(b.isbn)===isbnKey(catalog.isbn)?catalog:null;
  const unverifiedLink=!!b.editionId&&!linked;

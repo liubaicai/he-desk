@@ -74,10 +74,15 @@ export function observationOutsideTimeline(row,params){
  return !!row&&!timelineGroups([{...row,kind:'observation'}],params,true).length;
 }
 export const evidenceDate=(a,b)=>(isoDate(b.date)?b.date:'').localeCompare(isoDate(a.date)?a.date:'')||String(a.id).localeCompare(String(b.id));
+export function readingGrowthTheme(row,book){
+ if(Object.hasOwn(row,'growthTheme'))return row.growthTheme;
+ if(Object.hasOwn(row,'tag'))return row.tag;
+ return book?.tag||'';
+}
 export function growthEvidence(reading,observations,books=[],childId){
  const byBook=new Map(books.map(b=>[b.id,b]));
  const events=[...childReading(reading,childId).map(r=>({...r,kind:'reading',
-   tag:Object.hasOwn(r,'growthTheme')?r.growthTheme:Object.hasOwn(r,'tag')?r.tag:byBook.get(r.bookId)?.tag||''})),
+   tag:readingGrowthTheme(r,byBook.get(r.bookId))})),
   ...childReading(observations,childId).map(o=>({...o,kind:'observation'}))].sort(evidenceDate);
  const nodes=growthThemes.map(tag=>{
   const sources=events.filter(x=>x.tag===tag);
