@@ -1633,7 +1633,7 @@ function purchaseDetail({id,url:u,canEdit}){
   const choices=entries.map(o=>[o.id||'order',o.name+' · 可退 '+fval(o.limit)]);
   const selectValue=editing?(editing.lineId||'order'):lineParam&&entries.some(o=>o.id===lineParam)?lineParam:choices[0]?.[0];
   const bool=(!lineParam||entries.some(o=>o.id===lineParam))&&q.getAll('purchaseLineId').length<=1;
-  sheet=`<section class="m36-panel" id="m36-panel" aria-label="${editing?'更正退款':'添加退款'}"><header><h2>${editing?'更正退款':'添加退款'}</h2>${btn('关闭',plainURL,'tiny')}</header>
+  sheet=`<section class="m36-panel" id="m36-panel" aria-label="${editing?'更正退款':'添加退款'}"><header><h2>${editing?'更正退款':'添加退款'}</h2>${btn('关闭',editing?detail({refundId:event(editing)}):plainURL,'tiny')}</header>
   ${choices.length&&bool?`<form data-form="refund" data-id="${tx(id)}" data-rev="${x._rev??(x.demo?0:1)}" data-key="${tx(editing?.key||'')}">
   ${select('购买行','lineId',choices,selectValue)}
   <div class="m36-refund-fields">${field('退款金额（元）','refund',moneyInput(editing?.amount),'text','inputmode="decimal" maxlength="14" required')}${field('实际退款日期','refundDate',isoDate(editing?.date)?editing.date:'','date','required')}</div>
