@@ -8,7 +8,13 @@ const icon=(n)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const img=(p,c='')=>'<img class="'+c+'" src="'+A+p+'" alt="">';
 const feedback=[['有点冷','偏冷','snow'],['刚刚好','合适','check'],['有点热','偏热','sun']];
 const normalize=v=>({'偏冷':'有点冷','合适':'刚刚好','偏热':'有点热'})[v]||v||'';
-function shortDate(s){const m=/^\d{4}-(\d{2})-(\d{2})$/.exec(s||'');return m?m[1]+'月'+m[2]+'日':'日期未记';}
+function shortDate(s,stack=false){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');
+ if(!m)return '日期未记';
+ const label=m[2]+'月'+m[3]+'日';
+ if(m[1]===day().slice(0,4))return label;
+ return (stack?'<small>'+m[1]+'年</small>':m[1]+'年')+label;
+}
 const ordered=(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id).localeCompare(String(a.id));
 const outdoors=s=>/户外|公园|散步|出游|室外|游乐/.test(s||'');
 const parkScene=s=>/^(?:(?:户外|室外)[\s·・/—-]*)?公园(?:散步)?$/.test((s||'').trim());
@@ -62,7 +68,7 @@ export function wearView({url:u,id,canEdit=true}){
  const timeline=fresh?'':rows.length?'<div class="m17-timeline" aria-label="历史穿着">'+rows.map(r=>{
   const chosen=r.id===id,scene=r.scene||r.name||'穿着记录';
   return '<div class="m17-tick'+(chosen?' active':'')+'"><a data-m17-row="'+tx(r.id)+'" '+(chosen?'aria-current="true"':'')+' href="'+tx(detail(r.id))+'">'+sceneMark(scene)+
-   '<time datetime="'+tx(r.date)+'">'+shortDate(r.date)+'</time><span title="'+tx(r.name||scene)+'">'+tx(r.name||scene)+'</span>'+icon('next')+'</a></div>';
+   '<time datetime="'+tx(r.date)+'">'+shortDate(r.date,true)+'</time><span title="'+tx(r.name||scene)+'">'+tx(r.name||scene)+'</span>'+icon('next')+'</a></div>';
  }).join('')+'</div>':!id?noRows('还没有关联的穿着记录',ofilter||gfilter?link('查看全部','/wear-logs','btn tiny'):''):'';
  if(id&&!x)return header+source+timeline+noRows('没找到这条穿着记录',link('返回记录',root,'btn tiny'));
  if(fresh&&!canEdit)return header+noRows('当前角色只能查看',link('返回记录',root,'btn tiny'));
