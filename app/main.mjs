@@ -2383,6 +2383,15 @@ function purchaseEditorSync(f){
   row.hidden=!active;input.disabled=!active||!paid;
   if(active&&paid)try{const cents=purchaseCents(input.value);if(left!=null)left-=cents??0;}catch{badAllocation=true;}
  }
+ // A field-specific error should not describe an amount this payment no longer uses.
+ const inactiveError=[...f.querySelectorAll('[aria-invalid="true"][aria-describedby="m35-editor-status"]')].find(el=>
+  el.name==='amount'&&!paid||el.name==='lineCents'&&el.disabled);
+ if(inactiveError){
+  inactiveError.removeAttribute('aria-invalid');
+  inactiveError.removeAttribute('aria-describedby');
+  const status=f.querySelector('[data-m35-status]');
+  status.hidden=true;status.textContent='';
+ }
  const hint=f.querySelector('[data-m35-unallocated]');
  hint.textContent=!selected.length?'先选择要关联的库存物品。':!paid?'此付款类型不分配金额。':badAllocation?'有一项分摊金额格式不正确，请核对后再计算余额。':left==null?'填好实付后就能看到待分摊金额。':left<0?'分摊合计不能超过实付。':left===0?'已全部分摊。':'待分摊 ¥'+moneyInput(left);
 }
