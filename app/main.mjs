@@ -868,15 +868,24 @@ async function refreshFamilyDevices(current,ctl){
  if(retry?.getAttribute('aria-busy')==='true')return;
  if(!ctl){familyLoad?.abort();ctl=new AbortController();familyLoad=ctl;}
  const active=()=>context===current&&familyLoad===ctl&&session===userFlow.session&&panel.isConnected;
+ const read=new AbortController();
+ const leave=()=>read.abort();
+ if(ctl.signal.aborted)leave();
+ else ctl.signal.addEventListener('abort',leave,{once:true});
+ const timeout=setTimeout(()=>read.abort(new DOMException('读取设备超时','TimeoutError')),8000);
  if(retry)retry.setAttribute('aria-busy','true');
  try{
-  const data=await loadFamily(current,AbortSignal.any([ctl.signal,AbortSignal.timeout(8000)]));
+  const data=await loadFamily(current,read.signal);
   if(!active())return;
   userFlow.page=data;current.devicesError=false;
  }catch(e){
   if(!active()||e.name==='AbortError')return;
   userFlow.page=null;current.devicesError=true;
- }finally{if(retry?.isConnected)retry.removeAttribute('aria-busy');}
+ }finally{
+  clearTimeout(timeout);
+  ctl.signal.removeEventListener('abort',leave);
+  if(retry?.isConnected)retry.removeAttribute('aria-busy');
+ }
  const focused=retry===document.activeElement;
  if(active()){
   panel.innerHTML=accountDeviceContent(current);
