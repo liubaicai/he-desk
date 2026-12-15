@@ -28,7 +28,15 @@ const groups=[['','全部'],['active','运行中'],['needs_review','待确认'],
 function filterURL(u,name,v){const x=new URLSearchParams(u.search);v?x.set(name,v):x.delete(name);return u.pathname+(x.size?'?'+x:'');}
 function tabs(u,k,choices){return `<div class="chips">${choices.map(([x,n])=>`<a class="chip ${(u.searchParams.get(k)||'')===x?'on':''}" href="${tx(filterURL(u,k,x))}">${n}</a>`).join('')}</div>`;}
 const assetKindsURL={garments:'/wardrobe/items/',books:'/books/',outfits:'/outfits/',wear:'/wear-logs/'};
-const assetLink=o=>assetKindsURL[o.kind]?assetKindsURL[o.kind]+encodeURIComponent(o.id):o.kind==='observations'?'/growth/observations/'+encodeURIComponent(o.id):null;
+function assetLink(o){
+ const id=encodeURIComponent(o.id);
+ if(o.kind==='books'){
+  const book=one('books',o.id)||records('books',{archive:true}).find(x=>x.id===o.id);
+  if(!book)return null;
+  return (book.format==='set'?'/book-sets/':'/books/')+id+(book.archived?'?from=archive':'');
+ }
+ return Object.hasOwn(assetKindsURL,o.kind)?assetKindsURL[o.kind]+id:o.kind==='observations'?'/growth/observations/'+id:null;
+}
 function assets(list,u){
  const requested=u.searchParams.get('type'),type=['photo','avatar','garment3d'].includes(requested)?requested:'',owner=u.searchParams.get('ownerId')||'';
  const ownerOptions=new Map(),allModels=records('garments').filter(g=>g.modelVersion?.available);
@@ -196,7 +204,7 @@ export async function loadMedia(c,signal){
 export function assetPanel(x){
  return `<div class="media-current">${cover(x.preview,'当前预览')}</div><p>原图 ${kb(x.bytes)} · 预览 ${kb(x.previewBytes)} · ${tx(x.mime)}</p><p>保存于 <time datetime="${tx(x.created)}">${stamp(x.created)}</time></p>
  <a class="btn" download href="${tx(x.preview.replace('/preview','/source'))}">下载原图（可能含原始拍摄信息）</a>
- <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>`<li>${tx(assetKinds[o.kind]||o.kind)} · ${assetLink(o)?link(tx(o.name||'未命名记录'),assetLink(o),'tiny'):tx(o.name||'未命名记录')}</li>`).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
+ <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>{const href=assetLink(o),name=tx(o.name||'未命名记录');return `<li>${tx(assetKinds[o.kind]||o.kind)} · ${href?link(name,href,'tiny m46-asset-owner-link'):name}</li>`;}).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
  <small>依赖这张原图的未完成任务会失效；不会自动影响仓库内置模板。</small>
  ${button('解除引用并清理原图和预览','media-remove',x.id,'danger')}`;
 }
