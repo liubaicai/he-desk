@@ -1494,7 +1494,10 @@ async function click(e){
    const row=b.closest('.m37-row');
    if(!row||row.closest('form')?.dataset.saving)return;
    const pick=row.querySelector('[data-m37-pick]'),gift=row.querySelector('[data-action=m37-gift]'),amount=row.querySelector('[data-m37-amount]');
-   if(a==='m37-skip'){pick.checked=false;return;}
+   if(a==='m37-skip'){
+    pick.checked=false;gift.setAttribute('aria-pressed','false');amount.disabled=false;
+    return;
+   }
    const mark=gift.getAttribute('aria-pressed')!=='true';
    pick.checked=true;gift.setAttribute('aria-pressed',String(mark));amount.disabled=mark;return;
   }
