@@ -96,6 +96,17 @@ export function bookDraftShelfBack(shelf,id=''){
 export function bookDraftShelfLink(path,shelf){
  return shelf?path+(path.includes('?')?'&':'?')+new URLSearchParams({draftShelf:shelf}):path;
 }
+export function bookDraftContinuationLink(path,params,draft){
+ const shelf=bookDraftShelf(params);
+ if(shelf){
+  if(new URL(path,'https://local.invalid').searchParams.has('draftShelf'))return path;
+  return bookDraftShelfLink(path,shelf);
+ }
+ const wish=wishlistCheckContext(params);
+ if(!wish||!draft?.wishlistId||wish.id!==draft.wishlistId)return path;
+ const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})});
+ return path+(path.includes('?')?'&':'?')+query;
+}
 export function bookEvidenceURL(path,params,draftId,extra={}){
  const query=new URLSearchParams();
  if(draftId){

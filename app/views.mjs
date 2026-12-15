@@ -14,7 +14,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -325,8 +325,9 @@ function bookCapture({url:u,canEdit}){
  const scope=captureTarget(u.searchParams,'books',one),row=scope.row,slot=captureSlot(u.searchParams,'books'),shelf=bookDraftShelf(u.searchParams);
  if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny'));
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架','/bookshelf','tiny'));
+ const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
- return `<header class="m21-title"><a class="m21-back" href="${row?shelf?bookDraftShelfBack(shelf,row.id):'/drafts':'/bookshelf'}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf&&row?'返回草稿箱':'返回'}">${icon('back')}</a><h1>录入一本书</h1>
+ return `<header class="m21-title"><a class="m21-back" href="${row?shelf?bookDraftShelfBack(shelf,row.id):fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):'/drafts':'/bookshelf'}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf&&row?'返回草稿箱':'返回'}">${icon('back')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
@@ -609,7 +610,7 @@ function bookEdit({id,url:u,canEdit=true}){
  <div class="m23-copy-list">${copies.map(x=>`<label data-m23-copy-key="${tx([x.name,x.author,x.edition,x.isbn,x.position,x.id].filter(Boolean).join(' '))}"${x.unavailable?' data-copy-unavailable':''}>
  <input name="linkedCopy" type="checkbox" value="${tx(x.id)}" ${linked.has(x.id)?'checked':''}><span>${tx(x.name)}<small>${tx([x.position,x.author,x.edition,x.isbn,x.id.slice(-6)].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p>目前没有可关联的已登记单册。</p>'}</div></details>`:
  b.members?.length?`<p>已登记 ${b.members.length} 个册目，${btn('到套装详情管理册目',back,'tiny')}</p>`:'';
- const provenance=fresh?`<div class="m23-source">${btn('更正 ISBN 或补拍资料',bookDraftShelfLink('/books/new?draftId='+encodeURIComponent(id),shelf),'tiny')}${btn('核对候选版本',bookEvidenceURL(pathForDraft(id,'matches'),qs,id),'tiny')}${b.editionNeedsReview?'<p>旧版资料待复核，请核对字段和封面。</p>':''}</div>`:'';
+ const provenance=fresh?`<div class="m23-source">${btn('更正 ISBN 或补拍资料',bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),qs,b),'tiny')}${btn('核对候选版本',bookDraftContinuationLink(bookEvidenceURL(pathForDraft(id,'matches'),qs,id),qs,b),'tiny')}${b.editionNeedsReview?'<p>旧版资料待复核，请核对字段和封面。</p>':''}</div>`:'';
  return `<div class="m23-mast" aria-hidden="true">${media('decorations/m23-editor-house-original.webp','m23-lamp')}${logo}${media('decorations/m23-editor-shelf-original.webp','m23-pothos')}</div>
  <header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':wishBack?'返回想读清单':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
  <section class="m23-cover-hero">${img(b.photo,b.name,'m23-cover')||`<div class="m23-cover m23-cover-empty">${icon('book-closed')}<small>暂无封面</small></div>`}<div class="m23-hero-name"><span>${tx(viaMatch)}</span><h2>${tx(title)}</h2></div>${media('backgrounds/bg-book-editor-original-reader.webp','m23-plush')}</section>
@@ -873,7 +874,7 @@ const related=q=>candidates(list('books'),q,{archive:list('books',{archive:true}
 const titleHintPanel=(similar,note)=>similar.length?'<section class="m26-title-hints"><b>也可以核对相近书名</b><p>'+note+'</p><div>'+similar.map(name=>control(tx(name),'book-check-title-hint',name,'tiny')).join('')+'</div></section>':'';
 
 function matches({id,url:u,canEdit=true}){
- const d=one('drafts',id),shelf=bookDraftShelf(u.searchParams),header=`<header class="m22-head"><a href="${shelf?bookDraftShelfBack(shelf,d?.kind==='books'?id:''):d?'/books/new?draftId='+encodeURIComponent(id):'/drafts'}" class="m22-back" ${shelf&&d?.kind==='books'?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('back')}</a><h1>确认书目版本</h1>${media('decorations/m22-matches-shelf-original.webp','m22-decor')}</header>`;
+ const d=one('drafts',id),shelf=bookDraftShelf(u.searchParams),header=`<header class="m22-head"><a href="${shelf?bookDraftShelfBack(shelf,d?.kind==='books'?id:''):d?bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,d):'/drafts'}" class="m22-back" ${shelf&&d?.kind==='books'?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('back')}</a><h1>确认书目版本</h1>${media('decorations/m22-matches-shelf-original.webp','m22-decor')}</header>`;
  if(!d||d.kind!=='books')return header+blank('没有找到这次录入草稿',btn('重新录入','/books/new','primary'));
  const p=u.searchParams,q=bookMatchQuery(p,d),hits=matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q);
  const queryText=(p.get('q')||'').trim().slice(0,140),searchISBN=isbnKey(queryText);

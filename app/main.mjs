@@ -16,7 +16,7 @@ import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from
 import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
-import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
+import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
@@ -2229,8 +2229,8 @@ async function click(e){
      }
      value=editionPatch(d,latest.book,q.isbn,latest.source);
     }
-    if(a==='select-edition'||d.chosenFrom||d.editionSelection)await save('drafts',value,{optimistic:true});
-    if(page===context)go(bookDraftShelfLink('/books/drafts/'+encodeURIComponent(d.id)+'/review',bookDraftShelf(page.url.searchParams)));
+    if(a==='select-edition'||d.chosenFrom||d.editionSelection)value=await save('drafts',value,{optimistic:true});
+    if(page===context)go(bookDraftContinuationLink('/books/drafts/'+encodeURIComponent(d.id)+'/review',page.url.searchParams,value));
    }catch(x){if(page===context)pop(x.status===409||x.status===412?'草稿有更新，请重新打开并核对后再选。':x.message);}
    finally{for(const c of controls)c.disabled=false;}
    break;
@@ -2733,7 +2733,7 @@ async function draft(kind,extra={},step='review'){
     return;
    }
    const shelf=kind==='books'?bookDraftShelf(origin):m52DraftSource(origin);
-   go(step==='saved'?(shelf?(kind==='books'?bookDraftShelfBack:m52DraftBack)(shelf,d.id):'/drafts'):kind==='books'?bookDraftShelfLink(path+step,shelf):wardrobeOriginURL(path+step,origin));
+   go(step==='saved'?(shelf?(kind==='books'?bookDraftShelfBack:m52DraftBack)(shelf,d.id):'/drafts'):kind==='books'?bookDraftContinuationLink(path+step,origin,d):wardrobeOriginURL(path+step,origin));
    if(step==='saved')pop('草稿已保存，可稍后继续');
  }catch(e){
    if(current!==context)return;
