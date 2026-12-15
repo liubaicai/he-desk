@@ -496,7 +496,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const current=family.session(req);
             if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role)||m[1]==='settings'&&current.role!=='admin')return json(res,403,{error:'家庭访问权限已变更，请重新打开页面'});
             const expected=req.headers['x-he-record-scope'];
-            if(['books','drafts','garments'].includes(m[1])&&expected!=null&&expected!==JSON.stringify([current.id,current.home,current.role]))
+            if(expected!=null&&expected!==JSON.stringify([current.id,current.home,current.role]))
               return json(res,403,{error:'登录账号、小屋或角色已变化，请重新加载。'});
           }
           const previous=get.get(scope+m[1],m[2]);

@@ -367,7 +367,7 @@ export async function changeBookSet(id,expected,command,signal){
  live.books=[result,...(live.books||[]).filter(x=>x.id!==id)];
  return result;
 }
-export async function save(kind,x,{optimistic=false,signal,scoped=false}={}){
+export async function save(kind,x,{optimistic=false,signal,scoped=true}={}){
  const current=live;
  x={...x,id:x.id||uid()};
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',signal,headers:{'content-type':'application/json',...(scoped&&recordScope?{'x-he-record-scope':recordScope}:{}),...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
@@ -464,7 +464,7 @@ export async function captureGarmentReadback({before,attempt,scope},active,match
  current.garments=[garment,...(prior||[]).filter(row=>row.id!==garment.id)];
  return garment;
 }
-export async function remove(kind,x,{optimistic=false,signal,scoped=false}={}){
+export async function remove(kind,x,{optimistic=false,signal,scoped=true}={}){
  if(x.demo)return save(kind,{...x,deleted:true},{optimistic,signal,scoped});
  const current=live;
  const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',signal,headers:{...(optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}),...(scoped&&recordScope?{'x-he-record-scope':recordScope}:{})}});
