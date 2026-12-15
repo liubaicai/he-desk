@@ -173,6 +173,16 @@ export async function outfitCreationReceipt(attempt,active,{readback=false}={}){
  current.outfits=[row,...(prior||[]).filter(o=>o.id!==row.id)];
  return row;
 }
+export async function refreshDraftReturn(id,scope,active){
+ const current=live,prior=current.drafts;
+ const r=await fetch('/api/records/drafts/'+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(1500),headers:{'x-he-capture-scope':scope}});
+ if(!r.ok)throw Error('未能核对草稿');
+ const {draft}=await r.json();
+ if(current!==live||prior!==live.drafts||!active()||draft!==null&&draft?.id!==id)throw Error('草稿或小屋已变化');
+ const rest=prior||[];
+ current.drafts=draft&&!draft.deleted?(rest.some(row=>row.id===id)?rest.map(row=>row.id===id?draft:row):[draft,...rest]):rest.filter(row=>row.id!==id);
+ return draft&&!draft.deleted&&!draft.archived&&draft.kind==='garments'?draft:null;
+}
 export async function captureDraftReadback({before,attempt,scope},active,matches){
  const current=live, prior=current.drafts;
  const r=await fetch('/api/records/drafts/'+encodeURIComponent(attempt.id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});

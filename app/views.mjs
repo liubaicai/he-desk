@@ -393,6 +393,12 @@ function garmentEdit({id,url:u,canEdit,editor}){
  <button class="btn primary m11-confirm" type="submit" value="confirm"><span aria-hidden="true">✓</span>确认保存</button>
  <p class="m11-caption">未接入自动识别，不确定的信息可稍后补。${demo()?' · M11 演示数据':''}</p></form>`;
 }
+export function m52DraftSource(q){
+ const from=q.getAll('from'),scope=q.getAll('draftType');
+ return from.length===1&&from[0]==='drafts'&&scope.length===1&&['all','garment'].includes(scope[0])?scope[0]:'';
+}
+const m52DraftAnchor=id=>'draft-row-'+encodeURIComponent(id);
+export const m52DraftBack=(scope,id='')=>'/drafts'+(scope==='garment'?'?type=garment':'')+(id?'#'+m52DraftAnchor(id):'');
 function garmentDetail({id,url:u,canEdit}){
  const p=u.searchParams,source=p.get('from'),back=p.get('side')==='back',g=one('garments',id);
  const rowAnchor=g&&['list','cabinet'].includes(source)?'#'+garmentRowId(g.id):'';
@@ -400,10 +406,11 @@ function garmentDetail({id,url:u,canEdit}){
  const fromOutfit=outfitId&&outfitIds(one('outfits',outfitId)).includes(id)?'/outfits/'+encodeURIComponent(outfitId)+outfitSource(u):'';
  const archivedRow=source==='archive'?list('garments',{archive:true}).find(row=>row.id===id):null;
  const fromTryOn=tryOnDetailReturn(p,id);
- const home=source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor;
+ const draftScope=canEdit?m52DraftSource(p):'';
+ const home=draftScope?m52DraftBack(draftScope):source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor;
  const glyph=editorGlyph;
  const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
- const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}" aria-label="${fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
+ const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}"${draftScope?' data-m52-return':''} aria-label="${draftScope?'返回草稿箱':fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
  if(!g&&source==='archive'){
   const a=archivedRow;
   if(a)return title+card(img(a.photo,a.name,'m48-detail-photo')+'<h2>'+tx(a.name)+'</h2><p>已归档 · '+tx(a.category||'未分类')+' · '+tx(archiveReason(a,'garments'))+'</p>'+btn('查看穿着记录','/wear-logs?garmentId='+encodeURIComponent(a.id),'tiny')+btn('返回收藏箱',home,'tiny'),'m48-read-only');
@@ -412,7 +419,7 @@ function garmentDetail({id,url:u,canEdit}){
   const archived=list('garments',{archive:true}).some(x=>x.id===id);
   return title+blank(archived?'这件衣物已归档':'衣物不存在或无法查看',btn(archived?'去收藏箱':'回衣柜',archived?'/archive':home));
  }
- const detail=rear=>wardrobeOriginURL(path,p,{side:rear?'back':''});
+ const detail=rear=>draftScope?path+'?'+new URLSearchParams({from:'drafts',draftType:draftScope,...(rear?{side:'back'}:{})}):wardrobeOriginURL(path,p,{side:rear?'back':''});
  const retake=captureURL(p,{update:id,slot:back?'back':'photo'});
  const selected=back?g.back:g.photo,side=back?'背面':'正面';
  const purchase=list('purchases').find(x=>purchaseHas(x,'garments',id));
@@ -2213,11 +2220,11 @@ function draftBox({url,canEdit,settingsIdentity}){
   const details=edit?garmentEditorURL(true,d.garmentId,new URLSearchParams()):(book?'/books/drafts/':'/wardrobe/drafts/')+id+(match?'/matches':'/review');
   const capture=edit?captureURL(new URLSearchParams(),{update:d.garmentId,slot:'photo',editor:true}):(book?'/books/new':'/wardrobe/items/new')+'?draftId='+id;
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
-  return '<article class="m52-row"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
+  return '<article class="m52-row" id="'+tx(m52DraftAnchor(d.id))+'"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
    (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div><h2>'+tx(d.name||'未命名草稿')+'</h2>'+
    '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+tx(d.updated||d.created||'更新时间未记录')+'</small>'+
    '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small><span data-m52-draft="'+tx(d.id)+'">'+(saved?'已入库 · 保留草稿':match?'待选择版本':missingBack?'待补背面':'未提交')+'</span>'+
-   (canEdit?'<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id,'tiny primary'):btn(match?'查看候选':'继续录入',details,'tiny primary')+btn(missingBack?'补拍背面':'补拍',missingBack?capture+'&slot=back':capture,'tiny'))+control('丢弃','delete-draft',d.id,'tiny danger')+'</div>':'')+'</div></article>';
+   (canEdit?'<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}),'tiny primary'):btn(match?'查看候选':'继续录入',details,'tiny primary')+btn(missingBack?'补拍背面':'补拍',missingBack?capture+'&slot=back':capture,'tiny'))+control('丢弃','delete-draft',d.id,'tiny danger')+'</div>':'')+'</div></article>';
  };
  return head+'<section class="m52-hero">'+media('decorations/prop-whale-plush.webp','m52-whale')+media('decorations/prop-oak-plank-thumb.webp','m52-plank')+'<h2>'+(visible.some(confirmed)?'已入库的衣物可以直接查看。':'未确认的草稿，还不会入库。')+'</h2><p class="m52-count">'+(type?(type==='book'?'图书':'衣物')+' '+visible.length+' 份 · 全部 '+all.length+' 份':all.length+' 份已保存草稿')+'</p></section>'+
  '<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+
