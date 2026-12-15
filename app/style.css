@@ -2537,3 +2537,7 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m21-brand{min-height:44px}
 .m21-save.btn{min-height:44px}
 .m21-save.btn::before{inset:7px 0;border-radius:18px;background:#fbdad4}
+
+.m30-head>a{width:44px;height:44px;isolation:isolate;background:none;border-radius:6px}
+.m30-head>a::before{content:"";position:absolute;inset:.5px 2px;border-radius:50%;background:#fff9f0d9;pointer-events:none;z-index:-1}
+.m30-book [data-action=m30-source]{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border-bottom:0;text-decoration:underline dotted #a88a72;text-underline-offset:2px;font-size:12px}
