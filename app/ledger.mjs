@@ -72,6 +72,14 @@ export function overviewTransactionsURL(target,overview){
  const p=addSpendingOverview(new URLSearchParams(target),overview);
  return '/spending/transactions'+(p.size?'?'+p:'');
 }
+export const overviewPurchaseOrigin=p=>oneValue(p,'fromOverview')==='1'?spendingOverviewOrigin(p):null;
+export function overviewPurchaseBack(url){
+ const p=url.searchParams;
+ return overviewPurchaseOrigin(p)?overviewBackURL(p):'';
+}
+export function overviewPurchaseURL(overview){
+ return '/spending/purchases/new?'+addSpendingOverview(new URLSearchParams({fromOverview:'1'}),overview);
+}
 export function overviewBackURL(p){
  const q=spendingOverviewOrigin(p);
  return q?'/spending?'+new URLSearchParams(Object.entries(q).filter(([,v])=>v)):'/spending';
@@ -247,6 +255,9 @@ export function purchaseDetailURL(id,returnParams={},patch={}){
   const filter=transactionQuery(u);
   for(const [key,value] of transactionParams(filter.invalid?{}:filter))q.set(key,value);
   q.set('fromLedger','1');
+ }else if(u instanceof URLSearchParams){
+  const origin=overviewPurchaseOrigin(u);
+  if(origin){q.set('fromOverview','1');addSpendingOverview(q,origin);}
  }
  for(const k of ['panel','refundId','purchaseLineId'])if(patch[k])q.set(k,patch[k]);
  return '/spending/purchases/'+encodeURIComponent(id)+(q.size?'?'+q:'');

@@ -8,7 +8,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -1676,7 +1676,8 @@ function spending({url:u,canEdit,canExport=canEdit}){
   circleText(clothesPercent,0,clothingRatio,'clothes')+circleText(booksPercent,clothingRatio,1-clothingRatio,'books'):'';
 
  const recent=ps.filter(x=>withinPeriod(x.date,period,asof)).sort(comparePurchaseDate).slice(0,3);
- const addPurchase=canEdit?btn('记一笔购买','/spending/purchases/new','tiny'):'';
+ const newPurchase=overviewPurchaseURL(overview);
+ const addPurchase=canEdit?btn('记一笔购买',newPurchase,'tiny'):'';
  const noRecent=v.refund>0?card(`<div class="empty m05-refund-only"><h2>这段时间没有购买，但有退款</h2><div class="actions">${btn('查看本期退款',toTransactions(new URLSearchParams([...q,['type','refund']])),'primary tiny')}${addPurchase}</div></div>`):blank('本期没有购买',addPurchase);
  const headingLabel=period==='all'?'累计':period==='year'?(year===now.slice(0,4)?'本年':year+' 年'):(month===now.slice(0,7)?'本月':month.replace('-',' 年 ')+' 月');
  const shortPeriod=period==='all'?'全部日期':period==='year'?year+'年':month.replace('-','年')+'月';
@@ -1711,7 +1712,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${pendingAllocation.slice(0,8).map(({x,unallocated})=>`<li><a href="${tx(purchaseUrl(x))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',toTransactions(),'tiny'):''}</details>`:'')+
  (v.undated?`<a class="notice m05-undated-nav" href="${tx(queryPath('/spending/missing-prices',new URLSearchParams([...q,['queue','paid-dates']])))}"><span class="grow">日期待补 ${yuan(v.undated)}，只计累计。 <strong>核对日期</strong></span>${arrow}</a>`:'')+
  (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。',toTransactions()):'')+
- (canEdit&&recent.length?btn('记一笔购买','/spending/purchases/new','primary m05-add'):'');
+ (canEdit&&recent.length?btn('记一笔购买',newPurchase,'primary m05-add'):'');
 }
 const m34Labels={payment:'付款',refund:'退款',gift:'礼物',unknown:'价格待补'};
 function purchaseLedger({url:u,canEdit,canExport}){
@@ -1779,13 +1780,13 @@ const m35Glyph=k=>'<svg class="m35-glyph" viewBox="0 0 24 24" fill="none" stroke
  save:'<path d="M4 3h13l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Z"/><path d="M8 3v7h8V3M7 20v-5h10v5"/>'
 })[k]+'</svg>';
 function purchaseEdit({id,url:u,canEdit}){
- const back=transactionReturn(u),e=id?one('purchases',id):null,q=u.searchParams;
+ const back=transactionReturn(u)||overviewPurchaseBack(u),e=id?one('purchases',id):null,q=u.searchParams;
  const routeG=one('garments',q.get('garmentId')),routeB=one('books',q.get('bookId'));
  const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?'/book-sets/'+encodeURIComponent(routeB.id):'';
  const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/m35-purchase-shelf-original.webp')+'</div>';
  const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="返回">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
- const category=e?.category||(routeB?'图书':'衣物');
+ const category=e?.category||(routeB?'图书':routeG?'衣物':overviewPurchaseOrigin(q)?.category||'衣物');
  const inventory=['books','garments'].map(kind=>[kind,list(kind),list(kind,{archive:true})]);
  const index=new Map(inventory.map(([kind,active,archived])=>[kind,new Map([...archived,...active].map(row=>[row.id,row]))]));
  const resolved=(kind,id)=>index.get(kind)?.get(id);
@@ -1848,14 +1849,14 @@ const m36Glyph=k=>'<svg class="m36-glyph" viewBox="0 0 24 24" fill="none" stroke
  tune:'<path d="M4 8h16M4 16h16"/><circle cx="8" cy="8" r="2.6" fill="#fcf3e9"/><circle cx="16" cy="16" r="2.6" fill="#fcf3e9"/>'
 })[k]+'</svg>';
 function purchaseDetail({id,url:u,canEdit}){
- const x=one('purchases',id),back=transactionReturn(u),plainURL=purchaseDetailURL(id,u),q=u.searchParams;
+ const x=one('purchases',id),ledgerBack=transactionReturn(u),overviewBack=overviewPurchaseBack(u),back=ledgerBack||overviewBack,plainURL=purchaseDetailURL(id,u),q=u.searchParams;
  const val=k=>q.getAll(k).length===1?q.get(k):'';
  const rawHistory=x?refundHistory(x):[],problem=x?refundIssue(x):'',paid=x?.amount,refunded=refundedTotal(x);
  const history=rawHistory.filter(r=>r&&typeof r==='object'&&!Array.isArray(r));
  const event=r=>refundKey(r?.key)?refundEventId(id,r.key):'',focus=val('refundId')?history.find(r=>event(r)===val('refundId')):null,panel=val('panel'),editing=panel==='refund'?focus:null;
  const detail=(patch={})=>purchaseDetailURL(id,u,patch);
  const editURL=plainURL.replace(/(\?|$)/,'/edit$1')+(focus&&back?(plainURL.includes('?')?'&':'?')+'refundId='+encodeURIComponent(event(focus)):'');
- const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${back?'返回流水':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
+ const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${ledgerBack?'返回流水':overviewBack?'返回花费账本':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
  if(!x)return mast+blank('没有这笔购买记录',btn('查看流水',back||'/spending/transactions','tiny'));
  const numeric=isCents(paid)&&!x.gift,net=numeric&&!problem?paid-refunded:null,balance=refundBudget(x),available=balance.reduce((n,v)=>n+Math.max(v.limit??0,0),0);
  const remaining=numeric&&!problem?Math.min(paid-refunded,available):0;
