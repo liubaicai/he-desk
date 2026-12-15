@@ -2104,7 +2104,9 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m47-art{width:53px;height:59px;border-radius:8px;background:#fcf0e5;display:grid;place-items:center;overflow:hidden}
 .m47-art img:not(.icon){width:100%;height:100%;object-fit:contain}
 .m47-task h3{font-size:15px;margin:0;overflow-wrap:anywhere;color:#2c3336}
-.m47-task p,.m47-task time{font-size:11px;margin:3px 0;color:#5b6a73;overflow-wrap:anywhere}
+.m47-task p,.m47-task-moment{font-size:11px;margin:3px 0;color:#5b6a73;overflow-wrap:anywhere}
+.m47-task-moment{display:block}
+.m47-task-activity{display:block;max-width:100%;height:6px;margin:5px 0;border-radius:999px;background:repeating-linear-gradient(110deg,#c2d9e4 0 11px,#abcbd9 11px 20px)}
 .m47-status{display:grid;justify-items:end;gap:6px;text-align:right}
 .m47-status .media-pill{font-size:11px;padding-inline:5px}
 .m47-intent{display:inline-flex;align-items:center;gap:2px;padding:3px 6px;min-height:28px;border:1px solid #356b82;border-radius:999px;background:#3d7890;color:#fff;font-size:11px;white-space:nowrap;font-weight:750}

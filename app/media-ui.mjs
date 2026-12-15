@@ -55,6 +55,7 @@ function assets(list,u){
 }
 const taskStatusFilters=['','active','queued','running','needs_review','failed','done','succeeded','cancelled','cancel_requested'];
 const taskTypeFilters=['','photo-check','template-input'];
+const taskMoment={queued:'入队',running:'开始核对',needs_review:'等待确认',failed:'失败',succeeded:'完成',cancel_requested:'请求停止',cancelled:'停止'};
 const taskStatus=(j,x)=>!x||x===j.status||x==='active'&&['queued','running','cancel_requested'].includes(j.status)||x==='done'&&['cancelled','succeeded'].includes(j.status);
 const safeChoice=(all,s)=>all.includes(s)?s:'';
 function taskListURL(u){
@@ -85,7 +86,9 @@ function tasks(rows,u,role){
  (result.map(j=>{
   const target=one(j.kind,j.target),intent=j.status==='needs_review'?(j.canManage?'去确认':'查看详情'):j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
   const anchor=taskRowId(j.id),returned=!!anchor&&u.hash==='#'+anchor;
-  return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p><time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></div><span class="m47-status">'+statePill(j)+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
+  const moment=taskMoment[j.status]||'更新';
+  return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p>'+(j.status==='running'?'<span class="m47-task-activity" aria-hidden="true"></span>':'')+
+   '<small class="m47-task-moment">'+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j)+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
  '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):link('拍照录入','/wardrobe/items/new','tiny'))+'</section>')+
  '<footer class="m47-footer"><p class="m47-note">离开页面后，任务仍会继续。</p><div class="m47-footer-privacy">'+art('prop-whale-plush')+
