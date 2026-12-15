@@ -1910,8 +1910,8 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m41-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* M42 · Invite acceptance, explicit consent and limited public metadata */
-.m42-head{display:flex;align-items:center;justify-content:flex-start;gap:13px;min-height:48px;padding:6px 14px;background:#fdf4ec;color:#243e55}
-.m42-head a{border-right:1px solid #e1d3c9;padding-right:12px;white-space:nowrap;font-weight:750;color:#2d4d60;text-decoration:none}
+.m42-head{display:flex;align-items:center;justify-content:flex-start;gap:13px;min-height:48px;padding:2px 14px;background:#fdf4ec;color:#243e55}
+.m42-head a{display:flex;align-items:center;min-width:44px;min-height:44px;border-right:1px solid #e1d3c9;padding-right:12px;white-space:nowrap;font-weight:750;color:#2d4d60;text-decoration:none}
 .m42-head img{width:min(44%,160px);max-height:33px;object-fit:contain}
 .family-M42{min-height:calc(100dvh - 48px);gap:10px;padding:0 13px calc(16px + env(safe-area-inset-bottom));background:#fcf4ed;color:#274b5e}
 .m42-art{text-align:center;padding:4px 0 11px}
@@ -1933,7 +1933,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m42-info small,.m42-invalid small{font-size:11px;color:#586572}
 .m42-invalid{padding:13px}.m42-invalid p{margin:8px 0}.m42-account{display:flex;align-items:center;gap:7px;min-height:42px;padding:2px}
 .m42-account .family-avatar{width:40px;height:40px}.m42-account strong{overflow-wrap:anywhere}.m42-account>span{margin-left:0}
-.m42-account button{margin-left:auto;white-space:nowrap}
+.m42-account button{margin-left:auto;min-height:44px;white-space:nowrap}
 .m42-cta,.m42-secondary{min-height:44px;width:100%;font-size:17px;font-weight:800}
 .m42-cta{border-radius:14px;background:#3c7e96;color:white}
 @media(max-width:345px){.m42-art h1{font-size:25px}.m42-card h2{font-size:17px}.m42-card header{padding:8px}.m42-account .family-avatar{width:35px;height:35px}}
