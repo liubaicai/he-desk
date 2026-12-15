@@ -4289,7 +4289,8 @@ async function submitted(e){
    catch(e){
     if(!canReadBack||!active()||(e.status&&e.status<500))throw e;
     pop('未收到回执，正在核对这册图书，不会重复提交。');
-    saved=await bookCustodyReadback(book,patch,active).catch(()=>null);
+    const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+    saved=await bookCustodyReadback(book,patch,active,captureScope).catch(()=>null);
     if(!saved){if(active())pop('未能确认借阅状态。备注仍保留，请核对这册图书。');return;}
    }
    if(active()){render();showCustodyUndo(book,saved,Object.keys(patch),action);}
