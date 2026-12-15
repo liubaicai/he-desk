@@ -1229,6 +1229,8 @@ function growth({canEdit}){
  const b=featured?.kind==='reading'?exactGrowthBook(featured):null;
  const isObservation=featured?.kind==='observation';
  const treeSource=new URLSearchParams({fromGrowth:'tree',mode:'view'});
+ const newObservation=new URLSearchParams({fromGrowth:'tree'});
+ if(related)newObservation.set('nodeId',related.tag);
  const fromTree=row=>row.kind==='observation'?observedLink(row,treeSource):readingLink(row)+'?'+treeSource;
  const featurePath=featured?fromTree(featured):'/bookshelf';
  const featureAction=isObservation?' 查看观察':featured?' 查看共读':' 去书架共读';
@@ -1260,7 +1262,7 @@ function growth({canEdit}){
  <div class="grow"><h2>${featured?tx(featured.name):'一起记录第一个成长瞬间'}</h2>
  <small>${featured?tx(info):'共读或记录一次生活观察，树上就会出现相应的记录。'}</small>
  ${related?growthBadges(related):''}</div></div>
- ${companionRow}<div class="actions">${canEdit?btn('⊕ 添加观察','/growth/observations/new'+(related?'?'+nodeQ(related.tag):'')):''}${btn(icon(isObservation?'search':'book-open')+featureAction,featurePath,'primary m04-source')}</div>`,'m04-card')+
+ ${companionRow}<div class="actions">${canEdit?btn('⊕ 添加观察','/growth/observations/new?'+newObservation):''}${btn(icon(isObservation?'search':'book-open')+featureAction,featurePath,'primary m04-source')}</div>`,'m04-card')+
  `<a href="/growth/timeline" class="m04-recent">${media('decorations/decoration-leaf.svg')}<b>最近的成长瞬间</b><small>${last?tx([last.date,last.name].filter(Boolean).join(' · ')):'还没有可显示的记录'}</small>${arrow}</a>
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }
@@ -1314,7 +1316,7 @@ function growthDetail({id,url:u,canEdit}){
  <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
 function growthObservation({id,url:u,canEdit}){
- const o=one('observations',id),back=growthBack(u),q=timelineFilters(u.searchParams);
+ const o=one('observations',id),back=(!id&&growthTreeReturn(u))||growthBack(u),q=timelineFilters(u.searchParams);
  if(growthNodeReturn(u))for(const [k,v] of growthNodeParams(u,u.searchParams.get('nodeId')))q.set(k,v);
  else if(growthTimelineReturn(u)){q.set('fromGrowth','timeline');for(const [k,v] of timelineEvidenceParams(u.searchParams))q.set(k,v);}
  else if(growthTreeReturn(u))q.set('fromGrowth','tree');

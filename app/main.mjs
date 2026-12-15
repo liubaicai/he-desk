@@ -573,6 +573,9 @@ function showSavedObservation(before,row){
   const q=timelineFilters(source.searchParams);
   q.set('fromGrowth','timeline');q.set('mode','view');
   go('/growth/observations/'+encodeURIComponent(row.id)+'?'+q);
+ }else if(source.pathname==='/growth/observations/new'&&growthTreeReturn(source)&&!growthNodeReturn(source)){
+  // Keep the saved row visible in the timeline when the tree had no theme selected.
+  go(timelinePath(source.searchParams));
  }else go(growthBack(source));
  pop(growthNodeReturn(source)&&source.searchParams.get('nodeId')!==row.tag?'已保存到「'+row.tag+'」':'观察已保存');
 }
