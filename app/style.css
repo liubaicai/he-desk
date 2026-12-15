@@ -2780,3 +2780,6 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m33-time-pick :is(input,button,.m33-clear-month),.m33-topic-options>a{min-width:44px;min-height:44px}
 
 .m33-topic-options{row-gap:9px}
+
+/* Same-edition physical-copy details wrap on a narrow phone without widening the comparison card. */
+.m27-identity{overflow-wrap:anywhere}

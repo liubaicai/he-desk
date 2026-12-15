@@ -1010,12 +1010,28 @@ function compare({url:u,canEdit=true}){
  const draft=one('drafts',p.get('draftId')),back=bookEvidenceURL('/books/check',p,draft?.kind==='books'?draft.id:null);
  const label=x=>x.source==='catalog'?'馆外候选':x.source==='archive'?'曾经拥有':x.book.demo?'演示藏书':'本机藏书 · '+bookInventory(x.book);
  const header=`<header class="m27-head"><a href="${tx(back)}" aria-label="返回查重">${icon('back')}</a><h1>图书内容比较</h1><a class="m27-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a></header>`;
- const titleCounts=new Map();
- for(const {book} of choices){const key=normText(book.name);titleCounts.set(key,(titleCounts.get(key)||0)+1);}
+ const titleCounts=new Map(),sameEditionLabels=new Map(),samePlacementLabels=new Map(),sameSuffixLabels=new Map();
+ const bump=(counts,key)=>counts.set(key,(counts.get(key)||0)+1);
  const editionIdentity=x=>[x.book.author,x.book.edition,isbnKey(x.book.isbn)].map(v=>String(v||'').trim()).filter(Boolean).join(' · ');
+ const shelfPlacement=x=>x.source==='catalog'?'':String(x.book.position||'').trim();
+ const editionLabel=x=>JSON.stringify([normText(x.book.name),label(x),editionIdentity(x)]);
+ const placementLabel=x=>JSON.stringify([editionLabel(x),shelfPlacement(x)]);
+ const shortId=x=>x.book.id.slice(-6),suffixLabel=x=>JSON.stringify([placementLabel(x),shortId(x)]);
+ for(const x of choices){
+  bump(titleCounts,normText(x.book.name));bump(sameEditionLabels,editionLabel(x));
+  bump(samePlacementLabels,placementLabel(x));bump(sameSuffixLabels,suffixLabel(x));
+ }
+ // Different physical copies may share the ISBN, title and source; never present two identical choices.
+ const copyIdentity=x=>{
+  if(sameEditionLabels.get(editionLabel(x))<2)return '';
+  const place=shelfPlacement(x),unique=place&&samePlacementLabels.get(placementLabel(x))===1;
+  const identifier=sameSuffixLabels.get(suffixLabel(x))===1?shortId(x):x.book.id;
+  return [place,unique?'':'记录 '+identifier].filter(Boolean).join(' · ');
+ };
  const opts=[['','请选择'],...choices.map(x=>{
-  const identity=titleCounts.get(normText(x.book.name))>1?editionIdentity(x):'';
-  return [x.value,x.book.name+'（'+label(x)+(identity?' · '+identity:'')+'）'];
+  const sameTitle=titleCounts.get(normText(x.book.name))>1;
+  const copy=copyIdentity(x);
+  return [x.value,(copy?'【'+copy+'】':'')+x.book.name+'（'+[label(x),sameTitle?editionIdentity(x):''].filter(Boolean).join(' · ')+'）'];
  })];
  const picker=`<form data-form="compare" class="m27-picker">${select('第一本','left',opts,a?.value)}${select('第二本','right',opts,b?.value)}<button class="btn primary" type="submit">对比内容</button></form>`;
  if(!a||!b||a.key===b.key)return header+picker+blank('请选择两条不同的图书记录','<p>未选中、已删除或来源无法确认的书目不会代替成其它记录。</p>')+btn('返回查重',back,'m27-return');
@@ -1026,7 +1042,7 @@ function compare({url:u,canEdit=true}){
  const cover=x=>`<article class="m27-book">
   ${img(x.book.photo,x.book.name,'m27-cover')||'<span class="m27-cover m27-fallback" aria-label="暂无封面">▤</span>'}
   <div class="m27-meta"><h2>《${tx(String(x.book.name||'未命名书目').replace(/^《|》$/g,''))}》</h2><div class="m27-pills"><span class="m27-ownership">${tx(label(x).replace(/^本机藏书/,'家中'))}</span>${[x.book.format==='set'?'套装':'绘本',x.book.language||'语言待补',x.book.medium||'形式待补'].map(t=>`<span>${tx(t)}</span>`).join('')}</div>
-  ${normText(left.name)===normText(right.name)&&editionIdentity(x)?`<p class="m27-identity">${tx(editionIdentity(x))}</p>`:''}<p>${tx(x.book.summary||'暂无简介')}</p></div></article>`;
+  ${normText(left.name)===normText(right.name)&&[copyIdentity(x),editionIdentity(x)].some(Boolean)?`<p class="m27-identity">${tx([copyIdentity(x),editionIdentity(x)].filter(Boolean).join(' · '))}</p>`:''}<p>${tx(x.book.summary||'暂无简介')}</p></div></article>`;
  const titleLine=(asset,text)=>`<span class="m27-label">${media('decorations/'+asset+'.svg')}<b>${text}</b></span>`;
  const short=s=>String(s??'').length>108?String(s).slice(0,108)+'…':String(s??'');
  const focus=left.summary||right.summary?
