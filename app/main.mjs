@@ -1,6 +1,6 @@
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
-import {childProfile,childDimensions,measurementKeys,measurementInput} from './child-profile.mjs';
+import {childProfile,childDimensions,measurementKeys,measurementInput,profilePatch} from './child-profile.mjs';
 import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -3330,6 +3330,16 @@ async function submitted(e){
   const report=message=>{if(context!==target)return;const line=f.querySelector('[data-m39-revise-status]');if(line)line.textContent=message;pop(message);};
   try{
    let recovered;
+   if(f.m39ProfileReceipt){
+    const receipt=f.m39ProfileReceipt;
+    if(receipt.scope!==scope)throw Error('小屋或宝宝已变化，没有再次提交。');
+    const checked=await profileReadback(receipt,active);
+    delete f.m39ProfileReceipt;
+    if(checked&&JSON.stringify(profilePatch(payload))!==JSON.stringify(receipt.fields)){
+     report('上次填写的资料已保存，后来改的内容没有提交。请重新打开宝宝资料后核对。');return;
+    }
+    recovered=checked;
+   }
    if(f.m39Receipt){
     if(f.m39Receipt.scope!==scope)throw Error('小屋或宝宝已变化，没有重新提交。');
     const receipt=f.m39Receipt;
@@ -3344,11 +3354,21 @@ async function submitted(e){
     }catch(error){
      const attempt=measurement&&measurementInput(payload);
      if(!active())return;
-     if(!attempt||payload.revision!==before.revision||error.status&&error.status<500)throw error;
-     f.m39Receipt={scope,before,attempt};
-     recovered=await measurementReadback(f.m39Receipt,active);
-     if(!recovered){report('原测量未收到本次更新。输入仍保留，可手动重试。');return;}
-     delete f.m39Receipt;
+     if(payload.revision!==before.revision||error.status&&error.status<500)throw error;
+     if(!measurement){
+      const fields=profilePatch(payload);
+      if(!fields)throw error;
+      f.m39ProfileReceipt={scope,before,fields};
+      recovered=await profileReadback(f.m39ProfileReceipt,active);
+      delete f.m39ProfileReceipt;
+      if(!recovered){report('宝宝资料尚未更新。输入仍保留，可手动重试。');return;}
+     }else{
+      if(!attempt)throw error;
+      f.m39Receipt={scope,before,attempt};
+      recovered=await measurementReadback(f.m39Receipt,active);
+      if(!recovered){report('原测量未收到本次更新。输入仍保留，可手动重试。');return;}
+      delete f.m39Receipt;
+     }
     }
    }
    if(!recovered)await reloadFamily();
@@ -3385,7 +3405,7 @@ async function submitted(e){
     }
     document.getElementById('m39-history').open=true;
    }
-   pop(correction?'测量已更正':measurement?'测量已保存':'资料已保存');
+   pop(correction?'测量已更正':measurement?'测量已保存':recovered?'已核对宝宝资料':'资料已保存');
   }catch(error){report((error.status?error.message+'。本页输入保留。':error.message)||'未能保存，当前输入仍保留。');}
   finally{
    delete f.dataset.saving;f.removeAttribute('aria-busy');pending.remove();
