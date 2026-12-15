@@ -14,7 +14,7 @@ import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transa
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
-import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
+import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
@@ -4343,7 +4343,13 @@ async function fetchM18Forecast(button){
   const local=new Date(data.fetchedAt);
   if(!Number.isFinite(local.valueOf()))throw Error('预报没有可核对的获取时间。');
   const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(local);
-  const makeRow=e=>'<li><time>'+tx(e.time)+'</time><b>'+(Number.isFinite(e.temp)?tx(e.temp)+'°C':'温度未知')+'</b><small>'+(Number.isFinite(e.rainChance)?'降雨 '+tx(e.rainChance)+'%':'降雨未知')+'</small></li>';
+  const makeRow=e=>{
+   const [label,sky]=hourlyWeatherLabel(e.code);
+   return '<li><time>'+tx(e.time)+'</time><span class="m18-hour-sky" data-sky="'+sky+'">'+
+    (sky!=='unknown'?'<img alt="" src="/assets/decorations/decoration-'+(sky==='sun'?'sun':'cloud')+'.svg">':'')+
+    tx(label)+'</span><b>'+(Number.isFinite(e.temp)?tx(e.temp)+'°C':'温度未知')+
+    '</b><small>'+(Number.isFinite(e.rainChance)?'降雨 '+tx(e.rainChance)+'%':'降雨未知')+'</small></li>';
+  };
   const times=form.elements.period.value;
   const selected={morning:[8,9,10,11],afternoon:[14,15,16],evening:[18,19,20,21],all:[8,11,14,18]}[times]||[8,11,14,18];
   const chosen=data.hours.filter(h=>selected.includes(Number(h.time?.slice?.(0,2))));

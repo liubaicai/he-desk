@@ -2,6 +2,15 @@ import {canWear,categories,reminderConditionRevision} from './wardrobe.mjs';
 export const defaultThresholds={'上装':2,'下装':2,'鞋袜':2};
 export const times=[['morning','上午'],['afternoon','下午'],['evening','晚上'],['all','任意时段']];
 export const conditions=[['no','无雨'],['light','小雨'],['heavy','明显降雨'],['unknown','不确定']];
+const hourlyWeatherGroups=[
+ [[0,1],'晴','sun'],[[2,3],'多云或阴','cloud'],[[45,48],'有雾','fog'],[[51,53,55],'毛毛雨','rain'],
+ [[56,57,66,67],'冻雨','rain'],[[61,63,65,80,81,82],'有雨','rain'],
+ [[71,73,75,77,85,86],'有雪','snow'],[[95,96,97,99],'雷暴','storm']
+];
+export function hourlyWeatherLabel(code){
+ const match=Number.isInteger(code)&&hourlyWeatherGroups.find(row=>row[0].includes(code));
+ return match?[match[1],match[2]]:['天气未提供','unknown'];
+}
 export const activeKinds=['日常','户外散步','公园玩耍','出游'];
 const plainDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s??'')&&Number.isFinite(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 const shiftDay=(s,n)=>new Date(new Date(s+'T00:00:00Z').valueOf()+n*86400000).toISOString().slice(0,10);

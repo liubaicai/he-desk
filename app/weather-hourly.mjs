@@ -40,11 +40,13 @@ function hoursFor(data,date){
   if(typeof time!=='string'||time.slice(0,10)!==date||!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):00$/.test(time)||hours.has(time))
    throw Error('inconsistent forecast time');
   const t=hourly.temperature_2m[i],p=hourly.precipitation_probability[i];
+  const candidate=Array.isArray(hourly.weather_code)&&hourly.weather_code.length===hourly.time.length?hourly.weather_code[i]:null;
+  const code=Number.isInteger(candidate)&&candidate>=0&&candidate<=99?candidate:null;
   if(t!=null&&(!Number.isFinite(t)||t<-70||t>65)||p!=null&&(!Number.isInteger(p)||p<0||p>100))
    throw Error('invalid forecast value');
-  hours.set(time,{time:time.slice(11),temp:t??null,rainChance:p??null});
+  hours.set(time,{time:time.slice(11),temp:t??null,rainChance:p??null,code});
  }
- const valid=[...hours.values()].filter(x=>x.temp!==null||x.rainChance!==null).sort((a,b)=>a.time.localeCompare(b.time));
+ const valid=[...hours.values()].filter(x=>x.temp!==null||x.rainChance!==null||x.code!==null).sort((a,b)=>a.time.localeCompare(b.time));
  if(!valid.length)throw Error('empty forecast response');
  return valid;
 }
@@ -62,7 +64,7 @@ export function makeWeatherForecast({request=fetch,now=Date.now}={}){
   if(pending.has(key))return pending.get(key);
   const [lat,lon]=cities[name];
   const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:zone,
-   start_date:date,end_date:date,hourly:'temperature_2m,precipitation_probability'});
+   start_date:date,end_date:date,hourly:'temperature_2m,precipitation_probability,weather_code'});
   const load=Promise.resolve().then(async()=>{
    try{
     const response=await request(endpoint+'?'+query,{signal:AbortSignal.timeout(3500),redirect:'error',credentials:'omit',cache:'no-store'});
