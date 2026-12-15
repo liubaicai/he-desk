@@ -3090,7 +3090,7 @@ async function saveEditor(f,values,intent){
   }
   const source=staged?Object.fromEntries(garmentSlots.filter(([k])=>staged[k]).map(([k])=>[k,staged[k]])):row;
   let x;
-  if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true});
+  if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true,signal:AbortSignal.timeout(10000)});
   else{
    const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0,assignedChildId:childId}};
    try{x=await garmentIntakeReceipt(attempt,active);}
@@ -3115,7 +3115,12 @@ async function saveEditor(f,values,intent){
   }else if(configure)go(item+'/model?mode=configure');
   else go(wardrobeOriginURL(item,current.url.searchParams));
   pop(cleanup||'衣物已保存');
- }catch(e){if(context===current)setEditorStatus(f,e.message+'；本页输入仍保留。',e.status===409);}
+ }catch(e){
+  if(context===current&&f.isConnected){
+   const uncertain=inventory&&(!e.status||e.status>=500);
+   setEditorStatus(f,uncertain?'没收到衣物保存确认，本页输入仍保留。请先核对原记录再决定是否保存。':e.message+'；本页输入仍保留。',uncertain||e.status===409);
+  }
+ }
  finally{
   resume();
   if(f.intakeCheck)for(const el of f.elements)if(el.type==='submit')el.disabled=true;
