@@ -1088,7 +1088,7 @@ function wishlist({url:u,canEdit}){
    (canEdit?control('编辑备注','m53-notes',w.id,'tiny'):'')+'</div></div></article>';
  };
  return '<header class="m53-head"><a aria-label="返回书架" href="/bookshelf">'+icon('back')+'</a><h1>想读清单</h1>'+media('brand/wordmark-zh-light.svg','m53-brand')+'</header>'+
- '<section class="m53-hero">'+media('decorations/decoration-little-book.svg','m53-books')+media('decorations/prop-pothos-thumb.webp','m53-plant')+'<strong>先收藏，买之前再查一查。</strong></section>'+
+ '<section class="m53-hero">'+media('decorations/m53-wishlist-books-original.webp','m53-books')+'<strong>先收藏，买之前再查一查。</strong></section>'+
  '<form class="m53-search" action="/books/wishlist" method="GET">'+icon('search')+(f?'<input type="hidden" name="status" value="'+tx(f)+'">':'')+'<input name="q" aria-label="搜索书名" placeholder="搜索书名" maxlength="100" value="'+tx(typed)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
  '<div class="m53-tabs" aria-label="收藏状态">'+tabs+'</div>'+
  (rows.length?rows.map(row).join(''):blank('还没有符合条件的收藏'))+
