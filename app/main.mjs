@@ -700,6 +700,9 @@ function readGarmentLabel(button){
   finally{clearTimeout(deadline);}
  })();
 }
+function canRevertBookPhoto(c,key){
+ return c?.kind==='books'&&!!c.pending[key]&&!c.pending[key].saved&&!c.uploads[key]&&!c.busy&&!c.uncertainDraft;
+}
 function showPhoto(){
  const c=camera,key=c.slot,frame=document.querySelector('#photo-frame');
  if(!frame)return;
@@ -715,7 +718,8 @@ function showPhoto(){
   for(const b of document.querySelectorAll('[data-photo-shortcut]'))b.classList.toggle('filled',!!(c.source[b.dataset.value]||c.pending[b.dataset.value]));
  }else if(c.kind==='books'){
   frame.innerHTML=bookCaptureFrame(key,src,status,!!c.issues[key],frame.dataset.bookDemo==='true',
-   intakeWordsAvailable(c),c.coverTitle?.photo===c.pending.photo?c.coverTitle?.text:'');
+   intakeWordsAvailable(c),c.coverTitle?.photo===c.pending.photo?c.coverTitle?.text:'',
+   canRevertBookPhoto(c,key)?(c.source[key]?'撤回后仍显示已保存的照片。':'不会保存这次选中的照片。'):'');
   frame.setAttribute('aria-busy',String(!!c.uploads[key]));
   for(const b of document.querySelectorAll('.m21-main [data-action=capture-slot]:not([data-value=isbn])')){
    const item=b.dataset.value,done=!!(c.source[item]||c.pending[item]);
@@ -745,7 +749,7 @@ function showPhoto(){
 }
 function captureBusy(c){
  const blocked=c.busy;
- for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-main [data-action=m21-read-cover-text], .m21-main [data-action=m21-clear-cover-text], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
+ for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-main [data-action=m21-read-cover-text], .m21-main [data-action=m21-clear-cover-text], .m21-main [data-action=m21-revert-photo], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
   if('disabled' in el)el.disabled=blocked;
  }
  const line=document.querySelector('[data-m10-status]');
@@ -2359,6 +2363,19 @@ async function click(e){
   case 'm11-read-label':readGarmentLabel(b);break;
   case 'm21-read-cover-text':openIntakeCoverWords();break;
   case 'm21-clear-cover-text':if(context.page?.id==='M21'&&!camera.busy){camera.coverTitle=null;showPhoto();}break;
+  case 'm21-revert-photo':{
+   const c=camera;
+   if(context.page?.id!=='M21'||c.slot!==v||!canRevertBookPhoto(c,v))break;
+   URL.revokeObjectURL(c.pending[v].url);
+   delete c.pending[v];delete c.issues[v];c.saveError='';
+   if(v==='photo')c.coverTitle=null;
+   showPhoto();captureBusy(c);
+   const slot=[...app.querySelectorAll('.m21-main [data-action=capture-slot]')].find(button=>button.dataset.value===v&&button.getClientRects().length);
+   const frame=app.querySelector('#photo-frame');if(!slot&&frame)frame.tabIndex=-1;
+   (slot||frame)?.focus({preventScroll:true});
+   pop(c.source[v]?'已撤回这次选择，原照片未改':'已撤回这次选择');
+   break;
+  }
   case 'm21-zoom':{
    if(context.page?.id!=='M21'||camera.kind!=='books'||camera.slot!==v)return;
    const flat=camera.pending[v]?.url,src=flat?.startsWith('blob:')?tx(flat):pic(camera.source[v]);

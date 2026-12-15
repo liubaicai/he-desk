@@ -1117,6 +1117,7 @@ main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-
 .m21-slots{display:flex;gap:5px;flex-wrap:wrap;padding:0 8px 9px}
 .m21-slots .btn{min-height:44px;min-width:44px}
 .m21-more .m21-extra-status{margin-top:3px;color:#2f6478;font-weight:750}.m21-more .m21-extra-status[hidden]{display:none}
+.m21-revert{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 7px 6px}.m21-revert .btn{min-height:44px}.m21-revert small{color:#645b55;font-size:.75rem;line-height:1.35}
 .m21-slots .btn.on{background:#39758b;color:#fff}
 .m21-sources{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 4px 15px}
 .m21-sources[hidden]{display:none}
