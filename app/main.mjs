@@ -1174,16 +1174,19 @@ function repaintOutfit(slot){
  render();
  if(slot)app.querySelector(`.m15-slot[data-slot="${CSS.escape(slot)}"] [data-action=m15-pick]`)?.focus({preventScroll:true});
 }
+function showOutfitPicker(e,slot){
+ const picker=outfitChooser(e,slot);if(!picker)return;
+ e.openSlot=slot;e.pendingChoice=null;
+ modal(picker.title,picker.body);
+ sheet.querySelector('[data-m15-search]')?.focus({preventScroll:true});
+}
 async function openOutfitPicker(b,slot){
  const current=context,e=current.outfitEditor;
  if(!e||e.busy||b.disabled||userFlow.session.account?.role==='viewer')return;
  readOutfitFields(e);b.disabled=true;
  try{
   await refreshOutfits();if(context!==current||e.busy)return;
-  const picker=outfitChooser(e,slot);if(!picker)return;
-  e.openSlot=slot;e.pendingChoice=null;
-  modal(picker.title,picker.body);
-  sheet.querySelector('[data-m15-search]')?.focus({preventScroll:true});
+  showOutfitPicker(e,slot);
  }catch(x){if(context===current){e.issue='没能核对当前衣柜，请重试。';placeOutfitNotice(e);}}
  finally{b.disabled=false;}
 }
@@ -1448,7 +1451,11 @@ async function click(e){
   case 'm15-pick':await openOutfitPicker(b,v);break;
   case 'm15-select':pickOutfitPiece(v);break;
   case 'm15-confirm-choice':pickOutfitPiece(v,true);break;
-  case 'm15-cancel-choice':await openOutfitPicker(b,v);break;
+  case 'm15-cancel-choice':{
+   const editor=context.outfitEditor;
+   if(editor?.pendingChoice&&editor.openSlot===v&&!editor.busy&&userFlow.session.account?.role!=='viewer')showOutfitPicker(editor,v);
+   break;
+  }
   case 'm15-scene':{
    const f=app.querySelector('#m15-editor');if(!f)break;
    f.querySelector('[data-m15-notes]').open=true;f.elements.scene.focus();break;
