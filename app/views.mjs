@@ -1956,7 +1956,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
     ${row('space','<div class="m18-space" role="group" aria-label="室内或室外"><b>室内 / 室外</b><span>'+['室内','室外'].map(s=>'<label><input type="radio" name="space" value="'+s+'" '+(s===(w?.space||'室外')?'checked':'')+'><span>'+s+'</span></label>').join('')+'</span></div>')}
     ${row('duration',select('活动时长','minutes',[...new Set([15,30,45,60,90,120,180,240,360,480,720,Number(w?.minutes)||60])].sort((a,b)=>a-b).map(n=>[n,n===60?'约1小时':n<60||n%60?n+'分钟':n/60+'小时']),w?.minutes||60))}
     ${row('activity',select('活动','activity',activeKinds.map(s=>[s,s==='户外散步'?'公园散步':s]),scene))}
-    ${example?'':row('date',field('出行日期','date',initially,'date','required min="'+today+'"'))}
+    ${example?'':row('date',`<label class="field">出行日期<span class="m18-date-box"><span aria-hidden="true" data-m18-date-text>${tx(readingDateText(initially))}</span>${icon('chevron-down')}<input name="date" type="date" aria-label="出行日期" value="${tx(initially)}" min="${tx(today)}" required></span></label>`)}
    </section>
    ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')} ${cityChoices}${forecastChoices}<small>${weatherForecastEnabled?'不使用定位；只有点击查看预报才查询选定城市。':'不使用定位，也不会把城市发送给天气服务。'}</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
    <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>

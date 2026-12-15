@@ -4297,6 +4297,10 @@ async function submitted(e){
   pop('已保存');
  }finally{if(['garment','wear','weather','book','reading'].includes(m))delete f.dataset.saving;if(button?.isConnected){if(m==='family-login')updateCode();else if(!f.dataset.conflict)button.disabled=false;}}
 }
+function syncM18Date(f){
+ const label=f?.querySelector('[data-m18-date-text]');
+ if(label)label.textContent=f.elements.date.value?readingDateText(f.elements.date.value):'请选择日期';
+}
 function hasM18Edits(f){return !!f?.dataset.m18Initial&&f.dataset.m18Initial!==JSON.stringify([...new FormData(f)]);}
 function syncM18Suggestion(f){
  if(!f||f.dataset.saving)return;
@@ -4411,7 +4415,7 @@ document.addEventListener('change',e=>{
  if(forecast?.dataset.form==='weather'&&['date','period'].includes(e.target.name)&&e.target.value!==forecast.dataset[e.target.name]){
   forecast.dataset[e.target.name]=e.target.value;clearM18Weather(forecast,e.target.name==='period'?'目标时段':'出行日期');
  }
- if(forecast?.dataset.form==='weather')syncM18Suggestion(forecast);
+ if(forecast?.dataset.form==='weather'){if(e.target.name==='date')syncM18Date(forecast);syncM18Suggestion(forecast);}
  if(e.target.matches('.m17-main [name=worn]')){
   const f=e.target.form,check=e.target,rows=[...f.querySelectorAll('[name=laundry]')];
   const match=rows.find(el=>el.value===check.value);
@@ -4462,6 +4466,7 @@ document.addEventListener('input',e=>{
   input.form.dataset.city=input.value.trim();clearM18Weather(input.form,'城市');
  }
  if(input.form?.dataset.form==='weather'){
+  if(input.name==='date')syncM18Date(input.form);
   const status=input.form.querySelector('[data-m18-status]');
   if(input.name==='temp'&&status?.dataset.m18ForecastApplied==='yes'){
    delete status.dataset.m18ForecastApplied;status.hidden=true;
