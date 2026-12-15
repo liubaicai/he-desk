@@ -2194,8 +2194,7 @@ function missingPrices({url:u,canEdit}){
  const back=ledgerBack||'/spending'+(contextQ.size?'?'+contextQ:'');
  const head='<header class="m37-head"><a class="btn m37-back" aria-label="返回账本" href="'+tx(back)+'">'+icon('back')+'</a>'+
   media('brand/wordmark-zh-light.svg','m37-brand')+'<h1>补充价格</h1><div class="m37-shelf" aria-hidden="true">'+
-  media('decorations/prop-oak-plank-thumb.webp','m37-plank')+media('decorations/prop-whale-plush.webp','m37-whale')+
-  media('decorations/decoration-little-book.svg','m37-propbook')+media('decorations/prop-pothos-thumb.webp','m37-plant')+'</div></header>';
+  media('backgrounds/m37-header-original.webp','m37-shelf-original')+'</div></header>';
  const row=({p,line,item,kind,wholeSet},i)=>{
   const localKind=p?'purchases':kind,id=(p||item).id,identity=localKind+':'+id;
   const title=p?.name||item?.name||'未命名物品';
