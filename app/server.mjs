@@ -400,8 +400,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(access?.role==='viewer')for(const k of ['drafts','purchases','settings','observations'])delete records[k];
         else if(records.drafts)records.draftLastSaved=Object.fromEntries(persisted.filter(row=>row.kind===scope+'drafts').map(row=>[row.id,row.updated]));
         if(!family.local&&access?.role!=='admin'){
-          const child=access?.role==='editor'?homeSettings(scope):{};
-          records.settings=[{id:'home',demo:false,household:access.name,nickname:child.nickname||'宝贝',...(child.childId?{childId:child.childId}:{}),...workingPreferences(child)}];
+          const child=homeSettings(scope);
+          const preferences=access?.role==='editor'?workingPreferences(child):{};
+          records.settings=[{id:'home',demo:false,household:access.name,nickname:child.nickname||'宝贝',...(child.childId?{childId:child.childId}:{}),...preferences}];
         }
         return json(res,200,records);
       }
