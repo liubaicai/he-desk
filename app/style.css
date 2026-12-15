@@ -2795,3 +2795,10 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m25-allocation summary,.m25-manage :is(.btn,input,select,textarea),.m25-row-tools .btn,.m25-member-extra .btn{min-height:44px}
 .m25-manage :is(input,select,textarea){font-size:16px}
 .m25-row-tools{row-gap:9px}
+
+.m23-link-copies>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.m23-copy-search{display:grid;gap:4px;margin:2px 0 6px;font-weight:700}
+.m23-copy-search input{width:100%;min-width:0;min-height:44px;border:1px solid #ded2c8;border-radius:9px;background:#fcf8f5;font-size:16px;padding-inline:8px}
+.m23-copy-list label:not([hidden]){display:grid;grid-template-columns:17px minmax(0,1fr);gap:6px;min-height:44px;align-items:center;overflow-wrap:anywhere}
+.m23-copy-list label[hidden]{display:none}
+.m23-copy-list small{padding-inline-start:0}

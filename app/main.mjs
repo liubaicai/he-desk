@@ -931,6 +931,20 @@ app.addEventListener('paste',e=>{
  e.preventDefault();el.value=simple;el.dispatchEvent(new Event('input',{bubbles:true}));
 });
 app.addEventListener('input',e=>{
+ if(e.target.matches('[data-m23-copy-search],.m23-copy-list input[name="linkedCopy"]')){
+  const group=e.target.closest('.m23-link-copies'),search=group?.querySelector('[data-m23-copy-search]'),status=group?.querySelector('#m23-copy-count');
+  if(!search||!status)return;
+  const term=search.value.trim(),key=isbnKey(term)||normText(term);
+  let count=0,selected=0,hiddenSelected=0;
+  for(const row of group.querySelectorAll('[data-m23-copy-key]')){
+   const unavailable=row.hasAttribute('data-copy-unavailable');
+   row.hidden=!unavailable&&!!key&&!normText(row.dataset.m23CopyKey).includes(key);
+   if(!row.hidden&&!unavailable)count++;
+   if(row.querySelector('input')?.checked){selected++;if(row.hidden)hiddenSelected++;}
+  }
+  status.textContent=count+' 册可选 · 已选 '+selected+' 册'+(hiddenSelected?'（含本次筛选之外 '+hiddenSelected+' 册）':'');
+  return;
+ }
  if(e.target.matches('[data-m25-search]')){
   const value=e.target.value.trim(),key=isbnKey(value)||normText(value),selector=e.target.form.elements.bookId;
   for(const option of selector.options)if(option.value){

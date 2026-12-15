@@ -599,8 +599,14 @@ function bookEdit({id,url:u,canEdit=true}){
   '<p>套装不能作为一册记录。请先到套装详情关联实际单册。</p>'+btn('管理套装册目',back,'tiny');
  const unavailable=(b.members||[]).filter(m=>m.bookId&&!copyRows.some(x=>x.id===m.bookId));
  const stocks=stock==='借出'||b.archived?[[stock,stock]]:['在家','暂收起'];
+ const copies=[...unavailable.map(m=>({id:m.bookId,name:m.name,author:'已无法关联，请取消勾选',unavailable:true})),...copyRows];
  const setInputs=fresh?area('新增册目（每行一本，不另计支出）','memberNames',(b.members||[]).filter(m=>!m.bookId).map(m=>m.name).join('\n'))+
- `<details><summary>关联已有单册（不会新建）</summary><div class="m23-copy-list">${[...unavailable.map(m=>({id:m.bookId,name:m.name,author:'已无法关联，请取消勾选'})),...copyRows].map(x=>`<label><input name="linkedCopy" type="checkbox" value="${tx(x.id)}" ${linked.has(x.id)?'checked':''}> ${tx(x.name)}<small>${tx([x.author,x.edition,x.isbn,x.id.slice(-6)].filter(Boolean).join(' · '))}</small></label>`).join('')||'<p>目前没有可关联的已登记单册。</p>'}</div></details>`:b.members?.length?`<p>已登记 ${b.members.length} 个册目，${btn('到套装详情管理册目',back,'tiny')}</p>`:'';
+ `<details class="m23-link-copies"><summary>关联已有单册（不会新建）</summary>
+ ${copies.length?`<label class="m23-copy-search">搜索已有单册<input type="search" maxlength="140" data-m23-copy-search placeholder="书名、作者、ISBN 或位置" aria-describedby="m23-copy-count"></label>
+ <small id="m23-copy-count" role="status">${copyRows.length} 册可选 · 已选 ${linked.size} 册</small>`:''}
+ <div class="m23-copy-list">${copies.map(x=>`<label data-m23-copy-key="${tx([x.name,x.author,x.edition,x.isbn,x.position,x.id].filter(Boolean).join(' '))}"${x.unavailable?' data-copy-unavailable':''}>
+ <input name="linkedCopy" type="checkbox" value="${tx(x.id)}" ${linked.has(x.id)?'checked':''}><span>${tx(x.name)}<small>${tx([x.position,x.author,x.edition,x.isbn,x.id.slice(-6)].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p>目前没有可关联的已登记单册。</p>'}</div></details>`:
+ b.members?.length?`<p>已登记 ${b.members.length} 个册目，${btn('到套装详情管理册目',back,'tiny')}</p>`:'';
  const provenance=fresh?`<div class="m23-source">${btn('更正 ISBN 或补拍资料',bookDraftShelfLink('/books/new?draftId='+encodeURIComponent(id),shelf),'tiny')}${btn('核对候选版本',bookEvidenceURL(pathForDraft(id,'matches'),qs,id),'tiny')}${b.editionNeedsReview?'<p>旧版资料待复核，请核对字段和封面。</p>':''}</div>`:'';
  return `<div class="m23-mast" aria-hidden="true">${media('decorations/m23-editor-house-original.webp','m23-lamp')}${logo}${media('decorations/m23-editor-shelf-original.webp','m23-pothos')}</div>
  <header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
