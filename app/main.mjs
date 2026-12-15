@@ -3396,6 +3396,10 @@ function reportScope(o){
 function updateReportScope(f){
  const scope=f.querySelector('[data-m45-scope]');if(!scope)return;
  const options=Object.fromEntries(new FormData(f)),dates=f.querySelector('[data-m45-dates]');
+ for(const field of ['from','to']){
+  const label=f.querySelector('[data-m45-date-text="'+field+'"]');
+  if(label)label.textContent=readingDateText(options[field]);
+ }
  const invalid=options.from&&options.to&&options.from>options.to;
  if(dates)dates.textContent=invalid?'请核对范围':reportDates(options);
  const includesOriginals=options.format==='json'&&options.assets==='media';
