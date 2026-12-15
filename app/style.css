@@ -2980,3 +2980,10 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 
 .m39-limited-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .m39-limited-actions .btn{min-height:44px}
+
+.m03-filter-rail{display:flex;gap:3px;min-width:0;align-items:stretch}
+.m03-filter-rail .m03-filters{flex:1;margin:0}
+.m03-theme-more.btn{width:44px;min-height:44px;flex:none;padding:0;border-radius:18px;border:1px solid #c1d2d6;background:#fff9f1;color:#2f6175}
+.m03-theme-more[hidden]{display:none}
+.m03-theme-more .icon{width:16px;height:16px;margin:0}
+.m03-theme-more[data-direction=start] .icon{transform:rotate(180deg)}

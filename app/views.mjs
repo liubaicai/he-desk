@@ -528,7 +528,7 @@ function bookshelf({url:u,canEdit}){
  const cta=canEdit&&ready.size?btn(icon('book-open')+' 记录共读','/reading-logs/new'+(top?'?bookId='+encodeURIComponent(top.id):''),'primary') : btn('查看共读','/reading-logs'+(top?'?bookId='+encodeURIComponent(top.id):''));
  return `<div class="m03-title"><h1>宝贝书架</h1>${canEdit?btn(icon('camera')+' 录入','/books/new','tiny'):''}</div>
  <form data-form="search" role="search" class="search m03-search">${icon('search')}<input type="search" aria-label="搜索书名 / ISBN" name="q" placeholder="搜书名 / ISBN" value="${tx(bookSearch)}"><button type="button" data-action="book-check-scan" class="m03-scan" aria-label="扫 ISBN 买前查重">${shelfScan}</button></form>
- <div class="m03-filters" role="group" aria-label="书架主题">${['','语言','认知','情绪','感官','生活','艺术'].map(themeChip).join('')}</div>`+
+ <div class="m03-filter-rail"><div class="m03-filters" id="m03-theme-filters" role="group" aria-label="书架主题">${['','语言','认知','情绪','感官','生活','艺术'].map(themeChip).join('')}</div><button type="button" class="btn m03-theme-more" aria-label="查看后面的主题" aria-controls="m03-theme-filters" hidden>${icon('chevron-right')}</button></div>`+
  (filtered.length?`<div class="m03-scene">
  <div class="m03-shelf">${shelfWood}${media('backgrounds/bg-bookshelf-original-frame.webp','m03-original-frame')}${media('backgrounds/bg-bookshelf-original-header.webp','m03-original-top')}<div class="m03-books">${items.map((b,i)=>{
   const badge=stateBadge(b);
