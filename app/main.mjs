@@ -4374,7 +4374,8 @@ async function submitted(e){
     catch(e){
      if(!receipt||!active()||!(e instanceof TypeError||e.name==='TimeoutError'||e.status>=500))throw e;
      reportReading(f,'未收到回执，正在核对这次共读记录…');
-     r=await readingEditReadback(receipt,values,active).catch(()=>null);
+     const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+     r=await readingEditReadback(receipt,values,active,captureScope).catch(()=>null);
      if(!r){if(active())reportReading(f,previous?'暂时无法确认这次修改，当前输入仍保留。请核对原记录后再保存。':
       '暂时无法确认这次共读，当前输入仍保留。重试原内容不会重复新增。');return;}
     }

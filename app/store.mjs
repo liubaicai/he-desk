@@ -233,15 +233,19 @@ export async function bookCustodyReadback(previous,patch,stillHere){
  current.books=[next,...(prior||[]).filter(x=>x.id!==next.id)];
  return next;
 }
+async function exactReadingEvidence(kind,key,id,scope,signal){
+ const response=await fetch('/api/records/'+kind+'/'+encodeURIComponent(id),{
+  cache:'no-store',signal,headers:{'x-he-capture-scope':scope}
+ });
+ if(!response.ok)throw Error('无法核对原共读记录或书目');
+ const row=(await response.json())?.[key];
+ if(row!==null&&row?.id!==id)throw Error('回执记录编号不匹配');
+ return row;
+}
 export async function probeReadingDeletion(attempt,active){
  const current=live,scope=recordScope,prior=live.reading;
- const response=await fetch('/api/records/reading/'+encodeURIComponent(attempt.id),{
-  cache:'no-store',signal:AbortSignal.timeout(3500),headers:{'x-he-capture-scope':attempt.scope}
- });
- if(!response.ok)throw Error('无法核对原共读记录');
- const {reading:row}=await response.json();
+ const row=await exactReadingEvidence('reading','reading',attempt.id,attempt.scope,AbortSignal.timeout(3500));
  if(!active()||current!==live||scope!==recordScope||current.reading!==prior)throw Error('小屋或共读已变化');
- if(row!==null&&row?.id!==attempt.id)throw Error('共读编号不匹配');
  if(!row&&attempt.demo)return {absent:false,revision:0};
  if(!row||row.deleted===true){
   current.reading=[...(row?[row]:[]),...(prior||[]).filter(x=>x.id!==attempt.id)];
@@ -249,22 +253,19 @@ export async function probeReadingDeletion(attempt,active){
  }
  return {absent:false,revision:row.archived?null:row._rev??1};
 }
-export async function readingEditReadback(attempt,values,stillHere){
- const current=live,prior=current.reading,priorEditions=current.editions;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
- if(!response.ok)return null;
- const records=await response.json();
- if(!stillHere()||current!==live||current.reading!==prior)return null;
- const hit=records.reading?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
- if(!hit||hit._rev!==attempt._rev+1)return null;
+export async function readingEditReadback(attempt,values,stillHere,captureScope){
+ const current=live,account=recordScope,prior=current.reading,priorEditions=current.editions,signal=AbortSignal.timeout(8000);
+ const active=()=>stillHere()&&live===current&&recordScope===account&&current.reading===prior;
+ const hit=await exactReadingEvidence('reading','reading',attempt.id,captureScope,signal);
+ if(!active()||!hit||hit.archived||hit.deleted||hit._rev!==attempt._rev+1)return null;
  let expected=attempt,newEdition;
  if(attempt._rev===0&&attempt.editionName&&!attempt.editionId){
   if(current.editions!==priorEditions||hit.bookId||!hit.editionId)return null;
   const isbn=attempt.editionIsbn||'';
   // Confirm only the new manual title actually linked by this exact reading.
   if(isbn?hit.editionId!=='edition-'+isbn:!/^reading-edition-[a-f0-9]{32}$/.test(hit.editionId))return null;
-  newEdition=records.editions?.find(x=>x.id===hit.editionId&&!x.archived&&!x.deleted);
-  if(!newEdition||newEdition._rev!==1||newEdition.sourceLabel!=='手动登记书目'||
+  newEdition=await exactReadingEvidence('editions','edition',hit.editionId,captureScope,signal);
+  if(!active()||current.editions!==priorEditions||!newEdition||newEdition.archived||newEdition.deleted||newEdition._rev!==1||newEdition.sourceLabel!=='手动登记书目'||
     newEdition.name!==attempt.editionName||newEdition.isbn!==isbn)return null;
   expected={...attempt,...readingSnapshot(newEdition),editionId:newEdition.id};
  }
