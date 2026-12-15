@@ -751,7 +751,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  return mast(writable?btn('编辑',booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
  `<section class="m24-hero">
  ${media('decorations/m24-detail-vine-original.webp','m24-plant')}${media('backgrounds/bg-book-detail-original-shelf.webp','m24-plush')}
- <div class="m24-cover-wrap">${media('backgrounds/bg-book-detail-original-pedestal.webp','m24-pedestal')}${img(b.photo,b.name,'m24-cover')}<div class="m24-cover m24-empty"${pic(b.photo)?' hidden':''}>${icon('book-closed')}<span>封面待补</span></div></div>
+ <div class="m24-cover-wrap">${media('backgrounds/bg-book-detail-original-pedestal.webp','m24-pedestal')}${img(b.photo,b.name,'m24-cover')}<div class="m24-cover m24-empty"${pic(b.photo)?' hidden':''}>${icon('book-closed')}<span data-m24-cover-message>封面待补</span></div></div>
  <div class="m24-meta"><h2>${tx(b.name)}</h2><p>${tx([b.edition||b.medium,b.author].filter(Boolean).join(' · ')||'版本与作者待补')}</p>
  ${growth.length?`<div class="m24-tags">${growth.map(tag=>`<a href="/growth/nodes/${encodeURIComponent(tag)}">${growthIcon(tag)}${tx(tag)}</a>`).join('')}</div>`:''}
  <div class="m24-stock"><p><span aria-hidden="true">⌂</span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
