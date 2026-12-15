@@ -78,6 +78,14 @@ export function wishlistCheckContext(params){
  if(!/^[A-Za-z0-9_-]{1,160}$/.test(id)||status&&!['想读','已购买'].includes(status)||term!==term.trim().slice(0,100))return null;
  return {id,status,term};
 }
+export function catalogEvidenceContext(params){
+ const keys=['fromCatalogEvidence','catalogStep','fromLocalISBN','fromRecommendation'];
+ if(keys.some(key=>params.getAll(key).length>1))return null;
+ const id=params.get('fromCatalogEvidence')||'',step=params.get('catalogStep')||'';
+ const local=isbnKey(params.get('fromLocalISBN'))||'',discovery=params.get('fromRecommendation')||'';
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!['check','compare'].includes(step)||discovery.length>300)return null;
+ return {id,step,local,discovery};
+}
 export function bookDraftShelf(params){
  const values=params.getAll('draftShelf');
  return values.length===1&&['book','all'].includes(values[0])?values[0]:'';
@@ -99,6 +107,11 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  }
  const wish=!draftId&&['/books/check','/books/compare'].includes(path)?wishlistCheckContext(params):null;
  if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);}
+ const catalog=!draftId&&!wish&&['/books/check','/books/compare'].includes(path)?catalogEvidenceContext(params):null;
+ if(catalog){
+  query.set('fromCatalogEvidence',catalog.id);query.set('catalogStep',catalog.step);
+  if(catalog.local)query.set('fromLocalISBN',catalog.local);if(catalog.discovery)query.set('fromRecommendation',catalog.discovery);
+ }
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
  return path+(query.size?'?'+query:'');
 }
