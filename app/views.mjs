@@ -1307,9 +1307,9 @@ function growthDetail({id,url:u,canEdit}){
  const labels=[...(sources.some(x=>x.kind==='observation'&&x.evidence==='tried')?['尝试过']:[]),
   ...(sources.some(x=>x.kind==='reading')?['接触过']:[]),
   ...(sources.some(x=>x.kind==='observation'&&x.evidence!=='tried')?['家长观察']:[])];
- const hero=`<div class="m31-hero">${media('decorations/decoration-branch.svg','m31-hero-branch')}
- <div class="m31-hero-books" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/decoration-sprout.svg')}${media('decorations/decoration-sparkle.svg')}</div>
- <span class="m31-hero-shelf" aria-hidden="true">${icon('book-set')}${media('decorations/decoration-whale.svg')}</span><h1>成长节点详情</h1></div>`;
+ const hero=`<div class="m31-hero">${media('decorations/m31-growth-frame-original.webp','m31-hero-branch')}
+ <div class="m31-hero-books" aria-hidden="true">${media('decorations/m31-growth-book-original.webp')}</div>
+ ${media('decorations/m31-growth-shelf-original.webp','m31-hero-shelf')}<h1>成长节点详情</h1></div>`;
  const exact=[...related.values()];
  const actionText=icon('book-open')+' 看看相关书籍';
  const bookAction=exact.length===1?btn(actionText,exact[0].href,'m31-books'):

@@ -1441,16 +1441,12 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m31-head{min-height:44px;padding:0 2px;background:none;z-index:1;display:flex;align-items:center;gap:8px;font-size:17px;font-weight:820}
 .m31-head a{width:44px;height:44px;border-radius:50%;background:#f2dfd0;display:grid;place-items:center}
 .m31-head .icon{width:18px;height:18px;filter:brightness(.55) sepia(.34)}
-.m31-hero{position:relative;isolation:isolate;text-align:center;margin-top:-29px;min-height:97px;display:grid;align-content:end;justify-items:center;padding:14px 0 2px}
-.m31-hero h1{font:850 clamp(22px,6.05vw,28px)/1.25 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.055em}
-.m31-hero-books{position:relative;width:144px;height:77px}
-.m31-hero-books img{position:absolute;object-fit:contain}
-.m31-hero-books img:first-child{width:144px;height:93px;left:0;bottom:-9px;filter:sepia(.50) drop-shadow(0 5px 2px #c6a27b78);transform:perspective(180px) rotateX(24deg)}
-.m31-hero-books img:nth-child(2){width:66px;height:63px;left:39px;bottom:15px;filter:sepia(.16)}
-.m31-hero-books img:last-child{width:14px;height:18px;left:103px;top:4px}
-.m31-hero-branch{position:absolute;left:2px;bottom:3px;width:41px;height:51px;transform:rotate(-18deg);opacity:.67}
-.m31-hero-shelf{position:absolute;right:-13px;top:17px;display:flex;justify-content:center;align-items:flex-end;width:clamp(64px,19vw,90px);height:40px;gap:4px;border-bottom:6px solid #d5a27c;border-radius:4px;box-shadow:0 5px 5px #e6b8916a}
-.m31-hero-shelf img{width:31px;height:34px;object-fit:contain;opacity:.78}.m31-hero-shelf img:last-child{width:27px}
+.m31-hero{position:relative;isolation:isolate;text-align:center;margin-top:-29px;display:grid;justify-items:center;padding:0 0 2px}
+.m31-hero h1{font-size:clamp(21px,6.15vw,28px);font-weight:900;line-height:1.25;letter-spacing:.055em}
+.m31-hero-books{position:relative;width:clamp(116px,36.72vw,148px);height:calc(clamp(77px,24.1vw,106px) - 32px)}
+.m31-hero-books img{position:absolute;bottom:0;left:0;width:100%;height:auto;pointer-events:none}
+.m31-hero-branch{position:absolute;left:-13px;top:calc(clamp(33px,10.35vw,48px) - 32px);width:clamp(48px,15.82vw,67px);height:auto;pointer-events:none}
+.m31-hero-shelf{position:absolute;right:-13px;top:-32px;width:clamp(111px,35.06vw,147px);height:auto;pointer-events:none;z-index:-1}
 .m31-status{margin:0 9px;display:grid;gap:7px}.m31-status-band{position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:39px;padding:4px 8px 4px 30px;border-radius:14px;background:linear-gradient(109deg,#e8eff0,#d5e3e7)}
 .m31-status-band>img{width:41px;height:42px;left:-11px;bottom:-2px;object-fit:contain;position:absolute}
 .m31-status-band h2{font-size:20px;font-weight:870;flex:0 0 auto}.m31-status-band .growth-badges{margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px}
@@ -1480,7 +1476,7 @@ main.m22-main{max-width:510px;margin:0 auto;min-height:100dvh;padding:0 10px 13p
 .m31-actions .m31-books{border-color:#c27853;background:#fff4e9;color:#864c33}.m31-books img{filter:sepia(.7)}
 .m31-book-list summary{cursor:pointer;list-style:none}.m31-book-list summary::-webkit-details-marker{display:none}.m31-book-list[open]{background:#fffaf3;border-radius:20px}.m31-book-list p{padding:9px 10px;color:#70554a;font-size:13px}.m31-book-list a.btn.tiny{margin:0 10px 9px}
 .m31-foot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:33px}.m31-foot small{color:#6f5140;font-size:11px}.m31-foot .btn{color:#614934;background:#fff5ec}
-@media(max-width:345px){.m31-main{padding-inline:10px}.m31-hero{min-height:95px}.m31-hero-shelf{right:-10px}.m31-status{margin-inline:5px}.m31-caution{margin-inline:3px!important}.m31-source{padding-inline:7px}.m31-evidence-body{gap:6px}.m31-view{padding-inline:5px;font-size:11px}.m31-thumb{height:61px}.m31-evidence-body h3{font-size:13px}.m31-evidence-body p{-webkit-line-clamp:3}}
+@media(max-width:345px){.m31-main{padding-inline:10px}.m31-hero-branch{left:-10px}.m31-hero-shelf{right:-10px}.m31-status{margin-inline:5px}.m31-caution{margin-inline:3px!important}.m31-source{padding-inline:7px}.m31-evidence-body{gap:6px}.m31-view{padding-inline:5px;font-size:11px}.m31-thumb{height:61px}.m31-evidence-body h3{font-size:13px}.m31-evidence-body p{-webkit-line-clamp:3}}
 
 /* M32: independent life observation, with one optional private image. */
 .m32-main{min-height:100dvh;align-content:start;position:relative;isolation:isolate;padding:8px 12px calc(17px + env(safe-area-inset-bottom));gap:6px;color:#573a2d;background:radial-gradient(ellipse at 0 4%,#fae7d4 0,transparent 30%),linear-gradient(#fff7ee 0,#fff4e9 72%,#f8ebdb);overflow-wrap:anywhere}
