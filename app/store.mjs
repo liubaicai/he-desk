@@ -16,7 +16,7 @@ const seeded = {
  reading:[{id:'demo-read',bookId:'demo-animal-friends',name:'动物朋友',date:today,minutes:12,mood:'很喜欢',notes:'一起找藏在森林里的小动物。',demo:true}],
 };
 export const demoBook=id=>seeded.books.find(b=>b.id===id);
-let live={};
+let live={},recordScope=null;
 export const state={
  get settings(){return live.settings?.find(x=>x.id==='home')??{demo:true,nickname:'宝贝',household:'小鲸成长屋',city:''};},
  get weather(){return live.weather?.find(x=>x.id==='home');},
@@ -35,7 +35,14 @@ function rememberDraftSave(current,id,response){
  const saved=response.headers.get('X-He-Draft-Saved-At');
  if(saved&&Number.isFinite(Date.parse(saved)))current.draftLastSaved={...current.draftLastSaved,[id]:saved};
 }
-async function readRecords(signal){const r=await fetch('/api/records',{signal});if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
+export function householdReadScope(session){
+ const account=session?.account;
+ return session?.mode==='mail'&&account?.id&&account?.home
+  ?JSON.stringify([account.id,account.home,account.role]):null;
+}
+async function readRecords(signal){
+ const scope=recordScope;
+ const r=await fetch('/api/records',{signal,...(scope?{cache:'no-store',headers:{'x-he-record-scope':scope}}:{})});if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function refreshCleanupRecords(scope,stillHere){
  const current=live,prior=Object.entries(current);
  const r=await fetch('/api/records',{cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
@@ -44,8 +51,9 @@ export async function refreshCleanupRecords(scope,stillHere){
  if(!stillHere()||live!==current||prior.some(([k,v])=>current[k]!==v)||Object.keys(current).length!==prior.length)throw Error('小屋记录已变化');
  live=records;
 }
-export async function init(allow=true,signal){
+export async function init(allow=true,signal,scope=null){
  const loading=live={};
+ recordScope=allow?scope:null;
  if(!allow)return true;
  let records;
  try{records=await readRecords(signal);}
@@ -58,13 +66,13 @@ export async function init(allow=true,signal){
  live=records;
  return true;
 }
-export async function loadJoinedFamily(scope,stillHere,signal){
+export async function loadJoinedFamily(scope,stillHere,signal,nextRecordScope=null){
  const current=live;
- const response=await fetch('/api/records',{cache:'no-store',headers:{'x-he-invite-join-scope':scope},signal});
+ const response=await fetch('/api/records',{cache:'no-store',headers:{'x-he-invite-join-scope':scope,...(nextRecordScope?{'x-he-record-scope':nextRecordScope}:{})},signal});
  if(!response.ok)throw Error('暂未能读取这次加入的小屋');
  const records=await response.json();
  if(live!==current||!stillHere())return false;
- live=records;return true;
+ live=records;recordScope=nextRecordScope;return true;
 }
 export async function refreshReadingInputs(signal,stillHere=()=>true){
  const current=live,records=await readRecords(signal);

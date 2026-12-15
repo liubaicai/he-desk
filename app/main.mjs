@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -147,7 +147,7 @@ function renderPage(scroll=false,m46Selection){
       // Another tab can accept after this page read the session. Scope the first read to that exact account and house.
       try{
        const deadline=setTimeout(()=>ctl.abort(),10000);
-       const ready=await loadJoinedFamily(JSON.stringify([account.id,account.home]),active,ctl.signal).finally(()=>clearTimeout(deadline));
+       const ready=await loadJoinedFamily(JSON.stringify([account.id,account.home]),active,ctl.signal,householdReadScope(joined)).finally(()=>clearTimeout(deadline));
        if(ready&&active()){userFlow.session=joined;go('/today',{replace:true});return;}
       }catch{}
       if(context!==current||familyLoad!==ctl||userFlow.session!==session)return;
@@ -959,7 +959,7 @@ app.addEventListener('input',e=>{
  updateCode();
 });
 async function reloadFamily(signal){
- const s=await refreshUser(signal);await init(s.mode==='local'||!!s.account?.home,signal);
+ const s=await refreshUser(signal);await init(s.mode==='local'||!!s.account?.home,signal,householdReadScope(s));
 }
 const setupFields=['name','nickname','birth','height','weight','city','displayScale','motion','avatarPreset'];
 function rememberSetup(f){
@@ -1004,7 +1004,7 @@ async function saveStep(f,next){
   if(next==='done'){
    confirmed=true;userFlow.setupEdits={};
    // A house found after an uncertain response may have been completed from another tab.
-   if(checked)await init(true,AbortSignal.timeout(11000));
+   if(checked)await init(true,AbortSignal.timeout(11000),householdReadScope(userFlow.session));
    else{
     saveDeviceDisplay(initial.account?.id,data);
     await reloadFamily(AbortSignal.timeout(11000));
@@ -1191,7 +1191,7 @@ async function familyAction(a,b,v){
    if(!active())return;
    if(recovered){
     const joinScope=JSON.stringify([account.id,recovered.account.home]);
-    if(!await loadJoinedFamily(joinScope,active,AbortSignal.timeout(11000))||!active())return;
+    if(!await loadJoinedFamily(joinScope,active,AbortSignal.timeout(11000),householdReadScope(recovered))||!active())return;
     userFlow.session=recovered;
    }else await reloadFamily(AbortSignal.timeout(11000));
    if(context===expected){go('/today',{replace:true});pop('已加入家庭');}
@@ -3593,7 +3593,7 @@ async function submitted(e){
     }
     verified=true;
     userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};
-    if(sessionChecked)await init(!!userFlow.session.account?.home,AbortSignal.timeout(11000));
+    if(sessionChecked)await init(!!userFlow.session.account?.home,AbortSignal.timeout(11000),householdReadScope(userFlow.session));
     else await reloadFamily(AbortSignal.timeout(11000));
     if(scope===context)go(loginDestination(routes,o.returnTo),{replace:true});else render();
    }catch(e){
@@ -4270,7 +4270,7 @@ try{
   const initial=await firstSessionRead;
   if(!initial.ok)throw initial.error;
   firstSession=initial.session;userFlow.session=firstSession;
-  await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal);
+  await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal,householdReadScope(firstSession));
   render();
  }
 }catch{if(!renderHelpWithoutHousehold(firstSession))startupFallback();}finally{clearTimeout(firstReadTimer);}
