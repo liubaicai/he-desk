@@ -2081,7 +2081,7 @@ async function click(e){
   case 'm53-notes':{
    const x=one('wishlist',v);
    if(!x||context.page?.id!=='M53'||userFlow.session.account?.role==='viewer')return;
-   modal('编辑想读备注','<form data-form="m53-notes" data-id="'+tx(x.id)+'" data-revision="'+baseRev(x)+'"><label class="field">想读理由<textarea name="notes" maxlength="400">'+tx(x.notes||'')+'</textarea></label><button type="submit" class="btn primary">保存备注</button></form>');return;
+   modal('编辑想读备注','<form data-form="m53-notes" data-id="'+tx(x.id)+'" data-revision="'+baseRev(x)+'"><label class="field">想读理由<textarea name="notes" maxlength="400">'+tx(x.notes||'')+'</textarea></label><p data-m53-note-status role="status" hidden></p><button type="submit" class="btn primary">保存备注</button></form>');return;
   }
   case 'wishlist-remove':{
    const w=one('wishlist',v),before=context;
@@ -2975,16 +2975,36 @@ async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
  if(m==='m53-notes'){
-  const x=one('wishlist',id),before=context;
-  if(!x||before.page?.id!=='M53'||userFlow.session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;
-  f.dataset.saving='yes';
+  const x=one('wishlist',id),before=context,session=userFlow.session;
+  if(!x||before.page?.id!=='M53'||session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;
+  const input=f.elements.notes,button=f.querySelector('[type=submit]'),status=f.querySelector('[data-m53-note-status]'),notes=String(o.notes||'').trim().slice(0,400);
+  const active=()=>context===before&&session===userFlow.session&&f.isConnected&&sheet.open;
+  const report=value=>{status.hidden=false;status.textContent=value;};
+  const finish=()=>{if(active()){sheet.close();render();pop('备注已保存');}};
+  const snapshot=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='_rev'&&k!=='notes').sort().map(k=>[k,row[k]]));
+  let noLongerAvailable=false;
+  f.dataset.saving='yes';f.setAttribute('aria-busy','true');input.readOnly=true;button.disabled=true;
+  report('正在保存备注…');
   try{
-   await save('wishlist',{...x,notes:String(o.notes||'').trim().slice(0,400)},{optimistic:true});
-   if(context===before){sheet.close();render();pop('备注已保存');}
+   await save('wishlist',{...x,notes},{optimistic:true,signal:AbortSignal.timeout(8000)});
+   finish();
   }catch(e){
-   if(e.status===409&&context===before){await reloadFamily();if(context===before){sheet.close();render();pop('收藏已更新，未覆盖其他改动。');}}
-   else throw e;
-  }finally{delete f.dataset.saving;}
+   if(!active())return;
+   const uncertain=!e.status||e.status>=500;
+   if(!uncertain&&e.status!==409){report(e.message||'未能保存备注。当前输入仍保留。');return;}
+   report('正在核对同一条收藏，不会重复提交。');
+   try{
+    await refreshWishlist(active,AbortSignal.timeout(8000));
+    if(!active())return;
+    const latest=one('wishlist',id);
+    if(!latest){noLongerAvailable=true;report('这条收藏已不在清单，当前输入仍保留，可先复制备注。');return;}
+    if(uncertain&&baseRev(latest)===baseRev(x)+1&&latest.notes===notes&&snapshot(latest)===snapshot(x)){finish();return;}
+    f.dataset.revision=baseRev(latest);
+    report(baseRev(latest)!==baseRev(x)?'另一页已更新。当前输入仍保留。最新已保存的备注：'+(latest.notes||'无')+'。请核对后再保存。':'没有确认保存成功，当前输入仍保留。可核对后手动重试。');
+   }catch{if(active())report('没有读到最新收藏，当前输入仍保留。请稍后核对后再试。');}
+  }finally{
+   delete f.dataset.saving;f.removeAttribute('aria-busy');input.readOnly=false;button.disabled=noLongerAvailable;
+  }
   return;
  }
  if(m==='m48-restore'){

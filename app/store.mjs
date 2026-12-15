@@ -335,10 +335,10 @@ export async function refreshBookCheck(active,signal){
  for(const k of ['books','drafts','editions'])live[k]=rows[k]||[];
  live.draftLastSaved=rows.draftLastSaved||{};
 }
-export async function refreshWishlist(){
- const current=live,rows=await readRecords();
+export async function refreshWishlist(active=()=>true,signal){
+ const current=live,rows=await readRecords(signal);
  if(live!==current)throw Error('小屋已切换');
- live.wishlist=rows.wishlist||[];
+ if(active())live.wishlist=rows.wishlist||[];
 }
 export async function refreshBookComparison(){
  const current=live,rows=await readRecords();
