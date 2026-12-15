@@ -221,7 +221,7 @@ function closet({url:u,canEdit}){
  ${gs.length?`<div class="m08-cabinet">${media('decorations/prop-pothos-thumb.webp','m08-vine')}${media('decorations/prop-whale-plush.webp','m08-plush')}${rooms}<a class="m08-all" href="${tx(listURL)}">${wardrobeGlyph('hanger')} 查看全部 ›</a></div>`:
  `<section class="m08-blank">${media('ui/ui-state-empty-wardrobe.svg')}<h2>${focused?'没有符合条件的衣物':'衣柜里还没有衣服'}</h2>${focused?btn('清空筛选','/wardrobe','tiny'):''}</section>`}
  <div class="m08-actions">${canEdit?btn(icon('camera')+' 拍照录入','/wardrobe/items/new','primary'):''}${btn(wardrobeGlyph('hanger')+' 去试穿','/try-on','danger')}</div>
- ${list('garments').some(garmentDisposition)?btn('查看已送人、出售或退货的衣物','/archive?type=garments','tiny m08-retired'):''}
+ ${(list('garments',{archive:true}).some(g=>!g.demo)||list('garments').some(g=>!g.demo&&garmentDisposition(g)))?btn('查看衣物收藏箱','/archive?type=garments','tiny m08-retired'):''}
  ${demo()?'<p class="caption m08-demo">演示数据</p>':''}`;
 }
 export function garmentListHeader(){
