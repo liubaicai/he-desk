@@ -817,16 +817,28 @@ async function saveStep(f,next){
  if(next==='child'&&f.elements.step.value==='family'&&!setupDraft().name?.trim()){
   f.querySelector('.m07-status').textContent='请填写家庭名称';f.elements.name.focus();return;
  }
- const active=context, status=f.querySelector('.m07-status'), edit={...userFlow.setupEdits};
- const data={...setupDraft(),...edit,finish:next==='done'};let confirmed=false;
+ const active=context, initial=userFlow.session, status=f.querySelector('.m07-status'), edit={...userFlow.setupEdits};
+ const data={...setupDraft(),...edit,finish:next==='done'};let confirmed=false,checked=false;
  setupBusy=true;setupFinishing=next==='done';updateSetupBusy();status.textContent=next==='done'?'正在建立小屋…':'正在保存草稿…';
  try{
-  const d=await familyRequest('setup',data);
+  let d;
+  try{d=await familyRequest('setup',data,data.finish?AbortSignal.timeout(10000):undefined);}
+  catch(error){
+   if(!data.finish||error.status&&error.status<500&&error.status!==409||context!==active)throw error;
+   const current=await familyRequest('session',undefined,AbortSignal.timeout(8000)).catch(()=>null);
+   if(context!==active)return;
+   if(!initial.account?.id||initial.account.home||current?.mode!==initial.mode||current.account?.id!==initial.account.id||!current.account.home)throw error;
+   userFlow.session=current;checked=true;
+  }
   if(next==='done'){
    confirmed=true;userFlow.setupEdits={};
-   saveDeviceDisplay(userFlow.session.account?.id,data);
-   await reloadFamily();
-   if(context===active){go('/today',{replace:true});pop('小屋已经准备好了');}else render();
+   // A house found after an uncertain response may have been completed from another tab.
+   if(checked)await init(true,AbortSignal.timeout(11000));
+   else{
+    saveDeviceDisplay(initial.account?.id,data);
+    await reloadFamily(AbortSignal.timeout(11000));
+   }
+   if(context===active){go('/today',{replace:true});pop(checked?'已打开当前小屋，请核对刚才填写的资料。':'小屋已经准备好了');}else render();
   }else{
    userFlow.session.draft=d.draft;
    // Do not drop input typed while a slow server was saving the earlier values.
