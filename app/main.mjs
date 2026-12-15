@@ -18,7 +18,7 @@ import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} f
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack} from './views.mjs';
-import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
+import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
@@ -128,9 +128,10 @@ function renderPage(scroll=false,m46Selection){
   if(scroll)scrollTo(0,0);
   if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
   if(current.page.id==='M07')updateSetupBusy();
-  if(['M41','M42','M49'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
-    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();userFlow.page=data;current.devicesError=false;app.innerHTML=familyView(current);}
-  }).catch(e=>{if(e.name!=='AbortError'&&context===current){if(current.page.id==='M49'){current.devicesError=true;app.innerHTML=familyView(current);return;}document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
+  if(current.page.id==='M49')void refreshFamilyDevices(current,ctl);
+  if(['M41','M42'].includes(current.page.id))loadFamily(current,ctl.signal).then(data=>{
+    if(context===current){if(current.page.id==='M42'&&data.status==='member'&&userFlow.session.account?.home){go('/today',{replace:true});return;}if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();userFlow.page=data;app.innerHTML=familyView(current);}
+  }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
   return;
  }
  if(userFlow.session.mode==='mail'&&userFlow.session.account?.role!=='admin'&&['M45','M46'].includes(context.page?.id)){
@@ -835,6 +836,28 @@ async function saveStep(f,next){
  }
  finally{setupFinishing=false;setupBusy=false;updateSetupBusy();}
 }
+async function refreshFamilyDevices(current,ctl){
+ const panel=app.querySelector('[data-m49-devices]'),session=userFlow.session;
+ if(!panel||current.page?.id!=='M49')return;
+ const retry=panel.querySelector('.m49-devices-retry');
+ if(retry?.getAttribute('aria-busy')==='true')return;
+ if(!ctl){familyLoad?.abort();ctl=new AbortController();familyLoad=ctl;}
+ const active=()=>context===current&&familyLoad===ctl&&session===userFlow.session&&panel.isConnected;
+ if(retry)retry.setAttribute('aria-busy','true');
+ try{
+  const data=await loadFamily(current,ctl.signal);
+  if(!active())return;
+  userFlow.page=data;current.devicesError=false;
+ }catch(e){
+  if(!active()||e.name==='AbortError')return;
+  userFlow.page=null;current.devicesError=true;
+ }finally{if(retry?.isConnected)retry.removeAttribute('aria-busy');}
+ const focused=retry===document.activeElement;
+ if(active()){
+  panel.innerHTML=accountDeviceContent(current);
+  if(focused)panel.focus({preventScroll:true});
+ }
+}
 async function familyAction(a,b,v){
  switch(a){
  case 'family-policy':{
@@ -1317,6 +1340,7 @@ async function click(e){
    const f=app.querySelector('form[data-form=reading]');
    if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
   }
+  if(context.page?.id==='M49'&&link.matches('.m49-devices-retry'))return refreshFamilyDevices(context);
   if(context.page?.id==='M43'&&link.matches('.m43-head a,.m43-main form a')){
    const f=app.querySelector('form[data-form=preferences]');
    if(f?.dataset.m43Initial&&f.dataset.m43Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('偏好有未保存的修改，要离开吗？'))return;

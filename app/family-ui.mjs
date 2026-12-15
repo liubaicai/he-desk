@@ -167,8 +167,15 @@ function invitation(c){
  button('family-accept','确认加入家庭','primary family-cta m42-cta',c.id):
  nav('/auth/login?returnTo='+encodeURIComponent(back),'先登录家长账号','primary family-cta m42-cta')))+nav('/','暂不加入','family-secondary m42-secondary');
 }
+export function accountDeviceContent(c){
+ const v=userFlow.page,local=userFlow.session.mode==='local';
+ const device=c.devicesError?'<p class="m49-hint" role="status">暂时读不到登录设备，并不表示没有其他会话。'+nav('/settings/account','重试读取','tiny m49-devices-retry')+'</p>':v?'':'<p class="m49-hint" role="status">正在读取登录设备…</p>';
+ return '<h2><img class="icon" src="/assets/icons/settings.svg" alt="">登录设备</h2>'+(local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':device+
+ (v?.devices||[]).map(x=>'<div class="m49-device"><div><strong>'+tx(x.device)+'</strong><small>登录于 '+date(x.created)+'</small></div>'+(x.current?'<span>当前设备</span>':'')+'</div>').join('')+
+ (v?.devices?.some(x=>!x.current)?button('family-devices','退出其他设备','tiny'):v?'<p class="m49-hint">没有其他有效会话。</p>':''));
+}
 function account(c){
- const v=userFlow.page,u=userFlow.session.account,local=userFlow.session.mode==='local',admin=u?.role==='admin';
+ const u=userFlow.session.account,local=userFlow.session.mode==='local',admin=u?.role==='admin';
  const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  const art=k=>'<img class="m49-prop" src="/assets/decorations/'+k+'.webp" alt="">';
  const illustration=!local&&!!u?.email&&u.email.length<=32;
@@ -176,14 +183,11 @@ function account(c){
  const group=(title,key,body)=>'<section class="m49-card"><h2>'+mark(key)+title+'</h2>'+body+'</section>';
  const row=(title,value,tail='')=>'<div class="m49-row"><strong>'+title+'</strong><span>'+tx(value)+'</span>'+tail+'</div>';
  const link=(title,url,key)=>'<a class="m49-link" href="'+url+'">'+mark(key)+title+mark('chevron-right')+'</a>';
- const device=c.devicesError?'<p class="m49-hint" role="status">暂时读不到登录设备，并不表示没有其他会话。'+nav('/settings/account','重试读取','tiny')+'</p>':v?'':'<p class="m49-hint" role="status">正在读取登录设备…</p>';
  return '<section class="m49-identity'+(illustration?' m49-identity-reference':!local&&u?.email?' m49-identity-wide':'')+'">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+tx(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+(illustration?'<img class="m49-original-art" src="/assets/decorations/m49-account-original.webp" alt="" width="287" height="226">':local?art('prop-whale-plush'):'')+'</section>'+
  group('账号信息','observation',row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny','change-email'):'')+
  (!local?'<details class="m49-details"><summary>修改家长昵称</summary>'+form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+submit('保存昵称','tiny'))+'</details>':'')+
  link('所属家庭 · '+tx(u?.name||'未加入'),'/settings/family','nav-growth-outline'))+
- group('登录设备','settings',local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':device+
- (v?.devices||[]).map(x=>'<div class="m49-device"><div><strong>'+tx(x.device)+'</strong><small>登录于 '+date(x.created)+'</small></div>'+(x.current?'<span>当前设备</span>':'')+'</div>').join('')+
- (v?.devices?.some(x=>!x.current)?button('family-devices','退出其他设备','tiny'):v?'<p class="m49-hint">没有其他有效会话。</p>':''))+
+ '<section class="m49-card" data-m49-devices tabindex="-1">'+accountDeviceContent(c)+'</section>'+
  (!local?button('family-logout','退出登录','family-secondary m49-logout'):'')+
  group('注销账号','close','<details class="m49-details m49-delete"><summary>查看注销说明</summary><p class="m49-hint">注销本人账号不会删除共享家庭数据。唯一管理员需先交接管理权。</p>'+
  (local?'<p class="m49-hint">本机模式未创建邮箱账号。</p>':(admin?link('先查看家庭成员与管理权','/settings/family','nav-growth-outline'):'')+button('family-security','验证并注销本人账号','tiny danger','delete-account'))+'</details>')+
