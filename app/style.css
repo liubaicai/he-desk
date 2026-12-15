@@ -2718,3 +2718,8 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 /* M01 everyday shortcuts: full-size tap areas on the real controls. */
 .today-head .iconbtn{width:44px;height:44px;min-height:44px;flex:none}
 .today-weather.btn,.today-add summary,.today-add .btn{min-height:44px}
+
+/* M03: the visible shelf controls provide the full tap area, not overlapping overlays. */
+.m03-head .iconbtn{width:44px;height:44px;min-height:44px;flex:none}
+.m03-title,.m03-title .btn,.m03-search,.m03-filters .chip,.m03-pager .btn,.m03-reading .btn{min-height:44px}
+.m03-search input{font-size:16px}
