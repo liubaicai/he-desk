@@ -2277,6 +2277,9 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m18-forecast-hours,.m18-forecast-all ul{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:0;margin:5px 0}
 .m18-forecast :is(ul li){display:grid;gap:2px;background:#fff;border-radius:9px;padding:5px;text-align:center;overflow-wrap:anywhere;font-size:12px}
 .m18-forecast-all summary{display:flex;align-items:center;min-height:44px;cursor:pointer}
+.m18-forecast-apply{display:flex;align-items:end;flex-wrap:wrap;gap:6px;padding:4px 0}
+.m18-forecast-apply label{display:grid;gap:2px;font-size:12px;color:#365e73}
+.m18-forecast-apply :is(select,.btn){min-height:44px}
  
 /* M54 · local-first catalogue detail */
 .m54-copy-choices{display:grid;gap:5px;list-style:none;margin:5px 0 0;padding:0}
