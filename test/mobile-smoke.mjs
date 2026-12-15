@@ -1686,7 +1686,7 @@ try{
   await open(path,quickBook01.name,laundryOrigin01);
   await putLaundry01('books','quick-book-01',{...quickBook01,inventoryStatus:'借出'});
   await click(button);await wait('location.pathname==='+JSON.stringify(path)+'&&document.querySelector("#notice").textContent.includes("书架状态已更新")');
-  assert(await js('document.querySelector('+JSON.stringify(button)+')?.getAttribute("href")!=="/reading-logs/new?bookId=quick-book-01"'));
+  assert(await js('new URL(document.querySelector('+JSON.stringify(button)+').href).searchParams.get("bookId")!=="quick-book-01"'));
  }
  await putLaundry01('books','quick-book-01',quickBook01);
  await open('/today',quickBook01.name,laundryOrigin01);

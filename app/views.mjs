@@ -158,11 +158,11 @@ function today({url:u,canEdit=true}){
  ${rows.some(r=>r.alternatives.length)?`<form class="today-replace" data-form="today-pick">${rows.map(({category,item,alternatives})=>select(category,'pick',[item,...alternatives].map(g=>[category+':'+g.id,g.name]),category+':'+item.id)).join('')}
  <button class="btn tiny" type="submit">应用换件</button></form>`:''}
  <div class="today-outfit-actions">${canEdit?btn('记录穿着','/wear-logs/new'+idsQuery,'primary tiny')+btn('收藏为搭配','/outfits/new'+idsQuery,'tiny'):''}${has3d?btn('可选 3D 试穿','/try-on'+idsQuery,'tiny'):''}</div></details>`:''}`,'today-card today-clothes');
- const reading=card(`<div class="today-reading">
+ const reading=card(`<div class="today-reading" id="today-reading">
  ${book&&pic(book.photo)?`<a href="${bookURL(book)}" class="today-book-img">${img(book.photo,book.name,'cover')}</a>`:media('decorations/decoration-little-book.svg','today-book-img')}
  <div class="today-book-copy"><h2>${icon('book-open')} 今晚一起读</h2>${book?`<a href="${bookURL(book)}">《${tx(book.name)}》</a>`:books.length?'<p>暂时没有可推荐的单册</p>':'<p>书架还没有图书</p>'}
  <small>${reads?`已共读 <b>${reads}</b> 次`:book?'还没有这本书的共读记录':books.length?'可去书架查看现有藏书':'放进第一本想共读的书'}</small></div>
- ${canEdit&&book?btn('记录共读','/reading-logs/new?bookId='+encodeURIComponent(book.id),'tiny today-read-btn'):
+ ${canEdit&&book?btn('记录共读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromToday:'1'}),'tiny today-read-btn'):
    canEdit&&!books.length?btn('录入一本书','/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
  return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="${reminders.length?'/reminders?status=open':'/reminders'}" aria-label="${tx('查看衣柜提醒：'+reminderText)}">${todayIcon('bell')} <span class="today-reminder-copy">${reminderCopy}</span> <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details data-home-pending ${drafts?'':'hidden'}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks">查看素材任务</a></details></section>`:''}</div>`;
 }
@@ -1128,7 +1128,9 @@ function reading({id,url:u,canEdit=true}){
  const catalogOrigin=q.getAll('fromCatalog'),catalogRow=selected.catalog;
  const fromCatalog=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&!selected.book&&catalogRow&&!catalogRow.archived&&
   catalogOrigin.length===1&&catalogOrigin[0]===catalogRow.id?'/catalog/books/'+encodeURIComponent(catalogRow.id):'';
- const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromCatalog||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const todayOrigin=q.getAll('fromToday'),fromToday=!id&&u.pathname==='/reading-logs/new'&&todayOrigin.length===1&&todayOrigin[0]==='1'&&!selected.invalid&&
+  selected.book&&!selected.book.archived&&bookInventory(selected.book)==='在家'?'/today#today-reading':'';
+ const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromCatalog||fromToday||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
