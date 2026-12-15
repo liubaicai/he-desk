@@ -2547,6 +2547,7 @@ function draftBox({url,canEdit,settingsIdentity}){
   '<a class="m52-manage" href="'+draftList(type,!manage)+'" aria-label="'+(manage?'完成管理草稿':'管理草稿')+'">'+(manage?'完成':'管理')+'</a>':'')+'</header>';
  if(canEdit===false)return head+blank('当前角色不能查看录入草稿',btn('查看已入库衣物','/wardrobe','tiny'));
  const canClean=settingsIdentity?.mode==='local'||settingsIdentity?.account?.role==='admin';
+ const storedLabel=settingsIdentity?.mode==='local'?'已存本机小屋':settingsIdentity?.mode==='mail'?'已存家庭草稿':'已保存';
  // A confirmed garment and its ordinary working draft share the same ID in this household.
  const inventory=new Map(list('garments').filter(g=>!g.demo&&!g.archived&&!g.deleted).map(g=>[g.id,g]));
  const confirmed=d=>d.kind==='garments'&&inventory.has(d.id);
@@ -2571,7 +2572,7 @@ function draftBox({url,canEdit,settingsIdentity}){
    (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div class="m52-row-content"><h2>'+tx(name)+'</h2>'+
    '<span data-m52-draft="'+tx(d.id)+'" data-m52-state="'+status[0]+'">'+icon(status[1])+status[2]+'</span>'+
    '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+dateLabel(d)+'</small>'+
-   '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small>'+
+   '<small><span data-m52-storage>'+storedLabel+'</span> · '+(ready.length?ready.length+' 张照片（'+ready.map(([,label])=>tx(label)).join('、')+'）':'还未添加照片')+'</small>'+
    '<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}),'tiny primary'):
     btn(match?'查看候选':missingBack?'继续拍照':book?'继续录入':'继续确认',missingBack?capture+'&slot=back':details,'tiny primary'))+'</div>'+actions+'</div></article>';
  };
@@ -2579,7 +2580,7 @@ function draftBox({url,canEdit,settingsIdentity}){
  '<section class="m52-hero">'+icon('observation')+'<div><h2>'+(visible.some(confirmed)?'已入库的衣物可以直接查看。':'未确认的草稿，还不会入库。')+'</h2><p class="m52-count">'+(type?(type==='book'?'图书':'衣物')+' '+visible.length+' 份 · 全部 '+all.length+' 份':all.length+' 份已保存草稿')+'</p></div></section>'+
  (manage?'<p class="m52-manage-note">仅处理当前显示的草稿。丢弃前会单独确认，不会删除衣物或图书。</p>':'')+
  (visible.length?visible.map(row).join(''):blank('这里还没有可查看的草稿',canEdit?btn(type==='book'?'录入图书':'录入衣物',type==='book'?'/books/new':'/wardrobe/items/new','tiny primary'):''))+
- '<details class="m52-foot"><summary>'+media('decorations/decoration-sprout.svg')+'<span>草稿会保留到你确认或主动清理。</span>'+icon('chevron-down')+'</summary><p>'+
+ '<details class="m52-foot"><summary>'+media('decorations/decoration-sprout.svg')+'<span>草稿会保留到你确认或主动清理。</span>'+media('decorations/prop-house-lamp-thumb.webp','m52-foot-house')+icon('chevron-down')+'</summary><p>'+
  (settingsIdentity?.mode==='local'?'草稿保存在本机的小屋数据库。':'草稿保存在当前小屋服务。')+' 未提供离线自动保存或自动到期；丢弃草稿不会删除已入库物品。'+
  (canClean?'未引用的照片可在资产管理核对后清理。':'未引用照片由家庭管理员在资产管理核对后清理。')+'</p></details>'+(canEdit?'<details class="m52-new"><summary>'+icon('camera')+'<span><strong>拍照录入</strong><small>选择衣物或图书</small></span>'+icon('chevron-down')+'</summary><div>'+btn('录入衣物','/wardrobe/items/new')+btn('录入图书','/books/new')+'</div></details>':'');
 }
