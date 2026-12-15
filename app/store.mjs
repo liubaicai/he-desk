@@ -198,9 +198,24 @@ export async function refreshOutfits(active=()=>true){
  if(live!==current||!active())throw Error('小屋已切换');
  for(const k of ['outfits','garments'])live[k]=records[k]||[];
 }
+export async function outfitFavoriteReadback(previous,favorite,active){
+ const current=live;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return null;
+ const records=await response.json();
+ if(live!==current||!active())return null;
+ const next=records.outfits?.find(x=>x.id===previous.id);
+ const known=current.outfits?.find(x=>x.id===previous.id);
+ if(!next||next.deleted||next.archived||next._rev!==(previous._rev??1)+1||next.favorite!==favorite||!known||(known._rev??1)>next._rev)return null;
+ const {favorite:beforeFavorite,_rev:beforeRev,...before}=previous;
+ const {favorite:afterFavorite,_rev:afterRev,...after}=next;
+ if(JSON.stringify(before)!==JSON.stringify(after))return null;
+ current.outfits=current.outfits.map(x=>x.id===next.id?next:x);
+ return next;
+}
 export async function setOutfitFavorite(row,favorite){
  const current=live;
- const r=await fetch('/api/records/outfits/'+encodeURIComponent(row.id),{method:'PATCH',headers:{'content-type':'application/json','if-match':'"'+(row._rev??1)+'"'},body:JSON.stringify({favorite})});
+ const r=await fetch('/api/records/outfits/'+encodeURIComponent(row.id),{method:'PATCH',signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json','if-match':'"'+(row._rev??1)+'"'},body:JSON.stringify({favorite})});
  if(!r.ok){const result=await r.json().catch(()=>null);throw Object.assign(Error(result?.error||'没有收到收藏确认'),{status:r.status});}
  const record=await r.json();
  if(live!==current)throw Error('小屋已切换');

@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1204,23 +1204,38 @@ async function favoriteOutfit(b,id){
  const focus=()=>b===document.activeElement?id:'';
  const favorite=row.favorite!==true;
  pendingOutfitFavorites.add(id);b.disabled=true;
- try{
-  await setOutfitFavorite(row,favorite);
+ const repaint=()=>{
   const restore=focus();pendingOutfitFavorites.delete(id);
   if(context.page?.id==='M14')patchOutfitList(restore);
   else repaintOutfitDetail(current,restore?'[data-action=outfit-favorite]':'');
+ };
+ const acknowledge=()=>{
+  repaint();
   if(current===context)pop(favorite?'已收藏搭配':'已取消收藏');
+ };
+ try{
+  await setOutfitFavorite(row,favorite);
+  acknowledge();
  }catch(e){
   if([404,409].includes(e.status)){
    try{
-    await refreshOutfits();
-    const restore=focus();pendingOutfitFavorites.delete(id);
-    if(context.page?.id==='M14')patchOutfitList(restore);
-    else repaintOutfitDetail(current,restore?'[data-action=outfit-favorite]':'');
+    await refreshOutfits(()=>current===context);
+    repaint();
     if(current===context)pop(e.status===404?'搭配已不在列表':'列表已更新，请核对后再点收藏');
    }catch{if(current===context)pop('没有刷新到搭配，请刷新页面再试');}
+  }else if(current===context&&(!e.status||e.status>=500)){
+   pop('未收到收藏回执，正在核对原搭配，不会重复提交。');
+   let confirmed;
+   try{confirmed=await outfitFavoriteReadback(row,favorite,()=>current===context);}catch{}
+   if(current!==context)return;
+   if(confirmed)acknowledge();
+   else pop('未能确认收藏状态，请刷新列表核对后再试。');
   }else if(current===context)pop(e.message);
- }finally{pendingOutfitFavorites.delete(id);if(b.isConnected)b.disabled=false;}
+ }finally{
+  pendingOutfitFavorites.delete(id);
+  if(b.isConnected)b.disabled=false;
+  else for(const button of app.querySelectorAll('[data-action=outfit-favorite]'))if(button.dataset.value===id)button.disabled=false;
+ }
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.m14-garment img,[data-m15-photo]'))e.target.remove();},true);
 const outfitRevision=o=>o?o._rev??1:0;
