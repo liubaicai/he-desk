@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -3284,11 +3284,20 @@ async function submitted(e){
   const loanNote=String(o.loanNote||'').trim().slice(0,240);
   const custody=action==='loan'?{loanNote,loanedAt:day(),returnNote:''}:{returnNote:loanNote,returnedAt:day()};
   const patch={...bookStates(book,{inventoryStatus:action==='loan'?'借出':'在家'}),...custody};
+  const session=userFlow.session,active=()=>context===scope&&session===userFlow.session&&f.isConnected;
+  const expected=Number(o.expected),canReadBack=!book.demo&&expected===book._rev&&Number.isSafeInteger(expected);
   custodyPending=scope;const resume=pauseSubmittedInputs(f);
   try{
-   const saved=await save('books',{...book,...patch,_rev:Number(o.expected)},{optimistic:true});
-   if(context===scope){render();showCustodyUndo(book,saved,Object.keys(patch),action);}
-  }catch(e){if(context===scope)pop(e.message+'。备注仍保留。');}
+   let saved;
+   try{saved=await save('books',{...book,...patch,_rev:expected},{optimistic:true,signal:canReadBack?AbortSignal.timeout(10000):undefined});}
+   catch(e){
+    if(!canReadBack||!active()||(e.status&&e.status<500))throw e;
+    pop('未收到回执，正在核对这册图书，不会重复提交。');
+    saved=await bookCustodyReadback(book,patch,active).catch(()=>null);
+    if(!saved){if(active())pop('未能确认借阅状态。备注仍保留，请核对这册图书。');return;}
+   }
+   if(active()){render();showCustodyUndo(book,saved,Object.keys(patch),action);}
+  }catch(e){if(active())pop(e.message+'。备注仍保留。');}
   finally{resume();if(custodyPending===scope)custodyPending=null;}
   return;
  }

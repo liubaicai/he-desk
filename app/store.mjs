@@ -86,6 +86,18 @@ export async function observationReadback(id,scope,stillHere){
  current.observations=[...(found?[found]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return {observation:found,neverCreated:observation===null&&neverCreated===true};
 }
+export async function bookCustodyReadback(previous,patch,stillHere){
+ const current=live,prior=current.books;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return null;
+ const {books}=await response.json();
+ if(!stillHere()||current!==live||current.books!==prior)return null;
+ const next=books?.find(x=>x.id===previous.id&&!x.deleted&&!x.archived);
+ if(!next||next._rev!==previous._rev+1||Object.entries(patch).some(([k,v])=>next[k]!==v))return null;
+ if(['name','isbn','position','notes','photo'].some(k=>next[k]!==previous[k]))return null;
+ current.books=[next,...(prior||[]).filter(x=>x.id!==next.id)];
+ return next;
+}
 export async function readingEditReadback(attempt,values,stillHere){
  const current=live,prior=current.reading;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
