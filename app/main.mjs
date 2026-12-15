@@ -3000,7 +3000,8 @@ function updateReportScope(f){
  const scope=f.querySelector('[data-m45-scope]');if(!scope)return;
  const options=Object.fromEntries(new FormData(f)),dates=f.querySelector('[data-m45-dates]');
  if(dates)dates.textContent=reportDates(options);
- scope.textContent='当前选项：'+reportScope(options)+'。';
+ const includesOriginals=options.format==='json'&&options.assets==='media';
+ scope.textContent='当前选项：'+reportScope(options)+'。'+(includesOriginals?'原图可能保留拍摄地点等信息，分享前请核对。':'');
 }
 async function downloadReport(f,o){
  const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]'),cancel=document.querySelector('[data-action=m45-cancel]');
