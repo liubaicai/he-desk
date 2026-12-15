@@ -336,6 +336,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .m03-cover-title{position:relative;text-align:center;color:#3a271a;font-size:clamp(10px,3.25vw,16px);font-weight:850;line-height:1.21;overflow-wrap:anywhere;padding:9px 4px 4px;background:linear-gradient(#fff4dcea,#fff8debd 73%,transparent);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .m03-cover:has(img) .fallback{opacity:0}.m03-cover:not(:has(img)) .m03-cover-title{background:none;margin-top:10%}
+.shelf-cover-unavailable{position:absolute;inset:auto 1px 2px;padding:1px;max-width:100%;border-radius:4px;background:#fff8ef;color:#684431;text-align:center;font-size:clamp(9px,2.4vw,11px);font-weight:650;line-height:1.1;overflow-wrap:anywhere}.m03-cover:has(.shelf-cover-unavailable) .m03-cover-title{margin-top:2px;padding:2px 3px;}.m03-reading .m03-cover:has(.shelf-cover-unavailable) .m03-cover-title{-webkit-line-clamp:1}
 .m03-cover.tone-1:has(img) .m03-cover-title{color:#fff0ba;background:linear-gradient(#213657dd,#213657a0 74%,transparent)}
 .m03-state{position:absolute;top:-8px;right:3px;display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:9px;color:#604f45;background:#fff9ef;box-shadow:0 1px 2px #6b4c4533;font-size:9px;line-height:1.25;white-space:nowrap}
 .m03-state .icon{width:10px;height:10px}.m03-state.read{color:#17607e;background:#e5f4fc}
