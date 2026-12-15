@@ -2054,26 +2054,39 @@ async function click(e){
   case 'm12-copy-garment':{
    const scope=context,source=one('garments',v);
    if(scope.page?.id!=='M12'||scope.id!==v||!source||source.lifecycle&&source.lifecycle!=='在用'||b.disabled||userFlow.session.account?.role==='viewer')return;
-   const copyActor=userFlow.session.account?.id||'local';
+   const session=userFlow.session,copyActor=session.account?.id||'local',childId=state.settings.childId||'home';
+   const active=()=>context===scope&&session===userFlow.session&&childId===(state.settings.childId||'home');
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
    const filters=new URLSearchParams(scope.url.searchParams);filters.delete('side');
-   const resume=list('drafts').find(d=>d.kind==='garments'&&d.copiedFromGarment===v&&d.copyActor===copyActor&&!one('garments',d.id));
+   const resume=list('drafts').find(d=>d.kind==='garments'&&d.copiedFromGarment===v&&d.copyActor===copyActor&&(d.childId||'home')===childId&&!one('garments',d.id));
    if(resume){go(garmentEditorURL(false,resume.id,filters));pop('已打开尚未入库的副本草稿');return;}
    const id=scope.copyDraftId??=uid();
    const fields=Object.fromEntries(['name','category','color','size','season','material','weight','pattern'].filter(k=>typeof source[k]==='string'&&source[k].trim()).map(k=>[k,source[k]]));
-   const draft={...fields,id,kind:'garments',childId:state.settings.childId||'home',copiedFromGarment:source.id,copyActor,created:day(),updated:day(),_rev:0};
+   const draft=scope.copyDraftIntent??={...fields,id,kind:'garments',childId,copiedFromGarment:source.id,copyActor,created:day(),updated:day(),_rev:0};
    b.disabled=true;
+   const matches=existing=>existing&&existing._rev===1&&Object.keys(draft).every(k=>k==='_rev'||existing[k]===draft[k]);
    try{
-    try{await save('drafts',draft,{optimistic:true});}
-    catch(e){
-     if(e.status!==409)throw e;
-     if(context!==scope)return;
-     await refreshEditorRows();
-     const existing=one('drafts',id);
-     if(existing?.kind!=='garments'||existing.copiedFromGarment!==v||existing.copyActor!==copyActor)throw Error('不能确认这份副本草稿，未改动衣柜');
+    let existing;
+    if(scope.copyNeedsReadback){
+     existing=await refreshDraftReturn(id,captureScope,active);
+     if(!active())return;
+     if(existing&&!matches(existing))throw Error('不能确认这份副本草稿，未改动衣柜');
     }
-    if(context!==scope)return;
+    if(!existing){
+     scope.copyNeedsReadback=true;
+     try{await save('drafts',draft,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+     catch(e){
+      if(!active())return;
+      if(e.status!==409)throw e;
+      existing=await refreshDraftReturn(id,captureScope,active);
+      if(!active())return;
+      if(!matches(existing))throw Error('不能确认这份副本草稿，未改动衣柜');
+     }
+    }
+    if(!active())return;
+    scope.copyNeedsReadback=false;
     go(garmentEditorURL(false,id,filters));pop('已打开副本草稿，尚未入库');
-   }catch(e){if(context===scope)pop('未收到副本草稿确认，可原样重试。');}
+   }catch{if(active())pop('未收到副本草稿确认，可原样重试。');}
    finally{if(b.isConnected)b.disabled=false;}
    break;
   }
