@@ -2500,18 +2500,38 @@ async function click(e){
    await submitSetOperation(b,{op,index});break;
   }
   case 'm25-refresh':{
-   const scope=context,f=app.querySelector('.m25-manage [data-form=set-member]'),fields=f?.elements;
-   const pending=fields?.op?.value==='add'?{name:fields.name.value,summary:fields.summary.value}:null;
+   const scope=context,session=userFlow.session;
+   if(scope.page?.id!=='M25'||!scope.id||b.disabled||session.account?.role==='viewer')return;
+   const active=()=>context===scope&&userFlow.session===session&&b.isConnected;
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
    b.disabled=true;
    try{
-    await refreshBooks();if(context!==scope)return;
+    await refreshExactBooks([scope.id],active,captureScope);if(!active())return;
+    const fields=app.querySelector('.m25-manage [data-form=set-member]')?.elements;
+    const pending=fields?.op?.value==='add'?{name:fields.name.value,summary:fields.summary.value,bookId:fields.bookId.value}:null;
     const u=new URL(scope.url);u.searchParams.delete('slot');
     go(u.pathname+u.search+'#m25-manage',{replace:true});
     const form=app.querySelector('.m25-manage [data-form=set-member]');
-    if(pending&&form?.elements.op.value==='add')for(const [k,v] of Object.entries(pending))form.elements[k].value=v;
-    pop('已读取最新册目，请重新核对位置。');
-   }catch(e){if(context===scope)pop(e.message);}
-   finally{b.disabled=false;}break;
+    let message='已读取最新册目，请重新核对位置。';
+    if(pending&&form?.elements.op.value==='add'){
+     for(const k of ['name','summary'])form.elements[k].value=pending[k];
+     if(pending.bookId){
+      const pick=[...form.elements.bookId.options].find(o=>o.value===pending.bookId&&!o.disabled);
+      if(pick)form.elements.bookId.value=pick.value;
+      else message='册名和简介已保留，原选单册不再可关联，请重新选择。';
+     }
+    }else if(pending&&(pending.name||pending.summary||pending.bookId)){
+     const savedInput=document.createElement('label'),copy=document.createElement('textarea');
+     savedInput.className='card field';savedInput.textContent='未保存的册目资料（可复制）';
+     const book=pending.bookId?one('books',pending.bookId):null;
+     copy.readOnly=true;copy.rows=4;copy.value=[pending.name,pending.summary,book?'原选单册：'+book.name:''].filter(Boolean).join('\n');
+     savedInput.append(copy);app.querySelector('main')?.append(savedInput);
+     copy.focus({preventScroll:true});savedInput.scrollIntoView({block:'nearest',behavior:'instant'});
+     message='套装已无法继续新增册目，未保存的资料可复制。';
+    }
+    pop(message);
+   }catch{if(active())pop('暂时没能读取这套书，当前输入仍保留。');}
+   finally{if(b.isConnected)b.disabled=false;}break;
   }
   case 'm28-exclude':
   case 'm28-restore':
