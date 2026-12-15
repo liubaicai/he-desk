@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1847,12 +1847,29 @@ async function click(e){
    boxes.forEach(x=>x.checked=next);updateSelection();break;
   }
   case 'delete-draft':{
-   const d=one('drafts',v),before=context;
-   if(!d||userFlow.session.account?.role==='viewer'||b.disabled||!confirm('丢弃这份草稿？只丢弃草稿，不删除已入库衣物。未引用照片需在资产管理另行清理。'))return;
+   const d=one('drafts',v),before=context,session=userFlow.session;
+   if(!d||before.page?.id!=='M52'||session.account?.role==='viewer'||b.disabled||!confirm('丢弃这份草稿？只丢弃草稿，不删除已入库衣物或图书。未引用照片需在资产管理另行清理。'))return;
+   const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   const active=()=>context===before&&session===userFlow.session;
    b.disabled=true;
-   try{await remove('drafts',d,{optimistic:true});if(context===before){render();pop('已丢弃草稿');}}
-   catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){render();pop('草稿已变化，没有丢弃。请查看最新内容。');}}else throw e;}
-   finally{if(b.isConnected)b.disabled=false;}break;
+   try{
+    try{await remove('drafts',d,{optimistic:true,signal:AbortSignal.timeout(8000)});}
+    catch(e){
+     if(!active()||e.status&&e.status<500&&e.status!==409)throw e;
+     let absent;
+     try{
+      pop('正在核对原草稿，不会重复提交。');
+      absent=await discardedDraftReadback(v,scope,active);
+     }catch{if(active())pop('暂不能确认丢弃，请先刷新草稿箱核对。');return;}
+     if(!active())return;
+     render(false);
+     pop(absent?'原草稿已不在箱里，库存没有变化。':e.status===409?'草稿已变化，没有丢弃。请查看最新内容。':'草稿还在，没有确认丢弃。可核对后再试。');
+     return;
+    }
+    if(active()){render(false);pop('已丢弃草稿');}
+   }catch(e){if(active())pop(e.message);}
+   finally{if(b.isConnected)b.disabled=false;}
+   break;
   }
   case 'm12-zoom':{
    const scope=context,side=scope?.url.searchParams.get('side')==='back'?'back':'photo';

@@ -295,16 +295,25 @@ export async function outfitCreationReceipt(attempt,active,{readback=false}={}){
  current.outfits=[row,...(prior||[]).filter(o=>o.id!==row.id)];
  return row;
 }
-export async function refreshDraftReturn(id,scope,active){
+async function refreshExactDraft(id,scope,active,signal){
  const current=live,prior=current.drafts;
- const r=await fetch('/api/records/drafts/'+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(1500),headers:{'x-he-capture-scope':scope}});
+ const r=await fetch('/api/records/drafts/'+encodeURIComponent(id),{cache:'no-store',signal,headers:{'x-he-capture-scope':scope}});
  if(!r.ok)throw Error('未能核对草稿');
  const {draft}=await r.json();
  if(current!==live||prior!==live.drafts||!active()||draft!==null&&draft?.id!==id)throw Error('草稿或小屋已变化');
  const rest=prior||[];
  current.drafts=draft&&!draft.deleted?(rest.some(row=>row.id===id)?rest.map(row=>row.id===id?draft:row):[draft,...rest]):rest.filter(row=>row.id!==id);
  if(draft&&!draft.deleted)rememberDraftSave(current,id,r);
+ else if(current.draftLastSaved)delete current.draftLastSaved[id];
+ return draft;
+}
+export async function refreshDraftReturn(id,scope,active){
+ const draft=await refreshExactDraft(id,scope,active,AbortSignal.timeout(1500));
  return draft&&!draft.deleted&&!draft.archived&&draft.kind==='garments'?draft:null;
+}
+export async function discardedDraftReadback(id,scope,active){
+ const draft=await refreshExactDraft(id,scope,active,AbortSignal.timeout(8000));
+ return draft===null;
 }
 export async function captureDraftReadback({before,attempt,scope},active,matches){
  const current=live, prior=current.drafts;
@@ -338,7 +347,15 @@ export async function captureGarmentReadback({before,attempt,scope},active,match
  current.garments=[garment,...(prior||[]).filter(row=>row.id!==garment.id)];
  return garment;
 }
-export async function remove(kind,x,{optimistic=false}={}){if(x.demo)return save(kind,{...x,deleted:true},{optimistic});const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',headers:optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}});if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'删除失败'),{status:r.status});}live[kind]=(live[kind]||[]).filter(y=>y.id!==x.id);}
+export async function remove(kind,x,{optimistic=false,signal}={}){
+ if(x.demo)return save(kind,{...x,deleted:true},{optimistic,signal});
+ const current=live;
+ const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'DELETE',signal,headers:optimistic?{'if-match':'"'+(x._rev??1)+'"'}:{}});
+ if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'删除失败'),{status:r.status});}
+ if(live!==current)throw Error('小屋已切换');
+ current[kind]=(current[kind]||[]).filter(y=>y.id!==x.id);
+ if(kind==='drafts'&&current.draftLastSaved)delete current.draftLastSaved[x.id];
+}
 export function pic(url){return /^(?:\/assets\/|data:image\/(?:jpeg|webp|png);base64,|\/api\/media\/[0-9a-f-]{36}\/preview$)/.test(url||'')?tx(url):'';}
 export const yuan=n=>n==null?'价格待补':'¥'+(n/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
 export const spend=(records,period,asof=day())=>ledgerSum(records,period,asof);
