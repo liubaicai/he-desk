@@ -2102,15 +2102,24 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m47-types .chip{min-width:44px;min-height:44px}
 .m47-task{display:grid;grid-template-columns:53px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:90px;border:1px solid #eeded0;border-radius:13px;background:#fffbf6;box-shadow:0 2px 8px #98654212;padding:6px 7px;color:#233943;text-decoration:none}
 .m47-art{width:53px;height:59px;border-radius:8px;background:#fcf0e5;display:grid;place-items:center;overflow:hidden}
-.m47-art img:not(.icon){width:100%;height:100%;object-fit:cover}
+.m47-art img:not(.icon){width:100%;height:100%;object-fit:contain}
 .m47-task h3{font-size:15px;margin:0;overflow-wrap:anywhere;color:#2c3336}
 .m47-task p,.m47-task time{font-size:11px;margin:3px 0;color:#5b6a73;overflow-wrap:anywhere}
 .m47-status{display:grid;justify-items:end;gap:6px;text-align:right}
 .m47-status .media-pill{font-size:11px;padding-inline:5px}
-.m47-status>span:last-child{color:#34728b;font-size:12px;white-space:nowrap;font-weight:700}
+.m47-intent{display:inline-flex;align-items:center;gap:2px;padding:3px 6px;min-height:28px;border:1px solid #356b82;border-radius:999px;background:#3d7890;color:#fff;font-size:11px;white-space:nowrap;font-weight:750}
+.m47-intent .icon{filter:brightness(0) invert(1)}
+.m47-task[data-task-state=needs_review] .m47-intent{background:#a94c22;border-color:#a94c22}
+.m47-task[data-task-state=failed] .m47-intent{background:#fff9f1;color:#32637a}
+.m47-task[data-task-state=failed] .m47-intent .icon{filter:none}
 .m47-status .icon{width:12px;height:12px}
 .m47-empty{text-align:center;border:1px solid #eddfd3;border-radius:15px;background:#fff8f1;padding:12px}.m47-empty h2{font-size:17px}
 .m47-note{margin:4px 2px;text-align:center;color:#5f727e;font-size:12px}
+.m47-footer{padding:4px 7px 8px;border-radius:15px;background:radial-gradient(ellipse at 12% 110%,#dceaf3 0 27%,transparent 28%),radial-gradient(ellipse at 88% 127%,#c8dce9 0 35%,transparent 36%),#f8f2ea}
+.m47-footer-privacy{display:flex;align-items:center;justify-content:center;gap:7px;min-height:45px}
+.m47-footer-privacy img{width:clamp(44px,16vw,62px);height:44px;object-fit:contain}
+.m47-footer-privacy span{display:flex;align-items:center;gap:4px;padding:6px 9px;border:1px solid #d0dce1;border-radius:16px;background:#fff9f2e8;color:#345b6c;font-size:12px;font-weight:700}
+.m47-footer-privacy svg{flex:none}
 @media(max-width:345px){.m47-task{grid-template-columns:46px minmax(0,1fr) auto;gap:5px}.m47-art{width:46px;height:53px}.m47-task h3{font-size:13px}}
 
 /* M48 · Archived items and safeguarded restoration */

@@ -85,10 +85,11 @@ function tasks(rows,u,role){
  (result.map(j=>{
   const target=one(j.kind,j.target),intent=j.status==='needs_review'?(j.canManage?'去确认':'查看详情'):j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
   const anchor=taskRowId(j.id),returned=!!anchor&&u.hash==='#'+anchor;
-  return '<a class="m47-task'+(returned?' m47-returned':'')+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p><time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></div><span class="m47-status">'+statePill(j)+'<span>'+intent+' '+marks('chevron-right')+'</span></span></a>';
+  return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p><time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></div><span class="m47-status">'+statePill(j)+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
  '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):link('拍照录入','/wardrobe/items/new','tiny'))+'</section>')+
- '<p class="m47-note">离开页面后，任务仍会继续。仅家庭成员可查看允许的任务；直接下载不进入队列。</p>';
+ '<footer class="m47-footer"><p class="m47-note">离开页面后，任务仍会继续。</p><div class="m47-footer-privacy">'+art('prop-whale-plush')+
+  '<span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 20 6v5c0 4-3 7-8 10-5-3-8-6-8-10V6zM9 12l2 2 4-4"/></svg>只显示当前小屋允许查看的任务。</span></div><p class="m47-note">直接下载不进入队列。</p></footer>';
 }
 const taskGlyph=(n)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${{
  list:'<path d="M7 6h13M7 12h13M7 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
