@@ -1410,7 +1410,7 @@ async function undoBookCustody(button){
 async function mediaAction(a,v,b){
  if(a==='media-refresh')return fetchMedia();
  if(a==='media-asset'){
-  const x=mediaRows?.find(x=>x.id===v);if(x)modal('照片与引用',assetPanel(x));return;
+  const x=mediaRows?.find(x=>x.id===v);if(x)modal('照片与引用',assetPanel(x,context.url));return;
  }
  b.disabled=true;
  try{
