@@ -1225,6 +1225,9 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
+  if(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual')&&!camera.busy&&
+     (Object.keys(camera.pending).length||Object.keys(camera.uploads).length)&&
+     !confirm('有未保存的照片。返回将放弃本次选图，已保存的照片不会改变。确定返回吗？'))return;
   if(context.page?.id==='M14'&&link.pathname==='/outfits'&&link.matches('.m14-tabs .m14-tab')){
    navigateOutfitFilters(new URL(link.href));return;
   }
