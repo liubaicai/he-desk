@@ -193,8 +193,8 @@ export async function refreshPurchases(active){
 }
 export async function refreshGarments(active=()=>true,signal){const current=live,records=await readRecords(signal);if(live!==current)throw Error('小屋已切换');if(active())live.garments=records.garments||[];}
 export async function refreshEditorRows(){const current=live,records=await readRecords();if(live!==current)throw Error('小屋已切换');for(const k of ['garments','drafts','purchases'])live[k]=records[k]||[];}
-export async function refreshOutfits(active=()=>true){
- const current=live,records=await readRecords();
+export async function refreshOutfits(active=()=>true,signal){
+ const current=live,records=await readRecords(signal);
  if(live!==current||!active())throw Error('小屋已切换');
  for(const k of ['outfits','garments'])live[k]=records[k]||[];
 }

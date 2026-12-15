@@ -1381,12 +1381,13 @@ async function saveOutfitEdit(f,intent){
 }
 
 async function launchOutfitDetail(link){
- if(link.getAttribute('aria-busy')==='true')return;
  const scope=context,id=scope.id,action=link.dataset.m16Action;
+ if(scope.outfitLaunching)return;
+ scope.outfitLaunching=true;
  const prev=one('outfits',id);
  link.setAttribute('aria-busy','true');
  try{
-  await refreshOutfits();if(context!==scope)return;
+  await refreshOutfits(()=>context===scope,AbortSignal.timeout(8000));if(context!==scope)return;
   const row=one('outfits',id);
   if(!row){repaintOutfitDetail(scope,'.m16-back');pop('这套搭配已不存在');return;}
   const q=new URLSearchParams({outfitId:id}),r=tryOnSelection(q,k=>one('garments',k),()=>row,false);
@@ -1404,7 +1405,7 @@ async function launchOutfitDetail(link){
   }
   go(wearPath({create:true,ids:currentIds,source:id,today:true}));
  }catch{if(context===scope)pop('没能核对当前可穿衣物，请重试');}
- finally{link.removeAttribute('aria-busy');}
+ finally{scope.outfitLaunching=false;link.removeAttribute('aria-busy');}
 }
 function navigateOutfitFilters(u){
  const typed=app.querySelector('.m14-search input')?.value.trim();
