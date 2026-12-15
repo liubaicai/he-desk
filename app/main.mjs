@@ -3111,6 +3111,7 @@ async function submitted(e){
   const before=context,session=userFlow.session,status=f.querySelector('[data-m48-restore-status]');
   const active=()=>context===before&&session===userFlow.session&&f.isConnected&&sheet.open;
   const attempt={...row,archived:false,archiveReason:null,...(kind==='garments'?{fit:o.fit,care:o.care,fitCheckedAt:o.fit==='待复查'?null:day()}:{inventoryStatus:o.inventoryStatus})};
+  delete attempt.archivedOn;
   const fields=[...f.elements].filter(e=>'disabled' in e&&!e.disabled);
   const report=text=>{status.hidden=false;status.textContent=text;};
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');fields.forEach(e=>e.disabled=true);

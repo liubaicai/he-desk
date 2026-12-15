@@ -797,6 +797,15 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           }
           media.checkPhotos(scope,x);
           x.id=m[2];x._rev=revision+1;
+          if(m[1]==='garments'||m[1]==='books'){
+            const before=previous?JSON.parse(previous.data):null;
+            delete x.archivedOn;
+            if(x.archived===true&&!x.deleted&&before&&!before.deleted){
+              // Only a transition observed by this server has a known archive day.
+              if(!before.archived)x.archivedOn=todayInHouse();
+              else if(isoDate(before.archivedOn))x.archivedOn=before.archivedOn;
+            }
+          }
           if(m[1]==='garments')updateReminderConditions(previous?JSON.parse(previous.data):null,x);
           const snapshot=JSON.stringify(x),updated=new Date().toISOString();
           if(m[1]==='observations'){
