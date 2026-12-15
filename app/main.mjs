@@ -28,7 +28,11 @@ installMobileKeyboard();
 const firstRead=new AbortController();
 // Bound only initial read requests, including an HTTP response whose body never finishes.
 const firstReadTimer=setTimeout(()=>firstRead.abort(),11000);
-const manifest=await fetch('/api/pages',{signal:firstRead.signal}).then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
+const manifestRead=fetch('/api/pages',{signal:firstRead.signal}).then(r=>{if(!r.ok)throw Error('没有加载页面清单');return r.json();}).catch(()=>null);
+// The public manifest and the same-origin session can start together.
+// Never request household records until the manifest and session both resolve.
+const firstSessionRead=familyRequest('session',undefined,firstRead.signal).then(session=>({ok:true,session}),error=>({ok:false,error}));
+const manifest=await manifestRead;
 
 let startupBlocked=false,publicHelpOnly=false;
 let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
@@ -3938,8 +3942,10 @@ function renderHelpWithoutHousehold(session){
 }
 let firstSession;
 try{
- if(!manifest)startupFallback();else {
-  firstSession=await refreshUser(firstRead.signal);
+ if(!manifest){firstRead.abort();startupFallback();}else{
+  const initial=await firstSessionRead;
+  if(!initial.ok)throw initial.error;
+  firstSession=initial.session;userFlow.session=firstSession;
   await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal);
   render();
  }
