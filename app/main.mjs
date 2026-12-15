@@ -1747,6 +1747,9 @@ async function launchOutfitDetail(link){
   if(!row){repaintOutfitDetail(scope,'.m16-back');pop('这套搭配已不存在');return;}
   const q=new URLSearchParams({outfitId:id}),r=tryOnSelection(q,k=>one('garments',k),()=>row,false);
   if(action==='try'){
+   q.set('tryReturn','detail');
+   const listPath=outfitListOrigin(scope.url);
+   if(listPath)q.set('outfitList',listPath);
    if(r.issue||!r.selection.length)q.set('replace','1');
    go('/try-on?'+q);return;
   }
@@ -2836,7 +2839,7 @@ async function click(e){
    if(!change)throw Error('这件衣物目前不可搭配');
    if(change.removed.length&&!confirm('这次会替换：'+change.removed.map(g=>g.name).join('、')+'。外套、鞋袜和帽子保留，继续吗？'))return;
    const version=u.searchParams.getAll('avatarVersionId');
-   go(tryOnURL(change.next,version.length>1?'':version[0],!!stage||u.searchParams.get('view')==='3d',tryOnOrigin(u.searchParams,id=>one('outfits',id)),outfitListOrigin(u)));
+   go(tryOnURL(change.next,version.length>1?'':version[0],!!stage||u.searchParams.get('view')==='3d',tryOnOrigin(u.searchParams,id=>one('outfits',id)),outfitListOrigin(u),u.searchParams.getAll('tryReturn').length===1&&u.searchParams.get('tryReturn')==='detail'));
    break;
   }
 
