@@ -1378,7 +1378,7 @@ function growthTimeline({url:u,canEdit}){
  const detailQ=new URLSearchParams(q);detailQ.set('mode','view');detailQ.set('fromGrowth','timeline');
  const addQ=new URLSearchParams(q);addQ.set('fromGrowth','timeline');
  const add='/growth/observations/new?'+addQ;
- const bookArt=`<span class="m33-shelf" aria-hidden="true">${media('decorations/decoration-little-book.svg')}${media('decorations/prop-pothos-thumb.webp')}${media('decorations/decoration-branch.svg')}</span>`;
+ const bookArt=media('decorations/m33-timeline-shelf-original.webp','m33-shelf');
  const monthLabel=m=>m?m.slice(0,4)+'年'+Number(m.slice(5))+'月':'所有月份';
  const glyph=(kind)=>kind==='reading'?icon('book-open'):media('decorations/decoration-leaf.svg');
  const pick=(id,name)=>`<a class="m33-type${type===id?' on':''}" href="${tx(refine('type',id))}"${type===id?' aria-current="true"':''}>${id==='all'?'':glyph(id)}${name}</a>`;
@@ -1415,7 +1415,7 @@ function growthTimeline({url:u,canEdit}){
  `<section class="m33-empty">${media('decorations/decoration-sprout.svg')}<h2>${q.size?'没有符合筛选的成长记录':'还没有可显示的成长记录'}</h2>
  ${q.size?btn('清空筛选','/growth/timeline'):btn('去书架共读','/bookshelf')}</section>`;
  return mast+choices+list+`<div class="m33-refresh">${control('刷新记录','m33-refresh','','tiny')}<small data-m33-status role="status"></small></div>`+
- (canEdit?`<footer class="m33-footer" aria-label="成长操作">${media('decorations/decoration-little-book.svg')}${btn(icon('add')+' 添加生活观察',add,'primary m33-add')}${media('decorations/decoration-whale.svg')}</footer>`:'');
+ (canEdit?`<footer class="m33-footer" aria-label="成长操作">${media('decorations/m33-timeline-books-original.webp')}${btn(icon('add')+' 添加生活观察',add,'primary m33-add')}${media('decorations/m33-timeline-whale-original.webp')}</footer>`:'');
 }
 
 const spendPeriods={month:'按月',year:'按年',all:'累计'};
