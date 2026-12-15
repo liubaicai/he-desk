@@ -2675,7 +2675,7 @@ async function downloadReport(f,o){
   a.href=url;a.download='小鲸成长屋-'+(format==='zip'?'照片与记录':'记录')+'-'+day()+'.'+format;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   status.classList.add('ready');status.textContent='已发起 '+format.toUpperCase()+' 下载 · '+r.headers.get('X-He-Desk-Records')+' 条记录。请在浏览器的下载中查看。';
-  f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='重新下载上次 '+format.toUpperCase()+' · '+(o.from||o.to?'所选日期':'全部时间');repeat.setAttribute('aria-label','重新下载上次选项：'+reportScope(o));}
+  f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='重新下载上次 '+format.toUpperCase()+' · '+reportDates(o);repeat.setAttribute('aria-label','重新下载上次选项：'+reportScope(o));}
  }catch(e){if(f.isConnected)status.textContent=e.message+' 可重新下载。';}
  finally{delete f.dataset.exportBusy;if(repeat)repeat.disabled=false;}
 }
