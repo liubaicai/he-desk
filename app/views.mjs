@@ -2400,13 +2400,16 @@ function draftBox({url,canEdit,settingsIdentity}){
   const capture=edit?captureURL(new URLSearchParams(),{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,type==='book'?'book':'all'):captureURL(origin,{draftId:d.id});
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
   const name=d.name||'未命名草稿';
+  const status=saved?['saved','nav-wardrobe-outline','已入库 · 保留草稿']:match?['action','book-open','待选择版本']:
+   missingBack?['action','camera','待补背面']:['draft','observation','未提交'];
   const secondary=saved?'':btn(missingBack?'查看草稿':'补拍',missingBack?details:capture,'tiny');
   const actions='<details class="m52-row-menu" name="m52-draft-menu"><summary aria-label="'+tx('管理草稿：'+name)+'"><svg width="21" height="12" viewBox="0 0 21 12" aria-hidden="true" fill="currentColor"><circle cx="3" cy="6" r="1.6"/><circle cx="10.5" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/></svg></summary>'+
    '<div class="m52-actions m52-row-menu-actions">'+secondary+control('丢弃','delete-draft',d.id,'tiny danger')+'</div></details>';
   return '<article class="m52-row" id="'+tx(m52DraftAnchor(d.id))+'"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
    (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div class="m52-row-content"><h2>'+tx(name)+'</h2>'+
+   '<span data-m52-draft="'+tx(d.id)+'" data-m52-state="'+status[0]+'">'+icon(status[1])+status[2]+'</span>'+
    '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+dateLabel(d)+'</small>'+
-   '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small><span data-m52-draft="'+tx(d.id)+'">'+(saved?'已入库 · 保留草稿':match?'待选择版本':missingBack?'待补背面':'未提交')+'</span>'+
+   '<small>'+ready.length+' 张照片 · '+(ready.length?ready.map(([,label])=>tx(label)).join('、'):'还未添加照片')+'</small>'+
    '<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}),'tiny primary'):
     btn(match?'查看候选':missingBack?'继续拍照':book?'继续录入':'继续确认',missingBack?capture+'&slot=back':details,'tiny primary'))+'</div>'+actions+'</div></article>';
  };

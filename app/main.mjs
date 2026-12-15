@@ -227,13 +227,15 @@ function renderPage(scroll=false,m46Selection){
  }
  if(today&&userFlow.session.account?.role!=='viewer')void loadHomePending(context,app.querySelector('[data-home-pending]'));
  if(m52&&userFlow.session.account?.role!=='viewer'){
-  const current=context;
+  const current=context,session=userFlow.session;
   info('jobs').then(rows=>{
-   if(context!==current)return;
+   if(context!==current||userFlow.session!==session)return;
    const active=rows.filter(j=>j.kind==='drafts'&&['queued','running','needs_review','cancel_requested'].includes(j.status));
-   for(const el of app.querySelectorAll('[data-m52-draft]')){
+   for(const el of app.querySelectorAll('[data-m52-draft]:not([data-m52-state="saved"])')){
     const job=active.find(j=>j.target===el.dataset.m52Draft);if(!job)continue;
-    const a=document.createElement('a');a.href='/tasks/'+encodeURIComponent(job.id);a.textContent=job.status==='needs_review'?'素材待确认':'查看素材任务';el.replaceChildren(a);
+    const a=document.createElement('a');a.href='/tasks/'+encodeURIComponent(job.id);a.innerHTML=icon('observation');
+    a.append(document.createTextNode(job.status==='needs_review'?'素材待确认':'查看素材任务'));
+    el.dataset.m52State='task';el.replaceChildren(a);
    }
   }).catch(()=>{});
  }
