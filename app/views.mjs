@@ -1810,10 +1810,10 @@ function purchaseEdit({id,url:u,canEdit}){
  const photo=img(item0?.photo,'','m35-cover')||'<span class="m35-cover m35-cover-icon">'+icon(primary?.kind==='garments'?'wallet':'book-set')+'</span>';
  const available=choices.map(({kind,x})=>{
   const key=kind+':'+x.id,l=selected.get(key);
-  const busy=!l&&occupied(kind,x.id);
+  const physical=claims(kind,x.id),busy=!l&&physical.some(id=>claimed.has(id));
   const busyReason=busy?(directClaims.has(key)?'已记账':x.format==='set'?'含已记账的册目':'所属套装已记账'):'';
   const title=x.name+(x.format==='set'&&x.setCount?' · 共'+x.setCount+'册':'');
-  return '<label class="m35-choice" data-m35-choice data-cat="'+purchaseKinds[kind]+'" data-title="'+tx(title)+'" data-name="'+tx(x.name)+'" data-thumb="'+pic(x.photo)+'" data-kind="'+kind+'" data-key="'+tx(key)+'" data-search="'+tx([x.name,x.isbn,x.size,x.category].filter(Boolean).join(' ').toLocaleLowerCase('zh-CN'))+'"><input type="checkbox" name="linked" value="'+tx(key)+'" '+(l?'checked':'')+(busy?' disabled':'')+'> <span>'+tx(title)+'</span>'+(busy?'<small>'+busyReason+'</small>':x.archived?'<small>已归档</small>':'')+'</label>';
+  return '<label class="m35-choice" data-m35-choice data-m35-claims="'+tx(physical.join(' '))+'"'+(busy?' data-m35-billed':'')+' data-cat="'+purchaseKinds[kind]+'" data-title="'+tx(title)+'" data-name="'+tx(x.name)+'" data-thumb="'+pic(x.photo)+'" data-kind="'+kind+'" data-key="'+tx(key)+'" data-search="'+tx([x.name,x.isbn,x.size,x.category].filter(Boolean).join(' ').toLocaleLowerCase('zh-CN'))+'"><input type="checkbox" name="linked" value="'+tx(key)+'" '+(l?'checked':'')+(busy?' disabled':'')+'> <span>'+tx(title)+'</span>'+(busy?'<small>'+busyReason+'</small>':x.archived?'<small>已归档</small>':'')+'<small data-m35-duplicate hidden>与已选套装或册目重复</small></label>';
  }).join('');
  const allocations=choices.map(({kind,x})=>{const key=kind+':'+x.id;return '<label data-m35-allocation="'+tx(key)+'" class="m35-allocation" '+(selected.has(key)?'':'hidden')+'><span>'+tx(x.name)+'</span><input type="text" inputmode="decimal" maxlength="14" name="lineCents" data-key="'+tx(key)+'" aria-label="'+tx(x.name)+' 分摊金额（元）" value="'+moneyInput(selected.get(key)?.amount)+'" placeholder="待分摊"></label>';}).join('');
  const more=(title,ico,body,open=false)=>'<details class="m35-fold" '+(open?'open':'')+'><summary>'+m35Glyph(ico)+'<span>'+title+'</span>'+icon('chevron-down')+'</summary><div class="m35-fold-body">'+body+'</div></details>';

@@ -3228,11 +3228,16 @@ function purchaseEditorSync(f){
  const unpriced=f.querySelector('[data-m35-unpriced]');
  unpriced.hidden=paid;unpriced.textContent=mode==='礼物'?'礼物不计入支出。':'价格留空，不计入支出。';
  const query=f.elements.search.value.trim().toLocaleLowerCase('zh-CN'),category=f.elements.category.value;
- const selected=[...f.querySelectorAll('[data-m35-choice]')].filter(l=>{
-  const checked=l.querySelector('input').checked;
-  l.hidden=!checked&&(l.dataset.cat!==category||query&&!l.dataset.search.includes(query));
-  return checked;
- });
+ const choices=[...f.querySelectorAll('[data-m35-choice]')];
+ const selected=choices.filter(row=>row.querySelector('input').checked);
+ const chosen=new Set(selected.flatMap(row=>(row.dataset.m35Claims||'').split(' ').filter(Boolean)));
+ for(const row of choices){
+  const control=row.querySelector('input'),checked=control.checked,billed=row.hasAttribute('data-m35-billed');
+  const conflict=!checked&&!billed&&(row.dataset.m35Claims||'').split(' ').some(k=>chosen.has(k));
+  row.hidden=!checked&&(row.dataset.cat!==category||query&&!row.dataset.search.includes(query));
+  row.querySelector('[data-m35-duplicate]').hidden=!conflict;
+  if(!f.dataset.saving)control.disabled=billed||conflict;
+ }
  const key=new Set(selected.map(l=>l.dataset.key));
  const current=selected[0];
  f.querySelector('[data-m35-linked]').textContent=current?current.dataset.cat==='图书'?'已关联图书':'已关联衣物':'未关联库存';
