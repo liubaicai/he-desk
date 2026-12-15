@@ -985,7 +985,7 @@ function duplicates({url:u,canEdit=true}){
  const openCopies=!!wishCopy&&wishCopy.status!=='已购买'&&!!q.isbn&&q.isbn===wishCopyISBN;
  const first=exact[0]?.book;
  const firstBlock=first?`<section class="m26-match"><span class="m26-badge">✓ 同版已有</span>
-   <div class="m26-book">${img(first.photo,first.name,'m26-cover')||'<span class="m26-cover m26-fallback" aria-label="封面待补">▤</span>'}
+   <div class="m26-book">${img(first.photo,first.name,'m26-cover')||'<span class="m26-cover m26-fallback" role="img" aria-label="封面待补">▤</span>'}
    <div><h2>《${tx(first.name.replace(/^《|》$/g,''))}》</h2><p>作者：${tx([first.author,first.translator].filter(Boolean).join(' · ')||'待补')}</p>
    <p>出版社：${tx(first.publisher||'待补')}</p><p>版本：${tx([first.medium,first.edition].filter(Boolean).join(' · ')||'待核实')}</p>
    <p>ISBN：${tx(first.isbn)}</p><b class="m26-proof">✓ 证据：同版 ISBN 一致</b></div></div>
@@ -1057,7 +1057,7 @@ function bookSet({id,url:u,canEdit=true,canExport}){
   route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');return route.pathname+route.search;
  };
  const detailLink=i=>href('edit',String(i))+'#m25-manage';
- const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback">${icon('book-closed')}</span>`;
+ const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback" role="img" aria-label="暂无封面">${icon('book-closed')}</span>`;
  const countReads=x=>versionReads(x).length;
  const gapNote='册目未齐，查重结果可能不完整';
  const info=(m,i)=>{
@@ -1153,7 +1153,7 @@ function compare({url:u,canEdit=true}){
  const editionProof=leftISBN&&rightISBN?(leftISBN===rightISBN?'ISBN 一致 · 这两条记录指向同一版本，下面只比较各自已录入的资料。':'ISBN 不同 · 版本不同，不代表内容一定不同。'):'';
 
  const cover=x=>`<article class="m27-book">
-  ${img(x.book.photo,x.book.name,'m27-cover')||'<span class="m27-cover m27-fallback" aria-label="暂无封面">▤</span>'}
+  ${img(x.book.photo,x.book.name,'m27-cover')||'<span class="m27-cover m27-fallback" role="img" aria-label="暂无封面">▤</span>'}
   <div class="m27-meta"><h2>《${tx(String(x.book.name||'未命名书目').replace(/^《|》$/g,''))}》</h2><div class="m27-pills"><span class="m27-ownership">${tx(label(x).replace(/^本机藏书/,'家中'))}</span>${[x.book.format==='set'?'套装':'绘本',x.book.language||'语言待补',x.book.medium||'形式待补'].map(t=>`<span>${tx(t)}</span>`).join('')}</div>
   ${normText(left.name)===normText(right.name)&&[copyIdentity(x),editionIdentity(x)].some(Boolean)?`<p class="m27-identity">${tx([copyIdentity(x),editionIdentity(x)].filter(Boolean).join(' · '))}</p>`:''}<p>${tx(x.book.summary||'暂无简介')}</p></div></article>`;
  const titleLine=(asset,text)=>`<span class="m27-label">${media('decorations/'+asset+'.svg')}<b>${text}</b></span>`;
