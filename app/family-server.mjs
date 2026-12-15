@@ -110,7 +110,7 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
   const d=await body(req);u=session(req);if(!d||Array.isArray(d)||typeof d!=='object')throw pass(400,'资料格式错误');
   const expectedAccount=req.headers['x-he-account-context'];
   if(expectedAccount!==undefined&&(local||!u?.id||u.id!==expectedAccount))
-   throw pass(409,'登录账号已变化，请重新打开账号页面');
+   throw pass(409,path==='setup'?'登录账号已变化，请重新打开建立小屋页面':'登录账号已变化，请重新打开账号页面');
   const expectedHousehold=req.headers['x-he-household-action-scope'];
   if(expectedHousehold!==undefined&&(local||!u?.home||expectedHousehold!==JSON.stringify([u.id,u.home,u.role])))
    throw pass(409,'登录的小屋或角色已变化，请重新打开家庭成员');
