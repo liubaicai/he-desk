@@ -579,6 +579,48 @@ function openIntakeCoverWords(){
   }
  }).catch(()=>{if(active())status.textContent='这个设备没有完成读字，可以手动输入书名或扫 ISBN。';}).finally(()=>clearTimeout(clock));
 }
+function readGarmentLabel(button){
+ const page=context,editor=page.editor,form=button.closest('#m11-editor'),input=form?.elements.size;
+ const url=editor?.row?.label;
+ const original=typeof url==='string'&&/^\/api\/media\/[a-f0-9-]{36}\/preview$/.test(url)?url.replace(/preview$/,'source'):'';
+ if(page.page?.id!=='M11'||!input||!original||form.dataset.saving||userFlow.session.account?.role==='viewer')return;
+ const session=userFlow.session,initial=input.value,task=new AbortController();
+ modal('本机读取尺码','<p>从已保存的衣物标签读字。点选只填写本页尺码，不会保存或修改标签照片。</p>'+
+  '<p role="status" data-m11-label-status>正在此设备读取标签，首次需加载识别资料…</p><div class="actions" data-m11-label-results></div>');
+ const status=sheet.querySelector('[data-m11-label-status]'),results=sheet.querySelector('[data-m11-label-results]');
+ const active=()=>context===page&&userFlow.session===session&&form.isConnected&&editor.row.label===url&&
+  sheet.open&&results.isConnected&&!task.signal.aborted;
+ sheet.addEventListener('close',()=>task.abort(),{once:true});
+ const deadline=setTimeout(()=>{
+  if(active())status.textContent='本机读取未完成，可重新拍清标签或手动填写尺码。';
+  task.abort();
+ },25000);
+ void (async ()=>{
+  try{
+   if(typeof Worker!=='function'||typeof createImageBitmap!=='function'||!globalThis.WebAssembly)throw Error('no local reader');
+   const r=await fetch(original,{signal:task.signal,cache:'no-store'});
+   if(!r.ok)throw Error('no label photo');
+   const file=await r.blob();
+   if(!active())return;
+   const {readLocalGarmentSizes}=await import('./cover-ocr.mjs');
+   if(!active())return;
+   const choices=await readLocalGarmentSizes(file,task.signal);
+   if(!active())return;
+   status.textContent=choices.length?'请对照实物标签，选一个填入尺码。':'没读到明确尺码，可重新拍清标签或手动填写。';
+   for(const value of choices){
+    const option=document.createElement('button');option.type='button';option.className='btn tiny m11-label-option';
+    option.textContent=value;
+    option.addEventListener('click',()=>{
+     if(!active())return;
+     if(input.value!==initial){status.textContent='本页尺码已改动，不会用读字结果覆盖。';return;}
+     input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));sheet.close();input.focus();
+    });
+    results.append(option);
+   }
+  }catch{if(active())status.textContent='本机未能读取标签，可更换照片或手动填写尺码。';}
+  finally{clearTimeout(deadline);}
+ })();
+}
 function showPhoto(){
  const c=camera,key=c.slot,frame=document.querySelector('#photo-frame');
  if(!frame)return;
@@ -2059,6 +2101,7 @@ async function click(e){
    modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>预览用于核对，不会改变或保存照片</figcaption></figure>`);
    break;
   }
+  case 'm11-read-label':readGarmentLabel(b);break;
   case 'm21-read-cover-text':openIntakeCoverWords();break;
   case 'm21-clear-cover-text':if(context.page?.id==='M21'&&!camera.busy){camera.coverTitle=null;showPhoto();}break;
   case 'm21-zoom':{

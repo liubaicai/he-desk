@@ -2677,3 +2677,6 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m21-cover-text{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:7px 8px;background:#edf4f3;color:#405c65}
 .m21-cover-text small{font-size:12px}
 .m21-cover-text .btn,.m21-title-option{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* M11 · optional local clothing-label text review */
+.btn.m11-label-trigger,.btn.m11-label-option{min-height:44px}

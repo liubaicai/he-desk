@@ -41,7 +41,7 @@ function workerSession(signal){
 const defaults={text_det_limit_side_len:64,text_det_limit_type:'min',text_det_max_side_limit:4000,
  text_det_thresh:.3,text_det_box_thresh:.6,text_det_unclip_ratio:1.5,text_rec_score_thresh:0};
 
-export async function readLocalCoverWords(file,signal){
+async function readLocalPhotoWords(file,signal,{labels=false}={}){
  if(typeof Worker!=='function'||typeof createImageBitmap!=='function'||!globalThis.WebAssembly)
   throw Error('这个浏览器暂不支持本机封面读字，可手动输入或扫 ISBN。');
  const kind=await validateLocalPhoto(file);
@@ -71,6 +71,29 @@ export async function readLocalCoverWords(file,signal){
   const items=await session.call('predict',{sources:[{kind:'imageBitmap',imageBitmap:bitmap}],params:{textRecScoreThresh:.7}},[bitmap]);
   const rows=Array.isArray(items?.[0]?.items)?items[0].items:[];
   return [...new Set(rows.filter(x=>x.score>=.7&&typeof x.text==='string').map(x=>x.text.normalize('NFKC').replace(/[\p{C}]+/gu,' ').trim().slice(0,80))
-   .filter(s=>s.length>=2&&/\p{L}/u.test(s)))].slice(0,6);
+   .filter(s=>s.length>=2&&(/\p{L}/u.test(s)||labels&&/[0-9]/.test(s))))].slice(0,labels?18:6);
  }finally{session?.close();bitmap?.close();}
+}
+
+export const readLocalCoverWords=(file,signal)=>readLocalPhotoWords(file,signal);
+const childHeights=new Set(['50','52','56','59','60','62','65','66','68','70','73','74','75','76','80','85','86','90','95','98','100','104','105','110','115','116','120','122','125','128','130','134','135','140','145','146','150','152','155','158','160','164','165','170','175','180']);
+export function garmentSizeChoices(lines){
+ const choices=new Map();
+ for(const line of lines){
+  const normal=String(line).normalize('NFKC').toUpperCase().trim();
+  const explicit=/^(?:SIZE|尺码|号型)\s*[:：]?\s*/.test(normal);
+  const value=normal.replace(/^(?:SIZE|尺码|号型)\s*[:：]?\s*/,'').replace(/\s*([/\-])\s*/g,'$1').trim();
+  if(!value||/[%°℃]/.test(value)||/洗|涤|成分|编号/.test(value))continue;
+  const standard=/^(\d{2,3})(?:\/(\d{2,3})\s*([ABCY])?)?$/.exec(value);
+  const age=/^(?:0?\d|1[0-8])(?:-(?:[1-9]|1[0-8]|2[0-4]))?\s*(?:T|Y|M|个月|月|岁)$/.test(value);
+  const letter=/^(?:[2-4]X[SL]|XX[SL]|X[SL]|[SML])$/.test(value);
+  if(!(standard&&childHeights.has(standard[1])&&(standard[2]==null||Number(standard[2])>=35&&Number(standard[2])<=120)||age||explicit&&letter))continue;
+  const result=value.replace(/(\d)\s+([ABCTYM]|月|岁)/g,'$1$2');
+  const confidence=explicit||standard?.[2]?2:1;
+  choices.set(result,Math.max(choices.get(result)||0,confidence));
+ }
+ return [...choices].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+}
+export async function readLocalGarmentSizes(file,signal){
+ return garmentSizeChoices(await readLocalPhotoWords(file,signal,{labels:true}));
 }
