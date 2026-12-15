@@ -223,7 +223,10 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
    return reply();
   }
   if(path==='revoke-invite'){
-   requireAdmin(u);run('UPDATE invites SET revoked=1 WHERE id=? AND home=? AND used_by IS NULL',String(d.id||''),u.home);return reply();
+   requireAdmin(u);checkInviteScope();
+   const changed=run('UPDATE invites SET revoked=1 WHERE id=? AND home=? AND revoked=0 AND used_by IS NULL AND expires>?',String(d.id||''),u.home,now());
+   if(!changed.changes)throw pass(409,'这条邀请已不在待接受列表，请核对成员或有效期。');
+   return reply();
   }
   if(path==='member'){
    requireAdmin(u);checkInviteScope();

@@ -954,7 +954,39 @@ async function familyAction(a,b,v){
  case 'family-back': return saveStep(document.querySelector('[data-form=family-setup]'),v);
  case 'family-draft':return saveStep(document.querySelector('[data-form=family-setup]'));
  case 'family-paste':rememberSetup(app.querySelector('[data-form=family-setup]'));modal('打开家庭邀请','<form class="family-form" data-form="family-paste"><label class="field">粘贴邀请链接<input name="url" required placeholder="粘贴邀请链接"></label><button type="submit" class="btn primary">查看邀请</button></form>');return;
- case 'family-revoke':if(confirm('撤销后此邀请将不能使用。继续？')){const before=context;await familyRequest('revoke-invite',{id:v});if(userFlow.inviteId===v)clearInviteShare();if(before===context)render();}return;
+ case 'family-revoke':{
+  const before=context,scope=inviteScope(),headers={'x-he-invite-scope':scope};
+  const active=()=>before===context&&inviteScope()===scope;
+  if(!scope||before.page?.id!=='M41'||b.disabled||!userFlow.page?.invites.some(row=>row.id===v))return;
+  if(!confirm('撤销后此邀请将不能使用。继续？'))return;
+  b.disabled=true;let blocked=false;
+  try{
+   await familyRequest('revoke-invite',{id:v},AbortSignal.timeout(10000),headers);
+   if(inviteScope()===scope&&userFlow.inviteId===v)clearInviteShare();
+   if(active()){render();pop('已撤销这条邀请');}
+  }catch(err){
+   if(!active())return;
+   if(err.status&&err.status!==409&&err.status<500){pop(err.message);return;}
+   if(err.status===409){if(userFlow.inviteId===v)clearInviteShare();render();pop(err.message);return;}
+   try{
+    const latest=await familyRequest('members',undefined,AbortSignal.timeout(8000),headers);
+    if(!active())return;
+    if(!Array.isArray(latest.invites))throw Error('未能核对邀请');
+    const exists=latest.invites.some(row=>row.id===v);
+    if(!exists&&userFlow.inviteId===v)clearInviteShare();
+    userFlow.page=latest;
+    const panel=app.querySelector('[data-m41-invites]');if(panel)panel.innerHTML=familyInviteRows(latest.invites);
+    const share=app.querySelector('.m41-share-result');if(!exists&&!userFlow.inviteId)share?.remove();
+    pop(exists?'这条邀请仍待接受。没有自动重试。':'这条邀请已不在待接受列表。没有自动重试。');
+   }catch{
+    if(active()){
+     if(userFlow.inviteId===v){clearInviteShare();app.querySelector('.m41-share-result')?.remove();}
+     blocked=true;pop('未能确认是否撤销。请重新打开家庭成员核对。');
+    }
+   }
+  }finally{if(b.isConnected)b.disabled=blocked;}
+  return;
+ }
  case 'family-role':{
   const member=userFlow.page?.members.find(x=>x.id===v);if(!member)return;
   modal('管理 '+tx(member.nickname),'<form class="family-form" data-form="family-role" data-id="'+tx(v)+'" data-expected-role="'+tx(member.role)+'"><label class="field">角色<select name="role">'+[['admin','管理员'],['editor','编辑'],['viewer','只读'],['remove','移除成员']].map(([r,n])=>'<option value="'+r+'" '+(r===member.role?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p data-m41-role-status role="status" hidden></p><button type="submit" class="btn primary">确认修改</button><button type="button" class="btn" data-action="m41-reload-members" hidden>重新读取成员</button></form>');return;
