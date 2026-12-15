@@ -2148,7 +2148,7 @@ function archive({canEdit,url}){
    '<small>'+(count?(cloth?'曾穿着 ':'共读 ')+count+' 次':'历史记录继续保留')+'</small><div class="m48-actions">'+memories+
    (canEdit?(r.archived?control(cloth&&r.lifecycle&&r.lifecycle!=='在用'?'解除归档':'恢复使用','m48-review',kind+':'+r.id,'tiny primary'):btn('核对去向',rowURL(kind,r),'tiny primary')):'')+'</div></div></article>';
  }).join('');
- return head+'<section class="m48-hero">'+media('decorations/prop-whale-plush.webp','m48-whale')+media('decorations/prop-oak-plank-thumb.webp','m48-plank')+'<h2>把用过的好物留在回忆里</h2><p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
+ return head+'<section class="m48-hero">'+media('decorations/m48-archive-chest-original.webp','m48-chest')+'<h2>把用过的好物留在回忆里</h2><p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
  '<form class="m48-search" action="/archive" method="GET">'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+'<input name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+
