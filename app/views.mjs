@@ -8,7 +8,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,overviewTransactionsURL,overviewBackURL} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -1481,17 +1481,18 @@ function growthObservation({id,url:u,canEdit}){
   const editQ=new URLSearchParams(q);editQ.set('mode','edit');
   const outside=growthTimelineReturn(u)&&observationOutsideTimeline(o,q);
   return header+(outside?'<p class="m32-tip" data-m32-filtered-return>这条观察不在刚才的时间线筛选中；返回会保留原筛选。</p>':'')+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
-   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(o.tag),growthNode(o.tag),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
+   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(observationThemeChoice(o)),growthNode(o.tag),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
    ${o.notes&&o.notes!==o.name?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}
    ${pic(o.photo)?control(img(o.photo,'','m04-observation-photo')+'<span class="visuallyhidden">放大查看观察照片</span>','m32-zoom','read','m32-photo-zoom'):''}</section>`+warning+err+
    btn(m30Symbol('pencil')+' 编辑观察',observedLink(o,editQ),'primary m32-save')+del;
  }
- const selected=o?.tag||(growthNodeReturn(u)?u.searchParams.get('nodeId'):q.get('tag')||'');
+ const selected=observationThemeChoice(o)||(growthNodeReturn(u)?u.searchParams.get('nodeId'):q.get('tag')||'');
+ const selectedTheme=observationTheme(selected);
  const text=o?.notes||o?.name||'',sourceTitle=o?.notes?o.name:'';
  const radio=(key,label,mark)=>`<label><input type="radio" name="evidence" value="${key}"${o?.evidence===key?' checked':''} required><span>${mark} ${label}</span></label>`;
  return header+`<form data-form="observation" data-id="${tx(o?.id||'')}" data-revision="${o?o._rev||1:0}" class="m32-editor">
    <div class="m32-line m32-section">${m29Glyph('date')}<label for="m32-date">日期</label><div class="m32-date"><span data-m32-date aria-hidden="true">${readingDateText(o?.date||day())}</span>${icon('chevron-down')}<input id="m32-date" type="date" name="date" value="${tx(o?.date||day())}" required></div></div>
-   <div class="m32-line m32-section">${media('decorations/decoration-leaf.svg')}<label for="m32-tag">主题</label><div class="m32-tag"><select id="m32-tag" name="tag" required><option value="">请选择主题</option>${growthThemes.map(t=>`<option value="${tx(t)}"${t===selected?' selected':''}>${tx(t)}</option>`).join('')}</select>${icon('chevron-down')}</div></div>
+   <div class="m32-line m32-section">${media('decorations/decoration-leaf.svg')}<label for="m32-tag">主题</label><div class="m32-tag"><select id="m32-tag" name="tag" required><option value="">请选择主题</option>${observationChoices.map(t=>`<option value="${tx(t)}"${t===selected?' selected':''}>${tx(t)}</option>`).join('')}</select>${icon('chevron-down')}</div></div>
    <fieldset class="m32-section m32-choice"><legend class="visuallyhidden">记录状态</legend><span class="m32-caption">${media('decorations/decoration-ribbon.svg')}<b>记录状态</b></span><div>${radio('tried','尝试过','✓')}${radio('observed','观察到',icon('observation'))}</div></fieldset>
    <section class="m32-section m32-event"><label for="m32-event" class="m32-caption">${m30Symbol('pencil')}<b>生活事件</b><small>（发生了什么）</small></label><div>
    <textarea placeholder="写下刚刚发生的一件小事…" id="m32-event" name="notes" maxlength="${Math.max(200,text.length)}" rows="2">${tx(text)}</textarea><small data-m32-count>${text.length} / 200</small></div></section>
@@ -1505,7 +1506,7 @@ function growthObservation({id,url:u,canEdit}){
     <label class="m32-remove"${o?.photo?'':' hidden'}><input type="checkbox" name="removePhoto" value="yes">本次不保留照片</label>
    </section>
    <details class="m32-section m32-extra"><summary>${icon('book-open')}关联主题与更多备注${icon('chevron-down')}</summary>
-    <div><a data-m32-theme class="btn tiny" href="${tx(selected?growthNode(selected):'/growth')}"${selected?'':' hidden'}>${tx(selected)}</a><small data-m32-no-theme${selected?' hidden':''}>选好主题后将出现在相应成长节点。</small>
+    <div><a data-m32-theme class="btn tiny" href="${tx(selectedTheme?growthNode(selectedTheme.tag):'/growth')}"${selected?'':' hidden'}>${tx(selected)}</a><small data-m32-no-theme${selected?' hidden':''}>选好主题后将出现在相应成长节点。</small>
     ${field('短标题／备注（选填）','name',sourceTitle,'text','maxlength="100" placeholder="不填时使用生活事件的开头"')}</div></details>
    ${warning}${err}<button class="btn primary m32-save" type="submit">${m30Symbol('save')} 保存观察</button>
   </form>${del}`;

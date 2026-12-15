@@ -8,7 +8,7 @@ import {fitSnapshot,canWear,canMarkLaundry,garmentForChild} from './wardrobe.mjs
 import {composeOutfit} from './outfits.mjs';
 import {demoGarment} from './demo-garments.mjs';
 import {validatePurchase,purchaseOrder,purchaseClaims,purchaseKinds,purchaseChildId,purchaseLines,purchaseUnallocated,refundHistory,refundIssue,refundLimit,isCents,isoDate,demoPurchaseRows,todayInHouse} from './ledger.mjs';
-import {hasGrowthTheme,observationTypes} from './growth.mjs';
+import {hasGrowthTheme,observationTypes,observationTheme} from './growth.mjs';
 import { createServer } from 'node:http';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
@@ -877,6 +877,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             const date=typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?new Date(x.date+'T00:00:00Z'):null;
             if(typeof x.name!=='string'||!x.name.trim()||x.name.trim().length>100||!hasGrowthTheme(x.tag)||!date||!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==x.date||(x.evidence!=null&&(typeof x.evidence!=='string'||!Object.hasOwn(observationTypes,x.evidence))))
               return json(res,400,{error:'请确认观察的名称、日期、成长主题和类型'});
+            if(x.observationFocus!=null&&x.observationFocus!==''){
+              const focus=observationTheme(x.observationFocus);
+              if(!focus?.observationFocus||focus.tag!==x.tag)
+                return json(res,400,{error:'观察子主题不属于已选成长分类'});
+            }else delete x.observationFocus;
             x.name=x.name.trim();
           }
           if(m[1]==='outfits'&&previous){

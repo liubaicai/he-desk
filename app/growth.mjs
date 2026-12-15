@@ -3,6 +3,17 @@ import {isoDate,validMonth} from './ledger.mjs';
 export const growthThemes=['语言','认知','情绪','感官','生活','艺术'];
 export const observationTypes={tried:'尝试过',observed:'观察到'};
 export const hasGrowthTheme=tag=>growthThemes.includes(tag);
+const observationFocusParents={'自然观察':'感官'};
+export const observationChoices=[...growthThemes,...Object.keys(observationFocusParents)];
+export function observationTheme(value){
+ if(hasGrowthTheme(value))return {tag:value};
+ if(typeof value==='string'&&Object.hasOwn(observationFocusParents,value))return {tag:observationFocusParents[value],observationFocus:value};
+ return null;
+}
+export function observationThemeChoice(row){
+ const focus=observationTheme(row?.observationFocus);
+ return focus?.observationFocus&&focus.tag===row?.tag?focus.observationFocus:row?.tag||'';
+}
 export const observationLabel=type=>Object.hasOwn(observationTypes,type)?observationTypes[type]:'家长观察';
 export const growthNode=tag=>'/growth/nodes/'+encodeURIComponent(tag);
 export const growthNodeParams=(url,tag)=>{

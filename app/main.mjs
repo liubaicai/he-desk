@@ -11,7 +11,7 @@ import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOn
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
-import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
+import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
@@ -731,7 +731,7 @@ function observationDraft(form){
  return row;
 }
 function observationDisplayed(row){
- return row?{date:row.date,tag:row.tag,evidence:row.evidence||'',notes:row.notes||row.name||'',name:row.notes?row.name||'':''}:null;
+ return row?{date:row.date,tag:observationThemeChoice(row),evidence:row.evidence||'',notes:row.notes||row.name||'',name:row.notes?row.name||'':''}:null;
 }
 function observationStatus(message,reload=false){
  const status=app.querySelector('[data-m32-status]'),retry=app.querySelector('[data-action=m32-refresh]');
@@ -741,9 +741,9 @@ function observationStatus(message,reload=false){
 function observationFormDisplay(f){
  f.querySelector('[data-m32-date]').textContent=readingDateText(f.elements.date.value);
  f.querySelector('[data-m32-count]').textContent=f.elements.notes.value.length+' / 200';
- const tag=f.elements.tag.value,link=f.querySelector('[data-m32-theme]');
- link.hidden=!hasGrowthTheme(tag);f.querySelector('[data-m32-no-theme]').hidden=!link.hidden;
- if(!link.hidden){link.href=growthNode(tag);link.textContent=tag;}
+ const choice=f.elements.tag.value,theme=observationTheme(choice),link=f.querySelector('[data-m32-theme]');
+ link.hidden=!theme;f.querySelector('[data-m32-no-theme]').hidden=!link.hidden;
+ if(theme){link.href=growthNode(theme.tag);link.textContent=choice;}
 
 }
 function showSavedObservation(before,row){
@@ -765,9 +765,9 @@ async function saveObservation(f){
  let attempted;
  if(c.busy||f.dataset.conflict==='yes'||userFlow.session.account?.role==='viewer')return;
  if(editing&&!prev){observationStatus('这条观察已不存在。');return;}
- const input=observationDraft(f),notes=input.notes.trim();
+ const input=observationDraft(f),notes=input.notes.trim(),theme=observationTheme(input.tag);
  const name=input.name.trim()||notes.split(/\n/)[0].slice(0,100).replace(/[\uD800-\uDBFF]$/,'');
- if(!name||!validObservation(input)){observationStatus('请填写生活事件、日期、主题与记录状态。');return;}
+ if(!name||!validObservation(input,theme)){observationStatus('请填写生活事件、日期、主题与记录状态。');return;}
  if(notes.length>200&&notes!==(prev?.notes||'').trim()){observationStatus('生活事件请缩短到 200 字以内。');return;}
  if(Object.keys(c.uploads).length){observationStatus('照片还在处理，完成后再保存。');return;}
  const picked=c.pending.photo,recordId=editing||(f.dataset.requestId||=uid());
@@ -779,8 +779,9 @@ async function saveObservation(f){
   let photo=input.removePhoto==='yes'?'':prev?.photo||'';
   if(picked&&input.removePhoto!=='yes'){picked.saved||=await storeImage(picked.source,picked.preview);photo=picked.saved;}
   if(!active())return;
-  const next={...prev,id:recordId,_rev:Number(f.dataset.revision),name,date:input.date,tag:input.tag,evidence:input.evidence,notes,photo,
+  const next={...prev,id:recordId,_rev:Number(f.dataset.revision),name,date:input.date,...theme,evidence:input.evidence,notes,photo,
    ...(!prev?{childId:state.settings.childId||'home'}:{})};
+  if(!theme.observationFocus)delete next.observationFocus;
   attempted={input,picked,next,prev,scope,session};
   f.m32Last=attempted;
   const saved=await save('observations',next,{optimistic:true});
@@ -804,7 +805,7 @@ async function saveObservation(f){
   }
  }
 }
-function validObservation(o){return hasGrowthTheme(o.tag)&&Object.hasOwn(observationTypes,o.evidence)&&/^\d{4}-\d{2}-\d{2}$/.test(o.date);}
+function validObservation(o,theme){return !!theme&&Object.hasOwn(observationTypes,o.evidence)&&/^\d{4}-\d{2}-\d{2}$/.test(o.date);}
 async function loadObservation(button){
  const before=context,c=camera,f=app.querySelector('[data-form=observation]'),id=before.id||f?.dataset.requestId;
  if(!id||c.busy||button.disabled)return;
@@ -813,7 +814,7 @@ async function loadObservation(button){
   const uncertain=f?.m32Uncertain;
   if(uncertain){
    const active=()=>before===context&&c===camera&&userFlow.session===uncertain.session;
-   const same=(a,b)=>['id','childId','name','date','tag','evidence','notes','photo'].every(k=>a?.[k]===b?.[k]);
+   const same=(a,b)=>['id','childId','name','date','tag','observationFocus','evidence','notes','photo'].every(k=>a?.[k]===b?.[k]);
    const {observation:fresh,neverCreated}=await observationReadback(id,uncertain.scope,active);
    if(!active())return;
    const {input,picked,next,prev}=uncertain,snap=observationDraft(f);
@@ -848,7 +849,7 @@ async function loadObservation(button){
    return;
   }
   if(!before.id&&last&&last.picked===c.pending.photo&&JSON.stringify(snap)===JSON.stringify(last.input)&&
-   ['name','date','tag','evidence','notes','photo'].every(k=>(fresh[k]||'')===(last.next[k]||''))){
+   ['name','date','tag','observationFocus','evidence','notes','photo'].every(k=>(fresh[k]||'')===(last.next[k]||''))){
    showSavedObservation(before,fresh);return;
   }
   if(!before.id){
