@@ -345,9 +345,10 @@ export async function refreshBookComparison(){
  if(live!==current)throw Error('小屋已切换');
  for(const k of ['books','editions'])live[k]=rows[k]||[];
 }
-export async function refreshBookEditor(){
- const current=live,rows=await readRecords();
+export async function refreshBookEditor(signal,active=()=>true){
+ const current=live,rows=await readRecords(signal);
  if(live!==current)throw Error('小屋已切换');
+ if(!active())return;
  for(const k of ['books','drafts','wishlist','purchases','reading'])live[k]=rows[k]||[];
  live.draftLastSaved=rows.draftLastSaved||{};
 }

@@ -448,6 +448,13 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           }
           const previous=get.get(scope+m[1],m[2]);
           const revision=previous?(JSON.parse(previous.data)._rev||1):0;
+          if(m[1]==='drafts'&&!previous&&x.kind==='books'&&x.wishlistId!=null){
+            const savedWish=typeof x.wishlistId==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.wishlistId)?get.get(scope+'wishlist',x.wishlistId):null;
+            const w=savedWish?JSON.parse(savedWish.data):null;
+            if(!w||w.deleted||w.archived||w.ownedId||w.status==='已购买')return json(res,409,{error:'原收藏已更改，不能新建录入草稿'});
+            if(exact.all(scope+'drafts').some(item=>{const d=JSON.parse(item.data);return d.kind==='books'&&d.wishlistId===x.wishlistId&&!d.deleted&&!d.archived;}))
+              return json(res,409,{error:'已有这条收藏的录入草稿，请继续原草稿'});
+          }
           const outfitForm=m[1]==='outfits'&&x.composer===1&&req.headers['if-match']==='"0"';
           const trackedOutfit=outfitForm&&x.outfitCreation===1;
           let outfitSignature,outfitToken;

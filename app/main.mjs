@@ -2025,16 +2025,34 @@ async function click(e){
    const scope=context,wish=await addWish(b,scope);if(context===scope&&wish)pop(wish.created?'已加入想读，不影响库存':'已在想读清单，原记录保留');break;
   }
   case 'wishlist-intake':{
-   const w=one('wishlist',v);if(!w)return;
-   const old=list('drafts').find(x=>x.kind==='books'&&x.wishlistId===v);
-   if(old){go('/books/drafts/'+old.id+'/review');return;}
-   if(b.disabled)return;
-   const from=context; b.disabled=true;
+   if(b.disabled||context.page?.id!=='M53'||userFlow.session.account?.role==='viewer'||!one('wishlist',v))return;
+   const from=context,session=userFlow.session;
+   const active=()=>from===context&&session===userFlow.session;
+   const findDraft=()=>list('drafts').find(x=>x.kind==='books'&&x.wishlistId===v);
+   const usable=w=>w&&w.status!=='已购买'&&!w.ownedId;
+   const changed=()=>{render(false);pop('这条收藏已购买或不在清单里，没有新建草稿。');};
+   b.disabled=true;
    try{
-    const existing=list('drafts').find(d=>d.kind==='books'&&d.wishlistId===w.id);
-    const d=existing||await save('drafts',{id:uid(),kind:'books',name:w.name,isbn:w.isbn||'',tag:w.tag,photo:w.photo,wishlistId:v,created:day(),updated:day()},{optimistic:true});
-    if(from===context)go('/books/drafts/'+encodeURIComponent(d.id)+'/review');
-   }catch(e){if(from===context)pop(e.message);}
+    await refreshBookEditor(AbortSignal.timeout(8000),active);
+    if(!active())return;
+    const w=one('wishlist',v);if(!usable(w)){changed();return;}
+    let d=findDraft();
+    if(!d){
+     const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+     const id='wish-draft-'+Array.from(hash.slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
+     if(!active())return;
+     try{d=await save('drafts',{id,kind:'books',name:w.name,isbn:w.isbn||'',tag:w.tag,photo:w.photo,wishlistId:v,created:day(),updated:day(),_rev:0},{optimistic:true,signal:AbortSignal.timeout(8000)});}
+     catch(e){
+      if(!active()||e.status&&e.status<500&&e.status!==409)throw e;
+      try{await refreshBookEditor(AbortSignal.timeout(8000),active);}catch{throw Error('没能确认草稿状态，稍后再试，不会重复提交。');}
+      if(!active())return;
+      if(!usable(one('wishlist',v))){changed();return;}
+      d=findDraft();
+      if(!d)throw Error('未找到已保存的草稿，请核对清单后再试。');
+     }
+    }
+    if(active())go('/books/drafts/'+encodeURIComponent(d.id)+'/review');
+   }catch(e){if(active())pop(e.message);}
    finally{if(b.isConnected)b.disabled=false;}
    break;
   }
