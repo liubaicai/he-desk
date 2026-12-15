@@ -1293,7 +1293,21 @@ function reading({id,url:u,canEdit=true}){
  const oldEdition=r&&catId&&!editions.some(b=>b.id===catId)?[[catId,(r.name||'未命名')+'（历史书目）']]:[];
  const picker=(label,event,content,open=false)=>`<details class="m30-fold"${open?' open':''}><summary>${event}<b>${label}</b>${icon('chevron-down')}</summary><div class="m30-fold-body">${content}</div></details>`;
  const sourceChoice=select('图书来源','sourceKey',[['','请选择来源'],...Object.entries({owned:'家中藏书',borrowed:'借入',library:'图书馆',other:'其他'})],source);
- const bookSelect=(label,field,empty,rows,history,wanted)=>`<label class="field">${label}<select name="${field}"><option value="">${empty}</option>${rows.map(b=>`<option value="${tx(b.id)}" data-edition-key="${tx(readingEditionKey(b))}"${b.id===wanted?' selected':''}>${tx(readingEditionLabel(b)+(b.position?' · '+b.position:''))}</option>`).join('')}${history.map(([id,label])=>`<option value="${tx(id)}" selected>${tx(label)}</option>`).join('')}</select></label>`;
+ const bookSelect=(label,field,empty,rows,history,wanted)=>{
+  const editionLabel=b=>readingEditionLabel(b)+(b.position?' · '+b.position:'');
+  const groups=new Map();
+  if(field==='bookId')for(const book of rows){
+   const key=editionLabel(book), group=groups.get(key)||[];
+   group.push(book);groups.set(key,group);
+  }
+  const copyLabel=book=>{
+   const label=editionLabel(book),group=groups.get(label);
+   if(!group||group.length<2)return label;
+   const short=book.id.slice(-6);
+   return label+' · 记录 '+(group.filter(row=>row.id.slice(-6)===short).length===1?short:book.id);
+  };
+  return `<label class="field">${label}<select name="${field}"><option value="">${empty}</option>${rows.map(b=>`<option value="${tx(b.id)}" data-edition-key="${tx(readingEditionKey(b))}"${b.id===wanted?' selected':''}>${tx(copyLabel(b))}</option>`).join('')}${history.map(([id,label])=>`<option value="${tx(id)}" selected>${tx(label)}</option>`).join('')}</select></label>`;
+ };
  const bookChoice=bookSelect('家中单册','bookId','请选择',books,oldPhysical,physical);
  const catalogChoice=bookSelect('馆外书目','editionId','登记新书目',editions,oldEdition,catId);
  const sourceForm=sourceChoice+
