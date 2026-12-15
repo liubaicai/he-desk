@@ -2166,7 +2166,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 /* M51 · Missing/forbidden/offline without private resource metadata */
 .m51-main{min-height:100dvh;min-width:0;gap:12px;padding:0 13px calc(20px + env(safe-area-inset-bottom));background:#fcf2e9;color:#2d4859}
 .m51-head{display:flex;align-items:center;gap:7px;min-height:50px}
-.m51-head a{width:36px;height:39px;display:grid;place-items:center}.m51-brand{width:148px;height:33px;object-fit:contain}
+.m51-head a{width:36px;height:44px;display:grid;place-items:center;position:relative}.m51-head a::after{content:"";position:absolute;inset:0 -4px}.m51-brand{width:148px;height:33px;object-fit:contain}
 .m51-hero{text-align:center}.m51-art{height:clamp(160px,51vw,214px);position:relative;isolation:isolate;margin:9px 0 14px;background:radial-gradient(ellipse at bottom,#f4e0c6,transparent 56%)}
 .m51-art.m51-art-reference{height:auto;background:none}
 .m51-art-reference img{display:block;width:100%;height:auto}
@@ -2176,7 +2176,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m51-door b{display:block;padding:2px 9px;border-radius:6px;background:#fbdfa9;border:1px solid #cf9c57;color:#89522a;font-size:19px;transform:rotate(-4deg)}
 .m51-hero h1{margin:5px 0;font-size:23px;line-height:1.2;color:#294d62}.m51-hero p{margin:8px 16px;color:#5d6b75;font-size:14px}
 .m51-actions{display:grid;gap:9px;margin:3px 0 7px}
-.m51-actions .btn,.m51-help{min-height:43px;font-size:16px;font-weight:750}
+.m51-actions .btn,.m51-help{min-height:44px;font-size:16px;font-weight:750}
 .m51-help{display:flex;gap:7px;color:#34556a;border:0;background:#f8e6d4;text-decoration:none}
 @media(max-width:345px){.m51-hero h1{font-size:20px}.m51-hero p{margin-inline:5px}}
 
