@@ -1515,7 +1515,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
    <small data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>
   </form></details>`;
  const top=`<header class="m34-head"><a href="${tx(overviewBackURL(u.searchParams))}" aria-label="返回花费账本">${icon('back')}</a><h1>购买与退款</h1>
-  ${media('decorations/m34-shelf-original.webp','m34-art')}</header>`;
+  ${media('decorations/m34-shelf-original.webp','m34-art')}${media('decorations/m34-whale-frame-original.webp','m34-whale-frame')}</header>`;
  const total=(label,score,k)=>`<div><b>${label}</b><strong data-m34-${k}="${f.invalid?'':score}">${f.invalid?'·':shownYuan(score)}</strong></div>`;
  const counts=`<section class="m34-total" aria-label="筛选结果合计">${total('实付',stats.paid,'paid')}${total('退款',stats.refund,'refund')}${total('净投入',stats.net,'net')}</section>`;
  const controls=`<section class="m34-filter" aria-label="筛选流水">

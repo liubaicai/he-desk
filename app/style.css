@@ -2539,3 +2539,21 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m30-head>a{width:44px;height:44px;isolation:isolate;background:none;border-radius:6px}
 .m30-head>a::before{content:"";position:absolute;inset:.5px 2px;border-radius:50%;background:#fff9f0d9;pointer-events:none;z-index:-1}
 .m30-book [data-action=m30-source]{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border-bottom:0;text-decoration:underline dotted #a88a72;text-underline-offset:2px;font-size:12px}
+
+/* Keep the narrow ledger chips looking like pills while extending their touch boxes. */
+.m34-head{grid-template-columns:44px minmax(0,1fr) 44px}
+.m34-range summary{min-height:44px}
+.m34-search button,.m34-search input{min-height:44px}
+.m34-search button{min-width:44px}
+.m34-search input{font-size:16px}
+:is(.m34-cats,.m34-types) a{position:relative;min-height:44px;border-radius:6px;isolation:isolate}
+.m34-types a{min-width:44px}
+:is(.m34-cats,.m34-types) a:is(a,.on){background:none}
+:is(.m34-cats,.m34-types) a::before{content:"";position:absolute;inset:3px 0;border-radius:20px;z-index:-1;pointer-events:none}
+.m34-cats a::before{background:#f3e8dc}
+.m34-cats a.on::before{background:linear-gradient(#5290a5,#367b92)}
+.m34-types a::before{inset-block:7px}
+.m34-types a.on::before{background:#e8eff0}
+.m34-head .m34-whale-frame{position:absolute;left:0;top:34px;width:clamp(39px,12.5vw,62px);height:auto;z-index:-1;pointer-events:none}
+.m34-main{gap:7px}
+.m34-range{margin-top:-5px}
