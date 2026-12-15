@@ -12,7 +12,7 @@ const stamp=s=>new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'sho
 const kb=n=>n<1024*1024?Math.round(n/1024)+' KB':(n/1024/1024).toFixed(1)+' MB';
 export const isMedia=c=>['M13','M46','M47','M55'].includes(c.page?.id);
 export async function info(path,data,signal){
- const r=await fetch('/api/'+path,data===undefined?{signal}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+ const r=await fetch('/api/'+path,data===undefined?{signal}:{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify(data)});
  const x=await r.json();if(!r.ok)throw Object.assign(Error(x.error),{status:r.status});return x;
 }
 export async function storeImage(source,preview){

@@ -1146,12 +1146,19 @@ async function mediaAction(a,v,b){
    const scope=context;
    if(scope.page.id!=='M13'){await info('jobs/'+v+'/'+op,{});await fetchMedia();return;}
    if(scope.id!==v||scope.mediaPosting)return;
+   const photo=mediaRows?.type==='photo-check'&&mediaRows.id===v,session=userFlow.session;
+   const active=()=>context===scope&&session===userFlow.session;
    scope.mediaPosting=true;mediaLoad?.abort();mediaLoad=null;mediaBusy=true;
    try{
-    const fresh=await info('jobs/'+v+'/'+op,{});
-    if(context===scope)paintMedia(scope,fresh);
+    const fresh=await info('jobs/'+v+'/'+op,{},photo?AbortSignal.timeout(9000):undefined);
+    if(active())paintMedia(scope,fresh);
    }catch(e){
-    if(context===scope)pop(e.message);
+    if(!active())return;
+    if(photo&&(!e.status||e.status>=500)){
+     mediaBusy=false;
+     pop('未收到操作回执，正在读取任务状态，不会重复提交。');
+     await fetchMedia();
+    }else pop(e.message);
    }finally{
     if(context===scope){mediaBusy=false;scope.mediaPosting=false;}
    }
