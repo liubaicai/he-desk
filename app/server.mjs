@@ -29,6 +29,11 @@ import {updateReminderConditions} from './wardrobe.mjs';
 
 const gzipStatic=promisify(gzip);
 const staticText=new Set(['.html','.css','.mjs','.js','.svg','.webmanifest']);
+// Shared working preferences are available to authorized editors. Child history
+// and personal profile fields still use the narrower child-profile endpoint.
+const editorWorkingPreferences=['city','activity','layerFeeling','readingLanguage','readingTheme','readingBudget','fitReviewDays','thresholds','_rev'];
+const workingPreferences=child=>Object.fromEntries(editorWorkingPreferences.filter(k=>Object.hasOwn(child,k)).map(k=>[k,child[k]]));
+
 function acceptsGzip(value){
  return String(value||'').split(',').some(part=>{
   const [name,...params]=part.trim().toLowerCase().split(';');
@@ -396,7 +401,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         else if(records.drafts)records.draftLastSaved=Object.fromEntries(persisted.filter(row=>row.kind===scope+'drafts').map(row=>[row.id,row.updated]));
         if(!family.local&&access?.role!=='admin'){
           const child=access?.role==='editor'?homeSettings(scope):{};
-          records.settings=[{id:'home',demo:false,household:access.name,nickname:child.nickname||'宝贝',...(child.childId?{childId:child.childId}:{})}];
+          records.settings=[{id:'home',demo:false,household:access.name,nickname:child.nickname||'宝贝',...(child.childId?{childId:child.childId}:{}),...workingPreferences(child)}];
         }
         return json(res,200,records);
       }
