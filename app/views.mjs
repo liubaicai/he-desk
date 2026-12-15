@@ -694,6 +694,21 @@ function bookDetail({id,url:u,canEdit=true}){
  `<div class="m24-bottom">${writable?btn(icon('book-open')+'记录一次共读','/reading-logs/new?bookId='+key+'&returnTo='+encodeURIComponent(u.pathname+u.search),'primary'):''}${btn('查看这册记录',copyHistory,'m24-history')}</div>`+
  (b.demo?'<small class="m24-demo">M24 · 演示数据</small>':'');
 }
+function ownedRecommendationParams(query){
+ const result=new URLSearchParams({mode:'owned'});
+ for(const [key,limit] of Object.entries({tag:60,language:40,months:3})){
+  const values=query.getAll(key);
+  if(values.length===1&&values[0].length<=limit)result.set(key,values[0]);
+  else if(key==='months'&&values.length)result.set(key,'');
+ }
+ return result;
+}
+function recommendationReadReturn(values){
+ if(values.length!==1||values[0].length>1024)return '';
+ const q=new URLSearchParams(values[0]),keys=[...q.keys()];
+ if(q.get('mode')!=='owned'||keys.some(k=>!['mode','tag','language','months'].includes(k))||new Set(keys).size!==keys.length)return '';
+ return '/books/recommendations?'+ownedRecommendationParams(q);
+}
 function localBookReturn(value,id){
  const path='/books/'+encodeURIComponent(id);
  if(typeof value!=='string'||!(value===path||value.startsWith(path+'?')))return '';
@@ -1060,7 +1075,7 @@ function recommendations({url:u,canEdit=true}){
   evidence(media('decorations/decoration-heart.svg'),'推荐理由',last?'优先轮读较久未读的版本 · 上次 '+last:'暂无可确认的共读日期，换一本试试')+
   evidence(icon('book-open'),'可用副本',copies.length+' 册在家 · '+ageLabel(book))+
   badges('本机藏书','不需购买')+
-  `<div class="m28-actions">${canEdit?control('不感兴趣','exclude-pick',book.id,'m28-ignore'):''}${canEdit?btn('一起读','/reading-logs/new?bookId='+encodeURIComponent(book.id),'primary m28-wish'):btn('阅读记录','/reading-logs?bookId='+encodeURIComponent(book.id),'primary m28-wish')}</div>
+  `<div class="m28-actions">${canEdit?control('不感兴趣','exclude-pick',book.id,'m28-ignore'):''}${canEdit?btn('一起读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromRecommendation:String(ownedRecommendationParams(q))}),'primary m28-wish'):btn('阅读记录','/reading-logs?bookId='+encodeURIComponent(book.id),'primary m28-wish')}</div>
    <div class="m28-links">${btn('看图书',bookURL(book),'tiny')}${canEdit?control('加入想读','wishlist-book',book.id,'tiny'):''}</div>`,'m28-card')).join(''):
   blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?tag=&language=&months=','tiny')))+restoreOwned+
   `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
@@ -1148,7 +1163,9 @@ function reading({id,url:u,canEdit=true}){
   catalogOrigin.length===1&&catalogOrigin[0]===catalogRow.id?'/catalog/books/'+encodeURIComponent(catalogRow.id):'';
  const todayOrigin=q.getAll('fromToday'),fromToday=!id&&u.pathname==='/reading-logs/new'&&todayOrigin.length===1&&todayOrigin[0]==='1'&&!selected.invalid&&
   selected.book&&!selected.book.archived&&bookInventory(selected.book)==='在家'?'/today#today-reading':'';
- const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromCatalog||fromToday||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const fromRecommendation=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&selected.book&&!selected.book.archived?
+  recommendationReadReturn(q.getAll('fromRecommendation')):'';
+ const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromCatalog||fromToday||fromRecommendation||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
