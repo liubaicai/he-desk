@@ -107,7 +107,9 @@ export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
  const body=intro+feelings+laundry+(edit?fields+wearPicker+
   (dropped?'<p class="notice">部分预选衣物已不可用，请核对后再记录。</p>':'')+
   '<p class="m17-form-status" data-m17-status role="status" hidden></p><button type="submit" class="btn primary m17-save">'+icon('check')+(x?'保存更正':'保存穿着记录')+'</button>':history)+
-  (x&&canEdit?control('删除记录','m17-delete',x.id,'m17-delete','data-revision="'+(x._rev??1)+'" aria-label="删除穿着记录"'):'')+'</section>';
+  (x&&canEdit?control('删除记录','m17-delete',x.id,'m17-delete','data-revision="'+(x._rev??1)+'" aria-label="删除穿着记录"')+
+  '<p class="m17-form-status" data-m17-delete-status role="status" hidden></p>'+
+  '<button class="btn" type="button" data-action="m17-delete-check" hidden>核对删除结果</button>':'')+'</section>';
  return header+source+timeline+(edit?'<form data-form="wear" data-child="'+tx(wearer)+'" data-id="'+tx(x?.id||'')+'" data-revision="'+(x?._rev??0)+'">'+body+'</form>':body)+
   (state.settings.demo!==false?'<p class="m17-caption">M17 · 演示数据</p>':'');
 }
