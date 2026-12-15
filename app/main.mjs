@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshRecommendationSource,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2515,19 +2515,25 @@ async function click(e){
   case 'm28-restore':
   case 'm28-restore-owned':
   case 'exclude-pick':{
-   const scope=context,kind=['exclude-pick','m28-restore-owned'].includes(a)?'books':'editions',id=kind==='books'?v:v.replace(/^catalog~/,'');
+   const scope=context,session=userFlow.session,kind=['exclude-pick','m28-restore-owned'].includes(a)?'books':'editions',id=kind==='books'?v:v.replace(/^catalog~/,'');
    const record=one(kind,id),hide=a==='exclude-pick'||a==='m28-exclude';
-   if(!record||!!record.exclude===hide||b.disabled||userFlow.session.account?.role==='viewer')return;
+   const active=()=>context===scope&&session===userFlow.session&&b.isConnected;
+   if(!record||!!record.exclude===hide||b.disabled||session.account?.role==='viewer')return;
    b.disabled=true;
-   try{await save(kind,{...record,exclude:hide},{optimistic:true});}
+   try{await save(kind,{...record,exclude:hide},{optimistic:true,signal:AbortSignal.timeout(10000)});}
    catch(e){
-    if(context===scope){
-     if(e.status===409){await refreshBookComparison();if(context===scope)render(false);}
-     if(context===scope)pop(e.status&&e.status<500?e.message+'，未修改推荐偏好。':'未能确认推荐偏好是否已更新，请先核对列表。');
-    }
-    return;
+    if(!active())return;
+    const uncertain=!e.status||e.status>=500;
+    if(!uncertain&&e.status!==409){pop(e.message+'，未修改推荐偏好。');return;}
+    const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+    let latest;
+    try{latest=await refreshRecommendationSource(kind,id,active,captureScope);}catch{}
+    if(!active())return;
+    const stable=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='_rev'&&k!=='exclude').sort().map(k=>[k,row[k]]));
+    const recovered=uncertain&&latest&&latest._rev===baseRev(record)+1&&latest.exclude===hide&&stable(latest)===stable(record);
+    if(!recovered){if(latest)render(false);pop(uncertain?'未能确认推荐偏好是否已更新，请先核对列表。':'书目已变化，未更新推荐偏好。');return;}
    }finally{if(b.isConnected)b.disabled=false;}
-   if(context===scope){
+   if(active()){
     render(false);
     if(a==='m28-restore-owned'){
      const hidden=app.querySelector('[data-m28-owned-hidden]');

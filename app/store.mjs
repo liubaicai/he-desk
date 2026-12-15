@@ -566,6 +566,16 @@ export async function refreshWishlist(active=()=>true,signal){
  if(live!==current)throw Error('小屋已切换');
  if(active())live.wishlist=rows.wishlist||[];
 }
+export async function refreshRecommendationSource(kind,id,active,captureScope){
+ if(kind==='books'){await refreshExactBooks([id],active,captureScope);return one('books',id);}
+ if(kind!=='editions')return null;
+ const current=live,scope=recordScope,prior=current.editions;
+ const row=await exactScopedReceipt('editions','edition',id,captureScope,AbortSignal.timeout(8000));
+ if(!active()||current!==live||recordScope!==scope||current.editions!==prior)throw Error('小屋或候选书目已变化');
+ const others=(prior||[]).filter(x=>x.id!==id);
+ current.editions=row?[row,...others]:others;
+ return one('editions',id);
+}
 export async function refreshBookComparison(){
  const current=live,rows=await readRecords();
  if(live!==current)throw Error('小屋已切换');
