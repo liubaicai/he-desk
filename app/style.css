@@ -2523,3 +2523,17 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m18-location input[name=city]{font-size:16px}
 .m18-city-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.m18-city-actions .btn{min-height:44px}
+
+/* Keep the original small pill artwork inside a full-size touch target. */
+.m11-title{padding-block:1px}
+.m11-back,.m11-draft.btn,.m21-save.btn{position:relative;isolation:isolate;border-color:transparent;border-radius:6px;background:none;box-shadow:none}
+.m11-back{width:44px;height:44px}
+.m11-back::before,.m11-draft.btn::before,.m21-save.btn::before{content:"";position:absolute;z-index:-1;pointer-events:none}
+.m11-back::before{inset:5.5px 4px;border-radius:50%;background:#faeee0;border:1px solid #efdecc;box-shadow:0 1px 1px #80654c30}
+.m11-draft.btn{height:44px;min-height:44px}
+.m11-draft.btn::before{inset:6.5px 0;border:1px solid #7fa2b5;border-radius:24px;background:#edf7f9}
+.m21-title{min-height:44px}
+.m21-back{min-width:44px;min-height:44px}
+.m21-brand{min-height:44px}
+.m21-save.btn{min-height:44px}
+.m21-save.btn::before{inset:7px 0;border-radius:18px;background:#fbdad4}
