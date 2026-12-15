@@ -743,6 +743,13 @@ function rememberSetup(f){
  const data=new FormData(f);
  for(const k of setupFields)if(data.has(k))userFlow.setupEdits[k]=data.get(k);
 }
+// Native validation can only focus an invalid measurement if its disclosure is open.
+app.addEventListener('invalid',e=>{
+ const field=e.target;
+ if(!field.matches?.('input[name=height],input[name=weight]')||!field.form?.matches('[data-form=family-setup]'))return;
+ const group=field.closest('.m07-measure');
+ if(group)group.open=true;
+},true);
 function updateSetupBusy(){
  for(const b of app.querySelectorAll('.m07-header button,.family-M07 button'))b.disabled=setupBusy;
  for(const ctl of app.querySelectorAll('.family-M07 form :is(input:not([type=hidden]),select,textarea)')){
