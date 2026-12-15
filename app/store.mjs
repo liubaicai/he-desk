@@ -290,19 +290,22 @@ export async function probeWearDeletion(attempt,active){
  }
  return {absent:false,revision:row.archived?null:row._rev??1};
 }
-export async function wearEditReadback(attempt,stillHere){
- const current=live,prior=current.wear,garments=current.garments;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
- if(!response.ok)return false;
- const records=await response.json();
- if(!stillHere()||current!==live||current.wear!==prior||current.garments!==garments)return false;
- const hit=records.wear?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+export async function wearEditReadback(attempt,stillHere,captureScope){
+ const current=live,scope=recordScope,prior=current.wear,garments=current.garments,signal=AbortSignal.timeout(8000);
+ const active=()=>stillHere()&&current===live&&scope===recordScope&&current.wear===prior&&current.garments===garments;
+ const hit=await exactScopedReceipt('wear','wear',attempt.id,captureScope,signal);
  const keys=['date','scene','feedback','notes','sourceOutfitId'];
- if(!hit||hit._rev!==attempt._rev+1||hit.name!==attempt.name.trim()||keys.some(key=>(hit[key]??'')!==(attempt[key]??'')))return false;
- const laundry=[...new Set([...(Array.isArray(attempt.laundryGarmentIds)?attempt.laundryGarmentIds:[]),...attempt.laundry.map(x=>x.id)])];
+ if(!active()||!hit||hit.archived||hit.deleted||hit._rev!==attempt._rev+1||hit.name!==attempt.name.trim()||keys.some(key=>(hit[key]??'')!==(attempt[key]??'')))return false;
+ const affected=[...new Set(attempt.laundry.map(x=>x.id))];
+ const laundry=[...new Set([...(Array.isArray(attempt.laundryGarmentIds)?attempt.laundryGarmentIds:[]),...affected])];
  if(JSON.stringify(hit.garmentIds)!==JSON.stringify(attempt.garmentIds)||JSON.stringify(hit.laundryGarmentIds??[])!==JSON.stringify(laundry))return false;
+ const updated=await Promise.all(affected.map(id=>exactScopedReceipt('garments','garment',id,captureScope,signal)));
+ if(!active())return false;
  current.wear=[hit,...(prior||[]).filter(x=>x.id!==hit.id)];
- if(attempt.laundry.length)current.garments=records.garments||[];
+ if(affected.length){
+  const ids=new Set(affected);
+  current.garments=[...updated.filter(Boolean),...(garments||[]).filter(x=>!ids.has(x.id))];
+ }
  return true;
 }
 export async function purchaseReadback(attempt,stillHere){

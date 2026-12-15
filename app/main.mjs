@@ -4496,7 +4496,8 @@ async function submitted(e){
     catch(e){
      if(old&&(!e.status||e.status>=500)&&active()){
       row.textContent='未收到回执，正在只读核对穿着和洗护记录…';
-      recovered=await wearEditReadback(attempt,active).catch(()=>false);
+      const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+      recovered=await wearEditReadback(attempt,active,captureScope).catch(()=>false);
      }
      if(!recovered){
       if(active())fail(!old&&!e.status?'未收到保存确认。保留当前内容，原样再点保存不会重复新增。':e.message+'。本页输入仍保留。');
