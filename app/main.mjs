@@ -3942,15 +3942,21 @@ function renderHelpWithoutHousehold(session){
 }
 let firstSession;
 try{
- if(!manifest){firstRead.abort();startupFallback();}else{
+ if(!manifest){firstRead.abort();startupFallback();}
+ else if(match(new URL(location.href)).page?.id==='M50'){
+  // Direct help is public. Give the session a short chance to choose
+  // the appropriate back link, but never make help wait for a stalled login.
+  let timer;
+  const budget=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),800);});
+  const initial=await Promise.race([firstSessionRead,budget]).finally(()=>clearTimeout(timer));
+  if(initial?.ok){firstSession=initial.session;userFlow.session=firstSession;}
+  else if(!initial)firstRead.abort();
+  renderHelpWithoutHousehold(firstSession);
+ }else{
   const initial=await firstSessionRead;
   if(!initial.ok)throw initial.error;
   firstSession=initial.session;userFlow.session=firstSession;
-  // A direct help entry is public even for a healthy signed-in session.
-  // Leaving help uses normal navigation and then loads the requested household page.
-  if(!renderHelpWithoutHousehold(firstSession)){
-   await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal);
-   render();
-  }
+  await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal);
+  render();
  }
 }catch{if(!renderHelpWithoutHousehold(firstSession))startupFallback();}finally{clearTimeout(firstReadTimer);}
