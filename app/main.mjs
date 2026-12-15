@@ -1896,10 +1896,12 @@ async function click(e){
   }
   if(link.matches('.m19-related')&&context.page?.id==='M19'){
    if(link.getAttribute('aria-busy')==='true')return;
-   const scope=context;link.setAttribute('aria-busy','true');
-   try{await refreshReminderInputs();if(context===scope)go(link.href);}
-   catch{if(context===scope)pop('无法核对衣物，请重试');}
-   finally{link.removeAttribute('aria-busy');}
+   const scope=context,session=userFlow.session,active=()=>context===scope&&session===userFlow.session&&link.isConnected;
+   const content=[...link.childNodes];let waiting=false;link.setAttribute('aria-busy','true');
+   const progress=setTimeout(()=>{if(active()){waiting=true;link.textContent='正在核对衣物…';}},450);
+   try{await refreshReminderInputs(undefined,active);if(active())go(link.href);}
+   catch{if(active())pop('暂时无法核对衣物，留在当前提醒，请重试。');}
+   finally{clearTimeout(progress);if(link.isConnected){if(waiting)link.replaceChildren(...content);link.removeAttribute('aria-busy');}}
    return;
   }
   if(link.dataset.m16Action&&context.page?.id==='M16'){
@@ -2785,35 +2787,36 @@ async function click(e){
    if(!card||a==='alert-handled'&&(!card.open||main.querySelectorAll('[data-alert-card][open]').length!==1))return;
    if(snooze)sheet.close();
    main.dataset.busy='yes';b.disabled=true;
-   let attempted;
+   const session=userFlow.session,active=()=>context===scope&&userFlow.session===session;
+   let attempted,clearing=false;
    const outcome=a==='alert-clear'?'已恢复待处理':snooze?'已暂缓 '+days+' 天':'已标记；条件变化时会重新提醒';
    try{
-    await refreshReminderInputs();if(context!==scope)return;
+    await refreshReminderInputs(undefined,active);if(!active())return;
     const row=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===key);
     if(!row||row.fingerprint!==card.dataset.alertFp||row.state!==card.dataset.alertState){
      render();pop('提醒已变化，已重新计算，请核对后再处理');return;
     }
     const old=one('reminders',key);
-    if(a==='alert-clear'){if(old)await remove('reminders',old,{optimistic:true});}
+    if(a==='alert-clear'){if(old){clearing=true;await remove('reminders',old,{optimistic:true,signal:AbortSignal.timeout(8000)});}}
     else if(row.state==='pending'){
      attempted={id:key,_rev:old?old._rev??1:0,fingerprint:row.fingerprint,state:snooze?'snoozed':'done',until};
      await save('reminders',attempted,{optimistic:true,signal:AbortSignal.timeout(12000)});
     }
-    if(context===scope){render();pop(outcome);}
+    if(active()){render();pop(outcome);}
    }catch(err){
-    if(context!==scope)return;
+    if(!active())return;
     if(attempted&&(!err.status||err.status>=500)){
      try{
-      await refreshReminderInputs(AbortSignal.timeout(8000),()=>context===scope);if(context!==scope)return;
+      await refreshReminderInputs(undefined,active);if(!active())return;
       const hit=one('reminders',key),latest=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(y=>y.id===key);
       const confirmed=hit&&hit._rev===attempted._rev+1&&hit.fingerprint===attempted.fingerprint&&
        hit.state===attempted.state&&(hit.until||null)===attempted.until&&latest?.state===attempted.state&&latest.fingerprint===attempted.fingerprint;
       render();pop(confirmed?outcome:'未能确认本次提醒已保存，请核对当前状态。');
-     }catch{if(context===scope)pop('暂时无法核对提醒。没有自动重试，请刷新后核对。');}
+     }catch{if(active())pop('暂时无法核对提醒。没有自动重试，请刷新后核对。');}
      return;
     }
-    if(err.status===409){try{await refreshReminderInputs();if(context!==scope)return;render();}catch{}}
-    pop(err.message);
+    if(err.status===409){try{await refreshReminderInputs(undefined,active);if(!active())return;render();}catch{}}
+    if(active())pop(clearing&&(!err.status||err.status>=500)?'未收到恢复待处理的确认，请先核对提醒。':!attempted&&!clearing&&!err.status?'暂时无法核对提醒，未提交更改。请重试。':err.message);
    }finally{delete main.dataset.busy;if(b.isConnected)b.disabled=false;}
    break;
   }

@@ -333,10 +333,10 @@ export async function refreshGrowthInputs(stillHere){
   throw Error('未能核对成长来源');
  for(const k of kinds)live[k]=records[k]||[];
 }
-export async function refreshReminderInputs(signal,active=()=>true){
- const kinds=['garments','reminders','settings'],current=live,prior=kinds.map(k=>live[k]);
+export async function refreshReminderInputs(signal=AbortSignal.timeout(8000),active=()=>true){
+ const kinds=['garments','reminders','settings'],current=live,scope=recordScope,prior=kinds.map(k=>live[k]);
  const records=await readRecords(signal);
- if(live!==current||!active()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('小屋或提醒已变化');
+ if(live!==current||recordScope!==scope||!active()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('小屋或提醒已变化');
  for(const k of kinds)live[k]=records[k]||[];
 }
 export async function refreshExactBooks(ids,stillHere,captureScope){
