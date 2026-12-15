@@ -7,7 +7,7 @@ import {editionReading,lastBookReaction,filterReading,readingMoods,readingListRe
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
-import {captureTarget,captureSlot,captureURL,bookSlots,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
+import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
@@ -337,6 +337,7 @@ function bookCapture({url:u,canEdit}){
  if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny'));
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架','/bookshelf','tiny'));
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
+ const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
  return `<header class="m21-title"><a class="m21-back" href="${row?shelf?bookDraftShelfBack(shelf,row.id):fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):'/drafts':'/bookshelf'}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf&&row?'返回草稿箱':'返回'}">${icon('back')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
@@ -347,7 +348,7 @@ function bookCapture({url:u,canEdit}){
  ${control(captureIcon('barcode')+' 扫ISBN','capture-slot','isbn')}
  ${control(captureIcon('pencil')+' 手动输入','capture-manual','books')}</div>
  <div id="photo-frame" class="m21-frame" data-capture="books" data-book-demo="${demo()}">${bookCaptureFrame(slot,row?.[slot],row?.[slot]?'已保存':'',false,demo())}</div>
- <details class="m21-more"${slot==='photo'?'':' open'}><summary>${media('icons/book-set.svg')}<span><b>补充资料 · 选填</b><small>版权页、目录、套装外盒，无需上传整本书。</small></span></summary><div class="m21-slots">${bookSlots.slice(1).map(([k,l])=>slotButton(k,l)).join('')}</div></details>
+ <details class="m21-more"${slot==='photo'?'':' open'}><summary>${media('icons/book-set.svg')}<span><b>补充资料 · 选填</b><small>版权页、目录、套装外盒，无需上传整本书。</small><small class="m21-extra-status" data-m21-extra-status role="status"${extrasStatus?'':' hidden'}>${tx(extrasStatus)}</small></span></summary><div class="m21-slots">${bookSlots.slice(1).map(([k,l])=>slotButton(k,l)).join('')}</div></details>
  <div class="m21-sources"><label class="btn">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
  <label class="btn">${captureIcon('album')} 从相册选<input class="visuallyhidden" type="file" aria-label="从相册选" accept="${localPhotoAccept}" data-photo></label></div>
  ${control(captureIcon('scan')+' 查找书目 <span aria-hidden="true">→</span>','capture-review','books','primary m21-next')}

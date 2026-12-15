@@ -2,6 +2,13 @@ import {wardrobeOriginURL,wardrobeDraftSource} from './wardrobe.mjs';
 
 export const garmentSlots=[['photo','正面'],['back','背面'],['label','标签']];
 export const bookSlots=[['photo','封面'],['copyrightPhoto','版权页'],['tocPhoto','目录'],['boxPhoto','套装外盒']];
+export function bookExtrasStatus(source={},pending={}){
+ const keys=bookSlots.slice(1).map(([key])=>key);
+ const count=keys.filter(key=>source[key]||pending[key]).length;
+ const unsaved=keys.filter(key=>pending[key]).length;
+ if(!count)return '';
+ return unsaved?'已附 '+count+' / '+keys.length+' · '+unsaved+' 张待保存':'已保存 '+count+' / '+keys.length+' 张';
+}
 export const captureSlots=kind=>kind==='books'?bookSlots:garmentSlots;
 export function captureSlot(input,kind){
  const slot=input.get('slot');

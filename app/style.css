@@ -1115,6 +1115,8 @@ main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-
 .m21-more b{font-size:16px;color:#313b40}
 .m21-more small{font-size:clamp(10px,3.05vw,13px);color:#656871}
 .m21-slots{display:flex;gap:5px;flex-wrap:wrap;padding:0 8px 9px}
+.m21-slots .btn{min-height:44px;min-width:44px}
+.m21-more .m21-extra-status{margin-top:3px;color:#2f6478;font-weight:750}.m21-more .m21-extra-status[hidden]{display:none}
 .m21-slots .btn.on{background:#39758b;color:#fff}
 .m21-sources{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 4px 15px}
 .m21-sources[hidden]{display:none}

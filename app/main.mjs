@@ -9,7 +9,7 @@ import {priceBatchLimit} from './price-backfill.mjs';
 import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
-import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
+import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
@@ -722,6 +722,8 @@ function showPhoto(){
    b.classList.toggle('on',key===item);b.classList.toggle('filled',done);b.setAttribute('aria-pressed',String(key===item));
    b.querySelector('[data-book-dot]').textContent=done?' ✓':'';
   }
+  const extra=app.querySelector('[data-m21-extra-status]'),summary=bookExtrasStatus(c.source,c.pending);
+  if(extra&&extra.textContent!==summary){extra.textContent=summary;extra.hidden=!summary;}
  }else if(context.page?.id==='M32'){
   const f=frame.closest('form'),remove=f.elements.removePhoto,hidden=remove.checked;
   const photo=f.querySelector('[data-m32-photo-status]');
