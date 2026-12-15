@@ -1389,10 +1389,28 @@ async function familyAction(a,b,v){
   }
   return;
  }
- case 'family-logout':case 'family-switch':
+ case 'family-logout':case 'family-switch':{
+  const session=userFlow.session,source=context,active=()=>userFlow.session===session&&context===source&&b.isConnected;
+  if(session.mode!=='mail'||!session.account?.id||b.disabled)return;
   if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;
-  await familyRequest('logout',{},undefined,accountContextHeaders());userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};clearInviteShare();await reloadFamily();
-  go('/auth/login'+(v?'?returnTo='+encodeURIComponent(v):''),{replace:true});return;
+  b.disabled=true;b.setAttribute('aria-busy','true');
+  const login='/auth/login'+(v?'?returnTo='+encodeURIComponent(v):'');
+  try{
+   try{await familyRequest('logout',{},AbortSignal.timeout(8000),accountContextHeaders(session.account.id));}
+   catch(error){
+    if(!active())return;
+    if(error.status&&error.status<500&&error.status!==401){pop(error.message);return;}
+    const checked=await familyRequest('session',undefined,AbortSignal.timeout(6000)).catch(()=>null);
+    if(!active())return;
+    if(checked?.mode!=='mail'||checked.account!==null){pop('暂时无法确认是否退出，留在当前页面，请核对后重试。');return;}
+   }
+   if(!active())return;
+   userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};clearInviteShare();
+   // A fresh sign-in page rechecks the current cookie and drops the previous household from memory.
+   location.replace(login);
+  }finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
+  return;
+ }
  }
 }
 let garmentMutation;
