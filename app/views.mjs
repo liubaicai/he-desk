@@ -2096,14 +2096,15 @@ function childSettings({id,url,canEdit}){
   const entry=mode?(sorted.find(m=>m[k]!=null&&m[k]!=='')||profile):row;
   if(entry?.[k]==null||entry[k]==='')return '';
   const stamp=mode&&last.date&&entry.date!==last.date?(entry.date?'<time datetime="'+tx(entry.date)+'">'+tx(entry.date)+'</time>':'<small>日期未知</small>'):'';
-  return '<span class="measure-'+k+'"><small>'+childDimensions[i][0]+'</small><strong>'+tx(entry[k])+'</strong> '+childDimensions[i][1]+stamp+'</span>';
+  const artwork=mode==='top'?media('decorations/m39-measure-'+k+'-original.webp','m39-stat-art'):'';
+  return '<span class="measure-'+k+'">'+artwork+'<span class="m39-value-copy"><small>'+childDimensions[i][0]+'</small><strong>'+tx(entry[k])+'</strong> '+childDimensions[i][1]+stamp+'</span></span>';
  }).join('');
  const host=' data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'"';
  return back+'<form id="m39-profile" data-form="m39-profile"'+host+'>'+
- '<div class="m39-art">'+media('decorations/prop-oak-plank-thumb.webp','m39-board')+media('decorations/prop-pothos-thumb.webp','m39-plant')+media('decorations/decoration-little-book.svg','m39-book')+media('decorations/prop-whale-plush.webp','m39-left-whale')+photo+
+ '<div class="m39-art">'+media('decorations/prop-oak-plank-thumb.webp','m39-board')+media('decorations/prop-pothos-thumb.webp','m39-plant')+media('decorations/m40-avatar-shelf-original.webp','m39-shelf')+media('decorations/m34-whale-frame-original.webp','m39-book')+media('decorations/m33-timeline-books-original.webp','m39-left-books')+media('decorations/m33-timeline-whale-original.webp','m39-left-whale')+photo+
  (canEdit?'<details class="m39-avatar-edit"><summary>更换头像 '+icon('chevron-right')+'</summary><label>预设头像 <select name="avatarPreset">'+[['','默认小鲸'],['whale','小鲸玩偶'],['toddler','卡通宝宝']].map(([value,label])=>'<option value="'+value+'"'+(profile.avatarPreset===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label></details>':'')+'</div>'+
- '<div class="m39-fields"><label>昵称<input required name="nickname" maxlength="24" value="'+tx(profile.nickname)+'"'+editable+'></label>'+
- (canEdit?'<label>出生月份<input required type="month" name="birth" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></label><small>无需精确生日</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
+ '<div class="m39-fields"><label><span class="m39-field-label">'+settingsMark('identity')+'昵称</span><input required name="nickname" maxlength="24" value="'+tx(profile.nickname)+'"'+editable+'></label>'+
+ (canEdit?'<label><span class="m39-field-label">'+detailMark('calendar')+'出生月份</span><input required type="month" name="birth" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></label><small>无需精确生日</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
  (canEdit?'<section class="m39-measure"><h2>'+tx(head)+'</h2><div class="m39-values">'+(dimensions(last,'top')||'<p>还没有身高、体重数据。</p>')+'</div><p class="m39-optional">测量自愿填写，不会覆盖已启用的模型。</p>'+
  '<details id="m39-add"><summary>'+icon('add')+'新增测量</summary><form data-form="m39-measure"'+host+'><label>测量日期<input name="date" required type="date" value="'+day()+'" max="'+day()+'"></label>'+
  measurementKeys.map((k,i)=>'<label>'+childDimensions[i].join('（')+'）<input name="'+k+'" inputmode="decimal" placeholder="选填"></label>').join('')+
@@ -2112,7 +2113,7 @@ function childSettings({id,url,canEdit}){
  '<details id="m39-history" class="m39-fold"><summary>'+icon('book-open')+'查看测量历史（'+sorted.length+'）'+icon('chevron-down')+'</summary>'+
  (sorted.map(row=>'<div class="m39-history-row"><time datetime="'+tx(row.date)+'">'+tx(row.date)+'</time>'+control('更正','m39-revise',row.id,'tiny m39-revise')+'<div class="m39-values">'+dimensions(row)+'</div></div>').join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
  '<a class="m39-model" href="/avatar">'+icon('stage')+'<span>宝宝形象与 3D 模型<small>测量更新不会覆盖旧模型</small></span>'+icon('chevron-right')+'</a>'+
- (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit">保存资料</button>':'');
+ (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit"><span aria-hidden="true">✓</span> 保存资料</button>':'');
 }
 function avatarSettings({url,canEdit}){
  const q=url.searchParams,id=childProfile(one('settings','home')).id,wanted=q.get('versionId');

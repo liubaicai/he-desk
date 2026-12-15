@@ -1799,15 +1799,19 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 /* M39 · Child details and dated measurements */
 .m39-main{min-height:100dvh;min-width:0;gap:10px;padding:0 12px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at center top,#fffbf5,#faede4 70%);color:#244357}
 .m39-head{display:flex;align-items:center;gap:12px;min-height:47px;position:relative;z-index:1}
-.m39-head a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f3dfcc}
+.m39-head a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#f3dfcc 61%,transparent 62%)}
 .m39-head h1{margin:0;font-size:23px}
 .m39-main form{margin:0}
 .m39-art{position:relative;display:flex;align-items:center;flex-direction:column;isolation:isolate;min-height:120px;text-align:center}
 .m39-art img{object-fit:contain}
 .m39-art>img:not(.m39-avatar){position:absolute;z-index:-1;pointer-events:none}
 .m39-avatar{display:block;width:86px;height:86px;border:3px solid #fff;border-radius:50%;background:#deedf2;box-shadow:0 2px 13px #70a4b25c}
-.m39-art .m39-board{left:-12px;right:-12px;width:calc(100% + 24px);height:18px;bottom:0;object-fit:cover}
-.m39-plant{right:31px;top:-15px;width:60px}.m39-book{right:3px;top:42px;width:54px;transform:rotate(8deg)}
+.m39-art .m39-board{left:-12px;right:-12px;width:calc(100% + 24px);height:18px;bottom:0;object-fit:cover;mask-image:linear-gradient(to bottom,transparent,#000 55%,#000 65%,transparent)}
+.m39-plant{right:54px;top:-23px;width:52px}.m39-book{right:4px;bottom:5px;width:48px;transform:rotate(8deg)}
+.m39-shelf{right:0;top:-8px;width:clamp(61px,21vw,102px);mask-image:linear-gradient(to right,transparent,#000 18%)}
+.m39-left-books{left:3px;bottom:8px;width:62px;mask-image:linear-gradient(to right,#000 76%,transparent)}
+.m39-field-label{display:flex;align-items:center;gap:8px}
+.m39-field-label :is(.icon,svg){width:18px;height:18px;flex:none;color:#36738c}
 .m39-art .m39-avatar-edit{width:auto;color:#32718d;z-index:1;padding-bottom:3px}
 .m39-main summary{list-style:none;cursor:pointer;font-weight:750}
 .m39-main summary::-webkit-details-marker{display:none}
@@ -1832,10 +1836,16 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m39-measure details p,.m39-values p{margin:5px 0;font-size:14px}
 .m39-history-row{padding:6px 0;border-top:1px solid #eee3da}
 .m39-save{min-height:44px;width:100%}
-.m39-left-whale{left:6px;bottom:9px;width:61px}
+.m39-left-whale{left:2px;bottom:23px;width:61px;mask-image:linear-gradient(to right,#000 82%,transparent)}
 .m39-values .measure-weight{background:#f8e9e6;border-color:#f4ded9}
 .m39-measure .m39-values>span{font-size:14px;padding:7px 12px}
 .m39-measure .m39-values strong{font-size:25px;line-height:1.1}
+.m39-measure .m39-values>span{display:flex;align-items:center;gap:8px;min-width:0;background:#e8f2f6}
+.m39-measure .m39-values>.measure-weight{background:#fbece8}
+.m39-stat-art{height:52px;width:clamp(27px,11vw,44px);object-fit:contain;flex-shrink:0}
+.m39-value-copy{min-width:0;overflow-wrap:anywhere}
+.m39-save span{font-size:20px}
+@media(max-width:345px){.m39-measure .m39-values>span{gap:4px;padding-inline:7px}.m39-stat-art{width:29px}.m39-measure .m39-values strong{font-size:23px}}
 .m39-measure h2{padding:10px 12px}
 .m39-measure .m39-optional{font-size:12px;text-align:center;color:#526876;margin:2px 7px 7px}
 .m39-measure details{border-top:0;padding-bottom:9px}
