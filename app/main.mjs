@@ -3103,7 +3103,7 @@ async function saveEditor(f,values,intent){
   }
   if(!active())return;
   let cleanup='';
-  if(staged||stm)try{await remove('drafts',staged||stm,{optimistic:true});}catch{cleanup='衣物已保存，草稿未能清理，可在草稿箱核对。';}
+  if(staged||stm)try{await remove('drafts',staged||stm,{optimistic:true,signal:AbortSignal.timeout(8000)});}catch{cleanup='衣物已保存；草稿清理未确认，可在草稿箱核对。';}
   if(!active())return;
   editorMemory=null;
   const item='/wardrobe/items/'+encodeURIComponent(x.id);
