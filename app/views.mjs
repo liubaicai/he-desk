@@ -1005,7 +1005,12 @@ function recommendations({url:u,canEdit=true}){
  const filters={theme:tag,language:lang,months,budget};
  const picks=ownedPicks(held,list('reading'),{...filters,archive:archived,childId:state.settings.childId,editions:[...published,...list('editions',{archive:true})],asOf:day()});
  const hiddenOwned=canEdit?held.filter(b=>b.exclude&&b.format!=='set'):[];
- const restoreOwned=hiddenOwned.length?`<details class="card m28-manual" data-m28-owned-hidden><summary>已隐藏的家中藏书（${hiddenOwned.length}）</summary><p>恢复后，这册书会按当前筛选重新参与推荐，不改库存或共读记录。</p><div class="m28-hidden-books">${hiddenOwned.map(b=>control('恢复《'+tx(b.name)+'》','m28-restore-owned',b.id,'tiny')).join('')}</div></details>`:'';
+ const hiddenOwnedButton=b=>{
+  const isbn=isbnKey(b.isbn),position=String(b.position||'').trim();
+  const identity=[position?'书架：'+position:'',isbn?'ISBN '+isbn:''].filter(Boolean).join(' · ');
+  return control('<span>恢复《'+tx(b.name)+'》</span>'+(identity?'<small>'+tx(identity)+'</small>':''),'m28-restore-owned',b.id,'tiny');
+ };
+ const restoreOwned=hiddenOwned.length?`<details class="card m28-manual" data-m28-owned-hidden><summary>已隐藏的家中藏书（${hiddenOwned.length}）</summary><p>恢复后，这册书会按当前筛选重新参与推荐，不改库存或共读记录。</p><div class="m28-hidden-books">${hiddenOwned.map(hiddenOwnedButton).join('')}</div></details>`:'';
 
  const head=`<header class="m28-head"><a href="/bookshelf" aria-label="返回书架">‹</a><h1>为宝宝找本好书</h1><div aria-hidden="true">${media('decorations/m28-recommendation-shelf-original.webp')}</div></header>`;
  const nav=`<div class="m28-tabs" aria-label="推荐来源">${chip('家里选一本',withQ(u,'mode','owned'),!discover)}${chip('发现新书',withQ(u,'mode','discover'),discover)}</div>`;
