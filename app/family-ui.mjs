@@ -201,7 +201,7 @@ function invitation(c){
  '<p>'+inviteIcon(inviteInfo,'note')+'<span>'+limits+'</span></p><small>邀请有效至 '+date(x.expires)+'。加入前不会读取小屋资料。</small></div></section>'+
  (s.mode==='local'?'<p class="family-soft">本机模式不能加入其他家庭。</p>':
  (s.account?'<div class="m42-account">'+avatar()+'<strong>'+tx(s.account.nickname||'当前家长')+'</strong><span>已登录</span>'+button('family-switch','切换账号','tiny',back)+'</div>'+
- button('family-accept','确认加入家庭','primary family-cta m42-cta',c.id)+'<p class="family-soft" data-m42-accept-status role="status" hidden></p>':
+ button('family-accept','确认加入家庭','primary family-cta m42-cta',c.id)+'<p class="family-soft" data-m42-accept-status role="status" hidden></p><div data-m42-recheck hidden>'+button('family-recheck-invite','重新核对邀请','family-secondary m42-secondary',c.id)+'</div>':
  nav('/auth/login?returnTo='+encodeURIComponent(back),'先登录家长账号','primary family-cta m42-cta')))+nav('/','暂不加入','family-secondary m42-secondary');
 }
 export function accountDeviceContent(c){

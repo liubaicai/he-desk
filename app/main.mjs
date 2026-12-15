@@ -1203,12 +1203,15 @@ async function familyAction(a,b,v){
   b.disabled=true;try{await familyRequest('code',{purpose:v,email:email?.value},undefined,accountContextHeaders(form.dataset.account));pop('验证码已发送');}
   finally{b.disabled=false;}return;
  }
+ case 'family-recheck-invite':
+  if(context.page?.id==='M42'&&context.id===v&&b.closest('[data-m42-recheck]')?.hidden===false)render(false);
+  return;
  case 'family-accept':{
   const expected=context,session=userFlow.session,account=session.account;
   if(expected.page?.id!=='M42'||b.disabled||!account?.id||expected.id!==v)return;
   const active=()=>context===expected&&session===userFlow.session&&b.isConnected;
   const feedback=message=>{if(active()){const row=app.querySelector('[data-m42-accept-status]');if(row){row.hidden=false;row.textContent=message;}}};
-  let accepted=false,recovered;
+  let accepted=false,recovered,awaitingRecheck=false;
   b.disabled=true;feedback('正在确认加入家庭…');
   try{
    try{await familyRequest('accept',{token:v},AbortSignal.timeout(10000),{'x-he-invite-account':account.id});accepted=true;}
@@ -1220,6 +1223,12 @@ async function familyAction(a,b,v){
     if(!active())return;
     recovered=reply?.status==='member'?reply.memberSession:null;
     if(recovered?.mode!==session.mode||recovered?.account?.id!==account.id||!recovered?.account?.home){
+     if(reply&&['missing','revoked','expired','used','other','mismatch'].includes(reply.status)){
+      userFlow.page=reply;app.innerHTML=familyView(expected);return;
+     }
+     awaitingRecheck=true;b.hidden=true;
+     const review=app.querySelector('[data-m42-recheck]');
+     if(review){review.hidden=false;review.querySelector('button')?.focus({preventScroll:true});}
      feedback('未能确认加入。请重新核对这份邀请，没有再次提交。');return;
     }
     accepted=true;
@@ -1239,7 +1248,7 @@ async function familyAction(a,b,v){
    status.className='family-soft';status.setAttribute('role','status');
    status.textContent='已经加入家庭，暂时没能载入小屋资料。重试只会重新读取。';
    app.querySelector('main').prepend(status);
-  }finally{if(b.isConnected)b.disabled=false;}
+  }finally{if(b.isConnected&&!awaitingRecheck)b.disabled=false;}
   return;
  }
  case 'family-devices':{
