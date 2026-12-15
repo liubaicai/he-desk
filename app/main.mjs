@@ -2743,11 +2743,11 @@ async function savePurchaseEditor(f,o,id){
 }
 async function refreshRefundPanel(link){
  const f=link.closest('form[data-form=refund]'),before=context;
- if(!f||before.page?.id!=='M36'||f.dataset.saving||link.getAttribute('aria-busy')==='true')return;
+ if(!f||before.page?.id!=='M36'||f.dataset.saving||f.dataset.refreshing)return;
  const status=f.querySelector('[data-m36-panel-status]'),active=()=>before===context&&f.isConnected;
- link.setAttribute('aria-busy','true');
+ f.dataset.refreshing='yes';link.setAttribute('aria-busy','true');
  try{
-  await refreshPurchases(active);if(!active())return;
+  await refreshPurchases(active,AbortSignal.timeout(8000));if(!active())return;
   const raw=Object.fromEntries(new FormData(f)),oldId=f.dataset.id,oldKey=f.dataset.key,intent=f.dataset.intent;
   render(false);
   const now=app.querySelector('form[data-form=refund]');
@@ -2761,10 +2761,11 @@ async function refreshRefundPanel(link){
   freshStatus.textContent=valid?'已更新可退金额，填好的日期、金额与原因仍在，请核对后再保存。':'原退款对象已不可用，输入仍在，请重新选择退款对象。';
  }catch{
   if(active()){status.hidden=false;const retry=link.cloneNode(true);retry.removeAttribute('aria-busy');status.replaceChildren('没能读取最新购买，输入仍保留。 ',retry);}
- }finally{if(link.isConnected)link.removeAttribute('aria-busy');}
+ }finally{delete f.dataset.refreshing;if(link.isConnected)link.removeAttribute('aria-busy');}
 }
 async function saveRefundPanel(f,o,id){
  if(f.dataset.saving)return;
+ if(f.dataset.refreshing){pop('正在读取可退金额，核对完再保存。');return;}
  const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),locked=[],session=userFlow.session;
  const active=()=>before===context&&f.isConnected&&session===userFlow.session;
  if(!current||baseRev(current)!==Number(f.dataset.rev)||userFlow.session.account?.role==='viewer')return pop('这笔购买已发生变化，请核对后重试。');
