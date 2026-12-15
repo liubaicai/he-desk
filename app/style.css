@@ -2594,3 +2594,6 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m54-head{grid-template-columns:44px minmax(0,1fr) auto}
 .m54-head>a{width:44px;height:44px}
+
+.m18-city-choices{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
+.m18-city-choices .btn{min-height:44px;overflow-wrap:anywhere;max-width:100%}

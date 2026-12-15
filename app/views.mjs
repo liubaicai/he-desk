@@ -1763,6 +1763,10 @@ function weatherPage({url:u,canEdit=true}){
  const prefs=state.settings,dateKey=w?.date||w?.updated;
  const valid=!!w&&(example||(plan?dateKey>today:dateKey===today))&&w.temp!=null&&w.temp!==''&&Number.isFinite(+w.temp);
  const city=w?.city||prefs.city||'',scene=w?.activity||prefs.activity||'日常';
+ const knownCities=[...new Set([city,prefs.city,state.weather?.city,state.weatherPlan?.city].map(x=>typeof x==='string'?x.trim():'')
+  .filter(x=>x&&x.length<=40))].slice(0,3);
+ const cityChoices=knownCities.length?'<div class="m18-city-choices" aria-label="小屋使用过的城市">'+knownCities.map(x=>control(tx(x),'weather-city-choose',x,'tiny')).join('')+'</div>':'';
+
  const current=valid&&!example?outfitAdvice(list('garments'),{...w,minutes:w.minutes||60,space:w.space||'室外',activity:scene},prefs,manualIds(u)):null;
  const ids=current?.rows.map(x=>x.item.id).join(',')||'';
  const stage=current?.rows.length&&current.rows.every(x=>resolveModel(x.item).model);
@@ -1800,7 +1804,7 @@ function weatherPage({url:u,canEdit=true}){
     ${row('activity',select('活动','activity',activeKinds.map(s=>[s,s==='户外散步'?'公园散步':s]),scene))}
     ${example?'':row('date',field('出行日期','date',initially,'date','required min="'+today+'"'))}
    </section>
-   ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}<small>不使用定位，也不会把城市发送给天气服务。</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
+   ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')}${cityChoices}<small>不使用定位，也不会把城市发送给天气服务。</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
    <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
    <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期、城市或时段后，请重新填写天气。'}</p>
    <p class="m18-status" data-m18-status role="status" hidden></p>

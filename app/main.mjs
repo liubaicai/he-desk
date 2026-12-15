@@ -2124,6 +2124,14 @@ async function click(e){
    const location=form.querySelector('#m18-location');
    location.open=true;form.elements.city.focus();form.elements.city.select();break;
   }
+  case 'weather-city-choose':{
+   const form=b.closest('[data-form=weather]');
+   if(!form||form.dataset.saving||!v||v.length>40)return;
+   rememberM18City(form);
+   const city=form.elements.city;
+   city.value=v;city.dispatchEvent(new Event('input',{bubbles:true}));
+   return;
+  }
   case 'weather-city-cancel':case 'weather-city-use':{
    const form=b.closest('[data-form=weather]'),location=form?.querySelector('#m18-location');
    if(!location||form.dataset.saving)return;
@@ -3893,12 +3901,14 @@ document.addEventListener('change',e=>{
  }
  updateReportScope(f);
 });
-document.addEventListener('focusin',e=>{
- const input=e.target,form=input.form;
- if(input.name!=='city'||form?.dataset.form!=='weather'||form.m18CityBefore||form.dataset.saving)return;
+function rememberM18City(form){
+ if(form?.dataset.form!=='weather'||form.m18CityBefore||form.dataset.saving)return;
  const fields=form.elements,status=form.querySelector('[data-m18-status]');
  form.m18CityBefore={city:fields.city.value,temp:fields.temp.value,rain:fields.rain.value,date:fields.date.value,period:fields.period.value,
   manualOpen:form.querySelector('.m18-manual').open,statusHidden:status.hidden,statusText:status.textContent,statusEdited:status.dataset.m18Edited};
+}
+document.addEventListener('focusin',e=>{
+ if(e.target.name==='city')rememberM18City(e.target.form);
 });
 document.addEventListener('input',e=>{
  const input=e.target;
