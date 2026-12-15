@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2676,7 +2676,8 @@ async function refreshRefundPanel(link){
 }
 async function saveRefundPanel(f,o,id){
  if(f.dataset.saving)return;
- const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),locked=[];
+ const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),locked=[],session=userFlow.session;
+ const active=()=>before===context&&f.isConnected&&session===userFlow.session;
  if(!current||baseRev(current)!==Number(f.dataset.rev)||userFlow.session.account?.role==='viewer')return pop('这笔购买已发生变化，请核对后重试。');
  status.hidden=true;
  try{
@@ -2689,8 +2690,17 @@ async function saveRefundPanel(f,o,id){
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');
   status.hidden=false;status.textContent='正在保存这笔退款，请稍等。';
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
-  const row=await changePurchaseRefund(id,key,Number(f.dataset.rev),{intent:editing?'edit':'new',amount,date:o.refundDate,reason:o.reason.trim(),lineId});
-  if(before!==context)return;
+  const attempt={intent:editing?'edit':'new',amount,date:o.refundDate,reason:o.reason.trim(),lineId};
+  const canReadBack=Number.isSafeInteger(current._rev)&&!current.demo;
+  let row;
+  try{row=await changePurchaseRefund(id,key,Number(f.dataset.rev),attempt,canReadBack?AbortSignal.timeout(10000):undefined);}
+  catch(err){
+   if(!canReadBack||!active()||!(err instanceof TypeError||err.name==='TimeoutError'||err.status>=500||err.message==='没有收到有效退款确认。'))throw err;
+   status.textContent='未收到回执，正在核对原退款记录…';
+   row=await refundReadback(current,key,attempt,active).catch(()=>null);
+   if(!row){if(active())status.textContent='暂时无法确认退款是否已记录。本页输入仍保留，请先核对退款历史。';return;}
+  }
+  if(!active())return;
   go(purchaseDetailURL(row.id,before.url,{refundId:refundEventId(row.id,key)}),{replace:true});pop(editing?'退款已更正':'退款已记录');
  }catch(err){
   if(before===context){

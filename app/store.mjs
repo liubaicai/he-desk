@@ -1,5 +1,5 @@
 import {demoGarments,demoGarmentPhoto} from './demo-garments.mjs';
-import {ledgerSum,demoPurchaseRows,todayInHouse} from './ledger.mjs';
+import {ledgerSum,demoPurchaseRows,todayInHouse,refundHistory} from './ledger.mjs';
 export const A='/assets/';
 export const tx = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const day=todayInHouse;
@@ -306,10 +306,25 @@ export async function confirmBookDraft(id,input){
  return out.book;
 }
 
-export async function changePurchaseRefund(id,key,revision,update){
+export async function refundReadback(purchase,key,attempt,stillHere){
+ const current=live,prior=current.purchases;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return null;
+ const records=await response.json();
+ if(!stillHere()||current!==live||current.purchases!==prior)return null;
+ const next=records.purchases?.find(x=>x.id===purchase.id&&!x.archived&&!x.deleted);
+ if(!next||next._rev!==purchase._rev+1||['amount','category','date','name','source','gift'].some(k=>next[k]!==purchase[k])||
+    JSON.stringify(next.lines)!==JSON.stringify(purchase.lines))return null;
+ const rows=x=>x.map(r=>[r.key,r.lineId,r.amount,r.date,r.reason]);
+ const expected=[...refundHistory(purchase).filter(r=>r.key!==key),{...attempt,key}];
+ if(JSON.stringify(rows(refundHistory(next)))!==JSON.stringify(rows(expected)))return null;
+ current.purchases=[next,...(prior||[]).filter(x=>x.id!==next.id)];
+ return next;
+}
+export async function changePurchaseRefund(id,key,revision,update,signal){
  const current=live;
  const response=await fetch('/api/records/purchases/'+encodeURIComponent(id)+'/refunds/'+encodeURIComponent(key),{
-  method:update?'PUT':'DELETE',
+  method:update?'PUT':'DELETE',signal,
   headers:{'if-match':'"'+revision+'"',...(update?{'content-type':'application/json'}:{})},
   ...(update?{body:JSON.stringify(update)}:{})
  });
