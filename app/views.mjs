@@ -1780,13 +1780,15 @@ const m35Glyph=k=>'<svg class="m35-glyph" viewBox="0 0 24 24" fill="none" stroke
  save:'<path d="M4 3h13l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Z"/><path d="M8 3v7h8V3M7 20v-5h10v5"/>'
 })[k]+'</svg>';
 function purchaseEdit({id,url:u,canEdit}){
- const back=transactionReturn(u)||overviewPurchaseBack(u),e=id?one('purchases',id):null,q=u.searchParams;
+ const ledgerBack=transactionReturn(u),back=ledgerBack||overviewPurchaseBack(u),e=id?one('purchases',id):null,q=u.searchParams;
  const routeG=one('garments',q.get('garmentId')),routeB=one('books',q.get('bookId'));
  const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?'/book-sets/'+encodeURIComponent(routeB.id):'';
  const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/m35-purchase-shelf-original.webp')+'</div>';
  const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="返回">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
- const category=e?.category||(routeB?'图书':routeG?'衣物':overviewPurchaseOrigin(q)?.category||'衣物');
+ const ledgerFilter=ledgerBack?transactionQuery(q):null;
+ const scopedCategory=ledgerFilter?(ledgerFilter.invalid?'':ledgerFilter.category):overviewPurchaseOrigin(q)?.category;
+ const category=e?.category||(routeB?'图书':routeG?'衣物':scopedCategory||'衣物');
  const inventory=['books','garments'].map(kind=>[kind,list(kind),list(kind,{archive:true})]);
  const index=new Map(inventory.map(([kind,active,archived])=>[kind,new Map([...archived,...active].map(row=>[row.id,row]))]));
  const resolved=(kind,id)=>index.get(kind)?.get(id);
