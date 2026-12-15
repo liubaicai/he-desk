@@ -2572,3 +2572,6 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m12-toggle a{position:relative;isolation:isolate;min-width:44px;min-height:44px;border-radius:6px}
 .m12-toggle a[aria-current=true]{background:none}
 .m12-toggle a[aria-current=true]::before{content:"";position:absolute;inset:5px 0;border-radius:28px;background:linear-gradient(#7098a9,#41687e);z-index:-1;pointer-events:none}
+
+.m17-feelings label span,.m17-wash-row:has(input:not(:disabled)),.m17-save{min-height:44px}
+.m17-meta-fields :is(input:not([type]),input[type=text],textarea){font-size:16px}
