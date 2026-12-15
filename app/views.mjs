@@ -2140,11 +2140,12 @@ function outfitCollection({url:u,canEdit=true}){
  const tab=(label,kind,on)=>{const next=new URL(base);if(kind==='favorite')next.searchParams.set('favorite','1');else if(kind)next.searchParams.set('source',kind);
   return `<a class="m14-tab${on?' on':''}" ${on?'aria-current="true"':''} href="${tx(next.pathname+next.search)}">${label}</a>`;};
  const reset=g?'/outfits?garmentId='+encodeURIComponent(g):'/outfits';
- const create='/outfits/new'+(g&&live.has(g)?'?garmentId='+encodeURIComponent(g):'');
  const original=new URL(base);
  if(source)original.searchParams.set('source',source);
  if(favorite)original.searchParams.set('favorite','1');
- const returnParam='?outfitList='+encodeURIComponent(original.pathname+original.search);
+ const origin=original.pathname+original.search;
+ const returnParam='?outfitList='+encodeURIComponent(origin);
+ const create='/outfits/new?'+new URLSearchParams({outfitList:origin,...(g&&live.has(g)?{garmentId:g}:{})});
  const tile=x=>{
   const id=encodeURIComponent(x.id),fromWeather=x.source==='weather'||!!x.weather;
   const refs=Array.isArray(x.garmentIds)?[...new Set(x.garmentIds)]:[];

@@ -1713,13 +1713,14 @@ async function saveOutfitEdit(f,intent){
   outfitMemory=null;
   const id=encodeURIComponent(saved.id),detail='/outfits/'+id+outfitSource(current.url);
   if(intent==='try'){
-   try{await refreshOutfits(active);}
+   try{await refreshOutfits(active,AbortSignal.timeout(8000));}
    catch{if(active()){go(detail);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
    if(!active())return;
    const latest=one('outfits',saved.id);
-   if(!latest){go('/outfits');pop('保存后，这套搭配已不在列表。');return;}
+   const origin=outfitListOrigin(current.url);
+   if(!latest){go(origin||'/outfits');pop('保存后，这套搭配已不在列表。');return;}
    const select=tryOnSelection(new URLSearchParams({outfitId:saved.id}),key=>one('garments',key),()=>latest,false);
-   go('/try-on?outfitId='+id+(select.issue||!select.selection.length?'&replace=1':''));
+   go('/try-on?'+new URLSearchParams({outfitId:saved.id,tryReturn:'detail',...(origin?{outfitList:origin}:{}),...(select.issue||!select.selection.length?{replace:'1'}:{})}));
   }else go(detail);
   pop('搭配已保存');
  }catch(x){
