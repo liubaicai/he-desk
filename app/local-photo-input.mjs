@@ -11,8 +11,15 @@ export async function localPhotoTypeFromBytes(file){
 }
 export async function validateLocalPhoto(file){
  const supportedError='请选择 20 MB 以内的 JPEG、PNG 或 WebP 图片';
- if(!file||file.size<12||file.size>max||file.type&&!localPhotoTypes.has(file.type))throw Error(supportedError);
+ if(!file||file.size<12||file.size>max)throw Error(supportedError);
+ const converterLabel=/^image\/(?:heic|heif)(?:-sequence)?$/i.test(file.type);
+ if(file.type&&!localPhotoTypes.has(file.type)&&!converterLabel)throw Error(supportedError);
  const type=await localPhotoTypeFromBytes(file);
+ // The album can supply JPEG/PNG/WebP bytes but keep the original HEIC label.
+ if(converterLabel){
+  if(type)return type;
+  throw Error('暂不支持 HEIC / HEIF，请改选 JPEG、PNG 或 WebP');
+ }
  if(file.type&&type!==file.type)throw Error('图片格式与文件内容不一致，请换张照片');
  if(!type)throw Error(supportedError);
  return type;
