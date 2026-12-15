@@ -18,8 +18,8 @@ const safeRoute=(routes,value)=>{
   if(u.origin===location.origin&&!['/auth/login','/onboarding'].includes('/'+bits.join('/'))&&routes.some(r=>r.bits.length===bits.length&&r.bits.every((b,i)=>b.startsWith(':')?bits[i]:b===bits[i])))return u.pathname+u.search+u.hash;
  }catch{}return '/today';
 };
-export async function familyRequest(path,input,signal){
- const r=await fetch('/api/family/'+path,input===undefined?{signal}:{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify(input)});
+export async function familyRequest(path,input,signal,headers={}){
+ const r=await fetch('/api/family/'+path,input===undefined?{signal,headers}:{method:'POST',signal,headers:{'content-type':'application/json',...headers},body:JSON.stringify(input)});
  const x=await r.json();if(!r.ok)throw Object.assign(Error(x.error||'未能打开家庭资料'),{status:r.status,retryAfter:x.retryAfter});return x;
 }
 export async function refreshUser(signal){userFlow.session=await familyRequest('session',undefined,signal);return userFlow.session;}
@@ -114,6 +114,11 @@ function setup(c){
 export function inviteScope(session=userFlow.session){
  const a=session?.account;return session?.mode==='mail'&&a?.id&&a.home&&a.role==='admin'?JSON.stringify([a.id,a.home]):null;
 }
+export function familyInviteRows(invites){
+ const mark='<img src="'+A+'icons/bookmark.svg" alt="">';
+ return '<h2>'+mark+'待接受邀请（'+invites.length+'）</h2>'+
+  (invites.map(x=>'<div class="m41-person">'+mark+'<span class="grow"><strong>家庭成员邀请</strong><small>'+role(x.role)+'邀请 · 有效至 '+date(x.expires)+'</small></span>'+button('family-revoke','撤销','tiny',x.id)+'</div>').join('')||'<p>还没有待接受邀请。</p>');
+}
 function members(){
  const v=userFlow.page,u=userFlow.session.account;
  if(!v)return '<p class="family-soft">正在加载家庭成员…</p>';
@@ -130,8 +135,7 @@ function members(){
  v.members.map(m=>'<div class="m41-person">'+avatar()+'<span class="grow"><strong>'+tx(m.nickname)+(m.id===u?.id?'（我）':'')+'</strong><span class="m41-role is-'+m.role+'">'+role(m.role)+'</span><small>'+why[m.role]+'</small></span>'+
  (admin?button('family-role',mark('chevron-right')+'<span class="m41-visually-hidden">管理 '+tx(m.nickname)+'</span>','tiny m41-member',m.id):'')+'</div>').join('')+'</section>'+
  (isLocal?'<p class="family-soft">目前只供此设备使用。家庭邀请需要启用邮箱登录。</p>':!admin?'<p class="family-soft">仅家庭管理员可查看完整成员及管理邀请。</p>':
- '<section class="m41-box"><h2>'+mark('bookmark')+'待接受邀请（'+v.invites.length+'）</h2>'+
- (v.invites.map(x=>'<div class="m41-person">'+mark('bookmark')+'<span class="grow"><strong>家庭成员邀请</strong><small>'+role(x.role)+'邀请 · 有效至 '+date(x.expires)+'</small></span>'+button('family-revoke','撤销','tiny',x.id)+'</div>').join('')||'<p>还没有待接受邀请。</p>')+'</section>'+
+ '<section class="m41-box" data-m41-invites>'+familyInviteRows(v.invites)+'</section>'+
  '<section class="m41-box m41-invite"><h2>邀请新成员</h2>'+
  form('invite','<fieldset><legend>选择成员角色</legend><div class="m41-role-picks">'+
  [['editor','可查看、添加与编辑'],['viewer','仅可查看共享内容']].map(([r,label])=>'<label><input type="radio" name="role" value="'+r+'"'+(r==='editor'?' checked':'')+locked+'><strong>'+role(r)+'</strong><small>'+label+'</small></label>').join('')+'</div></fieldset>'+

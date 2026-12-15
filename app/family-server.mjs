@@ -79,11 +79,16 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
   const path=p.slice(12),t=now();
   let u=session(req);
   const reply=(data={ok:true})=>{json(res,200,data);return true;};
+  const expectedInviteScope=req.headers['x-he-invite-scope'];
+  const checkInviteScope=()=>{
+   if(expectedInviteScope!==undefined&&(local||u?.role!=='admin'||expectedInviteScope!==JSON.stringify([u.id,u.home])))
+    throw pass(409,'登录的小屋或权限已变化，请重新打开家庭成员。');
+  };
   if(req.method==='GET'){
    if(path==='session')return reply({mode,mailAvailable:!!deliver&&!local,account:u?{id:u.id,nickname:u.nickname,email:u.email,role:u.role,home:local?u.name?LOCAL:null:u.home,name:u.name}:null,draft:u&&!(local?u.name:u.home)?draft(u.id):null});
    if(path.startsWith('invite/'))return reply(/^[\w-]{43}$/.test(path.slice(7))?showInvite(path.slice(7),u):{status:'missing'});
    if(path==='members'){
-    requireUser(u);
+    requireUser(u);checkInviteScope();
     return reply({managed:!local, name:u.name, role:u.role, members:local?[{id:LOCAL,nickname:'本机家长',role:'admin'}]:
      u.role==='admin'?all('SELECT u.id,u.nickname,m.role FROM memberships m JOIN users u ON u.id=m.user WHERE m.home=? ORDER BY m.role,u.nickname',u.home):
       u.home?[{id:u.id,nickname:u.nickname,role:u.role}]:[],
@@ -196,7 +201,7 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
    return reply();
   }
   if(path==='new-invite'){
-   requireAdmin(u);if(!roles.has(d.role))throw pass(400,'请选择编辑或只读');
+   requireAdmin(u);checkInviteScope();if(!roles.has(d.role))throw pass(400,'请选择编辑或只读');
    const raw=token(),id=randomUUID(),expires=t+(d.days==='1'?1:d.days==='3'?3:7)*DAY;
    const target=d.email?emailOf(d.email):null;
    atomic(()=>{

@@ -18,7 +18,7 @@ import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} f
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack} from './views.mjs';
-import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
+import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
@@ -3140,15 +3140,28 @@ async function submitted(e){
    const active=()=>before===context&&session===userFlow.session&&inviteScope()===scope&&f.isConnected;
    const status=f.querySelector('[data-m41-invite-progress]'),resume=pauseSubmittedInputs(f);
    userFlow.invitePending.add(scope);
+   const known=new Set((userFlow.page?.invites||[]).map(x=>x.id));
+   const headers={'x-he-invite-scope':scope};
+   clearInviteShare();app.querySelector('.m41-share-result')?.remove();
    status.hidden=false;status.textContent='正在生成邀请链接，请稍等。';
    let generated;
    try{
-    const x=await familyRequest('new-invite',o);
+    const x=await familyRequest('new-invite',o,AbortSignal.timeout(10000),headers);
     if(!active())return;
     generated=x;
    }catch(error){
-    if(active())status.textContent=error.status&&error.status<500?error.message:
-     '暂未确认是否生成。请先核对待接受邀请，没有自动重发。';
+    if(!active())return;
+    if(error.status&&error.status<500){status.textContent=error.message;return;}
+    status.textContent='未收到邀请链接，正在核对待接受列表，不会重新生成。';
+    const fresh=await familyRequest('members',undefined,AbortSignal.timeout(8000),headers).catch(()=>null);
+    if(!active())return;
+    if(fresh?.role==='admin'&&Array.isArray(fresh.invites)&&userFlow.page){
+     userFlow.page={...userFlow.page,invites:fresh.invites};
+     const panel=app.querySelector('[data-m41-invites]');if(panel)panel.innerHTML=familyInviteRows(fresh.invites);
+     status.textContent=fresh.invites.some(x=>!known.has(x.id))?
+      '列表已更新。这次未收到可复制的链接，请先核对待接受邀请。':
+      '未看到新增的待接受邀请。表单仍保留，没有重新生成。';
+    }else status.textContent='暂未确认是否生成。请先核对待接受邀请，没有自动重发。';
    }finally{
     userFlow.invitePending.delete(scope);resume();
     // A return to the same house while the old request was pending may have rendered a disabled replacement.
