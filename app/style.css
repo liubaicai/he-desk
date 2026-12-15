@@ -2597,3 +2597,10 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m18-city-choices{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
 .m18-city-choices .btn{min-height:44px;overflow-wrap:anywhere;max-width:100%}
+
+.m48-fit-review{grid-column:1/-1;border:1px solid #c9dce3;border-radius:13px;background:#eaf2f4;padding:8px;margin:2px 2px 3px}
+.m48-fit-review p{display:flex;align-items:center;gap:7px;margin:0 0 7px;padding:6px 9px;border-radius:12px;background:#dce8ed;color:#385667;font-size:13px;line-height:1.35}
+.m48-fit-review p span{font-size:16px;line-height:1;flex:0 0 auto}
+.m48-fit-review>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.m48-fit-review .btn{min-height:44px;justify-content:center;white-space:normal;text-align:center;padding-inline:4px}
+.m48-fit-review .m48-fit-detail{border-color:#37748d;color:#28596e;background:#f6fafb}
