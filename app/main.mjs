@@ -930,20 +930,22 @@ app.addEventListener('paste',e=>{
  if(!/^[0-9]{6}$/.test(simple))return;
  e.preventDefault();el.value=simple;el.dispatchEvent(new Event('input',{bubbles:true}));
 });
+function applyBookCopyQuery(group){
+ const search=group?.querySelector('[data-m23-copy-search]'),status=group?.querySelector('#m23-copy-count');
+ if(!search||!status)return;
+ const term=search.value.trim(),key=isbnKey(term)||normText(term);
+ let count=0,selected=0,hiddenSelected=0;
+ for(const row of group.querySelectorAll('[data-m23-copy-key]')){
+  const unavailable=row.hasAttribute('data-copy-unavailable');
+  row.hidden=!unavailable&&!!key&&!normText(row.dataset.m23CopyKey).includes(key);
+  if(!row.hidden&&!unavailable)count++;
+  if(row.querySelector('input')?.checked){selected++;if(row.hidden)hiddenSelected++;}
+ }
+ status.textContent=count+' 册可选 · 已选 '+selected+' 册'+(hiddenSelected?'（含本次筛选之外 '+hiddenSelected+' 册）':'');
+}
 app.addEventListener('input',e=>{
  if(e.target.matches('[data-m23-copy-search],.m23-copy-list input[name="linkedCopy"]')){
-  const group=e.target.closest('.m23-link-copies'),search=group?.querySelector('[data-m23-copy-search]'),status=group?.querySelector('#m23-copy-count');
-  if(!search||!status)return;
-  const term=search.value.trim(),key=isbnKey(term)||normText(term);
-  let count=0,selected=0,hiddenSelected=0;
-  for(const row of group.querySelectorAll('[data-m23-copy-key]')){
-   const unavailable=row.hasAttribute('data-copy-unavailable');
-   row.hidden=!unavailable&&!!key&&!normText(row.dataset.m23CopyKey).includes(key);
-   if(!row.hidden&&!unavailable)count++;
-   if(row.querySelector('input')?.checked){selected++;if(row.hidden)hiddenSelected++;}
-  }
-  status.textContent=count+' 册可选 · 已选 '+selected+' 册'+(hiddenSelected?'（含本次筛选之外 '+hiddenSelected+' 册）':'');
-  return;
+  applyBookCopyQuery(e.target.closest('.m23-link-copies'));return;
  }
  if(e.target.matches('[data-m25-search]')){
   const value=e.target.value.trim(),key=isbnKey(value)||normText(value),selector=e.target.form.elements.bookId;
@@ -2834,6 +2836,18 @@ function updateBookEditor(f){
  const block=f.querySelector('.m23-purchase-fields');
  if(block){block.hidden=source==='none';f.elements.purchaseAmount.closest('.field').hidden=source!=='paid';}
 }
+function bookEditorViewState(form){
+ const group=form.querySelector('.m23-link-copies');
+ return {panels:[...form.querySelectorAll('.m23-group')].map(x=>x.open),copies:!!group?.open,query:group?.querySelector('[data-m23-copy-search]')?.value||''};
+}
+function restoreBookEditorView(form,viewState){
+ if(!form)return;
+ [...form.querySelectorAll('.m23-group')].forEach((x,i)=>{x.open=!!viewState.panels[i];});
+ const group=form.querySelector('.m23-link-copies'),field=group?.querySelector('[data-m23-copy-search]');
+ if(!group)return;
+ group.open=viewState.copies;
+ if(field){field.value=viewState.query;applyBookCopyQuery(group);}
+}
 async function saveBookEditor(f,data,mode){
  const scope=context,id=f.dataset.id,fresh=f.dataset.draft==='yes',rev=Number(f.dataset.rev),subject=one(fresh?'drafts':'books',id);
  const box=f.querySelector('.m23-status'),status=box.firstElementChild,reload=box.querySelector('[data-m23-refresh]');
@@ -2870,9 +2884,12 @@ async function saveBookEditor(f,data,mode){
   if(fresh){
    if((subject.chosenFrom||subject.editionId||subject.wishlistId)&&fields.isbn!==isbnKey(subject.isbn))throw Error('请先用“更正 ISBN 或补拍资料”更新号码，再核对书目信息。');
    if(mode==='draft'){
-    const picks=bookEditorMembers(members,bid=>one('books',bid),fields,id,{partial:true});
+    const editorView=bookEditorViewState(f),picks=bookEditorMembers(members,bid=>one('books',bid),fields,id,{partial:true});
     const saved=await saveBookEditorRow({...subject,...fields,members:picks,editorNameEntered:!!fields.name,editorPurchase:purchase,_rev:rev,updated:day()},()=>context===scope,{draft:true});
-    if(context===scope){render(false);const panel=app.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent='草稿已保存，还没有加入书架。';}
+    if(context===scope){
+     render(false);restoreBookEditorView(app.querySelector('#m23-editor'),editorView);
+     const panel=app.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent='草稿已保存，还没有加入书架。';
+    }
     return saved;
    }
    const payload={revision:rev,fields,members,purchase};
@@ -2908,9 +2925,9 @@ async function saveBookEditor(f,data,mode){
      await refreshBookEditor();
      if(context!==scope)return;
      if(!one(fresh?'drafts':'books',id)){report('这条记录已不在当前列表，请回书架核对。');reload.hidden=true;return;}
-     const opened=[...f.querySelectorAll('.m23-group')].map(z=>z.open);render(false);
+     const editorView=bookEditorViewState(f);render(false);
      const next=document.querySelector('#m23-editor');if(!next)return;
-     [...next.querySelectorAll('.m23-group')].forEach((z,i)=>z.open=opened[i]);
+     restoreBookEditorView(next,editorView);
      const latest=editorSnapshot(next);
      const conflicts=names.filter(k=>editorTouched(initial,latest,k)&&editorTouched(latest,pending,k));
      for(const key of names){
@@ -2920,7 +2937,7 @@ async function saveBookEditor(f,data,mode){
        else if(values.length)el.value=values[0];
       }
      }
-     updateBookEditor(next);
+     updateBookEditor(next);applyBookCopyQuery(next.querySelector('.m23-link-copies'));
      const panel=next.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent=conflicts.length?'已读回最新版本和照片。你改过的字段仍显示你的输入；部分字段也被他人修改，请核对后再保存。':'已读回最新版本和照片，并保留你改过的字段。请核对后重新提交。';
     }catch(err){report(err.message);}finally{reload.disabled=false;}
    };
