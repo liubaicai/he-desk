@@ -44,12 +44,12 @@ function editorView(scope){
  const inventory=scope.url.pathname.startsWith('/wardrobe/items/'),id=scope.id;
  const row=one(inventory?'garments':'drafts',id);
  if(!row||!inventory&&row.kind!=='garments')return null;
- const key=editKey(inventory,id),current=baseRev(row);
+ const key=editKey(inventory,id),current=baseRev(row),childId=state.settings.childId||'home';
  const saved=inventory&&one('drafts',garmentEditDraftId(id));
  const persisted=saved?.kind==='garmentedit'&&saved.garmentId===id?saved:null;
  const old=editorMemory?.key===key?editorMemory:null;
  const revision=old?.revision??persisted?.baseRev??current;
- return {key,inventory,id,row,revision,values:old?.values??persisted?.fields,configure:old?.configure??persisted?.configure??row.editorConfigure,
+ return {key,inventory,id,row,childId,revision,values:old?.values??persisted?.fields,configure:old?.configure??persisted?.configure??row.editorConfigure,
   stale:!!old?.review||revision!==current,review:!!old?.review,saved:!!persisted};
 }
 function setEditorStatus(f,text,review=false){
@@ -186,6 +186,7 @@ function renderPage(scroll=false,m46Selection){
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
+ if(kind==='garments')camera.childId=state.settings.childId||'home';
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
@@ -1835,7 +1836,7 @@ async function click(e){
    if(resume){go(garmentEditorURL(false,resume.id,filters));pop('已打开尚未入库的副本草稿');return;}
    const id=scope.copyDraftId??=uid();
    const fields=Object.fromEntries(['name','category','color','size','season','material','weight','pattern'].filter(k=>typeof source[k]==='string'&&source[k].trim()).map(k=>[k,source[k]]));
-   const draft={...fields,id,kind:'garments',copiedFromGarment:source.id,copyActor,created:day(),updated:day(),_rev:0};
+   const draft={...fields,id,kind:'garments',childId:state.settings.childId||'home',copiedFromGarment:source.id,copyActor,created:day(),updated:day(),_rev:0};
    b.disabled=true;
    try{
     try{await save('drafts',draft,{optimistic:true});}
@@ -2512,6 +2513,9 @@ async function draft(kind,extra={},step='review'){
  const {mode,row}=c.target,origin=current.url.searchParams;
  const session=userFlow.session,scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
  const child=state.settings.childId;
+ if(kind==='garments'&&(c.childId!==(child||'home')||mode==='draft'&&row?.childId&&row.childId!==c.childId)){
+  pop('宝宝资料已变化。照片仍在本页，请从对应宝宝的衣柜继续。');return;
+ }
  const active=()=>current===context&&c===camera&&userFlow.session===session&&state.settings.childId===child;
  const matches=prior=>JSON.stringify(extra)===prior.extra&&snapshot.length===prior.snapshot.length&&
   snapshot.every(([k,p],i)=>k===prior.snapshot[i][0]&&p===prior.snapshot[i][1]);
@@ -2567,7 +2571,8 @@ async function draft(kind,extra={},step='review'){
    }
    if(!d){
     c.draftId ||= row?.id||uid();
-    let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),...row,...prepared,updated:day(),id:c.draftId};
+    let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),
+     ...(kind==='garments'&&!row?{childId:c.childId}:{}),...row,...prepared,updated:day(),id:c.draftId};
     if(kind==='books'&&value.editionSelection?.cover&&Object.hasOwn(c.pending,'photo')){
      const {cover,...selection}=value.editionSelection;value={...value,editionSelection:selection};
     }
@@ -2660,9 +2665,12 @@ async function saveEditor(f,values,intent){
  const current=context,editor=current.editor;
  if(!editor||editor.id!==f.dataset.id||userFlow.session.account?.role==='viewer')throw Error('原衣物或草稿已不存在，请返回列表');
  if(f.intakeCheck)return;
- const {inventory,id,row,revision}=editor,patch=garmentEditorInput(values);
+ const {inventory,id,row,revision,childId}=editor,patch=garmentEditorInput(values);
+ if((!inventory||intent==='draft')&&(childId!==(state.settings.childId||'home')||!inventory&&row.childId&&row.childId!==childId)){
+  setEditorStatus(f,'草稿属于另一位宝宝，输入仍保留。请从对应宝宝的衣柜继续。');return;
+ }
  const scope=outfitWriteScope(userFlow.session);
- const active=()=>context===current&&f.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
+ const active=()=>context===current&&f.isConnected&&(inventory||childId===(state.settings.childId||'home'))&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
  const stored=inventory&&one('drafts',garmentEditDraftId(id));
  const stm=stored?.kind==='garmentedit'&&stored.garmentId===id?stored:null;
  const purchased=list('purchases').find(p=>purchaseHas(p,'garments',id));
@@ -2677,7 +2685,7 @@ async function saveEditor(f,values,intent){
   const resume=pauseSubmittedInputs(f);
   setEditorStatus(f,'正在保存衣物草稿，请稍等。');
   try{
-   await save('drafts',{...stm,id:garmentEditDraftId(id),kind:'garmentedit',garmentId:id,name:patch.name||row.name||'衣物草稿',baseRev:revision,
+   await save('drafts',{...stm,...(!stm?{childId}:{}),id:garmentEditDraftId(id),kind:'garmentedit',garmentId:id,name:patch.name||row.name||'衣物草稿',baseRev:revision,
     fields:garmentEditorPatch(patch,row),configure,updated:day()},{optimistic:true});
   }catch(e){if(context===current)setEditorStatus(f,e.message+'；本页输入仍保留。',e.status===409);return;}
   finally{resume();}
@@ -2704,7 +2712,7 @@ async function saveEditor(f,values,intent){
   let x;
   if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true});
   else{
-   const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0,assignedChildId:state.settings.childId||'home'}};
+   const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0,assignedChildId:childId}};
    try{x=await garmentIntakeReceipt(attempt,active);}
    catch(e){
     if(!active())return;

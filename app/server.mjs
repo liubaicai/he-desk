@@ -470,6 +470,24 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           }
           const previous=get.get(scope+m[1],m[2]);
           const revision=previous?(JSON.parse(previous.data)._rev||1):0;
+          if(m[1]==='drafts'){
+            const before=previous?JSON.parse(previous.data):null;
+            const isClothing=kind=>kind==='garments'||kind==='garmentedit';
+            const child=currentChildId(homeSettings(scope));
+            if(isClothing(before?.kind)&&Object.hasOwn(before,'childId')){
+              if(x.kind!==before.kind||before.childId!==child||Object.hasOwn(x,'childId')&&x.childId!==before.childId)
+                return json(res,409,{error:'草稿属于另一位宝宝，未修改原草稿'});
+              x.childId=before.childId;
+            }else if(isClothing(x.kind)&&Object.hasOwn(x,'childId')){
+              if(x.childId!==child)return json(res,409,{error:'宝宝资料已变化，未保存当前草稿'});
+              if(before)delete x.childId; // Do not backfill a legacy draft from a later view.
+            }
+            if(x.kind==='garmentedit'&&Object.hasOwn(x,'childId')){
+              const parent=typeof x.garmentId==='string'&&stored(scope,'garments',x.garmentId);
+              if(!parent||parent.archived||parent.deleted||!garmentForChild(parent,child))
+                return json(res,409,{error:'原衣物已有变化或已转交，未覆盖编辑草稿'});
+            }
+          }
           if(m[1]==='drafts'&&!previous&&x.kind==='books'&&x.wishlistId!=null){
             const savedWish=typeof x.wishlistId==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x.wishlistId)?get.get(scope+'wishlist',x.wishlistId):null;
             const w=savedWish?JSON.parse(savedWish.data):null;
@@ -635,6 +653,9 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
               if(getGarmentIntake.get(scope,m[2]))return json(res,409,{error:'本次入库已处理，请核对原衣物。'});
               const child=childForNewRecord(homeSettings(scope),x,'assignedChildId');
               if(!child)return json(res,409,{error:'宝宝资料已变化。草稿仍保留，请重新打开衣物录入后确认。'});
+              const draft=stored(scope,'drafts',m[2]);
+              if(draft?.kind==='garments'&&Object.hasOwn(draft,'childId')&&draft.childId!==child)
+                return json(res,409,{error:'这份草稿属于另一位宝宝，未确认入库。'});
               x.assignedChildId=child;
             }
           }
