@@ -3575,8 +3575,8 @@ try{
  const sameWishRows=wishVerified.wishlist.filter(w=>w.id===sameWishId);
  assert.deepEqual(sameWishRows.map(x=>[x.status,x.ownedId,x.notes,x._rev]),[['已购买','m53-saved-copy','另一页保存的新备注',2]]);
  assert.deepEqual([wishVerified.books.length,wishVerified.purchases?.length??0],[wishCounts.books.length,wishCounts.purchases?.length??0]);
- await putHome('wishlist','m53-want',{name:'声音的小旅行',tag:'语言',status:'想读',isbn:'0-14-032872-6',notes:'想和宝宝一起听声音。',photo:'/assets/samples/books/sample-book-train-adventure-thumb.webp'});
- await putHome('books','m53-existing-isbn',{name:'已有声音的小旅行',isbn:'9780140328721'});
+ await putHome('wishlist','m53-want',{name:'声音的小旅行',tag:'语言',status:'想读',isbn:'0-14-143951-3',notes:'想和宝宝一起听声音。',photo:'/assets/samples/books/sample-book-train-adventure-thumb.webp'});
+ await putHome('books','m53-existing-isbn',{name:'已有声音的小旅行',isbn:'9780141439518'});
  await putHome('wishlist','m53-similar',{name:'森林里的小邻居',tag:'认知',status:'想读',notes:'家里有主题相近的书。',photo:'/assets/samples/books/sample-book-animal-friends-thumb.webp'});
  await putHome('books','m53-owned',{name:'晚安月亮船',tag:'语言',photo:'/assets/samples/books/sample-book-moon-boat-thumb.webp'});
  await putHome('wishlist','m53-bought',{name:'晚安月亮船',tag:'语言',status:'已购买',ownedId:'m53-owned',photo:'/assets/samples/books/sample-book-moon-boat-thumb.webp'});
