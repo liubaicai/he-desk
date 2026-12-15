@@ -40,7 +40,7 @@ async function body(req) {
   for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
   try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
 }
-export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null}={}) {
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null,serverFactory=createServer}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS refund_creations (scope TEXT NOT NULL,purchase TEXT NOT NULL,refund TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,purchase,refund))');
@@ -105,7 +105,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media});
   const exportData=exportAPI(db,family,all);
-  const server=createServer(async(req,res)=>{
+  const server=serverFactory(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     try{
@@ -117,7 +117,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       }
       if(p==='/api/pages' && req.method==='GET')return json(res,200,catalog);
       if(p.startsWith('/api/')&&!['GET','HEAD'].includes(req.method)){
-        const allowed=publicOrigin||'http://'+req.headers.host;
+        const allowed=publicOrigin||(req.socket.encrypted?'https://':'http://')+req.headers.host;
         if((req.headers.origin&&req.headers.origin!==allowed)||req.headers['sec-fetch-site']==='cross-site')return json(res,403,{error:'请从小屋页面发起操作'});
         if(!family.local&&req.headers.origin!==allowed)return json(res,403,{error:'请求来源不正确'});
       }

@@ -1,14 +1,16 @@
 import {networkInterfaces} from 'node:os';
 import {isIPv4} from 'node:net';
 import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {createServer as createSecureServer, request as secureRequest} from 'node:https';
 import {parseArgs} from 'node:util';
 import {createApp} from '../app/server.mjs';
 import {todayInHouse} from '../app/ledger.mjs';
 import {growthThemes} from '../app/growth.mjs';
 
-const {values:{lan,port='4173',help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},help:{type:'boolean',short:'h'}}});
+const {values:{lan,port='4173',cert,key,ca,help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},cert:{type:'string'},key:{type:'string'},ca:{type:'string'},help:{type:'boolean',short:'h'}}});
 if(help){
- console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
+ console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4] [--cert 证书.pem --key 私钥.pem [--ca 签发CA.pem]]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
  process.exit(0);
 }
 if(!/^\d{1,5}$/.test(port)||Number(port)>65535)throw Error('端口必须为 0 至 65535。');
@@ -20,15 +22,31 @@ function privateIPv4(ip){
 if(lan!==undefined&&(!privateIPv4(lan)||!Object.values(networkInterfaces()).flat().some(n=>n?.address===lan&&!n.internal)))
  throw Error('--lan 仅接受此电脑已分配的私有 IPv4；不会绑定其他地址。');
 const host=lan??'127.0.0.1';
+if((cert!==undefined)!==(key!==undefined)||cert!==undefined&&(!cert||!key)||ca!==undefined&&(!ca||!cert))throw Error('HTTPS 需要同时指定 --cert 和 --key；--ca 仅用于 HTTPS。');
+const tls=cert?{cert:await readFile(cert),key:await readFile(key),minVersion:'TLSv1.2'}:null;
+const trust=ca?await readFile(ca):undefined;
+const seedOverHTTPS=(url,origin,payload)=>new Promise((ok,no)=>{
+ const request=secureRequest(url,{method:'PUT',ca:trust,rejectUnauthorized:true,headers:{'content-type':'application/json','content-length':Buffer.byteLength(payload),origin}},response=>{
+  let text='';response.setEncoding('utf8');response.on('data',s=>text+=s);
+  response.on('end',()=>ok({status:response.statusCode,text}));response.on('error',no);
+ });
+ request.setTimeout(8000,()=>request.destroy(Error('HTTPS 初始化超时。')));request.on('error',no);request.end(payload);
+});
 const day=todayInHouse(),month=day.slice(0,7);
-const app=await createApp({file:':memory:',mode:'local',deliver:null,catalogLookup:null});
+const app=await createApp({file:':memory:',mode:'local',deliver:null,catalogLookup:null,secure:!!tls,serverFactory:tls?handler=>createSecureServer(tls,handler):undefined});
 try{
  app.listen(Number(port),host);
  await once(app,'listening');
- const origin='http://'+host+':'+app.address().port;
+ const origin=(tls?'https://':'http://')+host+':'+app.address().port;
  const write=async(kind,id,fields)=>{
-  const r=await fetch(origin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(fields)});
-  if(!r.ok)throw Error('不能初始化合成记录 '+id+'：'+r.status+' '+await r.text());
+  const url=origin+'/api/records/'+kind+'/'+id,body=JSON.stringify(fields);
+  if(tls){
+   const {status,text}=await seedOverHTTPS(url,origin,body);
+   if(status!==200)throw Error('不能初始化合成记录 '+id+'：'+status+' '+text);
+  }else{
+   const r=await fetch(url,{method:'PUT',headers:{'content-type':'application/json',origin},body});
+   if(!r.ok)throw Error('不能初始化合成记录 '+id+'：'+r.status+' '+await r.text());
+  }
  };
  const thumb=(type,id)=>'/assets/samples/'+type+'/sample-'+(type==='books'?'book':'garment')+'-'+id+'-thumb.webp';
  await write('settings','home',{demo:false,household:'合成验收小屋',nickname:'验收宝宝',childId:'phone-review-child'});
@@ -63,6 +81,8 @@ try{
  console.log('书架 '+origin+'/bookshelf');
  console.log('成长 '+origin+'/growth');
  console.log('账本 '+origin+'/spending?period=month&month='+month);
- if(lan)console.log('仅供同一可信私有网络临时使用；本机未提供 HTTPS，不要输入真实资料，不要配置公网转发。');
+ if(lan)console.log('仅供同一可信私有网络临时使用，不要输入真实资料，不要配置公网转发。');
+ if(lan&&!tls)console.log('当前是普通 HTTP，不能用于手机上的安全环境写入验收。');
+ if(tls)console.log('手机也须信任证书且地址匹配；遇到证书警告请停止，不要绕过。');
  console.log('按 Ctrl+C 结束；重新启动会恢复合成初始数据。');
-}catch(error){app.close();throw error;}
+}catch(error){app.close();if(tls&&/CERT|VERIFY_LEAF|SELF_SIGNED/.test(String(error?.code)))throw Error('证书不受信任或地址不匹配。请检查 SAN，私有 CA 请提供 --ca。');throw error;}
