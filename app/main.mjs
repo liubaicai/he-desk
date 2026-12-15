@@ -6,7 +6,7 @@ import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
-import {readingListReturn,readingSelection,readingSources,readingInput,readingDateText,bookEditReadingReturn} from './book-history.mjs';
+import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,bookEditReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
@@ -3133,7 +3133,27 @@ async function submitted(e){
     const fromBook=r.bookId&&returnTo&&(returnTo===path||returnTo.startsWith(path+'?'));
     const fallback=new URLSearchParams(outside&&editionKnown?{editionId:r.editionId}:r.bookId?{bookId:r.bookId}:{});
     const fromEditor=r.bookId&&bookEditReadingReturn(q,r.bookId,key=>one('books',key));
-    go(growthNodeReturn(readingPage.url)||growthTimelineReturn(readingPage.url)||history||fromEditor||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
+    const nodeReturn=growthNodeReturn(readingPage.url);
+    if(previous&&nodeReturn&&Object.hasOwn(r,'growthTheme')&&(r.growthTheme===''||hasGrowthTheme(r.growthTheme))&&r.growthTheme!==q.get('nodeId')){
+     const view=new URL(readingPage.url);view.searchParams.set('mode','view');
+     go(view.pathname+view.search,{replace:true});
+     pop(r.growthTheme?'已保存，成长主题已改为「'+r.growthTheme+'」':'已保存，这条共读不再关联成长主题');
+     return;
+    }
+    const originGrowth=nodeReturn||growthTimelineReturn(readingPage.url);
+    if(previous&&history&&!originGrowth){
+     const scope=new URL(history,readingPage.url).searchParams;
+     const records=list('reading').filter(row=>row.id!==previous.id);
+     const sources={books:[...list('books'),...list('books',{archive:true})],editions:[...list('editions'),...list('editions',{archive:true})],childId:state.settings.childId};
+     const matches=row=>filterReading([...records,row],scope,sources).rows.some(entry=>entry.id===row.id);
+     if(matches(previous)&&!matches(r)){
+      const view=new URL(readingPage.url);view.searchParams.set('mode','view');
+      go(view.pathname+view.search,{replace:true});
+      pop('已保存，这条共读不在原筛选结果中');
+      return;
+     }
+    }
+    go(originGrowth||history||fromEditor||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){
     if(context===readingPage&&status?.isConnected){
