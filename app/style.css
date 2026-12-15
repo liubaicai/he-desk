@@ -382,8 +382,8 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-count{display:flex;justify-content:space-evenly;gap:4px;flex-wrap:wrap;align-items:center;padding:4px;background:#fff6e8;border:1px solid #f0ddc8;border-radius:19px;color:#634e3d;box-shadow:0 2px 5px #946c4517;min-height:35px}
 .m04-count span{display:inline-flex;align-items:center;gap:3px;font-size:12px;white-space:nowrap}.m04-count span+span{border-left:1px solid #e4ccad;padding-left:8px}
 .m04-count img{width:16px;height:16px;object-fit:contain;margin-right:1px}.m04-count b{color:#255e7b;font-size:16px}
-.m04-tree{position:relative;isolation:isolate;aspect-ratio:12/11;margin:-11px -9px -26px;min-width:0}
-.m04-tree-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.m04-tree{position:relative;isolation:isolate;overflow:clip;aspect-ratio:12/11;margin:-11px -9px -26px;min-width:0}
+.m04-tree-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:translateY(-2.7%) scale(1.075);transform-origin:50% 63%}
 .m04-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-38%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;width:88px;padding:8px 1px 0;border-radius:18px;color:#583722;font-weight:800;line-height:1.08;text-align:center}
 .m04-node-art{position:absolute;left:50%;top:-19px;transform:translateX(-50%) rotate(-6deg);height:37px;width:37px;object-fit:contain;filter:drop-shadow(0 2px 2px #49391761)}
 .m04-node:nth-of-type(even) .m04-node-art{transform:translateX(-50%) rotate(7deg)}
