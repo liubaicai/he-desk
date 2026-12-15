@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,refundReadback,garmentCareReadback,bookCustodyReadback,readingEditReadback,wearEditReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1070,20 +1070,30 @@ function paintCareUndo(before,saved){
 }
 async function mutateGarment(button,row,change,message,{exit=false,deleted=false,onSaved}={}){
  if(!row||button.disabled||userFlow.session.account?.role==='viewer')return;
- const scope=context;
+ const scope=context,session=userFlow.session;
+ const active=()=>context===scope&&session===userFlow.session&&button.isConnected;
+ const checkCare=!deleted&&!exit&&!row.demo&&Number.isSafeInteger(row._rev)&&Object.keys(change).length===1&&careStates.includes(change.care)&&change.care!==row.care;
  if(garmentMutation?.scope===scope)return;
  const pending={scope};garmentMutation=pending;button.disabled=true;
  try{
   let saved;
   if(deleted)await remove('garments',row,{optimistic:true});
-  else saved=await save('garments',{...row,...change},{optimistic:true});
-  if(context!==scope)return;
+  else{
+   try{saved=await save('garments',{...row,...change},{optimistic:true,signal:checkCare?AbortSignal.timeout(10000):undefined});}
+   catch(e){
+    if(!checkCare||!active()||(e.status&&e.status<500))throw e;
+    pop('未收到回执，正在核对这件衣物，不会重复提交。');
+    saved=await garmentCareReadback(row,change.care,active).catch(()=>null);
+    if(!saved){if(active())pop('未能确认洗护状态，请先核对这件衣物。');return;}
+   }
+  }
+  if(!active())return;
   if(exit)go(wardrobeURL(scope.url.searchParams.get('from')==='list'?'/wardrobe/items':'/wardrobe',scope.url.searchParams));
   else render();
   pop(message);
   if(saved)onSaved?.(saved);
  }catch(e){
-  if(context!==scope)return;
+  if(!active())return;
   if([409,404].includes(e.status)){
    try{
     await refreshGarments();
