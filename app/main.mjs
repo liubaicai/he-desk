@@ -6,7 +6,7 @@ import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
-import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,bookEditReadingReturn} from './book-history.mjs';
+import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
@@ -3630,14 +3630,19 @@ async function submitted(e){
      ...(viewedEdition!==undefined?{viewedEdition}:{}),
      ...(!previous&&state.settings.childId?{childId:state.settings.childId}:{}),
      ...(outside?{bookId:null,editionId:o.editionId||null,...(!o.editionId?{editionName:o.editionName.trim(),editionIsbn:isbnKey(o.editionIsbn)}:{})}:{bookId:o.bookId,editionId:null})};
-    const canReadBack=!!previous&&!changed&&Number.isSafeInteger(previous._rev);
+    // Only confirm a missing response for the exact draft ID and the book/version
+    // that was shown. A manually named outside edition still uses explicit retry.
+    const knownTarget=!previous&&one(outside?'editions':'books',outside?o.editionId:o.bookId);
+    const receipt=previous&&!changed&&Number.isSafeInteger(previous._rev)?attempt:
+     knownTarget&&knownTarget.format!=='set'?{...attempt,...readingSnapshot(knownTarget),_rev:0}:null;
     let r;
-    try{r=await save('reading',attempt,{optimistic:true,signal:canReadBack?AbortSignal.timeout(10000):undefined});}
+    try{r=await save('reading',attempt,{optimistic:true,signal:AbortSignal.timeout(10000)});}
     catch(e){
-     if(!canReadBack||!active()||!(e instanceof TypeError||e.name==='TimeoutError'||e.status>=500))throw e;
-     reportReading(f,'未收到回执，正在核对原共读记录…');
-     r=await readingEditReadback(attempt,values,active).catch(()=>null);
-     if(!r){if(active())reportReading(f,'暂时无法确认这次修改，当前输入仍保留。请核对原记录后再保存。');return;}
+     if(!receipt||!active()||!(e instanceof TypeError||e.name==='TimeoutError'||e.status>=500))throw e;
+     reportReading(f,'未收到回执，正在核对这次共读记录…');
+     r=await readingEditReadback(receipt,values,active).catch(()=>null);
+     if(!r){if(active())reportReading(f,previous?'暂时无法确认这次修改，当前输入仍保留。请核对原记录后再保存。':
+      '暂时无法确认这次共读，当前输入仍保留。重试原内容不会重复新增。');return;}
     }
     let editionKnown=!!one('editions',r.editionId);
     if(outside&&!editionKnown){try{await refreshReadingInputs();editionKnown=!!one('editions',r.editionId);}catch{}}
@@ -3676,7 +3681,7 @@ async function submitted(e){
       f.pendingEdition={select,option,...e.edition};
       confirmEdition.hidden=false;
       reportReading(f,e.message+' 当前：'+e.edition.label);
-     }else reportReading(f,e.status?e.message:e instanceof TypeError?'未收到保存确认。保留当前内容，再点保存不会重复新增。':e.message,e.status===409);
+     }else reportReading(f,e.status?e.message:e instanceof TypeError||e.name==='TimeoutError'?'未收到保存确认。保留当前内容，再点保存不会重复新增。':e.message,e.status===409);
     }
    }finally{resume?.();}
    return;
