@@ -1993,8 +1993,9 @@ async function click(e){
   }
   case 'book-check-scan':openISBN('check');break;
   case 'book-check-title-hint':{
-   const input=app.querySelector('[data-form="book-check"] input[name=q]');
-   if(context.page?.id==='M26'&&input&&v){input.value=v;input.focus();}
+   const input=context.page?.id==='M26'?app.querySelector('[data-form="book-check"] input[name=q]'):
+    context.page?.id==='M22'?app.querySelector('.m22-more form[data-form="search"] input[name=q]'):null;
+   if(input&&v){input.value=v;input.focus();}
    break;
   }
   case 'book-check-cover':openCoverCompare(v);break;

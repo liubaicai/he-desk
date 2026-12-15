@@ -817,12 +817,15 @@ function bookCard(b,sub='',side=''){
 const versionFields=['name','author','translator','publisher','edition','isbn','language','tag','toc','summary','medium','minMonths','maxMonths'];
 const pathForDraft=(id,step='review')=>'/books/drafts/'+encodeURIComponent(id)+'/'+step;
 const related=q=>candidates(list('books'),q,{archive:list('books',{archive:true})});
+const titleHintPanel=(similar,note)=>similar.length?'<section class="m26-title-hints"><b>也可以核对相近书名</b><p>'+note+'</p><div>'+similar.map(name=>control(tx(name),'book-check-title-hint',name,'tiny')).join('')+'</div></section>':'';
+
 function matches({id,url:u,canEdit=true}){
  const d=one('drafts',id),header=`<header class="m22-head"><a href="${d?'/books/new?draftId='+encodeURIComponent(id):'/drafts'}" class="m22-back" aria-label="返回">${icon('back')}</a><h1>确认书目版本</h1>${media('decorations/m22-matches-shelf-original.webp','m22-decor')}</header>`;
  if(!d||d.kind!=='books')return header+blank('没有找到这次录入草稿',btn('重新录入','/books/new','primary'));
  const p=u.searchParams,q=bookMatchQuery(p,d),hits=matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q);
  const queryText=(p.get('q')||'').trim().slice(0,140),searchISBN=isbnKey(queryText);
  const conflictingSearch=q.verified&&searchISBN&&searchISBN!==q.verified;
+ const similar=queryText&&!q.isbn&&!q.invalid&&!hits.length?nearbyBookTitles([...list('books'),...list('editions')],queryText):[];
  const clearSearch=new URL(u);clearSearch.searchParams.delete('q');clearSearch.searchParams.set('search','1');
  const options=hits.filter(h=>h.selectable),requested=p.get('pick'),h=options.find(x=>x.key===requested||x.source==='owned'&&x.book.id===requested)||(!requested?options.find(x=>x.book.id===d.chosenFrom&&x.source===(d.editionSelection?.source||'owned'))||options[0]:null);
  const evidence=bookEvidenceURL('/books/check',p,id,{from:'matches'}),coverKind=d.photo&&d.photo===d.editionSelection?.cover?'候选版本封面':d.editionNeedsReview||d.chosenFrom&&!d.editionSelection?'待核对的封面':d.photo?.startsWith('/api/media/')?'你拍摄的封面':'草稿封面';
@@ -852,7 +855,8 @@ function matches({id,url:u,canEdit=true}){
  (clues?`<details class="m22-clues"><summary>查看 ${other.length} 条核对线索</summary><div>${clues}</div></details>`:'')+
  `<details class="m22-more"${q.invalid||queryText||p.get('search')==='1'?' open':''}><summary>搜索其它书目</summary>
   <form data-form="search" role="search" class="search">${icon('search')}<input type="search" aria-label="补充书名或有效 ISBN" name="q" maxlength="140" placeholder="补充书名或有效 ISBN" value="${tx(queryText)}"><button class="btn tiny" type="submit">搜索</button></form>
-  ${queryText?'<a class="btn tiny m22-clear-search" data-m22-clear href="'+tx(clearSearch.pathname+clearSearch.search)+'">清除搜索词</a>':''}</details>
+  ${queryText?'<a class="btn tiny m22-clear-search" data-m22-clear href="'+tx(clearSearch.pathname+clearSearch.search)+'">清除搜索词</a>':''}
+  ${titleHintPanel(similar,'选中只填回搜索框，不会选择版本或修改草稿。')}</details>
  <div class="m22-tail">${btn('查看重复证据',evidence,'tiny')}${q.isbn?btn('查馆外书目','/books/recommendations?mode=discover&isbn='+encodeURIComponent(q.isbn),'tiny'):''}</div>
  ${demo()?'<p class="m22-demo">M22 · 演示数据</p>':''}`;
 }
@@ -892,7 +896,7 @@ function duplicates({url:u,canEdit=true}){
    ${exact.length>1?`<details class="m26-copies"><summary>查看其它同版记录</summary>${exact.slice(1).map(row).join('')}</details>`:''}</section>`:'';
  const other=editions.length+members.length+topics.length+history.length;
  const similar=valid&&!draft&&!candidate&&!q.isbn&&!exact.length&&!other?nearbyBookTitles(active,q.name):[];
- const hintTitles=similar.length?'<section class="m26-title-hints"><b>也可以核对相近书名</b><p>这不是同版或持有证据。选中只填入搜索框。</p><div>'+similar.map(name=>control(tx(name),'book-check-title-hint',name,'tiny')).join('')+'</div></section>':'';
+ const hintTitles=titleHintPanel(similar,'这不是同版或持有证据。选中只填入搜索框。');
  const feedback=q.conflict?'输入的 ISBN 与当前号码不同，请核对后重新查。':q.invalid?'ISBN 校验不通过，请更正后重新查。':p.has('draftId')&&!draft?'原草稿已不可用，可独立查询，不会更改原记录。':'';
  const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}">${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/m26-check-shelf-original.webp','m26-shelf-decor')}<h1>买前查重与重复结果</h1></header>
  <div class="m26-query">
