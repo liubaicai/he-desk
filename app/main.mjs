@@ -1616,7 +1616,7 @@ async function click(e){
   }
   case 'delete-draft':{
    const d=one('drafts',v),before=context;
-   if(!d||userFlow.session.account?.role==='viewer'||b.disabled||!confirm('丢弃这份未提交草稿？已入库记录不会删除。未引用照片需在资产管理另行清理。'))return;
+   if(!d||userFlow.session.account?.role==='viewer'||b.disabled||!confirm('丢弃这份草稿？只丢弃草稿，不删除已入库衣物。未引用照片需在资产管理另行清理。'))return;
    b.disabled=true;
    try{await remove('drafts',d,{optimistic:true});if(context===before){render();pop('已丢弃草稿');}}
    catch(e){if(context===before&&e.status===409){await reloadFamily();if(context===before){render();pop('草稿已变化，没有丢弃。请查看最新内容。');}}else throw e;}
