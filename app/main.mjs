@@ -3699,23 +3699,26 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('invalid',e=>{if(e.target.closest('#m11-editor,.m17-main,.m18-form,#m23-editor'))for(let node=e.target.closest('details');node;node=node.parentElement.closest('details'))node.open=true;},true);
 document.addEventListener('submit',e=>submitted(e).catch(x=>pop(x.message)));
+function renderHelpWithoutHousehold(session){
+ if(!manifest)return false;
+ const target=match(new URL(location.href));
+ if(target.page?.id!=='M50')return false;
+ // Public help does not depend on a working login or on private household records.
+ context=target;
+ publicHelpOnly=startupBlocked=true;
+ const display=readDeviceDisplay(session?.account?.id);
+ document.documentElement.dataset.scale=display.displayScale;
+ document.documentElement.dataset.motion=display.motion;
+ app.innerHTML='<main class="m50-main">'+view({...target,settingsIdentity:session||{mode:'mail',account:null},appVersion:manifest.appVersion})+'</main>';
+ const hash=target.url.hash.slice(1);
+ if(hash)requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView());
+ return true;
+}
+let firstSession;
 try{
  if(!manifest)startupFallback();else {
-  const session=await refreshUser(firstRead.signal);
-  try{await init(session.mode==='local'||!!session.account?.home,firstRead.signal);}
-  catch(error){
-   const target=match(new URL(location.href));
-   if(target.page?.id!=='M50')throw error;
-   // Help is public; do not render other pages with the unavailable household state.
-   context=target;
-   publicHelpOnly=startupBlocked=true;
-   const display=readDeviceDisplay(session.account?.id);
-   document.documentElement.dataset.scale=display.displayScale;
-   document.documentElement.dataset.motion=display.motion;
-   app.innerHTML='<main class="m50-main">'+view({...target,settingsIdentity:session,appVersion:manifest.appVersion})+'</main>';
-   const hash=target.url.hash.slice(1);
-   if(hash)requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView());
-  }
-  if(!publicHelpOnly)render();
+  firstSession=await refreshUser(firstRead.signal);
+  await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal);
+  render();
  }
-}catch{startupFallback();}finally{clearTimeout(firstReadTimer);}
+}catch{if(!renderHelpWithoutHousehold(firstSession))startupFallback();}finally{clearTimeout(firstReadTimer);}
