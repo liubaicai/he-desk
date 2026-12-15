@@ -199,8 +199,10 @@ function renderPage(scroll=false,m46Selection){
 
  if(isMedia(context)){
   mediaRows=null;mediaLastSync=null;mediaBusy=false;
-  if(['M13','M47'].includes(context.page.id))mediaTimer=setInterval(fetchMedia,2500);
-  void fetchMedia();
+  if(['M13','M47'].includes(context.page.id)){
+   mediaTimer=setInterval(()=>{if(!document.hidden)void fetchMedia();},2500);
+   if(!document.hidden)void fetchMedia();
+  }else void fetchMedia();
  }
  if(today&&userFlow.session.account?.role!=='viewer')void loadHomePending(context,app.querySelector('[data-home-pending]'));
  if(m52&&userFlow.session.account?.role!=='viewer'){
@@ -356,6 +358,9 @@ async function fetchMedia(){
   }
  }finally{if(timeout!==null)clearTimeout(timeout);if(context===current&&mediaLoad===ctl)mediaBusy=false;}
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&['M13','M47'].includes(context?.page?.id))void fetchMedia();
+});
 window.addEventListener('popstate',()=>publicHelpOnly?location.reload():render(true));
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.textContent='封面待补';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.textContent='封面未记录';e.target.replaceWith(span);}if(e.target.matches?.('img.m27-cover')){const span=document.createElement('span');span.className='m27-cover m27-fallback';span.setAttribute('aria-label','暂无封面');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m26-cover')){const span=document.createElement('span');span.className='m26-cover m26-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover')){const span=document.createElement('span');span.className=e.target.className+' m25-fallback';span.setAttribute('aria-label','封面待补');span.textContent='▤';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement.querySelector('.m24-empty');if(fallback)fallback.hidden=false;e.target.remove();}if(e.target.matches?.('[data-shelf-photo]'))e.target.remove();if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 function modal(title,body){
