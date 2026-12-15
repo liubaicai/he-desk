@@ -23,7 +23,7 @@ export async function decodeLocalPhoto(file,type){
   const image=await createImageBitmap(file);
   return {image,width:image.width,height:image.height,release:()=>image.close()};
  }catch{}
- const url=URL.createObjectURL(file.type?file:file.slice(0,file.size,type));
+ const url=URL.createObjectURL(file.type===type?file:file.slice(0,file.size,type));
  const release=()=>URL.revokeObjectURL(url);
  try{
   const image=await new Promise((resolve,reject)=>{

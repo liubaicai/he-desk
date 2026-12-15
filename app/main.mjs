@@ -435,12 +435,15 @@ document.addEventListener('change',async e=>{
  finally{if(f.scanAbort===aborter)f.scanAbort=null;photo?.release();}
 });
 async function imageFile(file){
- if(/\.(?:heic|heif)$/i.test(file?.name||'')||/^image\/(?:heic|heif)(?:-sequence)?$/i.test(file?.type||''))throw Error('暂不支持 HEIC / HEIF，请从相册改选 JPEG、PNG 或 WebP');
  if(file.size>20*1024*1024)throw Error('请选 20 MB 以内的照片');
- // A file picker can omit the media type; only recognize the existing supported signatures.
- const type=file.type||await localPhotoTypeFromBytes(file);
- if(!['image/jpeg','image/png','image/webp'].includes(type))throw Error('请选择 JPEG、PNG 或 WebP');
- const photo=await decodeLocalPhoto(file,type);
+ // Camera/albums can omit the MIME type or retain the HEIC label after JPEG conversion.
+ // The original bytes, not the label, must be supported before replacing the preview.
+ const hintedHEIC=/\.(?:heic|heif)$/i.test(file.name)||/^image\/(?:heic|heif)(?:-sequence)?$/i.test(file.type);
+ const heicError='暂不支持 HEIC / HEIF，请从相册改选 JPEG、PNG 或 WebP';
+ const type=await localPhotoTypeFromBytes(file);
+ if(!type)throw Error(hintedHEIC?heicError:'不能打开这张照片，请改选 JPEG、PNG 或 WebP');
+ let photo;
+ try{photo=await decodeLocalPhoto(file,type);}catch(error){if(hintedHEIC)throw Error(heicError);throw error;}
  try{
   const {width,height,image}=photo,cv=document.createElement('canvas'),s=Math.min(1,1080/Math.max(width,height));
   cv.width=Math.max(1,Math.round(width*s));cv.height=Math.max(1,Math.round(height*s));
