@@ -755,11 +755,11 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  ${growth.length?`<div class="m24-tags">${growth.map(tag=>`<a href="/growth/nodes/${encodeURIComponent(tag)}">${growthIcon(tag)}${tx(tag)}</a>`).join('')}</div>`:''}
  <div class="m24-stock"><p><span aria-hidden="true">⌂</span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
  ${purchase?`<a href="/spending/purchases/${encodeURIComponent(purchase.id)}"><span aria-hidden="true">◇</span><strong>${tx(price)}</strong></a>`:set.length?`<a href="/book-sets/${encodeURIComponent(set[0].id)}">整套购买 · 到套装主记录补充</a>`:`<p><span aria-hidden="true">◇</span>${price}</p>`}</div></div></section>
- <section class="m24-reading"><h2>${media('decorations/decoration-little-book.svg')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
+ <section class="m24-reading"><h2>${media('decorations/m24-reading-book-original.webp')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
  ${readingScope?`<p class="m24-reading-scope" data-m24-reading-scope>同版共读汇总 · 含${tx(readingScope)}。</p>`:''}
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
- <div class="m24-reactions"><p><i aria-hidden="true">♡</i><span>孩子最近喜好</span><b>${reactionDay?tx(reaction.moods.join('、'))+' · <time datetime="'+tx(reaction.date)+'">'+tx(reactionDay)+'</time>':reading.length?'暂未记录喜好':'未读'}</b></p>
- <p><i aria-hidden="true">⋯</i><span>家长评价</span><strong>${parent?tx(parent.parentReview):'暂未记录'}</strong></p></div></section>
+ <div class="m24-reactions"><p>${media('decorations/m24-reading-child-original.webp')}<span>孩子最近喜好</span><b>${reactionDay?tx(reaction.moods.join('、'))+' · <time datetime="'+tx(reaction.date)+'">'+tx(reactionDay)+'</time>':reading.length?'暂未记录喜好':'未读'}</b></p>
+ <p>${media('decorations/m24-reading-chat-original.webp')}<span>家长评价</span><strong>${parent?tx(parent.parentReview):'暂未记录'}</strong></p></div></section>
  <div class="m24-quick"><a href="${tx(history)}">${icon('book-open')}<b> ${isbn?'同版阅读历史':'阅读历史'}</b>${arrow}</a><a href="${growth.length===1?'/growth/nodes/'+encodeURIComponent(growth[0]):'/growth'}">${media('decorations/decoration-sprout.svg')}<b>相关成长主题</b>${arrow}</a></div>`+
  fold('目录与来源 · '+(b.demo?'演示资料':source&&!unverifiedLink?'已登记':'待核实'),'book-set',
  `<p>${tx([b.publisher,b.translator,b.language,b.isbn&&'ISBN '+b.isbn].filter(Boolean).join(' · ')||'书目信息待补')}</p>
