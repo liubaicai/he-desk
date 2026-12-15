@@ -2153,6 +2153,15 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m48-tag[data-disposition=gifted]{background:#fceedf;color:#935022}
 .m48-row .m48-purchase-retained{display:flex;gap:4px;align-items:center;margin:3px 0;color:#695444}
 .m48-purchase-retained .icon{width:13px;height:13px;flex:none}
+.m48-item-body{position:relative;min-width:0}
+.m48-item-body:has(.m48-row-menu){padding-inline-end:43px}
+.m48-row-menu{position:absolute;right:-2px;top:-3px;z-index:2}
+.m48-row-menu[open]{z-index:3}
+.m48-row-menu summary{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;list-style:none;color:#685449;cursor:pointer}
+.m48-row-menu summary::-webkit-details-marker{display:none}
+.m48-row-menu[open] summary{background:#f3e6da}
+.m48-row-tools{position:absolute;top:calc(100% + 3px);right:0;display:grid;gap:4px;min-width:98px;padding:5px;border:1px solid #e8d4c1;border-radius:12px;background:#fffaf5;box-shadow:0 4px 14px #63451926}
+.m48-row-tools .btn{min-height:44px;justify-content:center;white-space:nowrap}
 .m48-row small,.m48-foot{display:block;font-size:11px;color:#66574e}
 .m48-actions{display:flex;gap:5px;flex-wrap:wrap}
 .m48-actions .btn,.m48-foot .btn{min-height:44px}

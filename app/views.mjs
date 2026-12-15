@@ -2405,16 +2405,18 @@ function archive({canEdit,url}){
   const memories=cloth?btn('查看回忆',wearPath({garment:r.id,archiveScope:new URLSearchParams({garmentId:r.id,...Object.fromEntries(archiveFilters(p))}).toString()}),'tiny'):
    r.format==='set'?btn('查看册目',rowURL(kind,r),'tiny'):btn('查看回忆','/reading-logs?'+new URLSearchParams({bookId,archiveScope}),'tiny');
   const anchor=archiveRowId(kind,r.id),reviewFit=canEdit&&cloth&&r.archived&&(!r.lifecycle||r.lifecycle==='在用')&&archiveValue(r,kind)==='small';
+  const rowMenu=canEdit&&r.archived&&!reviewFit?'<details class="m48-row-menu" name="m48-row-menu"><summary aria-label="'+tx('管理归档：'+r.name)+'"><svg aria-hidden="true" width="20" height="12" viewBox="0 0 20 12" fill="currentColor"><circle cx="3" cy="6" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="17" cy="6" r="1.6"/></svg></summary><div class="m48-row-tools">'+
+   btn('查看详情',rowURL(kind,r),'tiny')+control(cloth&&r.lifecycle&&r.lifecycle!=='在用'?'解除归档':'恢复使用','m48-review',kind+':'+r.id,'tiny')+'</div></details>':'';
   const restorePanel=reviewFit?'<aside class="m48-fit-review"><p><span aria-hidden="true">ⓘ</span>恢复前请重新确认尺码和洗护状态。</p><div>'+
    control('恢复使用','m48-review',kind+':'+r.id,'tiny primary')+btn('查看详情',rowURL(kind,r),'tiny m48-fit-detail')+'</div></aside>':'';
   return '<article class="m48-row'+(url.hash==='#'+anchor?' m48-returned':'')+'" id="'+tx(anchor)+'">'+(img(r.photo,'','m48-thumb')||'<span class="m48-thumb">'+icon(cloth?'nav-wardrobe-outline':'book-open')+'</span>')+
-   '<div><a class="m48-item-title" href="'+tx(rowURL(kind,r))+'">'+tx(r.name)+'</a><span class="m48-tag" data-disposition="'+archiveValue(r,kind)+'">'+archiveReason(r,kind)+'</span>'+
+   '<div class="m48-item-body"><a class="m48-item-title" href="'+tx(rowURL(kind,r))+'">'+tx(r.name)+'</a><span class="m48-tag" data-disposition="'+archiveValue(r,kind)+'">'+archiveReason(r,kind)+'</span>'+rowMenu+
    '<small>'+tx([r.category,r.size].filter(Boolean).join(' · '))+'</small>'+
    (r.archived&&isoDate(r.archivedOn)?'<small class="m48-archive-day">归档于 <time datetime="'+tx(r.archivedOn)+'">'+tx(r.archivedOn)+'</time></small>':'')+
    '<small>'+(count?(cloth?'曾穿着 ':'共读 ')+count+' 次':'历史记录继续保留')+'</small>'+
    (retainedPurchases.has(kind+':'+r.id)?'<small class="m48-purchase-retained">'+icon('observation')+'已保留购买记录</small>':'')+
    '<div class="m48-actions">'+memories+
-   (canEdit&&!reviewFit?(r.archived?control(cloth&&r.lifecycle&&r.lifecycle!=='在用'?'解除归档':'恢复使用','m48-review',kind+':'+r.id,'tiny primary'):btn('核对去向',rowURL(kind,r),'tiny primary')):'')+'</div></div>'+restorePanel+'</article>';
+   (canEdit&&!reviewFit&&!r.archived?btn('核对去向',rowURL(kind,r),'tiny primary'):'')+'</div></div>'+restorePanel+'</article>';
  }).join('');
  return head+'<section class="m48-hero">'+media('decorations/m48-archive-chest-original.webp','m48-chest')+
  (type==='garments'?'<h2 class="m48-wardrobe-title">小小衣服，<br>装着长大的回忆。</h2>':'<h2>把用过的好物留在回忆里</h2>')+
