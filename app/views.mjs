@@ -1167,7 +1167,7 @@ function compare({url:u,canEdit=true}){
  <div class="m27-actions">${wish}${btn(direct?'↶ 返回馆外书目':'↶ 返回查重',back,'m27-return')}</div>`+
  choose+(demo()?'<small class="m27-demo">M27 · 演示数据</small>':'');
 }
-function recommendations({url:u,canEdit=true}){
+function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
  const q=u.searchParams, mode=q.get('mode')==='discover'?'discover':'owned',discover=mode==='discover';
  const tag=q.get('tag')??state.settings.readingTheme??'',lang=q.get('language')??state.settings.readingLanguage??'';
  const born=state.settings.birth,today=day(),asMonth=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7));
@@ -1220,7 +1220,7 @@ function recommendations({url:u,canEdit=true}){
   const local=checked?[...held.map(x=>[x,'藏书',bookPath(x)]),...archived.map(x=>[x,'曾持有',bookURL(x)]),...published.map(x=>[x,'馆外书目','/catalog/books/'+encodeURIComponent(x.id)+'?'+new URLSearchParams({fromLocalISBN:exactISBN,fromRecommendation:listOrigin})])].filter(([x])=>isbnKey(x.isbn)===exactISBN):[];
   const exact=checked?card(`<h2>本机 ISBN 结果</h2><p>${tx(exactISBN)} · 不受推荐筛选影响</p>`+
     (local.length?local.map(([x,label,link])=>item(label+' · '+x.name,link)).join(''):'<p>本机未核实到同版；不代表没有这本书。</p>'),'m28-exact'):'';
-  const formLookup=`<form class="stack m28-lookup" data-form="catalog-lookup">${field('按 ISBN 查书目','isbn',searchISBN,'text','inputmode="numeric" required maxlength="25"')}<div class="line wrap"><button class="btn tiny" type="submit" value="local">查本机</button>${canEdit?'<button class="btn tiny" type="submit" value="outside">查外部目录</button>':''}</div><small>${canEdit?'如已配置目录，点击外部查询才提交公开 ISBN，不发送照片或家庭资料。':'仅查看本机书目。'}</small><p role="status" class="m28-lookup-status" data-m28-local-status hidden></p></form>`;
+  const formLookup=`<form class="stack m28-lookup" data-form="catalog-lookup">${field('按 ISBN 查书目','isbn',searchISBN,'text','inputmode="numeric" required maxlength="25"')}<div class="line wrap"><button class="btn tiny" type="submit" value="local">查本机</button>${canEdit&&catalogLookupAvailable?'<button class="btn tiny" type="submit" value="outside">查外部目录</button>':''}</div><small>${canEdit&&catalogLookupAvailable?'只有点击外部查询才提交公开 ISBN，不发送照片或家庭资料。':canEdit?'未配置外部目录。可查小屋已有书目，或手动登记。':'仅查看本机书目。'}</small><p role="status" class="m28-lookup-status" data-m28-local-status hidden></p></form>`;
   return intro+
     (results.length?results.slice(0,12).map(catalogueCard).join(''):
        blank('还没有符合条件的馆外书目','<p>可改筛选或按 ISBN 查找。外部目录不影响家中轮读。</p>'))+

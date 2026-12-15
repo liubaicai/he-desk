@@ -4031,7 +4031,7 @@ async function submitted(e){
    const isbn=isbnKey(o.isbn);
    if(!isbn)throw Error('ISBN 校验未通过，请检查数字及末位');
    const source=context;
-   if(e.submitter?.value==='local'){
+   if(e.submitter?.value!=='outside'){
     const active=()=>source===context&&f.isConnected&&isbnKey(f.elements.isbn.value)===isbn;
     const status=f.querySelector('[data-m28-local-status]'),exact=app.querySelector('.m28-exact');
     if(exact)exact.hidden=true;
@@ -4043,6 +4043,9 @@ async function submitted(e){
      go(u.pathname+u.search+'#m28-lookup');
     }catch{if(source===context&&f.isConnected)status.textContent='暂时无法读取本机书目，号码已保留。请重试；不能判断是否有同版。';}
     return;
+   }
+   if(!manifest.catalogLookupAvailable||userFlow.session.account?.role==='viewer'){
+    pop('外部目录未启用，可以查本机或手动登记。');return;
    }
    if(f.dataset.pending===isbn)return;
    f.dataset.pending=isbn;

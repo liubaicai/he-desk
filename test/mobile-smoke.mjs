@@ -537,7 +537,11 @@ try{
  await snap('catalog-isbn-protected');
  const discovery='/books/recommendations?mode=discover&isbn='+isbn;
  await open(discovery,'手动登记馆外书目');
- await js('document.querySelector("form[data-form=catalog-lookup]").requestSubmit()');await wait('document.querySelector("#notice").textContent.includes("外部目录未配置")');
+ const lookupBefore=requests.filter(x=>x===origin+'/api/catalog/lookup').length;
+ await js('document.querySelector("form[data-form=catalog-lookup]").requestSubmit()');
+ await wait('!!document.querySelector(".m28-exact")&&location.search.includes("checked=1")');
+ assert.equal(requests.filter(x=>x===origin+'/api/catalog/lookup').length,lookupBefore);
+ assert(await js('!document.querySelector(".m28-lookup button[value=outside]")&&document.querySelector(".m28-lookup").textContent.includes("未配置外部目录")'));
  const readingBefore=await (await fetch(origin+'/api/records')).json();
  await fill('form[data-form=catalog-add] [name=name]',title+'（立体版）');
  await fill('form[data-form=catalog-add] [name=author]','Eric Carle');
