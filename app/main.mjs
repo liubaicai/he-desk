@@ -957,7 +957,7 @@ async function familyAction(a,b,v){
  case 'family-revoke':if(confirm('撤销后此邀请将不能使用。继续？')){const before=context;await familyRequest('revoke-invite',{id:v});if(userFlow.inviteId===v)clearInviteShare();if(before===context)render();}return;
  case 'family-role':{
   const member=userFlow.page?.members.find(x=>x.id===v);if(!member)return;
-  modal('管理 '+tx(member.nickname),'<form class="family-form" data-form="family-role" data-id="'+tx(v)+'"><label class="field">角色<select name="role">'+[['admin','管理员'],['editor','编辑'],['viewer','只读'],['remove','移除成员']].map(([r,n])=>'<option value="'+r+'" '+(r===member.role?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button type="submit" class="btn primary">确认修改</button></form>');return;
+  modal('管理 '+tx(member.nickname),'<form class="family-form" data-form="family-role" data-id="'+tx(v)+'" data-expected-role="'+tx(member.role)+'"><label class="field">角色<select name="role">'+[['admin','管理员'],['editor','编辑'],['viewer','只读'],['remove','移除成员']].map(([r,n])=>'<option value="'+r+'" '+(r===member.role?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p data-m41-role-status role="status" hidden></p><button type="submit" class="btn primary">确认修改</button><button type="button" class="btn" data-action="m41-reload-members" hidden>重新读取成员</button></form>');return;
  }
  case 'family-copy':{
   const before=context,field=document.getElementById('family-share'),id=userFlow.inviteId;
@@ -1576,6 +1576,7 @@ async function click(e){
    }finally{if(b.isConnected)b.disabled=false;}
    break;
   }
+  case 'm41-reload-members':if(context.page?.id==='M41'&&b.closest('[data-form=family-role]'))render();break;
   case 'close':sheet.close();break;
   case 'outfit-favorite':await favoriteOutfit(b,v);break;
   case 'm15-pick':await openOutfitPicker(b,v);break;
@@ -3429,8 +3430,30 @@ async function submitted(e){
    return;
   }
   if(m==='family-role'){
+   const scope=inviteScope(),page=context,expectedRole=f.dataset.expectedRole,button=f.querySelector('[type=submit]'),status=f.querySelector('[data-m41-role-status]');
+   if(!scope||page.page?.id!=='M41'||f.dataset.saving||f.dataset.blocked||!['admin','editor','viewer'].includes(expectedRole))return;
+   if(o.role===expectedRole){sheet.close();return;}
    if(o.role==='remove'&&!confirm('移除后，此家长将立即失去对小屋的访问权限。继续？'))return;
-   await familyRequest('member',{...o,id});await reloadFamily();render();pop('成员权限已更新');return;
+   const active=()=>page===context&&f.isConnected&&sheet.open;
+   const report=text=>{if(active()){status.hidden=false;status.textContent=text;}};
+   f.dataset.saving='yes';
+   const resume=pauseSubmittedInputs(f);
+   let saved=false,blocked=false;
+   try{
+    await familyRequest('member',{role:o.role,id,expectedRole},AbortSignal.timeout(12000),{'x-he-invite-scope':scope});
+    saved=true;
+    if(active()){await reloadFamily(AbortSignal.timeout(11000));if(active()){render();pop('成员权限已更新');}}
+   }catch(err){
+    if(!active())return;
+    if(saved){blocked=true;report('角色已保存，成员列表暂未刷新。请重新读取成员。');}
+    else if(err.status===409){render();pop(err.message);}
+    else if(!err.status||err.status>=500){blocked=true;report('没有收到确认。没有自动重试，请重新读取成员核对。');}
+    else report(err.message);
+   }finally{
+    resume();delete f.dataset.saving;
+    if(blocked&&button.isConnected){f.dataset.blocked='yes';button.disabled=true;f.querySelector('[data-action=m41-reload-members]').hidden=false;}
+   }
+   return;
   }
   if(m==='family-paste'){
    let u;try{u=new URL(o.url,location.origin);}catch{throw Error('请粘贴有效的家庭邀请链接');}

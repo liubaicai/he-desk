@@ -226,10 +226,11 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
    requireAdmin(u);run('UPDATE invites SET revoked=1 WHERE id=? AND home=? AND used_by IS NULL',String(d.id||''),u.home);return reply();
   }
   if(path==='member'){
-   requireAdmin(u);
+   requireAdmin(u);checkInviteScope();
    if(d.role!=='remove'&&!['admin',...roles].includes(d.role))throw pass(400,'请选择成员角色');
    const member=get('SELECT * FROM memberships WHERE user=? AND home=?',String(d.id||''),u.home);
    if(!member)throw pass(404,'成员不在此家庭');
+   if(d.expectedRole!==undefined&&d.expectedRole!==member.role)throw pass(409,'该成员的角色已在另一处更改，请核对后再操作。');
    if(member.role==='admin'&&d.role!=='admin'&&get("SELECT count(*) AS n FROM memberships WHERE home=? AND role='admin'",u.home).n<=1)throw pass(409,'必须保留至少一位家庭管理员');
    if(d.role==='remove')run('DELETE FROM memberships WHERE user=?',member.user);
    else run('UPDATE memberships SET role=? WHERE user=?',d.role,member.user);
