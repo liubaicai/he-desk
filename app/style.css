@@ -2703,3 +2703,7 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m18-modes a,.m18-no-hours a,.m18-row .field :is(select,input),.m18-space label span,.m18-location input[name=city],.m18-fields .m18-manual .field :is(input,select){min-height:44px}
 .m18-row .field :is(select,input),.m18-fields .m18-manual .field :is(input,select){font-size:16px}
 .m18-location summary,.m18-fields .m18-manual summary{align-content:center;min-height:44px}
+
+/* M32: let parents reach the observation inputs without precision taps. */
+.m32-date,.m32-tag,.m32-date>input,.m32-tag>select,.m32-choice label span,.m32-pick label,.m32-extra>summary,.m32-delete{min-height:44px}
+.m32-date>input,.m32-tag>select,.m32-event textarea,.m32-extra .field input{font-size:16px}
