@@ -126,6 +126,13 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
  return path+(query.size?'?'+query:'');
 }
+export function bookDraftEvidenceURL(path,params,draft,extra={}){
+ const book=draft?.kind==='books'?draft:null;
+ const safe=new URLSearchParams(params);
+ if(!book&&safe.has('draftId'))for(const key of ['fromWishlist','wishStatus','wishQ'])safe.delete(key);
+ const target=bookEvidenceURL(path,safe,book?.id,extra);
+ return book?bookDraftContinuationLink(target,params,book):target;
+}
 export function bookCheckQuery(params,draft=null,reference=null){
  const raw=(params.get('q')||'').trim().slice(0,140),typed=(params.get('isbn')||'').trim().slice(0,26);
  const given=isbnKey(raw),explicit=isbnKey(typed),verified=verifiedBookISBN(draft);
