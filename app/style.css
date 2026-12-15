@@ -2707,3 +2707,10 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 /* M32: let parents reach the observation inputs without precision taps. */
 .m32-date,.m32-tag,.m32-date>input,.m32-tag>select,.m32-choice label span,.m32-pick label,.m32-extra>summary,.m32-delete{min-height:44px}
 .m32-date>input,.m32-tag>select,.m32-event textarea,.m32-extra .field input{font-size:16px}
+
+/* M30: the invisible native input must not overlap the next choice. */
+.m30-datebox,.m30-fold summary,.m30-option>span,.m30-clear button,.m30-delete{min-height:44px}
+.m30-option input{inset:0;transform:none;height:100%}
+.m30-datebox>input,.m30-fold-body :is(input,select,textarea){font-size:16px}
+.m30-clear button{padding-inline:5px}
+.m30-clear button,.m30-option input{touch-action:manipulation}
