@@ -111,6 +111,9 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
   const expectedAccount=req.headers['x-he-account-context'];
   if(expectedAccount!==undefined&&(local||!u?.id||u.id!==expectedAccount))
    throw pass(409,'登录账号已变化，请重新打开账号页面');
+  const expectedHousehold=req.headers['x-he-household-action-scope'];
+  if(expectedHousehold!==undefined&&(local||!u?.home||expectedHousehold!==JSON.stringify([u.id,u.home,u.role])))
+   throw pass(409,'登录的小屋或角色已变化，请重新打开家庭成员');
   if(path==='code'){
    if(local||!deliver)throw pass(503,'邮箱服务尚未配置');
    const purpose=d.purpose||'login';

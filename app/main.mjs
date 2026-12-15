@@ -66,6 +66,7 @@ function updateEditorPhotoRevision(mode,before,after){
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const mainTabResume=createMainTabResume(),tabScope=()=>mainTabScope(userFlow.session,state.settings.childId||'home');
 const accountContextHeaders=(id=userFlow.session.account?.id)=>userFlow.session.mode==='mail'&&id?{'x-he-account-context':id}:{};
+const householdActionHeaders=()=>{const scope=householdReadScope(userFlow.session);return scope?{'x-he-household-action-scope':scope}:{};};
 const routes=(manifest?.pages||[]).flatMap(page=>page.routes.map(path=>({page,path,bits:path.split('/').slice(1)}))).sort((a,b)=>b.bits.filter(x=>!x.startsWith(':')).length-a.bits.filter(x=>!x.startsWith(':')).length);
 function match(u){
  const missing=()=>({page:manifest?.pages?.find(x=>x.id==='M51')||{id:'M51',name:'异常页'},url:u});
@@ -1184,7 +1185,7 @@ async function familyAction(a,b,v){
   return;
  }
  case 'family-leave':
-  if(confirm('退出后将不能再访问小屋记录。共享记录会保留。继续？')){await familyRequest('leave',{});await reloadFamily();go('/onboarding',{replace:true});}return;
+  if(confirm('退出后将不能再访问小屋记录。共享记录会保留。继续？')){await familyRequest('leave',{},undefined,householdActionHeaders());await reloadFamily();go('/onboarding',{replace:true});}return;
  case 'family-security':{
   const change=v==='change-email', account=userFlow.session.account;
   if(!account?.id)return;
@@ -3882,7 +3883,7 @@ async function submitted(e){
    if(u.origin!==location.origin||!/^\/invite\/[\w-]{43}$/.test(u.pathname))throw Error('请粘贴属于当前小屋服务的邀请链接');
    go(u.pathname);return;
   }
-  if(m==='family-rename'){await familyRequest('rename',o);await reloadFamily();render();pop('小屋名称已保存');return;}
+  if(m==='family-rename'){await familyRequest('rename',o,undefined,householdActionHeaders());await reloadFamily();render();pop('小屋名称已保存');return;}
   if(m==='family-security'){
    if(o.operation==='change-email'){
     const page=context,session=userFlow.session,old=session.account,target=loginAddress(o.email||'');
