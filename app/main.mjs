@@ -1993,6 +1993,10 @@ async function click(e){
     await mutateGarment(b,g,{fit,fitCheckedAt:day()},'尺码状态和核实日期已保存');
    }break;
   }
+  case 'm45-cancel':{
+   if(context.page?.id==='M45')app.querySelector('form[data-form=export-records]')?.reportLoad?.abort();
+   break;
+  }
   case 'm45-repeat':{
    const f=app.querySelector('form[data-form=export-records]');
    if(context.page?.id==='M45'&&f?.dataset.lastExport)await downloadReport(f,JSON.parse(f.dataset.lastExport));
@@ -2756,23 +2760,28 @@ function updateReportScope(f){
  scope.textContent='当前选项：'+reportScope(options)+'。';
 }
 async function downloadReport(f,o){
- const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]');
+ const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]'),cancel=document.querySelector('[data-action=m45-cancel]');
  if(!f||!status||f.dataset.exportBusy)return;
- f.dataset.exportBusy='yes';if(repeat)repeat.disabled=true;
+ const ctl=new AbortController();f.reportLoad=ctl;
+ f.dataset.exportBusy='yes';if(repeat)repeat.disabled=true;if(cancel)cancel.hidden=false;
  status.classList.remove('ready');status.textContent='正在整理当前小屋的记录…';
  try{
   const query=new URLSearchParams(o);
   if(o.format==='csv')query.delete('assets');
-  const r=await fetch('/api/export?'+query,{method:'POST',cache:'no-store'});
+  const r=await fetch('/api/export?'+query,{method:'POST',cache:'no-store',signal:ctl.signal});
+  ctl.signal.throwIfAborted();
   if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'暂时不能导出，请重试');
-  const blob=await r.blob();if(!f.isConnected)return;
+  const blob=await r.blob();ctl.signal.throwIfAborted();if(!f.isConnected)return;
   const url=URL.createObjectURL(blob),a=document.createElement('a'),format=o.format==='json'&&o.assets==='media'?'zip':o.format;
   a.href=url;a.download='小鲸成长屋-'+(format==='zip'?'照片与记录':'记录')+'-'+day()+'.'+format;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   status.classList.add('ready');status.textContent='已发起 '+format.toUpperCase()+' 下载 · '+r.headers.get('X-He-Desk-Records')+' 条记录。请在浏览器的下载中查看。';
   f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='重新下载上次 '+format.toUpperCase()+' · '+reportDates(o);repeat.setAttribute('aria-label','重新下载上次选项：'+reportScope(o));}
- }catch(e){if(f.isConnected)status.textContent=e.message+' 可重新下载。';}
- finally{delete f.dataset.exportBusy;if(repeat)repeat.disabled=false;}
+ }catch(e){if(f.isConnected)status.textContent=ctl.signal.aborted?'已取消本次下载，保留所选范围。':e.message+' 可重新下载。';}
+ finally{
+  delete f.dataset.exportBusy;delete f.reportLoad;if(repeat)repeat.disabled=false;
+  if(cancel){if(cancel===document.activeElement){status.tabIndex=-1;status.focus({preventScroll:true});}cancel.hidden=true;}
+ }
 }
 const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!=='displayScale'&&k!=='motion'));
 async function submitted(e){

@@ -2004,7 +2004,8 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;color:#263c47;back
 .m45-brand{left:50%;top:-2px;transform:translateX(-50%);width:135px;height:28px}
 .m45-plank{right:-4px;bottom:0;width:36%;height:13px;object-fit:fill!important}
 .m45-book{right:8px;bottom:8px;width:40px}
-.m45-repeat[hidden]{display:none!important}
+.m45-repeat[hidden],.m45-cancel[hidden]{display:none!important}
+.m45-cancel.btn{min-height:44px;margin-top:4px}
 .data-card .m45-repeat{margin-top:4px}
 
 /* M46 · Asset directory and explicit cleanup preview */

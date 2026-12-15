@@ -58,7 +58,7 @@ function dataSettings(){
  <small>指定日期时，只导出所选记录关联的现有照片；不限日期时包含可导出的全部家庭照片。照片包内含原图与预览（最多 24 MiB、500 张）。文件含私密资料；不包含模型和账号，不能用于恢复整库。</small>
  </form>`,'data-card')+
  card(band('◷','最近导出','下载仅向当前小屋管理员提供','warm')+
- '<p data-export-status role="status" aria-live="polite">本次打开页面后还没有导出。不会在服务器生成共享链接。</p><button type="button" data-action="m45-repeat" class="btn tiny m45-repeat" hidden>重新下载上次选项</button>','data-card')+
+ '<p data-export-status role="status" aria-live="polite">本次打开页面后还没有导出。不会在服务器生成共享链接。</p><button type="button" data-action="m45-cancel" class="btn m45-cancel" hidden>取消本次下载</button><button type="button" data-action="m45-repeat" class="btn tiny m45-repeat" hidden>重新下载上次选项</button>','data-card')+
  card(band('▤','最近备份与恢复','自动备份尚未配置','pink')+
  '<details class="data-range"><summary>查看恢复流程</summary><ol><li>部署管理员在受保护的存储中创建数据库快照。</li><li>在隔离环境对当前保护快照和候选快照运行只读预检，核对版本、家庭范围、原图与已删除素材。</li><li>核对快照之后的删除记录及任务；无法确认时不要上线旧快照。当前应用没有一键恢复。</li></ol></details>','data-card');
 }
