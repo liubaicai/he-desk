@@ -31,21 +31,39 @@ const assetKindsURL={garments:'/wardrobe/items/',books:'/books/',outfits:'/outfi
 const assetLink=o=>assetKindsURL[o.kind]?assetKindsURL[o.kind]+encodeURIComponent(o.id):o.kind==='observations'?'/growth/observations/'+encodeURIComponent(o.id):null;
 function assets(list,u){
  const requested=u.searchParams.get('type'),type=['photo','avatar','garment3d'].includes(requested)?requested:'',owner=u.searchParams.get('ownerId')||'';
- const view=list.filter(x=>!owner||x.owners.some(o=>o.id===owner));
+ const ownerOptions=new Map(),allModels=records('garments').filter(g=>g.modelVersion?.available);
+ if(owner){
+  for(const photo of list)for(const row of photo.owners)
+   if(row.id===owner&&Object.hasOwn(assetKinds,row.kind))ownerOptions.set(row.kind,row.name||assetKinds[row.kind]);
+  const matchingModel=allModels.find(g=>g.id===owner);
+  if(matchingModel&&!ownerOptions.has('garments'))ownerOptions.set('garments',matchingModel.name||'衣物');
+ }
+ const requestedKind=u.searchParams.get('ownerKind')||'',qualified=!!owner&&Object.hasOwn(assetKinds,requestedKind);
+ const ownerKind=qualified?requestedKind:ownerOptions.size===1?ownerOptions.keys().next().value:'',ambiguous=!!owner&&!qualified&&ownerOptions.size>1;
+ const scopedURL=(kind,keepOwner=true)=>{
+  const target=new URL(u);
+  target.searchParams.delete('manage');
+  if(!keepOwner)target.searchParams.delete('ownerId');
+  if(kind)target.searchParams.set('ownerKind',kind);else target.searchParams.delete('ownerKind');
+  return target.pathname+target.search;
+ };
+ const view=list.filter(x=>!owner||!ambiguous&&!!ownerKind&&x.owners.some(o=>o.id===owner&&o.kind===ownerKind));
  const canManage=(!type||type==='photo')&&view.length>0,manage=canManage&&u.searchParams.get('manage')==='1';
- const models=records('garments').filter(g=>g.modelVersion?.available&&(!owner||owner===g.id));
+ const models=allModels.filter(g=>!owner||!ambiguous&&ownerKind==='garments'&&owner===g.id);
  const tab=(k,n)=>{
   const target=new URL(filterURL(u,'type',k),u.origin);
   if(k==='avatar'||k==='garment3d'||!manage)target.searchParams.delete('manage');
+  if(k==='avatar'){target.searchParams.delete('ownerId');target.searchParams.delete('ownerKind');}
   return '<a class="chip '+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(target.pathname+target.search)+'">'+n+'</a>';
  };
  const art=k=>'<img src="/assets/decorations/'+k+'.webp" alt="">';
  const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  const photoRow=x=>{
   const fieldLabels={back:'背面原图',label:'标签原图',copyrightPhoto:'版权页',tocPhoto:'目录照',boxPhoto:'套装外盒'};
-  const labels=[...new Set(x.owners.flatMap(o=>(o.fields||[]).map(k=>k==='photo'?(o.kind==='garments'?'正面原图':o.kind==='books'?'封面原图':'原图'):fieldLabels[k]).filter(Boolean)))];
-  const role=labels.length>1?'多用途照片':labels[0]||'照片',used=x.owners.length>0;
-  const name=tx(x.owners.find(o=>o.name)?.name||'未关联照片');
+  const owners=owner?x.owners.filter(o=>o.id===owner&&o.kind===ownerKind):x.owners;
+  const labels=[...new Set(owners.flatMap(o=>(o.fields||[]).map(k=>k==='photo'?(o.kind==='garments'?'正面原图':o.kind==='books'?'封面原图':'原图'):fieldLabels[k]).filter(Boolean)))];
+  const role=labels.length>1?'多用途照片':labels[0]||'照片',used=owners.length>0;
+  const name=tx(owners.find(o=>o.name)?.name||'未关联照片');
   return '<article class="media-asset"><button type="button" class="m46-preview" aria-label="查看 '+name+' 的照片详情" data-action="media-asset" data-value="'+tx(x.id)+'">'+(cover(x.preview)||mark('camera'))+'</button><div>'+
    (manage?'<label class="m46-select"><input type="checkbox" name="asset" aria-label="选择 '+name+'" value="'+tx(x.id)+'"></label>':'')+
    '<h3>'+role+'</h3><small>'+name+'</small><div class="m46-photo-tags"><span class="'+(used?'m46-photo-used':'')+'">'+(used?'已关联':'未关联')+'</span></div></div></article>';
@@ -53,10 +71,13 @@ function assets(list,u){
  return '<header class="m46-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>照片与模型资产</h1>' +(canManage?link(manage?'结束':'管理',filterURL(u,'manage',manage?'':'1'),'tiny m46-manage'):'')+'<img class="m46-brand" src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header>'+
  '<section class="m46-hero">'+art('m46-hero-whale-original')+art('m46-hero-cottage-original')+'<h2>本小屋的珍贵资料</h2><p>'+list.length+' 张照片 / '+(records('garments').filter(g=>g.modelVersion?.available).length+1)+' 个模型</p></section>'+
  '<div class="m46-tabs" aria-label="资产类型">'+[['','全部'],['photo','照片'],['avatar','宝宝模型'],['garment3d','衣物模型']].map(([k,l])=>tab(k,l)).join('')+'</div>'+
- (owner?'<div class="m46-owners">正在查看指定物品的资产 '+link('显示全部物品',filterURL(u,'ownerId',''),'tiny')+'</div>':'')+
+ (owner?'<div class="m46-owners"><p>'+ (ambiguous?'有多种记录使用了同一个编号，请先选择物品。':ownerOptions.has(ownerKind)?'正在查看 '+tx(assetKinds[ownerKind]+' · '+ownerOptions.get(ownerKind)):'当前范围没有找到该物品的资产。')+'</p>'+
+  (ambiguous?'<div class="m46-owner-choices">'+[...ownerOptions].map(([kind,name])=>link(tx(assetKinds[kind]+' · '+name),scopedURL(kind),'tiny')).join('')+'</div>':'')+
+  link('显示全部物品',scopedURL('',false),'tiny')+'</div>':'')+
  (!type||type==='photo'?'<section class="m46-card"><h2>'+mark('camera')+'照片 · '+view.length+' 张</h2><p>原图与预览分开保存。旧录入只有缩略图，不会被当作原图。</p>'+
  (view.length?(manage?'<form data-form="media-cleanup-review">':'')+'<div class="m46-photos">'+view.map(photoRow).join('')+'</div>'+(manage?'<aside class="m46-cleanup"><p>删除前先查看清理范围。所选照片的原图和预览会一起清理，关联记录会保留。</p><small data-m46-count role="status">已选 0 / 12 张</small><div>'+link('取消',filterURL(u,'manage',''),'tiny')+'<button class="btn primary" type="submit" disabled>查看清理范围</button></div></aside></form>':''):'<p>还没有保存独立原图。</p>')+'</section>':'')+
- ((!type&&!owner)||type==='avatar'?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><div class="m46-model"><div><strong>通用宝宝底模</strong><small>'+baseRevision+' · 内置资源</small></div>'+link('查看版本','/avatar','tiny')+'</div><p>内置底模仅供查看，不参与照片清理。</p></section>':'')+
+ (!owner&&(!type||type==='avatar')?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><div class="m46-model"><div><strong>通用宝宝底模</strong><small>'+baseRevision+' · 内置资源</small></div>'+link('查看版本','/avatar','tiny')+'</div><p>内置底模仅供查看，不参与照片清理。</p></section>':'')+
+ (owner&&type==='avatar'?'<p class="m46-card">宝宝模型不按衣物或图书筛选。点「宝宝模型」查看当前宝宝底模。</p>':'')+
  (!type||type==='garment3d'?'<section class="m46-card"><h2>'+mark('nav-wardrobe-outline')+'衣物模型</h2>'+
  (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?mode=view','tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+
  '<section class="m46-retain"><h2>清理与备份</h2><p>清理会解除素材引用，停止依赖旧原图的未完成任务，不会删除仓库内置模板。自动备份尚未配置；已有手工备份由部署方单独清理。</p>'+link('查看素材任务','/tasks','tiny')+'</section>';

@@ -2938,3 +2938,8 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m45-export-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
 .m45-export-actions .primary{flex:1 1 120px;min-height:44px}
 .m45-export-actions .m45-cancel{min-height:44px}
+
+.m46-owners{padding:6px 8px;border-radius:10px;background:#eef4f3;overflow-wrap:anywhere}
+.m46-owners p{margin:0 0 4px}
+.m46-owner-choices{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.m46-owners .btn{min-height:44px;max-width:100%;white-space:normal;text-align:left}
