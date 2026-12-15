@@ -1610,7 +1610,7 @@ function purchaseDetail({id,url:u,canEdit}){
  const event=r=>refundEventId(id,r.key),focus=history.find(r=>event(r)===val('refundId')),panel=val('panel'),editing=panel==='refund'?focus:null;
  const detail=(patch={})=>purchaseDetailURL(id,u,patch);
  const editURL=plainURL.replace(/(\?|$)/,'/edit$1')+(focus&&back?(plainURL.includes('?')?'&':'?')+'refundId='+encodeURIComponent(event(focus)):'');
- const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${back?'返回流水':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/decoration-leaf.svg','m36-leaf')}</header>`;
+ const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${back?'返回流水':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
  if(!x)return mast+blank('没有这笔购买记录',btn('查看流水',back||'/spending/transactions','tiny'));
  const numeric=Number.isSafeInteger(paid)&&!x.gift,net=numeric?paid-refunded:null,balance=refundBudget(x),available=balance.reduce((n,v)=>n+Math.max(v.limit??0,0),0);
  const remaining=numeric?Math.min(paid-refunded,available):0;
@@ -1621,12 +1621,12 @@ function purchaseDetail({id,url:u,canEdit}){
  const hero=`<section class="m36-hero">${img(pic0,'','m36-cover')||'<span class="m36-cover m36-cover-empty">'+icon(x.category==='图书'?'book-set':'wallet')+'</span>'}<div><h2>${tx(title)}</h2>
  ${set?.format==='set'&&set.setCount?'<b>'+tx(set.setCount)+' 册</b>':''}
  <p>${m35Glyph('calendar')} <span>购买日期：${tx(m36Date(x.date))}</span></p>${x.channel?'<small>渠道：'+tx(x.channel)+'</small>':''}</div>
- <span class="m36-shelf" aria-hidden="true">${media('decorations/prop-oak-plank-thumb.webp')}${media('decorations/decoration-little-book.svg')}${media('decorations/prop-whale-plush.webp')}</span></section>`;
+ ${media('decorations/m36-purchase-shelf-original.webp','m36-shelf')}</section>`;
  const cost=`<section class="m36-cost"><div class="m36-cost-grid">
  <div><b>实付</b><strong data-m36-paid="${numeric?paid:''}">${x.gift?'礼物':numeric?fval(paid):'待补'}</strong></div>
  <div><b>累计退款</b><strong data-m36-refunded="${refunded}">${fval(refunded)}</strong></div>
  <div><b>净投入</b><strong data-m36-net="${net??''}">${fval(net)}</strong></div></div>
- ${numeric?'<p class="m36-math">'+tx((paid/100).toString()+' − '+(refunded/100).toString()+' = '+(net/100).toString())+'</p>':''}
+ ${numeric?'<div class="m36-math-row">'+media('decorations/m36-purchase-books-original.webp')+'<p class="m36-math">'+tx((paid/100).toString()+' − '+(refunded/100).toString()+' = '+(net/100).toString())+'</p>'+media('decorations/m36-purchase-bearbook-original.webp')+'</div>':''}
  ${x.discountNote||x.notes||x.beneficiary?'<small class="m36-purchase-note">'+tx([x.beneficiary?(x.beneficiary==='shared'?'家庭共享':x.beneficiaryName||'宝贝'):'',x.discountNote,x.notes].filter(Boolean).join(' · '))+'</small>':''}
  ${x.lines?.length&&purchaseUnallocated(x)>0?'<small class="m36-purchase-note">待分摊 '+fval(purchaseUnallocated(x))+'</small>':''}
  </section>`;
