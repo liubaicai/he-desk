@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -3409,9 +3409,10 @@ async function submitted(e){
    }finally{resume();}
   }
   else if(m==='weather'){
-   const scope=context,status=f.querySelector('[data-m18-status]'),today=day();
+   const scope=context,status=f.querySelector('[data-m18-status]'),today=day(),session=userFlow.session;
+   const active=()=>context===scope&&session===userFlow.session&&f.isConnected;
    status.hidden=true;delete status.dataset.m18Edited;
-   let w,kind,resume;
+   let w,kind,rev,resume,recovered=false;
    try{
     try{
      if(!o.date)throw Error('请选择出行日期');
@@ -3419,22 +3420,30 @@ async function submitted(e){
      if(!kind)throw Error('请为今天或未来计划填写天气');
      resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存手填天气并更新穿搭，请稍等。';
-     await save('weather',{...w,id:kind,manualEntry:1,_rev:Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev)},{optimistic:true});
+     rev=Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev);
+     await save('weather',{...w,id:kind,manualEntry:1,_rev:rev},{optimistic:true,signal:AbortSignal.timeout(10000)});
     }catch(x){
-     if(context===scope){status.textContent=x.message+'。本页输入仍保留。';status.hidden=false;status.scrollIntoView({block:'nearest'});}
-     return;
+     if(Number.isInteger(rev)&&(!x.status||x.status>=500)&&active()){
+      status.textContent='未收到回执，正在只读核对天气记录…';
+      recovered=await weatherReadback(kind,w,rev,active).catch(()=>false);
+     }
+     if(!recovered){
+      if(active()){status.textContent=x.message+'。本页输入仍保留。';status.hidden=false;status.scrollIntoView({block:'nearest'});}
+      return;
+     }
     }
-    if(context!==scope)return;
+    if(!active())return;
     let cityFailed=false;
     const account=userFlow.session.account,settings=state.settings;
-    if(kind==='home'&&settings.city!==w.city&&(userFlow.session.mode==='local'||account?.role==='admin')){
+    if(!recovered&&kind==='home'&&settings.city!==w.city&&(userFlow.session.mode==='local'||account?.role==='admin')){
       try{await save('settings',{...settings,id:'home',city:w.city,_rev:one('settings','home')?settings._rev??1:0},{optimistic:true});}
       catch{cityFailed=true;}
     }
     if(context!==scope)return;
     go('/weather'+(kind==='plan'?'?plan=1':''),{replace:true});
     const suggestion=app.querySelector('#m18-suggestion-title');if(suggestion){suggestion.focus({preventScroll:true});suggestion.scrollIntoView({block:'start'});}
-    if(cityFailed)pop('穿搭已生成；家庭城市没有更新，可到设置中修改。');
+    if(recovered&&kind==='home'&&settings.city!==w.city)pop('已核对手填天气；未更改家庭默认城市。');
+    else if(cityFailed)pop('穿搭已生成；家庭城市没有更新，可到设置中修改。');
     return;
    }finally{resume?.();}
   }

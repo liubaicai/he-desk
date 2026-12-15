@@ -78,6 +78,18 @@ export async function observationReadback(id,scope,stillHere){
  current.observations=[...(found?[found]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return {observation:found,neverCreated:observation===null&&neverCreated===true};
 }
+export async function weatherReadback(id,values,revision,stillHere){
+ const current=live,prior=current.weather;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return false;
+ const records=await response.json();
+ if(!stillHere()||current!==live||current.weather!==prior)return false;
+ const hit=records.weather?.find(x=>x.id===id&&!x.archived&&!x.deleted);
+ if(!hit||hit._rev!==revision+1||hit.kind!==(id==='plan'?'assumption':'actual')||
+    Object.entries(values).some(([key,value])=>hit[key]!==value))return false;
+ current.weather=[hit,...(prior||[]).filter(x=>x.id!==id)];
+ return true;
+}
 export async function refreshGrowthInputs(stillHere){
  const kinds=['reading','books','editions','observations'],current=live,prior=kinds.map(k=>live[k]);
  const records=await readRecords();
@@ -129,10 +141,10 @@ export async function changeBookSet(id,expected,command){
  live.books=[result,...(live.books||[]).filter(x=>x.id!==id)];
  return result;
 }
-export async function save(kind,x,{optimistic=false}={}){
+export async function save(kind,x,{optimistic=false,signal}={}){
  const current=live;
  x={...x,id:x.id||uid()};
- const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
+ const r=await fetch('/api/records/'+kind+'/'+encodeURIComponent(x.id),{method:'PUT',signal,headers:{'content-type':'application/json',...(optimistic?{'if-match':'"'+(x._rev??(x.id&&live[kind]?.some(r=>r.id===x.id)?1:0))+'"'}:{})},body:JSON.stringify(x)});
  if(!r.ok){const error=await r.json().catch(()=>null);throw Object.assign(Error(error?.error||'没有收到保存确认'),{status:r.status,reason:error?.reason,edition:error?.edition});}
  const record=await r.json();
  if(live!==current)throw Error('小屋已切换');
