@@ -57,7 +57,8 @@ try{
  const c=(method,params={})=>new Promise((ok,no)=>{const i=++id;pending.set(i,[ok,no]);ws.send(JSON.stringify({id:i,method,params}));setTimeout(()=>{if(pending.delete(i))no(Error('CDP timeout: '+method));},12000).unref();});
  const js=async e=>{const x=await c('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true});if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description||x.exceptionDetails.text);return x.result.value;};
  const wait=async(expr,n=6000)=>{const end=Date.now()+n;while(Date.now()<end){try{if(await js(expr))return;}catch{}await nap(80);}throw Error('Missing expected state: '+expr+' @ '+(await js('location.pathname+location.search').catch(()=>''))+'\n'+(await js('document.body?.innerText?.slice(0,360)').catch(()=>'')));};
- const open=async(p,expected,host=origin)=>{await c('Page.navigate',{url:host+p});await wait(`location.pathname===${JSON.stringify(p.split('?')[0])}&&!!document.querySelector('main')&&document.querySelector('main').textContent.includes(${JSON.stringify(expected)})`,12000);};
+ const layoutAudit=process.env.HE_LAYOUT_AUDIT==='1'?await (await import('./layout-audit.mjs')).createLayoutAudit({command:c,evaluate:js}):null;
+ const open=async(p,expected,host=origin)=>{await c('Page.navigate',{url:host+p});await wait(`location.pathname===${JSON.stringify(p.split('?')[0])}&&!!document.querySelector('main')&&document.querySelector('main').textContent.includes(${JSON.stringify(expected)})`,12000);if(layoutAudit)await layoutAudit.sample(p);};
  const garmentDraftPhotoLink=(id,slot)=>js(`(()=>{
   const row=document.getElementById(${JSON.stringify('draft-row-'+id)});
   const u=[...(row?.querySelectorAll('a[href]')||[])].map(a=>new URL(a.href)).find(a=>a.pathname==='/wardrobe/items/new'&&a.searchParams.get('draftId')===${JSON.stringify(id)});
@@ -3878,6 +3879,7 @@ try{
  assert.deepEqual([custodyAfter.reading,custodyAfter.purchases],[custodyBefore.reading,custodyBefore.purchases]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
+ if(layoutAudit)console.log('双宽度布局抽查 '+JSON.stringify(layoutAudit.report()));
  console.log(`PASS 390×844: five main areas, real GLB rotation, garment→inventory, book→reading, purchase, local edition/set/comparison/wishlist, batch care, latest photo, unconfirmed inventory, same-ID retake keeps input, editor revision review and linked gift, manual weather/reminders, three-step setup with draft and avatar, email family flows, photo source/preview, tasks, styled 3D versions, exact ISBN guard, library reading without stock or spend, a downloaded private report, same outfit IDs, slot-specific try-on swap, layered wear, touch rotation and safe 2D fallback, shelf pagination/ISBN/cover fallback/owned reading, growth evidence/observation/filters, signed ledger and refund edit protection, cabinet sections, filter-safe editing, partial batch recovery, and outfit filters/favorite conflict/history, safe outfit editing and replacement, and outfit detail with exact wear history, and full wear timeline/explicit laundry; ${((Date.now()-t0)/1000).toFixed(1)} s`);
 }finally{
  ws?.close();browser.kill();app.close();family.close();shelfApp.close();growthApp.close();reminderApp.close();readingApp.close();for(const a of auxiliaryApps)a.close();
