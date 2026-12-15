@@ -231,6 +231,10 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .today-book-copy>a{font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .today-book-copy small{font-size:11px}.today-book-copy small b{color:#3d8097}
 .today-read-btn.btn{border-color:#78a5af;color:#2f7085;background:#fffcf7;min-height:34px;font-size:12px;white-space:nowrap}
+/* Keep the compact pills while giving each an at-least 44px vertical touch area. */
+.today-strip>.today-look,.today-reading>.today-read-btn{position:relative}
+.today-strip>.today-look::after,.today-reading>.today-read-btn::after{content:"";position:absolute;inset:-7px 0}
+
 .today-below>.notice{background:#faeee3;color:#654936;min-height:35px;padding-block:5px}
 .today-below>.notice .arrow{margin-left:auto}
 nav{background:#fff9f1f7;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-inline:10px}
