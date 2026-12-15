@@ -170,7 +170,7 @@ function invitation(c){
 export function accountDeviceContent(c){
  const v=userFlow.page,local=userFlow.session.mode==='local';
  const device=c.devicesError?'<p class="m49-hint" role="status">暂时读不到登录设备，并不表示没有其他会话。'+nav('/settings/account','重试读取','tiny m49-devices-retry')+'</p>':v?'':'<p class="m49-hint" role="status">正在读取登录设备…</p>';
- return '<h2><img class="icon" src="/assets/icons/settings.svg" alt="">登录设备</h2>'+(local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':device+
+ return '<h2><img class="icon" src="/assets/icons/settings.svg" alt="">登录设备</h2>'+(local?'<p class="m49-hint">当前仅在本机使用，没有可远程退出的登录设备。</p>':'<p class="m49-hint" data-m49-feedback role="status"'+(c.deviceFeedback?'':' hidden')+'>'+tx(c.deviceFeedback||'')+'</p>'+device+
  (v?.devices||[]).map(x=>'<div class="m49-device"><div><strong>'+tx(x.device)+'</strong><small>登录于 '+date(x.created)+'</small></div>'+(x.current?'<span>当前设备</span>':'')+'</div>').join('')+
  (v?.devices?.some(x=>!x.current)?button('family-devices','退出其他设备','tiny'):v?'<p class="m49-hint">没有其他有效会话。</p>':''));
 }

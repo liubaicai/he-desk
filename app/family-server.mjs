@@ -157,7 +157,13 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
    if(local)throw pass(400,'本机模式没有登录会话');
    if(path==='logout'){
     run('DELETE FROM sessions WHERE id=?',u.session);res.setHeader('Set-Cookie',cookie('',0));
-   }else run('DELETE FROM sessions WHERE user=? AND id<>?',u.id,u.session);
+   }else{
+    if(d.currentId!==u.session||!Array.isArray(d.deviceIds)||!d.deviceIds.length||
+      d.deviceIds.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id)||id===u.session))
+     throw pass(409,'设备列表已变化。请重新读取后再退出其他设备。');
+    // Only end the sessions shown when the action was confirmed.
+    atomic(()=>{for(const id of new Set(d.deviceIds))run('DELETE FROM sessions WHERE user=? AND id=?',u.id,id);});
+   }
    return reply();
   }
   if(path==='nickname'){

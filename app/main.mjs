@@ -870,7 +870,7 @@ async function refreshFamilyDevices(current,ctl){
  const active=()=>context===current&&familyLoad===ctl&&session===userFlow.session&&panel.isConnected;
  if(retry)retry.setAttribute('aria-busy','true');
  try{
-  const data=await loadFamily(current,ctl.signal);
+  const data=await loadFamily(current,AbortSignal.any([ctl.signal,AbortSignal.timeout(8000)]));
   if(!active())return;
   userFlow.page=data;current.devicesError=false;
  }catch(e){
@@ -881,6 +881,7 @@ async function refreshFamilyDevices(current,ctl){
  if(active()){
   panel.innerHTML=accountDeviceContent(current);
   if(focused)panel.focus({preventScroll:true});
+  return userFlow.page;
  }
 }
 async function familyAction(a,b,v){
@@ -971,7 +972,37 @@ async function familyAction(a,b,v){
   }finally{if(b.isConnected)b.disabled=false;}
   return;
  }
- case 'family-devices':if(confirm('退出其他设备，当前设备继续使用？')){await familyRequest('revoke-devices',{});render();pop('其他设备已退出');}return;
+ case 'family-devices':{
+  const current=context,session=userFlow.session,shown=userFlow.page?.devices;
+  const panel=b.closest('[data-m49-devices]');
+  if(current.page?.id!=='M49'||!panel||panel.getAttribute('aria-busy')==='true'||!shown)return;
+  const currentId=shown.find(x=>x.current)?.id, deviceIds=shown.filter(x=>!x.current).map(x=>x.id);
+  if(!currentId||!deviceIds.length||!confirm('退出列表里的 '+deviceIds.length+' 台其他设备？当前设备不会退出。'))return;
+  const active=()=>context===current&&session===userFlow.session&&panel.isConnected;
+  const feedback=message=>{
+   if(!active())return;
+   current.deviceFeedback=message;
+   const row=panel.querySelector('[data-m49-feedback]');if(row){row.hidden=!message;row.textContent=message;}
+  };
+  let confirmed=false,rejected='';
+  panel.setAttribute('aria-busy','true');b.disabled=true;
+  try{await familyRequest('revoke-devices',{currentId,deviceIds},AbortSignal.timeout(10000));confirmed=true;}
+  catch(e){if(e.status&&e.status<500)rejected=e.message;}
+  try{
+   if(!active())return;
+   feedback(confirmed?'已处理刚才列出的设备，正在刷新列表…':'正在核对刚才列出的设备，不会重复提交。');
+   const fresh=await refreshFamilyDevices(current);
+   if(!active())return;
+   const checked=Array.isArray(fresh?.devices)&&fresh.devices.some(x=>x.current&&x.id===currentId);
+   const ended=checked&&!fresh.devices.some(x=>deviceIds.includes(x.id));
+   feedback(ended?'刚才列出的其他设备已退出。':rejected|| (confirmed?'刚才列出的设备已处理，请核对最新登录设备。':'未能确认刚才列出的设备是否退出，请核对列表后再操作。'));
+   if(b===document.activeElement||document.activeElement===document.body)panel.focus({preventScroll:true});
+  }finally{
+   if(panel.isConnected)panel.removeAttribute('aria-busy');
+   if(b.isConnected)b.disabled=false;
+  }
+  return;
+ }
  case 'family-logout':case 'family-switch':
   if(a==='family-logout'&&!confirm('退出当前设备的登录？'))return;
   await familyRequest('logout',{});userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};clearInviteShare();await reloadFamily();
