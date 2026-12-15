@@ -2150,7 +2150,7 @@ function outfitCollection({url:u,canEdit=true}){
   const slots=refs.map(id=>{const row=live.get(id),old=archived.get(id),snap=snaps.get(id);
    return {id,name:row?.name||snap?.name||old?.name||'缺失衣物',
     photo:row?.photo||snap?.photo||old?.photo||'',
-    missing:!row,reason:row?wearReason(row):old?'已归档':'缺件'};
+    slot:row?garmentSlot(row):garmentSlot(snap)||garmentSlot(old),missing:!row,reason:row?wearReason(row):old?'已归档':'缺件'};
   });
   const archivedCount=slots.filter(z=>z.reason==='已归档').length,missing=slots.filter(z=>z.reason==='缺件').length,wash=slots.filter(z=>z.reason==='待洗').length;
   const blocked=slots.filter(z=>!z.missing&&z.reason&&z.reason!=='待洗').length;
@@ -2160,7 +2160,11 @@ function outfitCollection({url:u,canEdit=true}){
   const needs=pick.incompatible||alerts.length||!pick.selection.length;
   const parkArt=!needs&&/^(?:(?:户外|室外)[\s·・/—-]*)?公园(?:散步)?$/.test((x.scene||'').trim());
   const tag=fromWeather?'天气推荐后保存':[x.season,'自建'].filter(Boolean).join(' · ');
-  const previews=slots.slice(0,4).map(z=>`<span class="m14-garment ${z.missing?'m14-history':''} ${typeof z.photo==='string'&&z.photo.startsWith(A+'samples/')?'m14-sample':''}" title="${tx(z.name+(z.reason?' · '+z.reason:''))}" data-garment="${tx(z.id)}">
+  const hanging=slots.find(z=>z.slot==='top'||z.slot==='outer');
+  const trousers=slots.find(z=>z.slot==='bottom'),footwear=slots.find(z=>z.slot==='shoes');
+  // Arrange this specific visual triad like the design, without changing stored membership.
+  const previewSlots=slots.length===3&&hanging&&trousers&&footwear?[hanging,trousers,footwear]:slots.slice(0,4);
+  const previews=previewSlots.map(z=>`<span class="m14-garment ${z.missing?'m14-history':''} ${typeof z.photo==='string'&&z.photo.startsWith(A+'samples/')?'m14-sample':''}" title="${tx(z.name+(z.reason?' · '+z.reason:''))}" data-garment="${tx(z.id)}">
      <span class="m14-garment-fallback" aria-hidden="true">${captureIcon('shirt')}</span>
      ${pic(z.photo)?`<img loading="lazy" decoding="async" src="${pic(z.photo)}" alt="${tx(z.name)}">`:''}</span>`).join('');
   const heart=x.favorite===true;
