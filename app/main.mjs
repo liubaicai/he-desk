@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory} from './book-editor.mjs';
-import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,changeBookSet,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,weatherReadback,purchaseReadback,measurementReadback,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookEvidenceURL,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2545,8 +2545,9 @@ app.addEventListener('click',ev=>{
 });
 async function savePurchaseEditor(f,o,id){
  if(f.dataset.saving)return;
- const before=context,status=f.querySelector('[data-m35-status]'),locked=[];
- let invalidField=null,allocationIssue=false;
+ const before=context,status=f.querySelector('[data-m35-status]'),locked=[],session=userFlow.session;
+ const active=()=>context===before&&userFlow.session===session&&f.isConnected;
+ let invalidField=null,allocationIssue=false,attempted=false;
  const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(invalidField?'请核对标出的金额。':msg);};
  const wrong=(field,msg)=>{invalidField=field;throw Error(msg);};
  for(const el of f.querySelectorAll('[aria-describedby="m35-editor-status"]')){el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');}
@@ -2581,8 +2582,15 @@ async function savePurchaseEditor(f,o,id){
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');
   status.hidden=false;status.textContent='正在保存这笔购买，请稍等。';
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
-  const saved=await save('purchases',row,{optimistic:true});
-  if(context!==before)return;
+  let saved;attempted=true;
+  try{saved=await save('purchases',row,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+  catch(error){
+   if(!active()||error.status&&error.status<500)throw error;
+   status.textContent='未收到回执，正在只读核对这笔购买…';
+   saved=await purchaseReadback(row,active).catch(()=>null);
+   if(!saved)throw error;
+  }
+  if(!active())return;
   const target='/spending/purchases/'+encodeURIComponent(saved.id);
   if(transactionReturn(before.url)){
    const q=transactionParams(transactionQuery(before.url.searchParams));q.set('fromLedger','1');
@@ -2594,7 +2602,7 @@ async function savePurchaseEditor(f,o,id){
   go(back||target);
  }catch(err){
   if(context!==before)return;
-  report(err instanceof TypeError?'没收到保存确认。当前内容仍保留，重试不会重复新增。':err.message);
+  report(attempted&&!err.status?'没收到保存确认。当前内容仍保留，重试不会重复新增。':err.message);
   if(invalidField){
    const details=invalidField.closest('details');if(details)details.open=true;
    invalidField.setAttribute('aria-invalid','true');invalidField.setAttribute('aria-describedby',status.id);

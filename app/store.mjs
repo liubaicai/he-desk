@@ -78,6 +78,20 @@ export async function observationReadback(id,scope,stillHere){
  current.observations=[...(found?[found]:[]),...(prior||[]).filter(x=>x.id!==id)];
  return {observation:found,neverCreated:observation===null&&neverCreated===true};
 }
+export async function purchaseReadback(attempt,stillHere){
+ const current=live,prior=current.purchases;
+ const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return null;
+ const records=await response.json();
+ if(!stillHere()||current!==live||current.purchases!==prior)return null;
+ const hit=records.purchases?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted);
+ const keys=['name','category','source','amount','gift','date','channel','notes','discountNote','beneficiary','beneficiaryChildId','refund','refundDate'];
+ if(!hit||hit._rev!==attempt._rev+1||keys.some(key=>hit[key]!==attempt[key])||JSON.stringify(hit.refunds)!==JSON.stringify(attempt.refunds))return null;
+ const lines=x=>x.lines?.map(({kind,id,amount})=>[kind,id,amount]);
+ if(JSON.stringify(lines(hit))!==JSON.stringify(lines(attempt)))return null;
+ current.purchases=[hit,...(prior||[]).filter(x=>x.id!==hit.id)];
+ return hit;
+}
 export async function weatherReadback(id,values,revision,stillHere){
  const current=live,prior=current.weather;
  const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
