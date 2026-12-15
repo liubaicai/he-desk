@@ -8,7 +8,7 @@ import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './devi
 import {priceBatchLimit} from './price-backfill.mjs';
 import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
-import {editorPieces,outfitChooser} from './outfit-editor.mjs';
+import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes} from './growth.mjs';
@@ -1397,14 +1397,15 @@ function editOutfitView(c){
   if(c.id&&!prior)return null;
   const pick=c.url.searchParams.get('ids')||c.url.searchParams.get('garmentId')||'';
   const picked=[...new Set(pick.split(',').filter(Boolean))];
-  const ids=prior?[...outfitIds(prior)]:picked.filter(id=>tryOnWearable(one('garments',id))).slice(0,24);
+  const originalChild=state.settings.childId||'home',wearer=prior?.childId||originalChild;
+  const ids=prior?[...outfitIds(prior)]:picked.filter(id=>{const row=one('garments',id);return outfitPieceForEditor({wearer,originalChild},row)&&tryOnWearable(row);}).slice(0,24);
   const fields=outfitFields(prior),q=c.url.searchParams;
   const fromWeather=q.get('source')==='weather',weatherId=q.get('weatherId')==='plan'?'plan':'home';
   const weather=fromWeather&&(weatherId==='plan'?state.weatherPlan:state.weather);
   const explicitRev=q.get('weatherRev');
   const weatherRev=!prior&&fromWeather?(explicitRev!=null?(Number(explicitRev)||-1):weather&&weatherKind(weather,day())===weatherId?outfitRevision(weather):null):null;
   if(!prior&&!fields.season&&seasons.includes(c.url.searchParams.get('season')))fields.season=c.url.searchParams.get('season');
-  outfitMemory={key,prior,ids,initial:[...ids],fields,initialFields:{...fields},openSlot:null,
+  outfitMemory={key,prior,wearer,originalChild,ids,initial:[...ids],fields,initialFields:{...fields},openSlot:null,
    weatherRev,weatherId,
    notesOpen:false,issue:!prior&&picked.length>ids.length?'部分预选衣物当前不可用，没有加入本次搭配。':''};
  }
@@ -1449,7 +1450,7 @@ function pickOutfitPiece(id,confirmed=false){
  if(!e||e.busy||userFlow.session.account?.role==='viewer')return;
  const g=one('garments',id),slot=e.openSlot;
  if(garmentSlot(g)!==slot)return;
- const change=chooseOutfitPiece(editorPieces(e),g);
+ const change=outfitPieceForEditor(e,g)?chooseOutfitPiece(editorPieces(e),g):null;
  if(!change){e.issue='这件衣物目前不可穿，请重新选择。';sheet.close();placeOutfitNotice(e);return;}
  if(change.conflict&&!confirmed){
   e.pendingChoice=id;
@@ -1486,11 +1487,12 @@ async function saveOutfitEdit(f,intent){
  if(!e||e.busy||userFlow.session.account?.role==='viewer')return;
  readOutfitFields(e,f);
  if(e.stale){placeOutfitNotice(e);return;}
+ if(!current.id&&e.wearer!==(state.settings.childId||'home')){e.issue='宝宝资料已变化，请重新打开搭配后保存。';placeOutfitNotice(e);return;}
  if(!e.fields.name.trim()||!e.ids.length&&(!e.prior||e.initial.length)){e.issue=!e.fields.name.trim()?'请填写搭配名称':'至少选择一件衣物';placeOutfitNotice(e);return;}
  e.issue='';e.detachWeather=false;e.busy=true;e.undo=null;
  const controls=f.querySelectorAll('[type=submit],fieldset');controls.forEach(x=>x.disabled=true);placeOutfitNotice(e);
  const payload={composer:1,...e.fields,garmentIds:[...e.ids],weatherRev:e.weatherRev,weatherId:e.weatherId,
-  ...(!current.id?{childId:state.settings.childId||'home'}:{})};
+  ...(!current.id?{childId:e.wearer}:{})};
  const scope=outfitWriteScope(userFlow.session),active=()=>context===current&&outfitWriteScope(userFlow.session)===scope;
  try{
   let saved;

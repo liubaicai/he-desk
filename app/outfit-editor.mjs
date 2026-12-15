@@ -1,5 +1,5 @@
 import {A,tx,pic,list,one,state} from './store.mjs';
-import {canWear,wearReason,seasons} from './wardrobe.mjs';
+import {canWear,wearReason,seasons,garmentForChild} from './wardrobe.mjs';
 import {editorSlots,garmentSlot,outfitPieces,outfitSource} from './outfits.mjs';
 
 const marks={
@@ -22,7 +22,12 @@ const asset=(p,c='')=>`<img alt="" src="${A+p}" class="${c}">`;
 const ctrl=(label,action,value='',style='')=>`<button type="button" class="btn ${style}" data-action="${action}" data-value="${tx(value)}">${label}</button>`;
 const active=id=>one('garments',id);
 const archived=id=>list('garments',{archive:true}).find(x=>x.id===id);
-export const editorPieces=e=>outfitPieces(e.ids,e.prior,active,archived);
+export const outfitPieceForEditor=(e,row)=>garmentForChild(row,e.wearer,e.originalChild);
+export const editorPieces=e=>outfitPieces(e.ids,e.prior,id=>{
+ const item=active(id);return outfitPieceForEditor(e,item)?item:null;
+},id=>{const item=archived(id);return outfitPieceForEditor(e,item)?item:null;}).map(row=>{
+ const item=active(row.id);return item&&!outfitPieceForEditor(e,item)?{...row,why:'已转交或不在这个宝宝的衣柜'}:row;
+});
 export function editorThumb(z,cls=''){
  const src=pic(z?.photo);
  return `<span class="m15-thumb ${cls} ${z?.photo?.startsWith?.(A+'samples/')?'sample':''} ${z?.why?'historic':''}" title="${tx(z?.name||'')}" data-m15-thumb="${tx(z?.id||'')}">
@@ -81,7 +86,7 @@ export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
 export function outfitChooser(e,slot){
  const label=editorSlots.find(x=>x[0]===slot)?.[1];
  if(!label)return null;
- const selected=new Set(e.ids),rows=list('garments').filter(x=>garmentSlot(x)===slot);
+ const selected=new Set(e.ids),rows=list('garments').filter(x=>outfitPieceForEditor(e,x)&&garmentSlot(x)===slot);
  const sorted=[...rows].sort((a,b)=>Number(canWear(b))-Number(canWear(a)));
  return {title:'选择'+label,body:`<label class="search m15-picker-search"><span class="visuallyhidden">搜索衣物</span><img class="icon" src="${A}icons/search.svg" alt=""><input type="search" data-m15-search placeholder="搜索名称、尺码或颜色"></label>
  <p class="m15-picker-note">灰色衣物暂不可选，已保存的单品不会被自动移除。</p>

@@ -580,7 +580,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(req.headers['if-match']==null)return json(res,428,{error:'请刷新搭配后重试'});
             const record=(kind,id)=>{const hit=get.get(scope+kind,id);return hit?JSON.parse(hit.data):null;};
             const settings=record('settings','home'),demo=family.local&&settings?.demo!==false;
-            const child=prior?.childId??(!prior?childForNewRecord(settings,x):null);
+            const originalChild=currentChildId(settings),child=prior?(prior.childId||originalChild):childForNewRecord(settings,x);
             if(!prior&&!child)return json(res,409,{error:'宝宝资料已变化，请重新打开搭配后再保存。'});
             let weather;
             if(!prior&&x.weatherRev!=null){
@@ -591,8 +591,8 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             }
             const result=composeOutfit(prior,x,id=>{
               const row=record('garments',id);
-              const offScope=row?.assignedChildId&&child&&row.assignedChildId!==child;
-              return row&&!row.deleted&&!offScope?row:!row&&demo?demoGarment(id):null;
+              const item=row&&!row.deleted?row:!row&&demo?demoGarment(id):null;
+              return garmentForChild(item,child,originalChild)?item:null;
             },weather);
             if(!result.row)return json(res,result.status,{error:result.error});
             const next={...result.row,...(!prior?{childId:child}:{}),id:m[2],_rev:revision+1},serialized=JSON.stringify(next);
