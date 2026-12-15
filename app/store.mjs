@@ -566,7 +566,7 @@ export async function refreshWishlist(active=()=>true,signal){
  if(live!==current)throw Error('小屋已切换');
  if(active())live.wishlist=rows.wishlist||[];
 }
-export async function refreshRecommendationSource(kind,id,active,captureScope){
+export async function refreshExactBookSource(kind,id,active,captureScope){
  if(kind==='books'){await refreshExactBooks([id],active,captureScope);return one('books',id);}
  if(kind!=='editions')return null;
  const current=live,scope=recordScope,prior=current.editions;
