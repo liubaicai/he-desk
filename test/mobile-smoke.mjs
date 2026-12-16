@@ -841,6 +841,14 @@ try{
 
  await js('document.querySelector("form[data-form=recommend]").requestSubmit()');
  await wait('document.querySelector(".m28-exact")?.textContent.includes("立体版")&&new URLSearchParams(location.search).get("isbn")==="'+isbn+'"');
+ const beforeM28Clear=await js('Object.fromEntries([...new URLSearchParams(location.search)].filter(([k])=>k!=="isbn"&&k!=="checked"))');
+ const beforeM28ClearRecords=await fetch(origin+'/api/records').then(r=>r.json());
+ await click('.m28-lookup a[href$="#m28-lookup"]');
+ await wait('!document.querySelector(".m28-exact")&&!document.querySelector(".m28-lookup [name=isbn]").value');
+ assert.deepEqual(await js('Object.fromEntries(new URLSearchParams(location.search))'),beforeM28Clear);
+ assert.equal(await js('document.querySelector(".m28-hero h2").textContent'),beforeM28LookupHero);
+ assert.deepEqual(await fetch(origin+'/api/records').then(r=>r.json()),beforeM28ClearRecords);
+ assert.equal(requests.filter(x=>x.endsWith('/api/catalog/lookup')).length,m28Calls);
  await click('[data-action=catalog-wish][data-value='+m28id+']');
  await wait('document.querySelector("#notice").textContent.includes("不会入库")');
  await click('[data-action=m28-exclude][data-value="catalog~'+m28id+'"]');
