@@ -750,7 +750,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m14-main{min-height:calc(100dvh - 66px);padding:0 7px calc(80px + env(safe-area-inset-bottom));gap:11px;background:linear-gradient(180deg,#fff8f0,#fff9f4 72%,#fffaf5);color:#263e51}
 .m14-title{display:flex;min-height:45px;align-items:center;justify-content:space-between;gap:6px;margin-inline:4px}
 .m14-title h1{position:relative;display:flex;align-items:center;gap:8px;font-weight:900;letter-spacing:.025em;font-size:clamp(24px,7.2vw,35px);margin:0}
-.m14-title h1:after{content:"";position:absolute;left:100%;top:-7px;width:16px;height:20px;margin-left:1px;background:url('/assets/decorations/decoration-sparkle.svg') center/contain no-repeat}
+.m14-title h1:after{content:"";position:absolute;left:100%;top:-6px;width:18px;height:19px;margin-left:1px;background:url('/assets/decorations/m14-title-rays-original.webp') center/contain no-repeat;pointer-events:none}
 .m14-title h1 svg{width:31px;height:34px;padding:6px;background:linear-gradient(#ffd6b9,#eda47e);border-radius:9px;color:#fff;box-shadow:inset 2px 0 0 #b980606b}
 .m14-add{min-height:44px;padding:5px 11px;border-radius:22px;font-size:clamp(14px,4.6vw,20px);white-space:nowrap}
 .m14-add svg,.m14-cta svg{width:21px;height:21px;flex:none}
@@ -799,7 +799,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m14-warning i{font-style:normal;display:grid;place-items:center;width:15px;height:15px;flex:none;background:#d75454;color:white;border-radius:50%;font-weight:850}
 .m14-cta{grid-row:4;align-self:end;justify-self:stretch;min-height:44px;padding:4px 3px;border-radius:21px;font-size:clamp(13px,4.25vw,19px);gap:4px;white-space:nowrap}
 .m14-replace{background:#fffbf5;color:#255977;border-color:#3d7892}
-@media(max-width:345px){.m14-title h1:after{display:none}.m14-title{margin-inline:2px}.m14-tabs{gap:2px}.m14-head{padding-inline:7px}.m14-brand i{padding-inline:4px}.m14-card-body{padding-inline:2px 5px}.m14-heart{padding-inline:8.5px}.m14-season select{min-width:51px}}
+@media(max-width:345px){.m14-title h1:after{width:13px;height:14px;top:-4px}.m14-title{margin-inline:2px}.m14-tabs{gap:2px}.m14-head{padding-inline:7px}.m14-brand i{padding-inline:4px}.m14-card-body{padding-inline:2px 5px}.m14-heart{padding-inline:8.5px}.m14-season select{min-width:51px}}
 
 /* M15: plan a wardrobe combination without disturbing stored history. */
 .m15-main{grid-template-columns:minmax(0,1fr);padding:0 9px calc(83px + env(safe-area-inset-bottom));min-height:100dvh;gap:8px;background:linear-gradient(#fff9f2,#f9eddf);color:#674332}
