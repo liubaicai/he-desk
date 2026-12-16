@@ -804,7 +804,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m15-brand img{width:32px;height:29px;object-fit:contain}.m15-brand b{font-size:clamp(15px,4.4vw,21px);letter-spacing:.04em;line-height:1.1}.m15-brand i{font-style:normal;border-radius:14px;background:#3e788e;color:white;padding:2px 7px;font-size:11px;line-height:1.2;font-weight:800}.m15-brand .m15-cloud{position:absolute;right:7.6%;top:0;width:34px;height:29px;opacity:.65}
 .m15-title{display:grid;grid-template-columns:44px minmax(0,1fr) 62px;align-items:center;gap:3px;margin:0 2px}
 .m15-title h1{text-align:center;font-size:clamp(23px,6.7vw,32px);font-weight:900;letter-spacing:.05em}
-.m15-title small{text-align:right;font-size:10px}.m15-back{min-height:41px;width:43px;padding:7px;border-color:#efe0d5;border-radius:13px;color:#76513c;box-shadow:0 2px 3px #7e46201b}.m15-back svg,.m15-slot-symbol svg{width:24px;height:24px}
+.m15-title small{text-align:right;font-size:10px}.m15-back{min-height:44px;width:44px;padding:7px;border-color:#efe0d5;border-radius:13px;color:#76513c;box-shadow:0 2px 3px #7e46201b}.m15-back svg,.m15-slot-symbol svg{width:24px;height:24px}
 .m15-fields{padding:0;border:0;margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .m15-name{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;padding:0 3px;font-size:clamp(14px,4vw,17px);font-weight:840;white-space:nowrap}
 .m15-name input{width:100%;min-width:0;min-height:44px;padding:5px 34px 5px 10px;color:#603d31;font-size:clamp(16px,5.5vw,24px);font-weight:850;border:1px solid #e4d4c7;border-radius:15px;background:#fffaf6;box-shadow:0 2px 4px #a36b391a}
@@ -1874,7 +1874,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m39-art .m39-avatar-edit{width:auto;color:#32718d;z-index:1;padding-bottom:3px}
 .m39-main summary{list-style:none;cursor:pointer;font-weight:750}
 .m39-main summary::-webkit-details-marker{display:none}
-.m39-avatar-edit summary{min-height:32px;display:flex;align-items:center;justify-content:center;gap:4px}
+.m39-avatar-edit summary{min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px}
 .m39-avatar-edit .icon{width:14px}
 .m39-avatar-edit label{display:flex;align-items:center;gap:6px;padding:4px;background:#fff8f0}
 .m39-fields,.m39-measure,.m39-model{border:1px solid #ecd8cb;background:#fffbf7;border-radius:15px;box-shadow:0 2px 10px #9a654417}
