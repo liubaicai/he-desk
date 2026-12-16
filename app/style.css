@@ -1427,7 +1427,10 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m29-entry{display:grid;gap:4px;align-content:center;min-width:0;flex:1}.m29-title,.m29-badges,.m29-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
 .m29-title{position:relative;padding-right:13px}.m29-title h3{color:#3c3026;font-size:clamp(12px,3.65vw,16px);overflow-wrap:anywhere;line-height:1.3}.m29-title>.arrow{position:absolute;right:0;top:-5px;color:#827568}
 .m29-title>span:not(.arrow),.m29-badges span{display:flex;align-items:center;gap:4px;border-radius:11px;background:#e5eff2;color:#3e6271;padding:1px 6px;font-size:11px;line-height:1.4}
-.m29-title>span:not(.arrow){background:#e6eee0;color:#41634d;font-size:10px}.m29-title img,.m29-badges img{width:13px;height:13px}.m29-badges .m29-finished{background:#e8efd7;color:#596e36}
+.m29-title>span:not(.arrow){background:#e6eee0;color:#41634d;font-size:10px}.m29-title img,.m29-badges img{width:13px;height:13px}.m29-badges .m29-finished{background:#e8efd7;color:#596e36}.m29-finished,.m29-meta .m29-very-liked{position:relative;margin-inline-end:5px}
+.m29-finished::after,.m29-very-liked::after{content:"";position:absolute;inset-inline-end:-8px;inset-block-start:-4px;width:13px;height:12px;background:center/contain no-repeat;pointer-events:none}
+.m29-finished::after{background-image:url('/assets/decorations/m29-reading-done-original.webp')}
+.m29-very-liked::after{background-image:url('/assets/decorations/m29-reading-joy-original.webp')}
 .m29-meta{gap:4px 7px;font-size:clamp(10px,2.9vw,13px);line-height:1.4;color:#574c42}
 .m29-meta span{display:flex;align-items:center;gap:3px;min-width:0;overflow-wrap:anywhere}.m29-meta svg{width:14px;height:14px;flex:none;color:#658494}.m29-meta .m29-mood{border-radius:11px;background:#efe8df;padding:1px 6px}.m29-meta .liked{background:#fce2d9;color:#a84d44}
 .m29-empty{width:74px;grid-row:1}.m29-footer{position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,510px);padding:9px 13px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#fbf2e6dc,#fff8ee);box-shadow:0 -4px 15px #99734f12}
