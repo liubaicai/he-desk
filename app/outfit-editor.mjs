@@ -88,11 +88,11 @@ export function outfitChooser(e,slot){
  if(!label)return null;
  const selected=new Set(e.ids),rows=list('garments').filter(x=>outfitPieceForEditor(e,x)&&garmentSlot(x)===slot);
  const sorted=[...rows].sort((a,b)=>Number(canWear(b))-Number(canWear(a)));
- return {title:'选择'+label,body:`<label class="search m15-picker-search"><span class="visuallyhidden">搜索衣物</span><img class="icon" src="${A}icons/search.svg" alt=""><input type="search" data-m15-search placeholder="搜索名称、尺码或颜色"></label>
+ return {title:'选择'+label,body:`<label class="search m15-picker-search"><span class="visuallyhidden">搜索衣物</span><img class="icon" src="${A}icons/search.svg" alt=""><input type="search" data-m15-search maxlength="140" placeholder="搜索名称、尺码、颜色"></label>
  <p class="m15-picker-note">灰色衣物暂不可选，已保存的单品不会被自动移除。</p>
  <div class="m15-picker-stack">${sorted.map(g=>{
   const why=wearReason(g),here=selected.has(g.id),disabled=!!why||here;
-  return `<button type="button" class="m15-pick-row" data-m15-match="${tx([g.name,g.size,g.color,g.season].join(' ').toLowerCase())}" data-action="m15-select" data-value="${tx(g.id)}" ${disabled?'disabled':''}>
+  return `<button type="button" class="m15-pick-row" data-m15-match data-action="m15-select" data-value="${tx(g.id)}" ${disabled?'disabled':''}>
    ${editorThumb({...g,slot})}<span><b>${tx(g.name)}</b><small>${tx(why||(here?'当前已选':[g.size,g.season].filter(Boolean).join(' · ')||'可穿'))}</small></span><span aria-hidden="true">${here?'✓':disabled?'':'+'}</span></button>`;
  }).join('')}</div><p data-m15-no-match class="m15-picker-note" ${rows.length?'hidden':''}>${rows.length?'没有搜到这类衣物':'衣柜还没有这类衣物'}</p>
  ${!rows.some(canWear)?'<a class="btn" href="/wardrobe/items/new">去录入衣物</a>':''}`};

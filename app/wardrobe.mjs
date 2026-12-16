@@ -134,12 +134,12 @@ export const garmentDisposition=g=>g?.lifecycle==='已送人'?'gifted':g?.lifecy
 const wardrobeSearchKey=value=>String(value??'').normalize('NFKC').toLowerCase().trim();
 // The active wardrobe and archived garments intentionally share the same text search,
  // while each keeps its own visibility, archive-reason and category filters.
-export function garmentSearchMatcher(text){
+export function garmentSearchMatcher(text,{includeSeason=false}={}){
  const terms=wardrobeSearchKey(String(text??'').slice(0,140)).split(/\s+/u).filter(Boolean);
  const matchers=terms.map(term=>terms.length>1&&/^\d+$/.test(term)?new RegExp('(?:^|[^0-9])'+term+'(?:$|[^0-9])'):term);
  return garment=>{
   if(!terms.length)return true;
-  const fields=[garment.name,garment.size,garment.category,garment.pattern,garment.material,garment.color].map(wardrobeSearchKey);
+  const fields=[garment.name,garment.size,garment.category,garment.pattern,garment.material,garment.color,...(includeSeason?[garment.season]:[])].map(wardrobeSearchKey);
   return matchers.every(term=>fields.some(value=>typeof term==='string'?value.includes(term):term.test(value)));
  };
 }
