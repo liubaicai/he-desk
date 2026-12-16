@@ -190,6 +190,7 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .today-head .brand{gap:5px;font-size:17px;color:#4a3023}
 .today-head .brand img{width:42px;height:42px}
 .today-head .brand small{font-size:10px}
+.today-head .today-brand-reference .today-brand-whale{display:block;width:42px;height:36px;border-radius:0}.today-head .today-brand-reference .today-brand-wordmark{display:block;width:clamp(84px,24vw,102px);height:23px;object-fit:contain;object-position:left center;border-radius:0}
 .today-head .iconbtn{width:38px;height:38px;min-height:38px;padding:3px;background:#f5dfce;border-color:#ecd1b9}
 .today-head .avatar{width:31px;height:31px;border:0}
 .today-main{padding-top:1px;gap:0;background:linear-gradient(#fff8f1,#fff8ef 61%,transparent)}
