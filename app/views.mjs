@@ -675,7 +675,7 @@ function bookList({url:u,canEdit=true}){
  return head+search(u,'书名、作者或 ISBN')+`<div class="m20-tabs">${tabs.map(([l,o])=>chip(l,href({readingStatus:'',inventoryStatus:'',...o,page:''}),l===selected)).join('')}</div>`+activeScope+
  (items.length?(multi?`<form data-form="book-batch" class="m20-shelf-form"><div class="m20-shelf">${cards}</div>${pager}${batchBar}</form>`:`<div class="m20-shelf">${cards}${media('decorations/m20-whale-original.webp','m20-shelf-prop whale')}${media('decorations/m20-rainbow-original.webp','m20-shelf-prop rainbow')}</div>${pager}`):blank('没有匹配的图书',btn('清空筛选','/books','tiny')))+
  `<p class="m20-help">ⓘ 阅读和库存状态分别管理 · ${singles} 册已登记 · ${results.matches.length-singles} 套装</p>`+
- (canEdit?`<div class="m20-actions">${btn(icon('camera')+' 拍照录入图书','/books/new?'+new URLSearchParams({fromBookManagement:new URL(booksURL('/books',q,{batch:'',page:page>1?page:''}),u.origin).searchParams}),'primary')}${btn(multi?'退出批量':'批量管理',href({batch:multi?'':'1'}),'m20-batch-link')}</div>`:'')+filters+
+ (canEdit?`<div class="m20-actions${multi?'':' m20-action-dock'}" aria-label="图书管理操作">${btn(icon('camera')+' 拍照录入图书','/books/new?'+new URLSearchParams({fromBookManagement:new URL(booksURL('/books',q,{batch:'',page:page>1?page:''}),u.origin).searchParams}),'primary')}${btn(multi?'退出批量':'批量管理',href({batch:multi?'':'1'}),'m20-batch-link')}</div>`:'')+filters+
  `<p class="m20-tail">${btn('买前查重',checkPath,'tiny')}${demo()?'<small>M20 · 演示数据</small>':''}</p>`;
 }
 function bookEdit({id,url:u,canEdit=true}){
