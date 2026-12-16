@@ -2581,7 +2581,7 @@ function remindersPage({url:u,canEdit=true}){
  const rows=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).filter(x=>
   (status==='all'||(x.state==='pending'?'open':x.state)===status)&&(type==='all'||x.kind===type));
  const typeLabel=Object.fromEntries(types)[type];
- const returned=rows.find(x=>x.items.length&&u.hash==='#m19-related-'+x.id),first=returned||rows[0];
+ const returned=rows.find(x=>x.items.length&&u.hash==='#m19-related-'+x.id),first=returned||rows.find(x=>x.state==='pending')||rows[0];
  const art=(x,big=false)=>{
   const exact=!big?(x.kind==='laundry'&&x.category==='鞋袜'?'sock':x.kind==='size'&&x.category==='上装'?'shirt':x.kind==='stock'&&x.category==='鞋袜'&&!x.stats?.ready?'boots':''):'';
   if(exact)return '<span class="m19-thumb m19-thumb-reference" aria-hidden="true">'+media('decorations/m19-reminder-'+exact+'-original.webp')+'</span>';
