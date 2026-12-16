@@ -2874,6 +2874,11 @@ function archive({canEdit,url}){
  const retainedPurchases=new Set((canEdit?list('purchases'):[]).flatMap(p=>purchaseLines(p).filter(line=>line?.kind&&line.id).map(line=>line.kind+':'+line.id)));
  const filter=(key,value)=>{const q=new URLSearchParams(p);value?q.set(key,value):q.delete(key);return archiveBack(q);};
  const wardrobeScope=archiveWardrobeScope(p),bookManagement=archiveBookManagementScope(p);
+ const smallItems=wardrobeURL('/wardrobe/items',new URLSearchParams(wardrobeScope),{fit:'偏小',wearable:'',page:'',batch:''});
+ const keepType=type&&all.some(item=>item.kind===type)?type:'';
+ const cleared=archiveFilters(p);cleared.delete('reason');cleared.delete('q');
+ if(!keepType)cleared.delete('type');
+ const clearArchive=archiveBack(cleared);
  const headerBack=wardrobeScope?wardrobeURL('/wardrobe',new URLSearchParams(wardrobeScope)):bookManagement?archiveBackToBookManagement(bookManagement):'/settings';
  const backLabel=wardrobeScope?'返回衣柜':bookManagement?'返回图书管理':'返回设置';
  const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);if(wardrobeScope&&kind==='garments')q.set('wardrobeScope',wardrobeScope);if(bookManagement&&kind==='books')q.set('bookManagementArchive',bookManagement.token);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
@@ -2908,8 +2913,9 @@ function archive({canEdit,url}){
  '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+(bookManagement?'<input type="hidden" name="bookManagementArchive" value="'+tx(bookManagement.token)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="'+(type==='books'?'书名、ISBN 或原位置':'搜索收藏箱')+'" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+
- (items||blank('这个筛选下还没有归档物品'))+
- '<p class="m48-foot">归档不是删除。偏小但未归档的衣物仍在衣柜。'+btn('查看偏小衣物','/wardrobe/items?fit=偏小','tiny')+'</p>';
+ (items||blank(all.length?'这个筛选下还没有归档物品':'收藏箱还没有归档物品',
+  all.length&&(type||reason||term)?btn(keepType?'查看该类型的全部归档':'查看全部归档',clearArchive,'m48-clear-empty'):''))+
+ '<p class="m48-foot">归档不是删除。偏小但未归档的衣物仍在衣柜。'+btn('查看偏小衣物',smallItems,'tiny m48-small-items')+'</p>';
 }
 function unavailable({url,startup=false,errorKind,settingsIdentity,sourceAllowed}){
  const kind=errorKind||(startup||url?.pathname==='/offline'?'offline':url?.pathname==='/forbidden'?'forbidden':'missing');
