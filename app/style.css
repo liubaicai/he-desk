@@ -1457,8 +1457,10 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m30-datebox>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
 
 /* M31: growth evidence, sourced thumbnails and narrow-screen reading order */
-.m31-main{--m31-ink:#493025;--m31-blue:#407b8a;--m31-border:#ebd9c8;color:var(--m31-ink);position:relative;min-height:100dvh;isolation:isolate;padding:9px 13px calc(11px + env(safe-area-inset-bottom));gap:8px;background:radial-gradient(ellipse at 0 0,#f5e2d3 0,transparent 26%),radial-gradient(ellipse at 100% 10%,#f5e5d5 0,transparent 25%),linear-gradient(#fff7ee,#fffbf6 55%,#fff0e1);overflow-wrap:anywhere}
-.m31-main:after{content:"";z-index:-1;position:absolute;inset:auto 0 0;height:28px;background:linear-gradient(2deg,#efc89f,#f7dfbd 63%,transparent 66%);border-top-left-radius:42% 18px;pointer-events:none}
+.m31-main{--m31-ink:#493025;--m31-blue:#407b8a;--m31-border:#ebd9c8;color:var(--m31-ink);position:relative;min-height:100dvh;isolation:isolate;padding:9px 13px calc(79px + env(safe-area-inset-bottom));gap:8px;background:radial-gradient(ellipse at 0 0,#f5e2d3 0,transparent 26%),radial-gradient(ellipse at 100% 10%,#f5e5d5 0,transparent 25%),linear-gradient(#fff7ee,#fffbf6 55%,#fff0e1);overflow-wrap:anywhere}
+.m31-main:after{content:"";z-index:-1;position:absolute;inset:auto 0 0;height:86px;pointer-events:none;
+ background-image:url('/assets/decorations/m31-footer-books-original.webp'),url('/assets/decorations/m31-footer-frame-original.webp'),linear-gradient(2deg,#efc89f,#f7dfbd 63%,transparent 66%);
+ background-size:clamp(35px,10.25vw,49px) auto,clamp(39px,11.33vw,54px) auto,100% 28px;background-position:left bottom,right bottom,center bottom;background-repeat:no-repeat}
 .m31-main :is(h1,h2,h3,p){margin:0}
 .m31-head{min-height:44px;padding:0 2px;background:none;z-index:1;display:flex;align-items:center;gap:8px;font-size:17px;font-weight:820}
 .m31-head a{width:44px;height:44px;border-radius:50%;background:#f2dfd0;display:grid;place-items:center}
