@@ -15,6 +15,7 @@ const marks={
  hang:'<path d="M10 7a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.8v.5l8.5 5.4a1.5 1.5 0 0 1-.8 2.8H4.3a1.5 1.5 0 0 1-.8-2.8L12 11"/>',
  note:'<path d="M20 9a8 6 0 0 1-8 6h-2l-4 4 1-5C.5 11.5 3 3 12 3c4.5 0 8 2.7 8 6Z"/><path d="M8 9h.01m4 0h.01m4 0h.01"/>',
  back:'<path d="m11 5-7 7 7 7M4 12h16"/>',
+ rays:'<path d="m18 6-6-3m4 9H5m13 6-6 3"/>',
  plus:'<path d="M12 5v14M5 12h14"/>'
 };
 export const m15Icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${marks[k]||marks.other}</svg>`;
@@ -67,7 +68,7 @@ export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
     ${show.length?`<div class="m15-pieces" data-count="${show.length}"${threePiece?' data-layout="classic"':''}>${show.map(p=>editorThumb(p)).join('')}</div>`:'<p class="m15-tray-empty">选好衣物，就能在这里预览搭配</p>'}
     ${z.length>show.length?`<small class="m15-more-count">另有 ${z.length-show.length} 件</small>`:''}
    </section>
-   <h2 class="m15-slot-heading">从家中真实衣物选择</h2>
+   <h2 class="m15-slot-heading">${m15Icon('rays')}<span>从家中真实衣物选择</span>${m15Icon('rays')}</h2>
    <div class="m15-slots">${editorSlots.slice(0,3).map(([slot,label])=>slotRows(label,slot,z.filter(x=>x.slot===slot),canEdit)).join('')}</div>
    <details class="m15-section" data-m15-more ${e.more??extras?'open':''}>
     <summary>${m15Icon('outer')}<b>连体与外套</b><small>· ${moreLabel?moreLabel+' 件':'未选择'}</small><img class="m15-chevron" src="${A}icons/chevron-down.svg" alt=""></summary>
