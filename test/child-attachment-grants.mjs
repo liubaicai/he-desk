@@ -54,5 +54,27 @@ const shelf={...request,asset:asset(4),kind:'books',target:'shared',child:'b',re
 assert(grants.issue(device,shelf));assert(grants.consume(device,shelf));
 assert.deepEqual(data(),before);
 assert.equal(db.prepare('SELECT sum(used) n FROM rehearsal_upload_grants').get().n,2);
+// A stale edit or a failed record write must not burn an otherwise usable grant.
+addRecord('home','observations','atomic-b',{childId:'b',name:'synthetic note',notes:'unchanged',_rev:3});
+addRecord('other','observations','atomic-b',{childId:'b',name:'other house',photo:'other preview',_rev:7});
+addMedia.run('home:',asset(9),'parent');
+captured.run('home',asset(9),device.session,'parent','b',2,'child');
+const atomic={...shelf,asset:asset(9),kind:'observations',target:'atomic-b'};
+const note=home=>JSON.parse(db.prepare('SELECT data FROM records WHERE kind=? AND id=?').get(home+':observations','atomic-b').data);
+const unused=()=>db.prepare('SELECT used FROM rehearsal_upload_grants WHERE home=? AND asset=?').get('home',asset(9)).used;
+const ownBefore=note('home'),otherBefore=note('other');
+assert(grants.issue(device,atomic));
+assert(!grants.attachPrimary(device,atomic,2));assert.equal(unused(),0);assert.deepEqual(note('home'),ownBefore);
+assert.deepEqual(register.choose(otherDevice,'b',1),{child:'b',revision:2});
+assert(!grants.attachPrimary(otherDevice,atomic,3));assert.equal(unused(),0);
+db.exec(`CREATE TRIGGER rehearsal_fixture_fail BEFORE UPDATE ON records
+ WHEN NEW.kind='home:observations' AND NEW.id='atomic-b'
+ BEGIN SELECT RAISE(ABORT, 'fixture write failed'); END`);
+assert(!grants.attachPrimary(device,atomic,3));assert.equal(unused(),0);assert.deepEqual(note('home'),ownBefore);
+db.exec('DROP TRIGGER rehearsal_fixture_fail');
+assert(grants.attachPrimary(device,atomic,3));assert.equal(unused(),1);
+assert.deepEqual(note('home'),{...ownBefore,photo:'/api/media/'+asset(9)+'/preview',_rev:4});
+assert.deepEqual(note('other'),otherBefore);
+assert(!grants.attachPrimary(device,atomic,4));assert.equal(note('home')._rev,4);
 db.close();
-console.log('PASS bound photo attachment rehearsal: correct device and child, explicit family shelf, one-time use, no app record edits');
+console.log('PASS bound photo attachment and atomic rollback rehearsal on synthetic records only');

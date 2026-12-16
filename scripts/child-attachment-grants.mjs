@@ -1,5 +1,5 @@
 import {persistedChildOwner} from './child-ownership-fields.mjs';
-// Isolated rehearsal. This never uploads bytes, edits app records or gets installed on a route.
+// Isolated rehearsal. Not installed on any route; edits only fixture rows when explicitly exercised.
 const entity=/^[A-Za-z0-9_-]{1,100}$/;
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const targets=new Map([['garments','child'],['observations','child'],['reading','child'],['books','family']]);
@@ -13,6 +13,7 @@ export function rehearsalChildAttachmentGrants(db,choice){
   child TEXT NOT NULL, revision INTEGER NOT NULL, kind TEXT NOT NULL,
   target TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(home,asset))`);
  const fetch=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
+ const update=db.prepare('UPDATE records SET data=? WHERE kind=? AND id=? AND data=?');
  const media=db.prepare('SELECT creator FROM media WHERE scope=? AND id=?');
  // The authenticated uploader writes this immutable origin at capture time, before any attachment.
  const origin=db.prepare('SELECT session,actor,child,revision,audience FROM rehearsal_upload_origin WHERE home=? AND asset=?');
@@ -41,5 +42,27 @@ export function rehearsalChildAttachmentGrants(db,choice){
   const values=context(session,request);
   return !!values&&spend.run(...values).changes===1;
  }
- return {issue,consume};
+ // Prototype only: the approved primary preview and one-time grant are
+ // committed together, or neither is changed. It does not touch media bytes.
+ function attachPrimary(session,request,expected){
+  if(!Number.isSafeInteger(expected)||expected<1||expected>=Number.MAX_SAFE_INTEGER)return false;
+  db.exec('SAVEPOINT rehearsal_attach_primary');
+  let success=false;
+  try{
+   const values=context(session,request);
+   if(!values)return false;
+   const [home,asset,,,,,kind,target]=values,key=home+':'+kind;
+   const row=fetch.get(key,target),before=JSON.parse(row?.data||'null');
+   const revision=before?._rev??1;
+   if(!before||revision!==expected||spend.run(...values).changes!==1)return false;
+   const next={...before,photo:'/api/media/'+asset+'/preview',_rev:expected+1};
+   success=update.run(JSON.stringify(next),key,target,row.data).changes===1;
+   return success;
+  }catch{return false;}
+  finally{
+   if(!success)db.exec('ROLLBACK TO rehearsal_attach_primary');
+   db.exec('RELEASE rehearsal_attach_primary');
+  }
+ }
+ return {issue,consume,attachPrimary};
 }
