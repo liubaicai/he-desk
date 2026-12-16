@@ -2297,6 +2297,7 @@ const m36Date=d=>isoDate(d)?d.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,k)=>y+'年'+N
 const m36RefundDate=(date,purchaseDate)=>!isoDate(date)?'日期待核对':
  isoDate(purchaseDate)&&date.slice(0,4)===purchaseDate.slice(0,4)?Number(date.slice(5,7))+'月'+Number(date.slice(8))+'日':m36Date(date);
 const m36Glyph=k=>'<svg class="m36-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
+ back:'<path d="m14 5-7 7 7 7"/>',
  history:'<path d="m7 5-4 4 4 4m-4-4h11a6 6 0 0 1 0 12H8"/>',
  link:'<path d="m9 15 6-6m-7 4-3 3a3 3 0 0 0 4 4l4-4a3 3 0 0 0 0-4m3-1 3-3a3 3 0 0 0-4-4l-4 4a3 3 0 0 0 0 4"/>',
  add:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/>',
@@ -2343,7 +2344,7 @@ function purchaseDetail({id,url:u,canEdit}){
  const event=r=>refundKey(r?.key)?refundEventId(id,r.key):'',focus=val('refundId')?history.find(r=>event(r)===val('refundId')):null,panel=val('panel'),editing=panel==='refund'?focus:null;
  const detail=(patch={})=>purchaseDetailURL(id,u,patch);
  const editURL=plainURL.replace(/(\?|$)/,'/edit$1')+(focus&&back?(plainURL.includes('?')?'&':'?')+'refundId='+encodeURIComponent(event(focus)):'');
- const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${fromBackfill?'返回待补记录':ledgerBack?'返回流水':overviewBack?'返回花费账本':bookBack?(bookBack.startsWith('/book-sets/')?'返回套装详情':'返回图书详情'):garmentBack?'返回衣物详情':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
+ const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${fromBackfill?'返回待补记录':ledgerBack?'返回流水':overviewBack?'返回花费账本':bookBack?(bookBack.startsWith('/book-sets/')?'返回套装详情':'返回图书详情'):garmentBack?'返回衣物详情':'返回购买与退款'}" class="${back?'m34-return':''}">${m36Glyph('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
  if(!x)return mast+blank('没有这笔购买记录',btn(fromBackfill?'返回待补记录':'查看流水',back||'/spending/transactions','tiny m36-empty-back'));
  const numeric=isCents(paid)&&!x.gift,net=numeric&&!problem?paid-refunded:null,balance=refundBudget(x),available=balance.reduce((n,v)=>n+Math.max(v.limit??0,0),0);
  const remaining=numeric&&!problem?Math.min(paid-refunded,available):0;
