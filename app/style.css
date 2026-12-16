@@ -2689,6 +2689,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 [data-scale=large] .m54-decision{padding-inline-end:9px}
 [data-scale=large] .m54-decision::after{display:none}
 .m54-overlap{background:#fff0d3;border-color:#fae7b9}
+.m54-overlap .btn,.m54-actions .btn{min-width:44px;min-height:44px}
 
 /* M01 second pass: keep the illustration clear, and show real actionable summaries. */
 .today-title h1{font-family:inherit;font-weight:800}
