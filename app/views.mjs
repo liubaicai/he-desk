@@ -1293,7 +1293,9 @@ function bookSet({id,url:u,canEdit=true,canExport}){
    duplicateQuery.set('setCheck',new URLSearchParams({set:id,...(m?.bookId?{copy:m.bookId}:{name:named}),
     ...(edit?{edit:'1'}:{}),source:source.toString()}).toString());
   }
-  const duplicateLink=hits.length?btn('核对重复线索','/books/check?'+duplicateQuery,'tiny'):'';
+  const duplicateLink=hits.length?'<a class="btn tiny m25-duplicate-link" href="/books/check?'+tx(duplicateQuery)+
+   '" aria-label="'+tx('核对「'+named+'」的重复线索')+'">核对重复线索</a>':'';
+  const showDuplicateLink=edit||x&&!historical&&!b.archived;
   const ops=edit?`<div class="m25-row-tools">${m?.bookId?control('解除关联','m25-detach',i,'tiny'):btn('关联到该册',detailLink(i),'tiny')}${control('删除册目','m25-remove',i,'tiny danger')}</div>`:'';
   const readFrom=edit&&x&&!historical?booksURL('/reading-logs/new',q,{batch:'',from:bookListOrigin(q)}):'';
   const source=readFrom?btn('补录共读',readFrom+(readFrom.includes('?')?'&':'?')+new URLSearchParams({bookId:x.id,fromSet:id,setMode:'edit'}),'tiny'):'';
@@ -1303,7 +1305,7 @@ function bookSet({id,url:u,canEdit=true,canExport}){
   const returned=!!rowId&&u.hash==='#'+rowId;
   return `<article class="m25-member${returned?' m25-returned':''}"${rowId?` id="${tx(rowId)}"`:''} data-member-index="${i}">
    ${x?`<a class="m25-row" href="${tx(bookLink(x))}">${cardTop}</a>`:`<details><summary class="m25-row">${cardTop}</summary><div class="m25-member-details"><p>${tx(m?.summary||'暂无册目简介。未核实子册版本或持有状态。')}</p>${!edit?duplicateLink:''}</div></details>`}
-   ${(x&&supporting.length||source||edit&&duplicateLink)?`<div class="m25-member-extra">${x?supporting.map(t=>`<p>${tx(t)}</p>`).join(''):''}${edit?duplicateLink:''}${source}</div>`:''}${ops}
+   ${(x&&supporting.length||source||showDuplicateLink&&duplicateLink)?`<div class="m25-member-extra">${x?supporting.map(t=>`<p>${tx(t)}</p>`).join(''):''}${showDuplicateLink?duplicateLink:''}${source}</div>`:''}${ops}
   </article>`;
  };
  const unknown=missing==null||pendingNames>0||pendingLinks>0;
