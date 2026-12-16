@@ -1344,7 +1344,7 @@ function catalogDetail({id,url,canEdit}){
   ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})};
  if(fromLocal){backParams.set('isbn',isbn);backParams.set('checked','1');}
  const back='/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
- const head='<div class="m54-mast">'+media('brand/wordmark-zh-light.svg','m54-brand')+'</div><header class="m54-head"><a href="'+tx(back)+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>候选书目详情</h1><span>推荐书目</span></header>';
+ const head='<div class="m54-mast">'+'<div class="m54-brand">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div><header class="m54-head"><a href="'+tx(back)+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>书目详情</h1></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const matches=isbn?list('books').filter(x=>isbnKey(x.isbn)===isbn):[];

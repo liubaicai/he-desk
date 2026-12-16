@@ -558,7 +558,7 @@ try{
  await open('/catalog/books/edition-'+isbn,'本机已有同 ISBN 版次记录');
  assert(await js('document.querySelector(".m54-overlap").textContent.includes("本机已有同 ISBN 版次记录")&&!!document.querySelector(".m54-overlap a")'));
  assert.equal((await fetch(origin+'/api/records/books/m54-exact-temporary',{method:'DELETE'})).status,200);
- await open('/catalog/books/edition-'+isbn,'候选书目详情');
+ await open('/catalog/books/edition-'+isbn,'书目详情');
  assert.match(await js('document.querySelector(".m54-source").textContent'),/价格未核实/);
  await click('.m54-summary summary');assert.match(await js('document.querySelector(".m54-summary[open]").textContent'),/认识水果/);
  await click('.m54-summary summary');
@@ -747,7 +747,7 @@ try{
  await click('[data-action=book-check-cover]');await js(injectCover(coverCase,{angle:4}));
  await wait('document.querySelector("[data-cover-status]").textContent.includes("无法区分")&&!document.querySelector("[data-cover-result] a")');
  for(const temp of ['m26-cover-unique','m26-cover-negative','m26-cover-ambig'])assert.equal((await fetch(origin+'/api/records/books/'+temp,{method:'DELETE'})).status,200);
- await open('/catalog/books/edition-'+isbn,'候选书目详情');await click('a[href*="/books/compare?left="]');
+ await open('/catalog/books/edition-'+isbn,'书目详情');await click('a[href*="/books/compare?left="]');
  await wait('!!document.querySelector("[data-form=compare]")');await fill('[name=right]','fixture-standard');await submit();
  await wait('document.querySelector("main").textContent.includes("馆外候选")&&document.querySelector("main").textContent.includes("相同之处")');
  // M27: distinguish source identities, missing/known TOC, and stale catalog edits.
