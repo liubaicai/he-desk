@@ -893,6 +893,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const missingOrderHref=missingOrderSet?'/book-sets/'+encodeURIComponent(missingOrderSet.id)+(!b.archived&&!missingOrderSet.archived&&missingOrderSet.id!==originSet?.id?
   '?'+new URLSearchParams({setPriceFrom:booksURL('/books/'+key,q,{batch:'',from:bookListOrigin(q)})}):''):'';
  const price=setPurchase?'套装购买 · 不单独计账':purchase?linePayment(purchase,'books',id,n=>'¥'+(n/100).toFixed(2)):'价格待补';
+ const newPurchaseHref=writable&&!purchase&&!missingOrderHref?'/spending/purchases/new?'+new URLSearchParams({bookId:id,...Object.fromEntries(bookPriceContext)}):'';
  const growth=[...new Set([b.tag,...reading.map(x=>readingGrowthTheme(x,booksById.get(x.bookId)))].filter(x=>observationTheme(x)))];
  const catalog=b.editionId?one('editions',b.editionId):null;
  const linked=catalog&&isbnKey(b.isbn)&&isbnKey(b.isbn)===isbnKey(catalog.isbn)?catalog:null;
@@ -913,7 +914,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  <div class="m24-meta"><h2>${tx(b.name)}</h2><p>${tx([b.edition||b.medium,b.author].filter(Boolean).join(' · ')||'版本与作者待补')}</p>
  ${growth.length?`<div class="m24-tags">${growth.map(tag=>{const chosen=observationTheme(tag);return '<a href="'+tx(growthNode(chosen.tag,chosen.observationFocus))+'">'+growthIcon(chosen.tag)+tx(tag)+'</a>';}).join('')}</div>`:''}
  <div class="m24-stock"><p><span class="m24-stock-mark" aria-hidden="true"></span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
- ${purchase?`<a href="${tx(purchaseHref)}" aria-label="${setPurchase?'查看套装的购买详情':'查看这册的购买详情'}，${tx(price)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span><strong>${tx(price)}</strong></a>`:missingOrderHref?`<a href="${tx(missingOrderHref)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span>整套购买 · 到套装主记录补充</a>`:`<p><span class="m24-stock-mark is-price" aria-hidden="true"></span>${price}</p>`}</div></div></section>
+ ${purchase?`<a href="${tx(purchaseHref)}" aria-label="${setPurchase?'查看套装的购买详情':'查看这册的购买详情'}，${tx(price)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span><strong>${tx(price)}</strong></a>`:missingOrderHref?`<a href="${tx(missingOrderHref)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span>整套购买 · 到套装主记录补充</a>`:newPurchaseHref?`<a class="m24-record-price" href="${tx(newPurchaseHref)}" aria-label="为这册登记购买，价格待补"><span class="m24-stock-mark is-price" aria-hidden="true"></span><span>价格待补</span><strong>登记</strong></a>`:`<p><span class="m24-stock-mark is-price" aria-hidden="true"></span>${price}</p>`}</div></div></section>
  <section class="m24-reading"><h2>${media('decorations/m24-reading-book-original.webp')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
  ${readingScope?`<p class="m24-reading-scope" data-m24-reading-scope>同版共读汇总 · 含${tx(readingScope)}。</p>`:''}
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
@@ -2190,12 +2191,13 @@ function purchaseEdit({id,url:u,canEdit}){
  const focusedRefund=purchaseEditorRefund(e,q),inventoryBack=id&&(purchaseBookBack(q,e)||purchaseGarmentBack(q,e));
  const back=directBackfill||(focusedRefund||fromBackfill||inventoryBack?purchaseDetailURL(id,u,{refundId:focusedRefund}):ledgerBack||overviewPurchaseBack(u));
  const routeG=one('garments',q.get('garmentId')),routeB=one('books',q.get('bookId'));
- const setPurchaseOrigin=!id&&routeB?.format==='set'?purchaseBookOrigin(q):null;
+ const bookPurchaseOrigin=!id&&routeB&&!routeG?purchaseBookOrigin(q):null;
+ const bookEntry=bookPurchaseOrigin?.id===routeB?.id&&bookPurchaseOrigin;
  const garmentOrigin=!id&&routeG&&purchaseNewGarmentOrigin(q);
  const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?
-  setPurchaseOrigin?.id===routeB.id?purchaseSetBack(setPurchaseOrigin,routeB):'/book-sets/'+encodeURIComponent(routeB.id):garmentOrigin?.href||'';
+  bookEntry?purchaseSetBack(bookEntry,routeB):'/book-sets/'+encodeURIComponent(routeB.id):bookEntry?.href||garmentOrigin?.href||'';
  const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/m35-purchase-shelf-original.webp')+'</div>';
- const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="'+(directBackfill?'返回待补记录':(focusedRefund||inventoryBack)?'返回购买详情':garmentOrigin?'返回衣物详情':'返回')+'">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
+ const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="'+(directBackfill?'返回待补记录':(focusedRefund||inventoryBack)?'返回购买详情':garmentOrigin?'返回衣物详情':bookEntry?'返回图书详情':'返回')+'">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
  const ledgerFilter=ledgerBack?transactionQuery(q):null;
  const scopedCategory=ledgerFilter?(ledgerFilter.invalid?'':ledgerFilter.category):overviewPurchaseOrigin(q)?.category;

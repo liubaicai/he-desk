@@ -4499,9 +4499,9 @@ async function savePurchaseEditor(f,o,id){
   const g=before.url.searchParams.get('garmentId');
   const back=g&&before.url.searchParams.get('editorReturn')==='1'&&purchaseHas(saved,'garments',g)?garmentEditorURL(true,g,before.url.searchParams):'';
   const originBook=purchaseBookOrigin(before.url.searchParams),originGarment=!originBook&&(id?purchaseGarmentOrigin(before.url.searchParams):purchaseNewGarmentOrigin(before.url.searchParams));
-  const creatingFromSet=!id&&originBook&&before.url.searchParams.get('bookId')===originBook.id&&
-   one('books',originBook.id)?.format==='set'&&purchaseHas(saved,'books',originBook.id);
-  const keepBook=(id||creatingFromSet)&&originBook&&bookPurchaseCanReturn(saved,list('purchases'),[...list('books'),...list('books',{archive:true})],originBook.id);
+  const creatingFromBook=!id&&originBook&&before.url.searchParams.get('bookId')===originBook.id&&
+   one('books',originBook.id)&&purchaseHas(saved,'books',originBook.id);
+  const keepBook=(id||creatingFromBook)&&originBook&&bookPurchaseCanReturn(saved,list('purchases'),[...list('books'),...list('books',{archive:true})],originBook.id);
   const keepGarment=originGarment&&one('garments',originGarment.id)&&purchaseHas(saved,'garments',originGarment.id);
   go(back||(overviewPurchaseBack(before.url)||keepBook||keepGarment?purchaseDetailURL(saved.id,before.url):target));
  }catch(err){
