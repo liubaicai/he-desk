@@ -543,8 +543,9 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  const payment=purchase?linePayment(purchase,'garments',id,paidAmount):g.price!=null?yuan(g.price)+' · 未计账':'未记账';
  const paidDate=purchase?.date;
  const dateText=isoDate(paidDate)?(paidDate.slice(0,4)===day().slice(0,4)?paidDate.slice(5,7)+'月'+paidDate.slice(8)+'日':readingDateText(paidDate)):'';
- const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&isCents(itemAmount)?'实付 ':''}<strong>${tx(payment)}</strong>${dateText?` · <time datetime="${tx(paidDate)}">${tx(dateText)}</time>`:paidDate?' · 日期待核对':''}</span>`;
- const purchaseRow=purchase||canEdit?`<a class="m12-row m12-purchase" href="${tx(linked)}">${glyph('cart')}<b>购买摘要</b>${cost}</a>`:`<div class="m12-row m12-purchase">${glyph('cart')}<b>购买摘要</b>${cost}</div>`;
+ const needsEntry=!purchase&&canEdit;
+ const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&isCents(itemAmount)?'实付 ':''}<strong>${tx(payment)}</strong>${dateText?` · <time datetime="${tx(paidDate)}">${tx(dateText)}</time>`:paidDate?' · 日期待核对':''}${needsEntry?'<small class="m12-price-entry">登记</small>':''}</span>`;
+ const purchaseRow=purchase||canEdit?`<a class="m12-row m12-purchase" href="${tx(linked)}"${needsEntry?' aria-label="登记「'+tx(g.name)+'」的购买，尚未记账"':''}>${glyph('cart')}<b>购买摘要</b>${cost}</a>`:`<div class="m12-row m12-purchase">${glyph('cart')}<b>购买摘要</b>${cost}</div>`;
  const row=(art,name,href,num)=>`<a class="m12-row" href="${tx(href)}">${art}<b>${name}</b><span class="m12-num">${num}</span>${arrow}</a>`;
  return title+
  `<section class="m12-hero"><div class="m12-props" aria-hidden="true">${media('decorations/m12-cabinet-original.webp','m12-cabinet-art')}${media('decorations/m12-basket-original.webp','m12-basket-art')}</div>
