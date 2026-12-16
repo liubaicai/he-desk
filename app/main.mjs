@@ -193,7 +193,7 @@ function renderPage(scroll=false,m46Selection){
  if(context?.page?.id==='M34')context.m34Export?.abort();
  const priorTaskList=context?.page?.id==='M47'&&context.taskSession===userFlow.session&&
   Array.isArray(mediaRows)&&mediaLastSync?{rows:mediaRows,stamp:mediaLastSync,session:context.taskSession}:null;
- clearM47Press(context);
+ clearTaskPress(context);
  familyLoad?.abort();mediaLoad?.abort();weatherForecastLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
@@ -460,44 +460,47 @@ function paintMedia(current,x){
   }
  }
 }
-// Do not replace task links between a touch down and its click. An inserted task
-// can otherwise turn the original tap into navigation to a different task.
-function clearM47Press(page){
- const press=page?.m47Press;
+// Keep task navigation links stable between a touch down and its click.
+// A list insertion or changing result text can move the pressed link.
+function clearTaskPress(page){
+ const press=page?.taskPress;
  if(!press)return;
  clearTimeout(press.release);
- delete page.m47Press;
+ delete page.taskPress;
 }
-function deferM47Paint(page,session,paint){
- const press=page.page.id==='M47'&&page.m47Press;
+function deferTaskPaint(page,session,paint){
+ const press=page.taskPress;
  if(!press||press.session!==session)return false;
  press.paint=paint;
  return true;
 }
-function releaseM47Press(page,press,delay){
+function releaseTaskPress(page,press,delay){
  clearTimeout(press.release);
  press.release=setTimeout(()=>{
-  if(page.m47Press!==press||press.pointers.size)return;
-  clearM47Press(page);
+  if(page.taskPress!==press||press.pointers.size)return;
+  clearTaskPress(page);
   if(context===page&&userFlow.session===press.session)press.paint?.();
  },delay);
 }
 document.addEventListener('pointerdown',e=>{
  const page=context,session=userFlow.session;
- if(page?.page?.id!=='M47'||!['touch','pen'].includes(e.pointerType)||e.button!==0||!e.target.closest?.('.m47-task'))return;
- if(page.m47Press?.session!==session)clearM47Press(page);
- const press=page.m47Press??={session,pointers:new Set()};
+ if(!['touch','pen'].includes(e.pointerType)||e.button!==0)return;
+ const selector=page?.page?.id==='M47'?'.m47-task':
+  page?.page?.id==='M13'&&mediaRows?.type==='photo-check'?'.m13-actions a[href],.m13-back[href],.m13-all[href]':null;
+ if(!selector||!e.target.closest?.(selector))return;
+ if(page.taskPress?.session!==session)clearTaskPress(page);
+ const press=page.taskPress??={session,pointers:new Set()};
  clearTimeout(press.release);
  press.pointers.add(e.pointerId);
 },true);
 for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{
- const page=context,press=page?.m47Press;
+ const page=context,press=page?.taskPress;
  if(press?.pointers.delete(e.pointerId)&&!press.pointers.size)
-  releaseM47Press(page,press,type==='pointercancel'?0:380);
+  releaseTaskPress(page,press,type==='pointercancel'?0:380);
 },true);
 document.addEventListener('click',()=>{
- const page=context,press=page?.m47Press;
- if(press&&!press.pointers.size)releaseM47Press(page,press,0);
+ const page=context,press=page?.taskPress;
+ if(press&&!press.pointers.size)releaseTaskPress(page,press,0);
 },true);
 async function fetchMedia(){
  if(!isMedia(context)||mediaBusy)return;
@@ -527,7 +530,7 @@ async function fetchMedia(){
    const sync=app.querySelector('[data-m47-synced],[data-m13-synced]');
    if(sync)sync.textContent='最近同步 '+mediaLastSync;
   };
-  if(!deferM47Paint(current,session,paint))paint();
+  if(!deferTaskPaint(current,session,paint))paint();
  }catch(e){
   if(context!==current||mediaLoad!==ctl||userFlow.session!==session||e.name==='AbortError'&&!timedOut)return;
   delete current.m46Selection;
@@ -546,14 +549,14 @@ async function fetchMedia(){
     if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
    }
   };
-  if(current.page.id==='M47'&&[401,403].includes(e.status)){
-   clearM47Press(current);
+  if(current.page.id==='M47'&&[401,403].includes(e.status)||current.page.id==='M13'&&[401,403,404].includes(e.status)){
+   clearTaskPress(current);
    paint();
-  }else if(!deferM47Paint(current,session,paint))paint();
+  }else if(!deferTaskPaint(current,session,paint))paint();
  }finally{if(timeout!==null)clearTimeout(timeout);if(context===current&&mediaLoad===ctl)mediaBusy=false;}
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&context?.page?.id==='M47')clearM47Press(context);
+ if(document.hidden&&['M13','M47'].includes(context?.page?.id))clearTaskPress(context);
  if(!document.hidden&&['M13','M47'].includes(context?.page?.id))void fetchMedia();
 });
 window.addEventListener('popstate',event=>{
