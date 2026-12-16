@@ -868,8 +868,9 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const fromISBNRecommendation=bookRecommendationISBNReturn(q,b);
  const ownedOrigin=b&&!b.archived&&!b.deleted&&b.format!=='set'&&q.size===1&&recommendationReturnParams(q.getAll('fromOwnedRecommendation'),'owned');
  const fromOwnedRecommendation=ownedOrigin?'/books/recommendations?'+ownedOrigin:'';
- const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||fromGrowthBook||fromISBNRecommendation||fromOwnedRecommendation||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)||taskIntakeReturn(q)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
- const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':fromGrowthBook?(fromGrowthBook.startsWith('/growth/timeline')?'返回成长回忆':'返回成长主题'):fromISBNRecommendation?'返回本机 ISBN 查询':fromOwnedRecommendation?'返回家中推荐':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('decorations/m24-header-brand-original.webp','m24-brand')}${right||'<span></span>'}</header>`;
+ const archivedSetLinkBack=archiveLinkedSetMemberBack(q,b,canEdit);
+ const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||fromGrowthBook||fromISBNRecommendation||fromOwnedRecommendation||archivedSetLinkBack||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)||taskIntakeReturn(q)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':fromGrowthBook?(fromGrowthBook.startsWith('/growth/timeline')?'返回成长回忆':'返回成长主题'):fromISBNRecommendation?'返回本机 ISBN 查询':fromOwnedRecommendation?'返回家中推荐':archivedSetLinkBack?'返回已归档套装':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('decorations/m24-header-brand-original.webp','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit,canExport});
  const stock=b.archived?'已归档':bookInventory(b),writable=canEdit&&!b.archived,key=encodeURIComponent(id);
@@ -1287,6 +1288,12 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  const siblings=list('books').filter(x=>x.format!=='set'&&(!x.demo||b.demo)&&!members.some(m=>m?.bookId===x.id));
  const bookLink=x=>{
   const path='/books/'+encodeURIComponent(x.id);
+  if(b.archived&&(fromPurchase||fromArchivedWishlist)){
+   const route=fromPurchase?new URLSearchParams(new URL(fromPurchase.href,u.origin).search):new URLSearchParams(q);
+   if(fromPurchase)route.set('fromPurchaseItem',fromPurchase.id);
+   route.set('via',fromPurchase?'purchase':'wishlist');route.set('setId',id);
+   return path+'?'+new URLSearchParams({archiveSetLink:route});
+  }
   if(archive&&b.archived){
    const scope=archiveFilters(q);scope.set('setId',id);
    return path+'?'+new URLSearchParams({archiveSetScope:scope});
@@ -2915,6 +2922,25 @@ function archiveBack(p,row,kind){
  const q=archiveFilters(p);
  const anchor=archiveMatches(row,kind,q.get('type'),q.get('reason'),q.get('q')||'')?'#'+archiveRowId(kind,row.id):'';
  return '/archive'+(q.size?'?'+q:'')+anchor;
+}
+function archiveLinkedSetMemberBack(q,book,canEdit){
+ const values=q.getAll('archiveSetLink');
+ if(q.size!==1||values.length!==1||!values[0]||values[0].length>4500||!book||book.deleted)return '';
+ const source=new URLSearchParams(values[0]),id=source.get('setId')||'',via=source.get('via');
+ if(new Set(source.keys()).size!==source.size||!/^[A-Za-z0-9_-]{1,100}$/.test(id)||book.id===id)return '';
+ source.delete('setId');source.delete('via');
+ const set=historicalBook(id);
+ if(!set?.archived||set.format!=='set'||!Array.isArray(set.members)||set.members.filter(m=>m?.bookId===book.id).length!==1)return '';
+ let out;
+ if(via==='purchase'&&canEdit){
+  const origin=purchaseInventoryContext({searchParams:source},'books',id);
+  if(!origin)return '';
+  out=new URL(origin.href,'https://local.invalid').searchParams;
+  out.set('fromPurchaseItem',origin.id);
+ }else if(via==='wishlist'&&wishlistBookReturn(source,set)){
+  out=source;
+ }else return '';
+ return '/book-sets/'+encodeURIComponent(id)+'?'+out+'#'+setMemberRowId(book.id);
 }
 function archiveSetMemberBack(p,book){
  const values=p.getAll('archiveSetScope');
