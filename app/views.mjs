@@ -22,6 +22,7 @@ export function childMeasurementDateField(value){
   '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
 }
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
+const nativeRangeDateField=(label,name,value)=>`<label class="field">${tx(label)}<span class="native-range-date"><span data-native-range-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" name="${tx(name)}" value="${tx(value)}"></span></label>`;
 const nativeMonthField=(label,accessible,value)=>`<label class="field">${tx(label)}<span class="native-month-picker"><span data-native-month aria-hidden="true">${value?tx(displaySetupMonth(value)):'请选择月份'}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="${tx(accessible)}" value="${tx(value)}"></span></label>`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -1907,7 +1908,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const range=`<details class="m34-range"${f.invalid?' open':''}><summary>${m29Glyph('date')}${tx(f.invalid?'核对日期':dateText)}${icon('chevron-down')}</summary>
   <form data-form="m34-dates" class="m34-date-form">
    ${nativeMonthField('按月查看','流水月份',month)}<button type="submit" name="op" value="month" class="btn">查看所选月份</button>
-   <div class="m34-date-pair">${field('起始日','from',f.from,'date')}${field('截止日','to',f.to,'date')}</div>
+   <div class="m34-date-pair">${nativeRangeDateField('起始日','from',f.from)}${nativeRangeDateField('截止日','to',f.to)}</div>
    <button type="submit" name="op" value="range" class="btn">查看日期范围</button>
    ${btn('全部日期',set({from:'',to:''}),'tiny')}
    <small data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>

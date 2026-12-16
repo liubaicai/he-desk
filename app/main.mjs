@@ -2520,7 +2520,7 @@ async function click(e){
     for(const [k,value] of Object.entries(dates)){
      const input=updated.querySelector('[name='+k+']');
      input.value=value;
-     syncNativeMonth(input);
+     syncNativePeriod(input);
     }
     app.querySelector('[data-m34-refresh-status]').textContent='已更新当前筛选的流水。';
     app.querySelector('[data-action=m34-refresh]').focus({preventScroll:true});
@@ -3990,10 +3990,14 @@ function syncM39TemporalField(input){
   if(label)label.textContent=readingDateText(input.value);
  }
 }
-function syncNativeMonth(input){
- if(input.name!=='month')return;
- const label=input.form?.querySelector('[data-native-month]');
- if(label)label.textContent=input.value?displaySetupMonth(input.value):'请选择月份';
+function syncNativePeriod(input){
+ if(input.name==='month'){
+  const label=input.closest?.('.native-month-picker')?.querySelector('[data-native-month]');
+  if(label)label.textContent=input.value?displaySetupMonth(input.value):'请选择月份';
+ }else if(input.type==='date'){
+  const label=input.closest('.native-range-date')?.querySelector('[data-native-range-date]');
+  if(label)label.textContent=readingDateText(input.value);
+ }
 }
 function syncM17Date(input){
  if(input.name!=='date'||input.form?.dataset.form!=='wear')return;
@@ -4002,7 +4006,7 @@ function syncM17Date(input){
 }
 document.addEventListener('change',e=>{
  syncM17Date(e.target);
- syncNativeMonth(e.target);
+ syncNativePeriod(e.target);
  syncM39TemporalField(e.target);
  const f=e.target.closest('[data-form=reading]');
  if(f&&e.target.name==='date'){const display=f.querySelector('[data-m30-date]');if(display)display.textContent=readingDateText(e.target.value);return;}
@@ -5609,7 +5613,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
  const input=e.target;
  syncM17Date(input);
- syncNativeMonth(input);
+ syncNativePeriod(input);
  syncM39TemporalField(input);
  if(input.form?.id==='m11-editor'&&input.name==='color'){
   const marker=input.form.querySelector('[data-m11-color]'),swatch=garmentColorSwatch(input.value);
