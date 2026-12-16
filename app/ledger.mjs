@@ -77,8 +77,12 @@ export function overviewPurchaseBack(url){
  const p=url.searchParams;
  return overviewPurchaseOrigin(p)?overviewBackURL(p):'';
 }
+const overviewPurchaseParams=overview=>addSpendingOverview(new URLSearchParams({fromOverview:'1'}),overview);
 export function overviewPurchaseURL(overview){
- return '/spending/purchases/new?'+addSpendingOverview(new URLSearchParams({fromOverview:'1'}),overview);
+ return '/spending/purchases/new?'+overviewPurchaseParams(overview);
+}
+export function overviewPurchaseDetailURL(id,overview){
+ return purchaseDetailURL(id,overviewPurchaseParams(overview));
 }
 export function overviewBackURL(p){
  const q=spendingOverviewOrigin(p);
