@@ -2901,6 +2901,9 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .tap-search{gap:3px;padding:0 1px}
 .tap-search>:is(button,a){display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;border:0;border-radius:22px;background:none;color:#315c6c;text-decoration:none;padding:0}
 .tap-search .icon{width:17px;height:17px;margin:0}
+.m03-search.tap-search{padding:0 2px 0 1px}
+.m03-search.tap-search .m03-scan{border-left:1px solid #d8c9bd;border-radius:0 22px 22px 0}
+
 .tap-search a span{font-size:22px;line-height:1}
 .tap-search input{min-width:0}
 .tap-search-has-clear input::-webkit-search-cancel-button{appearance:none}
