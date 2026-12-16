@@ -936,7 +936,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  <p>来源：${tx(source||'未登记，书目信息尚未核实')}${sourceLink}</p>${unverifiedLink&&declaredSource?`<p class="muted">原来源备注：${tx(declaredSource)}</p>`:''}${b.summary?`<p>${tx(b.summary)}</p>`:''}
  <h3>目录</h3><p class="m24-lines">${tx(b.toc||'暂无已录入的目录')}</p>${b.notes?`<p>书目备注：${tx(b.notes)}</p>`:''}`)+
  fold('套装归属与更多管理','settings',
- (set.length?set.map(x=>btn(tx(x.name),'/book-sets/'+encodeURIComponent(x.id)+(b.archived?'':'?'+new URLSearchParams({fromSetMemberDetail:u.pathname+u.search})),'tiny m24-member-set')).join(' '):'<p>未关联现有套装</p>')+
+ (set.length?set.map(x=>btn(tx(x.name),'/book-sets/'+encodeURIComponent(x.id)+(b.archived?'':'?'+new URLSearchParams({fromSetMemberDetail:memberSourceForSet(u,x)})),'tiny m24-member-set')).join(' '):'<p>未关联现有套装</p>')+
  (b.archived?'<p>归档图书仅供查阅，阅读与账目仍保留。</p>':'')+
  (!b.archived?`<div class="actions">${btn('内容比较','/books/compare?'+new URLSearchParams({left:compareBookRef('owned',id),fromBookCompare:u.pathname+u.search}),'tiny m24-compare-action')}${writable?control('加入想读','wishlist-book',id,'tiny'):''}</div>`:'')+
  (writable?form('book-custody',id,`<h2>${stock==='借出'?'登记归还':'登记借出'}</h2><input type="hidden" name="expected" value="${b._rev??(b.demo?0:1)}"><input type="hidden" name="action" value="${stock==='借出'?'return':'loan'}">`+
@@ -1249,6 +1249,14 @@ function memberDetailForSet(q,set){
  if(!copy||copy.archived||copy.deleted||copy.format==='set'||!set.members.some(member=>member?.bookId===copy.id))return '';
  return origin.href;
 }
+function memberSourceForSet(u,set){
+ const retained=memberDetailForSet(u.searchParams,set);
+ if(retained)return retained;
+ if(!u.searchParams.has('fromSetMemberDetail'))return u.pathname+u.search;
+ const query=new URLSearchParams(u.searchParams);
+ query.delete('fromSetMemberDetail');
+ return u.pathname+(query.size?'?'+query:'');
+}
 function setOrigin(u,id,mode='',slot=''){
  const src=u.searchParams;
  const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:bookListOrigin(src)}),u.origin);
@@ -1314,7 +1322,9 @@ function bookSet({id,url:u,canEdit=true,canExport}){
    return path+'?'+new URLSearchParams({archiveSetScope:scope});
   }
   const route=new URL(booksURL(path,q,{from:bookListOrigin(q),batch:''}),u.origin);
-  route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');return route.pathname+route.search;
+  route.searchParams.set('setId',id);if(edit)route.searchParams.set('setMode','edit');
+  if(memberDetail)route.searchParams.set('fromSetMemberDetail',memberDetail);
+  return route.pathname+route.search;
  };
  const detailLink=i=>href('edit',String(i))+'#m25-manage';
  const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback" role="img" aria-label="暂无封面">${icon('book-closed')}</span>`;
