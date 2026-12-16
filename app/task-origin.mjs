@@ -1,4 +1,5 @@
-import {assetBack,privacyAssetsBack} from './asset-origin.mjs';
+import {assetBack} from './asset-origin.mjs';
+import {privacyOriginPath} from './settings-origin.mjs';
 
 export const taskStatusFilters=['','active','queued','running','needs_review','failed','done','succeeded','cancelled','cancel_requested'];
 export const taskTypeFilters=['','photo-check','template-input'];
@@ -6,7 +7,7 @@ export const safeTaskChoice=(all,s)=>all.includes(s)?s:'';
 export function taskListURL(u){
  const q=new URLSearchParams(),status=safeTaskChoice(taskStatusFilters,u.searchParams.get('status')),type=safeTaskChoice(taskTypeFilters,u.searchParams.get('type'));
  if(status)q.set('status',status);if(type)q.set('type',type);
- const from=assetBack(u.searchParams);if(from)q.set('assetFrom',from);else if(privacyAssetsBack(u.searchParams))q.set('fromPrivacy','1');
+ const from=assetBack(u.searchParams);if(from)q.set('assetFrom',from);else if(privacyOriginPath(u.searchParams))q.set('fromPrivacy','1');
  return '/tasks'+(q.size?'?'+q:'');
 }
 export function taskIntakeReturn(params){

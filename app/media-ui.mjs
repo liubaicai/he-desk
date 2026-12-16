@@ -1,4 +1,5 @@
-import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack,privacyAssetsBack} from './asset-origin.mjs';
+import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack} from './asset-origin.mjs';
+import {privacyOriginPath} from './settings-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
 import {tx,pic,one,list as records,deadlineSignal} from './store.mjs';
 import {captureURL,garmentEditorURL,garmentSlots} from './capture.mjs';
@@ -94,7 +95,7 @@ function assets(list,u){
    (manage?'<label class="m46-select"><input type="checkbox" name="asset" aria-label="选择 '+name+'" value="'+tx(x.id)+'"></label>':'')+
    '<h3>'+role+'</h3><small>'+name+'</small><div class="m46-photo-tags"><span class="'+(used?'m46-photo-used':'')+'">'+(used?'已关联':'未关联')+'</span></div></div></article>';
  };
- const fromPrivacy=privacyAssetsBack(u.searchParams);
+ const fromPrivacy=privacyOriginPath(u.searchParams);
  return '<header class="m46-head"><a href="'+(fromPrivacy||'/settings')+'" aria-label="'+(fromPrivacy?'返回隐私设置':'返回设置')+'">'+mark('back')+'</a><h1 aria-label="照片与模型资产">照片与模型</h1>' +(canManage?link(manage?'结束':'管理',filterURL(u,'manage',manage?'':'1'),'tiny m46-manage'):'')+'<img class="m46-brand" src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header>'+
  '<section class="m46-hero">'+art('m46-hero-whale-original')+art('m46-hero-cottage-original')+'<h2>本小屋的珍贵资料</h2><p>'+list.length+' 张照片 / '+(records('garments').filter(g=>g.modelVersion?.available).length+1)+' 个模型</p></section>'+
  '<div class="m46-tabs" aria-label="资产类型">'+[['','全部'],['photo','照片'],['avatar','宝宝模型'],['garment3d','衣物模型']].map(([k,l])=>tab(k,l)).join('')+'</div>'+
@@ -138,7 +139,7 @@ function tasks(rows,u,role){
  const changed=u.searchParams.get('changedTask'),moved=changed&&rows.find(j=>j.id===changed&&taskRowId(j.id)&&!result.includes(j));
  const movedStatus=moved?(taskStatus(moved,'active')?'active':taskStatus(moved,'done')?'done':safeChoice(taskStatusFilters,moved.status)):'';
  const fromAssets=role==='admin'?assetBack(source.searchParams):'';
- const fromPrivacy=role==='admin'&&!fromAssets?privacyAssetsBack(source.searchParams):'';
+ const fromPrivacy=role==='admin'&&!fromAssets?privacyOriginPath(source.searchParams):'';
  const movedRoute=moved?'/tasks'+ '?' + new URLSearchParams({...(movedStatus?{status:movedStatus}:{}),...(t?{type:moved.type}:{}),...(fromAssets?{assetFrom:fromAssets}:fromPrivacy?{fromPrivacy:'1'}:{})}).toString()+'#'+taskRowId(moved.id):'';
  const go=j=>'/tasks/'+encodeURIComponent(j.id)+'?taskList='+encodeURIComponent(taskListURL(source));
  const intake=path=>path+'?'+new URLSearchParams({captureTasks:taskListURL(source)});

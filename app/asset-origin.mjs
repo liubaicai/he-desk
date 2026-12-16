@@ -1,10 +1,11 @@
+import {privacyOriginPath} from './settings-origin.mjs';
+
 const path='/settings/assets';
 const types=['photo','avatar','garment3d'];
 const owners=['garments','books','drafts','outfits','wear','reading','observations'];
 const photoId=/^[-A-Za-z0-9_]{1,100}$/;
 export const assetPhotoAnchor=id=>photoId.test(typeof id==='string'?id:'')?'asset-photo-'+id:'';
 function one(params,key){const values=params.getAll(key);return values.length===1?values[0]:'';}
-export const privacyAssetsBack=params=>one(params,'fromPrivacy')==='1'?'/settings/privacy':'';
 
 export function assetOrigin(url){
  if(url?.pathname!==path)return '';
@@ -14,7 +15,7 @@ export function assetOrigin(url){
   q.set('ownerId',owner);
   if(owners.includes(kind))q.set('ownerKind',kind);
  }
- if(privacyAssetsBack(url.searchParams))q.set('fromPrivacy','1');
+ if(privacyOriginPath(url.searchParams))q.set('fromPrivacy','1');
  const hash=/^#asset-photo-[-A-Za-z0-9_]{1,100}$/.test(url.hash)?url.hash:'';
  return path+(q.size?'?'+q:'')+hash;
 }
