@@ -100,6 +100,17 @@ export function discoveryCompareParams(params){
  if(keys.some(k=>!['left','right','fromDiscoveryCompare'].includes(k))||new Set(keys).size!==keys.length)return null;
  return recommendationReturnParams(params.getAll('fromDiscoveryCompare'),'discover');
 }
+export function bookManagementCheckParams(params){
+ const values=params.getAll('fromBookManagement');
+ if(values.length!==1||values[0].length>2600)return null;
+ const q=new URLSearchParams(values[0]),keys=[...q.keys()],allowed={
+  q:v=>v.length<=140,theme:v=>v.length<=60,format:v=>['single','set'].includes(v),
+  readingStatus:v=>bookReadingStates.includes(v),inventoryStatus:v=>[...bookInventoryStates,'曾经持有'].includes(v),
+  sort:v=>['name','author','latest'].includes(v),page:v=>/^[1-9][0-9]{0,5}$/.test(v)
+ };
+ if(new Set(keys).size!==keys.length||keys.some(k=>!Object.hasOwn(allowed,k)||!allowed[k](q.get(k))))return null;
+ return q;
+}
 export function catalogEvidenceContext(params){
  const keys=['fromCatalogEvidence','catalogStep','fromLocalISBN','fromRecommendation'];
  if(keys.some(key=>params.getAll(key).length>1))return null;
@@ -160,6 +171,8 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  }
  const set=!draftId&&!wish&&!catalog&&['/books/check','/books/compare'].includes(path)?bookSetCheckContext(params):null;
  if(set)query.set('setCheck',set.raw);
+ const management=!draftId&&!params.has('draftId')&&!wish&&!catalog&&!set&&['/books/check','/books/compare'].includes(path)?bookManagementCheckParams(params):null;
+ if(management)query.set('fromBookManagement',String(management));
  const discovery=path==='/books/compare'&&!params.has('draftId')?discoveryCompareParams(params):null;
  if(discovery)query.set('fromDiscoveryCompare',String(discovery));
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
