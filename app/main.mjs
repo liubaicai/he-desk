@@ -466,6 +466,7 @@ window.addEventListener('popstate',()=>{
  const f=editor&&app.querySelector('#m11-editor');
  const outfit=context?.page?.id==='M15'?context.outfitEditor:null;
  const outfitForm=outfit&&app.querySelector('#m15-editor');
+ const observationForm=context?.page?.id==='M32'&&app.querySelector('form[data-form=observation]');
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
@@ -478,13 +479,18 @@ window.addEventListener('popstate',()=>{
    readOutfitFields(outfit);
    historyEditorMemory=outfitInputChanged(outfit)?historyValues('outfit',keepOutfitHistory(outfit)):null;
   }
+ }else if(observationForm&&next.url.href!==context.url.href){
+  const snapshot=!camera.busy&&!observationForm.m32Uncertain&&!observationForm.dataset.conflict&&keepObservationHistory(observationForm);
+  historyEditorMemory=snapshot?historyValues('observation',snapshot):null;
  }
  const held=historyEditorMemory;
+ let observationReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
   if(held.kind==='garment'&&next.page?.id==='M11'&&held.values.key===editKey(next.url.pathname.startsWith('/wardrobe/items/'),next.id))
    editorMemory={...held.values,resumedHistory:true};
+  if(held.kind==='observation'&&next.page?.id==='M32'&&held.values.id===(next.id||''))observationReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
    if(!next.id||latest){
@@ -495,6 +501,8 @@ window.addEventListener('popstate',()=>{
   }
  }
  render(true);
+ if(observationReturn&&context?.page?.id==='M32'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreObservationHistory(observationReturn);
 });
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -913,6 +921,28 @@ function observationDraft(form){
  const data=new FormData(form),row={};
  for(const k of ['date','tag','evidence','notes','name','removePhoto'])row[k]=String(data.get(k)||'');
  return row;
+}
+function keepObservationHistory(form){
+ const initial=form.m32Initial,now=observationDraft(form);
+ if(!initial)return null;
+ // Do not keep photo bytes, uploads or a pending request to remove an existing photo.
+ const patch=Object.fromEntries(['date','tag','evidence','notes','name'].filter(k=>now[k]!==initial[k]).map(k=>[k,now[k]]));
+ const photoRecheck=!!(camera.pending.photo||camera.uploads.photo||now.removePhoto!==initial.removePhoto);
+ return Object.keys(patch).length||photoRecheck?{id:form.dataset.id,revision:form.dataset.revision,patch,photoRecheck}:null;
+}
+function restoreObservationHistory(held){
+ const f=app.querySelector('form[data-form=observation]');
+ if(!f||f.dataset.id!==held.id)return;
+ for(const [key,value] of Object.entries(held.patch))f.elements[key].value=value;
+ f.elements.notes.maxLength=Math.max(200,f.elements.notes.value.length);
+ observationFormDisplay(f);
+ const stale=held.revision!==f.dataset.revision;
+ if(stale){
+  f.dataset.conflict='yes';f.querySelector('[type=submit]').disabled=true;
+  const remove=app.querySelector('[data-action=m32-delete]');if(remove)remove.disabled=true;
+ }
+ const restored=Object.keys(held.patch).length?'已恢复本页未保存的文字和选择。':'';
+ observationStatus(restored+(held.photoRecheck?'照片没有从历史中带回，请重新确认。':'')+(stale?'这条观察已更新，请先载入最新记录核对。':''),stale);
 }
 function observationDisplayed(row){
  return row?{date:row.date,tag:observationThemeChoice(row),evidence:row.evidence||'',notes:row.notes||row.name||'',name:row.notes?row.name||'':''}:null;
