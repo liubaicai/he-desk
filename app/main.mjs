@@ -3900,7 +3900,10 @@ async function downloadReport(f,o){
  const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]'),cancel=document.querySelector('[data-action=m45-cancel]');
  if(!f||!status||f.dataset.exportBusy)return;
  const session=userFlow.session,before=context,active=()=>before===context&&session===userFlow.session&&f.isConnected&&status.isConnected;
- const ctl=new AbortController(),deadline=AbortSignal.timeout(25000),signal=AbortSignal.any([ctl.signal,deadline]);f.reportLoad=ctl;
+ const ctl=new AbortController(),signal=ctl.signal;f.reportLoad=ctl;
+ let timedOut=false;
+ const clock=setTimeout(()=>{if(!signal.aborted){timedOut=true;ctl.abort();}},25000);
+ const checkActive=()=>{if(signal.aborted)throw signal.reason||new DOMException('已取消','AbortError');};
  const submit=f.querySelector('button[type=submit]'),label=submit?.textContent,wasDisabled=submit?.disabled;
  f.dataset.exportBusy='yes';f.setAttribute('aria-busy','true');if(repeat)repeat.disabled=true;if(cancel)cancel.hidden=false;
  if(submit){submit.disabled=true;submit.textContent='正在生成…';}
@@ -3909,9 +3912,9 @@ async function downloadReport(f,o){
   const query=new URLSearchParams(o);
   if(o.format==='csv')query.delete('assets');
   const r=await fetch('/api/export?'+query,{method:'POST',cache:'no-store',signal,headers:{'x-he-export-scope':exportScope(session)}});
-  signal.throwIfAborted();
+  checkActive();
   if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'暂时不能导出，请重试');
-  const blob=await r.blob();signal.throwIfAborted();if(!active())return;
+  const blob=await r.blob();checkActive();if(!active())return;
   const url=URL.createObjectURL(blob),a=document.createElement('a'),format=o.format==='json'&&o.assets==='media'?'zip':o.format;
   a.href=url;a.download='小鲸成长屋-'+(format==='zip'?'照片与记录':'记录')+'-'+day()+'.'+format;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -3924,9 +3927,9 @@ async function downloadReport(f,o){
    last.hidden=false;
   }
   f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='按上次范围生成 '+format.toUpperCase()+' · '+reportDates(o);repeat.setAttribute('aria-label','使用当前记录按上次选项重新生成：'+reportScope(o));}
- }catch(e){if(active())status.textContent=ctl.signal.aborted?'已取消本次下载，保留所选范围。':deadline.aborted?'生成超时，尚未发起下载，保留所选范围。':e.message+'。';}
+ }catch(e){if(active())status.textContent=timedOut?'生成超时，尚未发起下载，保留所选范围。':signal.aborted?'已取消本次下载，保留所选范围。':e.message+'。';}
  finally{
-  delete f.dataset.exportBusy;delete f.reportLoad;f.removeAttribute('aria-busy');if(repeat)repeat.disabled=false;
+  clearTimeout(clock);delete f.dataset.exportBusy;delete f.reportLoad;f.removeAttribute('aria-busy');if(repeat)repeat.disabled=false;
   if(submit){submit.disabled=wasDisabled;submit.textContent=label;}
   if(cancel){if(cancel===document.activeElement){status.tabIndex=-1;status.focus({preventScroll:true});}cancel.hidden=true;}
  }
