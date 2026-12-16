@@ -2813,27 +2813,38 @@ function missingPrices({url:u,canEdit}){
  const head='<header class="m37-head"><a class="btn m37-back" aria-label="返回账本" href="'+tx(back)+'">'+icon('back')+'</a>'+
   media('brand/wordmark-zh-light.svg','m37-brand')+'<h1>'+(dateOnly?'补购买日期':'补充价格')+'</h1><div class="m37-shelf" aria-hidden="true">'+
   media('backgrounds/m37-header-original.webp','m37-shelf-original')+'</div></header>';
- const row=({p,line,item,kind,wholeSet},i)=>{
+ const amountTitle=({p,item})=>p?.name||item?.name||'未命名物品';
+ const amountPosition=({p,item})=>item&&!item.archived&&!item.deleted&&(!p||purchaseLines(p).length===1)&&typeof item.position==='string'?item.position.trim():'';
+ const amountGroups=new Map();
+ for(const entry of [...price,...date,...missing]){
+  const key=normText(amountTitle(entry)),group=amountGroups.get(key)||[];
+  group.push(entry);amountGroups.set(key,group);
+ }
+ const row=(entry,i)=>{
+  const {p,line,item,kind,wholeSet}=entry;
   const localKind=p?'purchases':kind,id=(p||item).id,identity=localKind+':'+id;
-  const title=p?.name||item?.name||'未命名物品';
+  const title=amountTitle(entry),same=amountGroups.get(normText(title)),pos=amountPosition(entry);
+  const hint=same.length<2?'':pos&&same.filter(other=>normText(amountPosition(other))===normText(pos)).length===1?
+   '现位置：'+pos:'同名记录 '+(same.indexOf(entry)+1);
+  const accessibleTitle=title+(hint?'，'+hint:'');
   const physicalKind=line?.kind||kind;
   const anchor=backfillRowAnchor(localKind,id),itemPath=wholeSet?'/book-sets/'+encodeURIComponent(item.id):item?open(physicalKind,item.id):'';
   const detail=itemPath&&!item.archived&&!item.deleted?itemPath+(anchor?'?'+new URLSearchParams([...backfillOriginParams(q),['backfillRow',anchor]]):''):
    p?backfillPurchaseURL(p.id,q):itemPath;
   const set=wholeSet||item?.format==='set',isPrice=!p||priceGap(p),d=!p||dateGap(p);
   const art=img(item?.photo||p?.photo,'','m37-thumb')||'<div class="m37-thumb m37-fallback">'+icon((p?.category||purchaseKinds[physicalKind])==='图书'?(set?'book-set':'book-closed'):'nav-wardrobe-outline')+'</div>';
-  const editor=canEdit?'<label class="m37-pick-target"><input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i||widerQueue||dateOnly?'':' checked')+'></label>':'';
-  const pay=isPrice?'<label class="m37-amount"><span>¥</span><input data-m37-amount inputmode="decimal" maxlength="14" autocomplete="off" aria-label="'+tx(title+' 实付金额')+'" placeholder="请输入实付"></label>'+
+  const editor=canEdit?'<label class="m37-pick-target"><input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+accessibleTitle)+'"'+(i||widerQueue||dateOnly||hint?'':' checked')+'></label>':'';
+  const pay=isPrice?'<label class="m37-amount"><span>¥</span><input data-m37-amount inputmode="decimal" maxlength="14" autocomplete="off" aria-label="'+tx(accessibleTitle+' 实付金额')+'" placeholder="请输入实付"></label>'+
     '<div class="m37-choices"><button class="btn" type="button" data-action="m37-gift" aria-pressed="false">'+m35Glyph('gift')+'标记礼物</button>'+
     '<button type="button" class="btn" data-action="m37-skip">'+m35Glyph('pause')+'暂不填写</button></div>':'';
   const stats=!isPrice?'<small>'+(p.gift?'礼物':'已实付 '+yuan(p.amount))+' · 只补日期</small>':'';
-  const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+nativeDatePicker('',{backfillLabel:title+' 购买日期'})+'</label>':'';
+  const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+nativeDatePicker('',{backfillLabel:accessibleTitle+' 购买日期'})+'</label>':'';
   const setEdit=set&&p&&!dateOnly?backfillPurchaseURL(p.id,q).replace(/(\?|$)/,'/edit$1')+'&backfillDirectEdit=1':'';
   const action=setEdit?'<a class="m37-set" href="'+tx(setEdit)+'">'+m35Glyph('box')+'整套购买，进入主记录补充。</a><small class="m37-set-msg">ⓘ 不对套装子册重复收费。</small>':
    !p?'<small class="m37-new-note">尚无购买记录，保存前会确认新建。</small>':'';
   return '<article class="m37-row'+(anchor&&u.hash==='#'+anchor?' m37-returned':'')+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' data-m37-kind="'+localKind+'" data-m37-id="'+tx(id)+'" data-m37-rev="'+recordRevision(p||item)+'" data-m37-key="'+tx(identity)+'">'+
    '<div class="m37-row-art">'+editor+art+'</div><div class="m37-row-body"><div class="m37-row-head"><h2>'+tx(title)+'</h2>'+btn('查看详情 ›',detail,'m37-detail')+'</div>'+
-   stats+action+(canEdit?'<div class="m37-inputs">'+pay+date+'</div>':(isPrice&&!set?'<small>价格待补</small>':''))+'</div></article>';
+   (hint?'<small class="m37-name-hint">'+tx(hint)+'</small>':'')+stats+action+(canEdit?'<div class="m37-inputs">'+pay+date+'</div>':(isPrice&&!set?'<small>价格待补</small>':''))+'</div></article>';
  };
  const group=(title,rows,start)=>rows.length?'<section class="m37-group">'+(title?'<h2 class="m37-group-title">'+title+' <span>'+rows.length+'</span></h2>':'')+rows.map((r,i)=>row(r,i+start)).join('')+'</section>':'';
  const anything=price.length||date.length||missing.length;
