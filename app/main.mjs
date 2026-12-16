@@ -72,6 +72,7 @@ function updateEditorPhotoRevision(mode,before,after){
  if(editorMemory?.key===editKey(inv,after.id)&&editorMemory.revision===baseRev(before))editorMemory.revision=baseRev(after);
 }
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
+const draftDiscardPending=new WeakMap();
 const mainTabResume=createMainTabResume(),tabScope=()=>mainTabScope(userFlow.session,state.settings.childId||'home');
 // Match a same-tab navigation to the old row after async lists reload.
 // History entries carry only an opaque marker, never record data or identities.
@@ -2720,27 +2721,32 @@ async function click(e){
   }
   case 'delete-draft':{
    const d=one('drafts',v),before=context,session=userFlow.session;
-   if(!d||before.page?.id!=='M52'||session.account?.role==='viewer'||b.disabled||!confirm('丢弃这份草稿？只丢弃草稿，不删除已入库衣物或图书。未引用照片需在资产管理另行清理。'))return;
+   if(!d||before.page?.id!=='M52'||session.account?.role==='viewer'||b.disabled)return;
+   const pending=draftDiscardPending.get(session)||new Set();
+   if(pending.has(d.id)){pop('正在核对这份草稿，不会重复丢弃。');return;}
+   if(!confirm('丢弃这份草稿？只丢弃草稿，不删除已入库衣物或图书。未引用照片需在资产管理另行清理。'))return;
    const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
-   const active=()=>context===before&&session===userFlow.session;
+   const sameSession=()=>session===userFlow.session;
+   const draftBoxVisible=()=>sameSession()&&context?.page?.id==='M52';
+   pending.add(d.id);draftDiscardPending.set(session,pending);
    b.disabled=true;
    try{
     try{await remove('drafts',d,{optimistic:true,signal:deadlineSignal(8000)});}
     catch(e){
-     if(!active()||e.status&&e.status<500&&e.status!==409)throw e;
+     if(!sameSession()||e.status&&e.status<500&&e.status!==409)throw e;
      let absent;
      try{
-      pop('正在核对原草稿，不会重复提交。');
-      absent=await discardedDraftReadback(v,scope,active);
-     }catch{if(active())pop('暂不能确认丢弃，请先刷新草稿箱核对。');return;}
-     if(!active())return;
+      if(draftBoxVisible())pop('正在核对原草稿，不会重复提交。');
+      absent=await discardedDraftReadback(v,scope,sameSession);
+     }catch{if(draftBoxVisible())pop('暂不能确认丢弃，请先刷新草稿箱核对。');return;}
+     if(!draftBoxVisible())return;
      render(false);
      pop(absent?'原草稿已不在箱里，库存没有变化。':e.status===409?'草稿已变化，没有丢弃。请查看最新内容。':'草稿还在，没有确认丢弃。可核对后再试。');
      return;
     }
-    if(active()){render(false);pop('已丢弃草稿');}
-   }catch(e){if(active())pop(e.message);}
-   finally{if(b.isConnected)b.disabled=false;}
+    if(draftBoxVisible()){render(false);pop('已丢弃草稿');}
+   }catch(e){if(draftBoxVisible())pop(e.message);}
+   finally{pending.delete(d.id);if(b.isConnected)b.disabled=false;}
    break;
   }
   case 'm12-zoom':{
