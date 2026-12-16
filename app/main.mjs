@@ -4882,11 +4882,15 @@ async function submitted(e){
    birth.focus();return;
   }
   const target=context,correction=m==='m39-measure-revise',measurement=m!=='m39-profile',locked=[];
+  // Unsupported preview origins must fail before taking the input lock.
+  if(measurement&&!correction&&!f.dataset.intent){
+   try{f.dataset.intent=uid();}
+   catch(error){pop(error.message);return;}
+  }
   target.m39Saving=f;
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');
   const pending=document.createElement('p');pending.className='m39-save-state';pending.setAttribute('role','status');pending.textContent=measurement?'正在保存测量，请稍等。':'正在保存资料，请稍等。';f.append(pending);
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
-  if(measurement&&!correction)f.dataset.intent??=uid();
   const session=userFlow.session,before=childProfile(state.settings);
   const active=()=>context===target&&userFlow.session===session&&childProfile(state.settings).id===before.id;
   const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home,before.id]);
