@@ -2577,7 +2577,7 @@ function missingPrices({url:u,canEdit}){
   const detail=wholeSet?'/book-sets/'+encodeURIComponent(item.id):item?open(physicalKind,item.id):purchaseUrl(p);
   const set=wholeSet||item?.format==='set',isPrice=!p||priceGap(p),d=!p||dateGap(p);
   const art=img(item?.photo||p?.photo,'','m37-thumb')||'<div class="m37-thumb m37-fallback">'+icon((p?.category||purchaseKinds[physicalKind])==='图书'?(set?'book-set':'book-closed'):'nav-wardrobe-outline')+'</div>';
-  const editor=canEdit?'<input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i||widerQueue||dateOnly?'':' checked')+'>':'';
+  const editor=canEdit?'<label class="m37-pick-target"><input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i||widerQueue||dateOnly?'':' checked')+'></label>':'';
   const pay=isPrice?'<label class="m37-amount"><span>¥</span><input data-m37-amount inputmode="decimal" maxlength="14" autocomplete="off" aria-label="'+tx(title+' 实付金额')+'" placeholder="请输入实付"></label>'+
     '<div class="m37-choices"><button class="btn" type="button" data-action="m37-gift" aria-pressed="false">'+m35Glyph('gift')+'标记礼物</button>'+
     '<button type="button" class="btn" data-action="m37-skip">'+m35Glyph('pause')+'暂不填写</button></div>':'';
