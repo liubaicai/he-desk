@@ -12,6 +12,8 @@ export const uid = () => {
 const referenceBookCovers=new Set(['ocean-whale','moon-boat','forest-music']);
 // Only the bundled demonstration books use the covers painted for M20.
 export const bookPic = p => A+'samples/books/sample-book-'+p+(referenceBookCovers.has(p)?'-design.webp':'-thumb.webp');
+const titledDemoPhotos=new Set([...referenceBookCovers].map(bookPic));
+export const demoCoverShowsTitle=book=>book?.demo===true&&titledDemoPhotos.has(book.photo);
 export const garmentPic=demoGarmentPhoto;
 const today=day();
 const seeded = {

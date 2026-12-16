@@ -11,7 +11,7 @@ import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor,purchaseBookOrigin,purchaseGarmentOrigin} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
-import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
+import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved,demoCoverShowsTitle} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
@@ -539,7 +539,7 @@ const shelfCover=(b,caption=false,i=0)=>{
  const src=pic(b.photo);
  return `<span class="m03-cover tone-${i%6}" data-shelf-cover>
  ${src?`<img data-shelf-photo src="${src}" alt="" decoding="async">`:''}
- <span class="m03-cover-title${caption?'':' fallback'}">${tx(b.name)}</span></span>`;
+ <span class="m03-cover-title${caption&&!demoCoverShowsTitle(b)?'':' fallback'}">${tx(b.name)}</span></span>`;
 };
 const shelfWood=(()=>{
  const strip=(y,h,sy,sh)=>`<svg y="${y}" width="432" height="${h}" viewBox="24 ${sy} 432 ${sh}" preserveAspectRatio="none"><image href="${A}furniture/furniture-bookshelf-mobile.webp" width="480" height="352"/></svg>`;
