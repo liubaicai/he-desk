@@ -1522,7 +1522,8 @@ function catalogDetail({id,url,canEdit}){
  return head+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/m54-bookshelf-original.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
  '<small>ISBN：'+tx(e.isbn||'未填写')+'</small><span>'+tx(tag||'主题待定')+' · '+age+'</span></div></section>'+
  '<section class="m54-band"><strong>馆外书目</strong> · 未计入家庭库存与账本</section>'+
- '<section class="m54-card m54-decision"><h2>为什么推荐</h2><p>'+(tag?'已登记主题：'+tx(tag)+'。':'暂无可核实的主题资料。')+' '+age+'。</p></section>'+
+ '<section class="m54-card m54-decision"><h2><svg class="m54-decision-star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.3 7 .9-5 5 1.2 7L12 17.9l-6.3 3.3 1.2-7-5-5 7-.9Z" fill="#ffd17b" stroke="#397385" stroke-width="1.7" stroke-linejoin="round"/></svg>为什么推荐</h2>'+
+ '<ul class="m54-decision-reasons"><li>'+(tag?'已登记主题：'+tx(tag):'暂无可核实的主题资料')+'</li><li>'+age+'</li></ul></section>'+
  '<details class="m54-card m54-summary"><summary>简介与目录</summary><p>'+tx(e.summary||'未核实简介')+'</p><div class="catalog-toc">'+tx(e.toc||'暂无可核实的目录')+'</div></details>'+
  '<section class="m54-card m54-source"><h2>来源与参考价格</h2><p>'+tx(catalogSourceLabel(e))+' '+src+'</p>'+
  '<p>'+(Number.isSafeInteger(e.referencePrice)&&e.referencePrice>=0?'录入参考价 '+yuan(e.referencePrice):'价格未核实')+'，不代表实际成交价。</p>'+

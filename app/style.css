@@ -2598,6 +2598,11 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m54-card{padding:7px 9px;margin-bottom:5px}.m54-card p{margin:2px 0}
 .m54-decision{position:relative;isolation:isolate;overflow:hidden;padding-inline-end:clamp(90px,26vw,116px);background:linear-gradient(105deg,#e9f4fc,#f6f4e9)}
 .m54-decision::after{content:"";position:absolute;inset-inline-end:0;inset-block-end:0;z-index:-1;width:clamp(82px,23.7vw,106px);max-height:100%;aspect-ratio:269/188;background:url('/assets/decorations/m54-recommendation-cloud-original.webp') right bottom/contain no-repeat;mask-image:linear-gradient(90deg,transparent,#000 13%);pointer-events:none}
+.m54-decision h2{display:flex;align-items:center;gap:6px}
+.m54-decision-star{width:18px;height:18px;flex:none}
+.m54-decision-reasons{margin:4px 0 1px;padding-inline-start:17px;color:#4f6b79;font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}
+.m54-decision-reasons li::marker{color:#508197}
+.m54-decision-reasons li:first-child::marker{color:#d9933e}
 [data-scale=large] .m54-decision{padding-inline-end:9px}
 [data-scale=large] .m54-decision::after{display:none}
 .m54-overlap{background:#fff0d3;border-color:#fae7b9}
