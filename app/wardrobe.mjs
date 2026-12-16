@@ -136,6 +136,18 @@ export function wardrobeDraftSource(q){
  const from=q.getAll('from'),scope=q.getAll('draftType');
  return from.length===1&&from[0]==='drafts'&&scope.length===1&&['all','garment','today-all','today-garment'].includes(scope[0])?scope[0]:'';
 }
+export function tryCaptureOrigin(input){
+ const values=input.getAll('tryCapture'),raw=values[0]||'';
+ if(values.length!==1||raw.length>3500||!/^\/try-on\?[^#\\]+$/.test(raw))return '';
+ const u=new URL(raw,'https://local.invalid'),q=u.searchParams;
+ if(new Set(q.keys()).size!==q.size||!q.has('ids'))return '';
+ const ids=q.get('ids')?q.get('ids').split(','):[];
+ if(ids.length>6||new Set(ids).size!==ids.length||!ids.every(id=>wardrobeEntity.test(id)))return '';
+ const avatar=q.get('avatarVersionId'),fromOutfit=q.get('fromOutfit')||'';
+ if(avatar&&!/^[A-Za-z0-9_@.-]{1,100}$/.test(avatar)||fromOutfit&&!wardrobeEntity.test(fromOutfit))return '';
+ const route=tryOnURL(ids.map(id=>({id})),avatar,q.get('view')==='3d',fromOutfit,outfitListOrigin(u),q.get('tryReturn')==='detail',tryCabinetOrigin(q));
+ return route===raw?route:'';
+}
 export function wardrobeOriginURL(path,input,overrides={}){
  const href=wardrobeURL(path,input,{batch:'',...overrides});
  const from=Object.hasOwn(overrides,'from')?overrides.from:input.get('from');
@@ -175,6 +187,7 @@ export function wardrobeOriginURL(path,input,overrides={}){
   if(old.length<=400&&/^\/outfits(?:\?[^#\\]*)?$/.test(old))extra.set('outfitList',old);
  }
  if(side==='back')extra.set('side','back');
+ const capture=tryCaptureOrigin(input);if(capture&&!from)extra.set('tryCapture',capture);
  // An item reached through the ledger keeps a sanitized order or queue
  // context in its editor and photo capture, but not in 3D model controls.
  if(/^\/wardrobe\/items\/[^/]+(?:\/edit)?$/.test(path)){

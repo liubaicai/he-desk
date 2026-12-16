@@ -16,7 +16,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved,demoCoverShowsTitl
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,garmentDetailOriginReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack,tryCabinetOrigin} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,garmentDetailOriginReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack,tryCabinetOrigin,tryCaptureOrigin} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,catalogIntakeOrigin,bookSetCheckContext,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,recommendationWishlistBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor,bookDetailCompareOrigin,setMemberDetailOrigin} from './books.mjs';
 export function childMeasurementDateField(value){
  if(!setupNativeDate())return `<input class="date-text-fallback" name="date" aria-label="测量日期" required type="text" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" value="${tx(value)}" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01">`;
@@ -326,6 +326,7 @@ function previewCreationNotice(kind){
 }
 function wardrobeIntakeReturn(params){
  const from=params.getAll('from');
+ if(!from.length)return tryCaptureOrigin(params);
  if(from.length!==1||!['cabinet','list'].includes(from[0]))return '';
  return wardrobeURL(from[0]==='cabinet'?'/wardrobe':'/wardrobe/items',params,{batch:''});
 }
@@ -339,7 +340,7 @@ function garmentCapture({url:u,canEdit}){
  if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn(shelf?'回草稿箱':'回衣物列表',back,'tiny capture-return'));
  const steps=garmentSlots.map(([k,n],i)=>`<button type="button" class="chip${slot===k?' on':''}${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-step="${i+1}" data-slot-label="${n}" aria-label="${n}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}"><span data-step-mark aria-hidden="true">${row?.[k]?'✓':i+1}</span>${n}</button>`).join('');
  const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">照片已保存</small></button>`;
- return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':taskBack?'返回任务中心':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
+ return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':taskBack?'返回任务中心':back.startsWith('/try-on?')?'返回试穿':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
  ${scope.mode==='edit'?'<span></span>':control('存草稿','capture-save','garments','m10-save tiny')}</div>
  ${scope.mode==='new'?previewCreationNotice('garments'):''}
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
@@ -2481,9 +2482,11 @@ function tryon({url:u,canEdit=true}){
  <div class="try-flat-title">二维衣物搭配 <small>只展示衣物，不模拟合身</small></div>
  <div class="try-flat-items">${use.map(g=>`<a href="${tx(detail(g))}" data-flat-id="${tx(g.id)}">${outfitPhoto(g)||'<span class="try-flat-icon">'+icon('nav-wardrobe-outline')+'</span>'}<b>${tx(g.name)}</b></a>`).join('')}</div></section>`:'';
  const choices=tryOnPicks(use,inventory);
+ const captureOrigin=tryOnURL(use,avatar,u.searchParams.get('view')==='3d',origin,listReturn,detailReturn,cabinet);
+ const captureHref='/wardrobe/items/new?'+new URLSearchParams({tryCapture:captureOrigin});
  const weather=state.weather,now=weather?.date===day()&&weather.temp!=null;
  const {wash:waiting}=wardrobeQuery(inventory,new URLSearchParams());
- return `<div class="try-header">${heading(media('decorations/decoration-whale.svg')+'<span>我的衣柜<small>'+(demo()?'示意试穿 · 演示数据':'家庭衣柜 · 示意试穿')+'</small></span>',canEdit?btn(icon('camera')+' 拍照','/wardrobe/items/new','tiny'):'')}
+ return `<div class="try-header">${heading(media('decorations/decoration-whale.svg')+'<span>我的衣柜<small>'+(demo()?'示意试穿 · 演示数据':'家庭衣柜 · 示意试穿')+'</small></span>',canEdit?btn(icon('camera')+' 拍照',captureHref,'tiny'):'')}
  <div class="try-tools"><div class="chips">${chip('衣柜',cabinet||'/wardrobe')}${chip('试穿',u.pathname+u.search,true)}</div>
  ${btn(media('decorations/decoration-sun.svg')+(now?tx(weather.temp)+'℃ · 手填':'天气与出行'),'/weather','tiny try-weather')}</div></div>`+
  stageControls(stage,{mode:'try-on',flat,illustration:demo()&&!u.searchParams.has('ids')&&!u.searchParams.has('garmentId')&&!u.searchParams.has('outfitId')&&!versionOff})+
