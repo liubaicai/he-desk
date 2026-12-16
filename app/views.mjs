@@ -707,7 +707,7 @@ function bookEdit({id,url:u,canEdit=true}){
  paidBySet||!savedPurchase&&inSet?'套装单册':savedPurchase?linePayment(savedPurchase,'books',id,yuan):freshPurchase.source==='gift'?'礼物':'价格未知')}
  <p class="m23-tip">ⓘ 未知字段可稍后补充。</p>
  <div class="m23-status" role="status" aria-live="polite" hidden><span></span><button type="button" class="btn tiny" data-m23-refresh hidden>读取最新版本</button></div>
- <button class="btn primary m23-submit" type="submit" value="confirm">✓ ${fresh?'查重并保存':'保存修改'}</button>
+ <button class="btn primary m23-submit${fresh?' m23-fresh-submit':''}" type="submit" value="confirm">${fresh?media('decorations/m23-confirm-check-original.webp','m23-confirm-mark'):'<span aria-hidden="true">✓</span>'} ${fresh?'查重并保存':'保存修改'}</button>
  <p class="m23-tip">${fresh?'保存前会检查已有藏书':'不会重建购买或阅读记录'}</p>${demo()?'<small class="m23-demo">──　M23 · 演示数据　──</small>':''}
  </form>`;
 }
