@@ -1210,7 +1210,8 @@ function compare({url:u,canEdit=true}){
  const difference=info.both?`<p>以下只出现在各自这次录入的目录中，不代表另一本没有该内容。</p><ul>
   <li><b>第一本：</b>${tx(info.leftOnly.join('、')||'无独有条目')}</li><li><b>第二本：</b>${tx(info.rightOnly.join('、')||'无独有条目')}</li></ul>`:
   `<p>${info.left.length||info.right.length?'只有一本录入目录，不判断互补。':'两本都没录入目录，暂不判断互补。'}</p>${focus?`<ul>${focus}</ul>`:''}`;
- const wish=canEdit?control('♡ 加入想读清单',b.source==='catalog'?'catalog-wish':b.source==='archive'?'m27-archive-wish':'wishlist-book',b.book.id,'primary m27-wish'):'';
+ const wishTarget=(direct&&[a,b].find(x=>x.source==='catalog'&&x.book.id===catalogSource.id))||b;
+ const wish=canEdit?'<div class="m27-wish-group"><small id="m27-wish-target">加入：'+tx(wishTarget.book.name)+' · '+tx(label(wishTarget))+'</small>'+'<button type="button" class="btn primary m27-wish" data-action="'+(wishTarget.source==='catalog'?'catalog-wish':wishTarget.source==='archive'?'m27-archive-wish':'wishlist-book')+'" data-value="'+tx(wishTarget.book.id)+'" aria-describedby="m27-wish-target">♡ 加入想读清单</button></div>':'';
  return header+cover(a)+cover(b)+(editionProof?`<p class="m27-edition-proof">${icon('book-open')} ${tx(editionProof)}</p>`:'')+`<section class="m27-evidence m27-same">${titleLine('decoration-sprout','相同之处')}<div><p>${same}</p>${common?`<p>${common}</p>`:''}</div>${info.sameTag?media('backgrounds/bg-book-compare-original-meadow.webp','m27-evidence-art'):''}</section>
  <section class="m27-evidence m27-diff">${titleLine('decoration-growth-cognition',info.both?'目录差异':'内容侧重')}<div>${difference}</div>${focus||info.both?media('backgrounds/bg-book-compare-original-reader.webp','m27-evidence-art'):''}</section>`+
  folds+`<p class="m27-status">ⓘ ${info.both?'按录入目录与主题比较':'仅依据现有主题与简介'} <span>ⓘ ${info.coverage}</span></p>
