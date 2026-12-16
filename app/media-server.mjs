@@ -79,11 +79,12 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  const refVersion=(refs,jobs)=>digest(JSON.stringify([refs.map(({kind,id,revision})=>[kind,id,revision]).sort(),jobs.map(j=>j.id)]));
  const publicJob=(j,account,detail=false)=>{
   const values=JSON.parse(j.pins), target=detail&&record(j.scope,j.kind,j.target);
-  const targetAvailable=!!target&&!target.archived&&!target.deleted&&(j.kind==='garments'||j.kind==='drafts'&&target.kind==='garments');
+  const draftKind=j.kind==='drafts'&&['garments','books'].includes(target?.kind)?target.kind:null;
+  const targetAvailable=!!target&&!target.archived&&!target.deleted&&(j.kind==='garments'||!!draftKind);
   return {
   id:j.id,type:j.type,kind:j.kind,target:j.target,status:j.status,step:j.step,updated:j.updated,
   base:j.base,canManage:account.role==='admin'||account.role==='editor'&&account.actor===j.creator,
-  ...(detail?{targetAvailable,inputsCurrent:j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j),
+  ...(detail?{targetAvailable,...(targetAvailable&&draftKind?{draftKind}:{}),inputsCurrent:j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j),
     events:q('SELECT status,step,at FROM media_events WHERE scope=? AND job=? ORDER BY rowid DESC LIMIT 12').all(j.scope,j.id).reverse()}:{}),
   pins:!detail||j.status==='cancelled'?[]:values.filter(x=>meta(j.scope,x.id)).map(({slot,id,sha})=>({slot,label:slots[slot],sha,preview:assetURL(id)}))
  };};

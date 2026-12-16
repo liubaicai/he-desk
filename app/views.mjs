@@ -354,6 +354,7 @@ function bookCapture({url:u,canEdit}){
  <div class="m21-sources"><label class="btn">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
  <label class="btn">${captureIcon('album')} 从相册选<input class="visuallyhidden" type="file" aria-label="从相册选" accept="${localPhotoAccept}" data-photo></label></div>
  ${control(captureIcon('scan')+' 查找书目 <span aria-hidden="true">→</span>','capture-review','books','primary m21-next')}
+ <button class="btn m21-photo-job" type="button" data-action="capture-book-photo-check" hidden>存草稿并核对照片</button>
  <p class="m21-tip">ⓘ 无 ISBN 也能手动录入</p>
  <p class="m21-status" data-m10-status role="status"></p>
  <p class="m21-private">封面和补充照片仅在保存时存入小屋。可扫 ISBN 或手动录入。选择新封面后也可在设备上尝试读字；文字仅作书名候选。</p>`;

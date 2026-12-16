@@ -225,6 +225,7 @@ function renderPage(scroll=false,m46Selection){
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
  <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,weatherForecastEnabled:manifest.weatherForecast===true,forecastCities:manifest.forecastCities,catalogLookupAvailable:manifest.catalogLookupAvailable===true,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(shelfPage)bindShelfThemeRail();
+ if(m21)updateBookPhotoJob(camera);
  if(context.page?.id==='M18'){
   const f=app.querySelector('form[data-form=weather]');
   if(f)f.dataset.m18Initial=JSON.stringify([...new FormData(f)]);
@@ -733,6 +734,7 @@ function showPhoto(){
    b.classList.toggle('on',key===item);b.classList.toggle('filled',done);b.setAttribute('aria-pressed',String(key===item));
    b.querySelector('[data-book-dot]').textContent=done?' ✓':'';
   }
+  updateBookPhotoJob(c);
   const extra=app.querySelector('[data-m21-extra-status]'),summary=bookExtrasStatus(c.source,c.pending);
   if(extra&&extra.textContent!==summary){extra.textContent=summary;extra.hidden=!summary;}
  }else if(context.page?.id==='M32'){
@@ -755,9 +757,15 @@ function showPhoto(){
   const i=document.createElement('img');i.src=src;i.alt='当前录入照片';frame.append(i);
  }else frame.textContent='还没有这一面的照片';
 }
+function bookPhotoCheckAvailable(c){
+ return c.kind==='books'&&captureSlots('books').some(([slot])=>c.pending[slot]||String(c.source[slot]||'').startsWith('/api/media/'));
+}
+function updateBookPhotoJob(c){
+ const job=app.querySelector('[data-action=capture-book-photo-check]');if(job)job.hidden=!bookPhotoCheckAvailable(c);
+}
 function captureBusy(c){
  const blocked=c.busy;
- for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m10-main [data-action=m10-revert-photo], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-main [data-action=m21-read-cover-text], .m21-main [data-action=m21-clear-cover-text], .m21-main [data-action=m21-revert-photo], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual]')){
+ for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m10-main [data-action=m10-revert-photo], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-main [data-action=m21-read-cover-text], .m21-main [data-action=m21-clear-cover-text], .m21-main [data-action=m21-revert-photo], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual], [data-action=capture-book-photo-check]')){
   if('disabled' in el)el.disabled=blocked;
  }
  const line=document.querySelector('[data-m10-status]');
@@ -2516,6 +2524,8 @@ async function click(e){
    if(src)modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>只查看这一张，不会上传或保存</figcaption></figure>`);
    break;
   }
+  case 'capture-book-photo-check':
+   if(context.page?.id==='M21'&&bookPhotoCheckAvailable(camera))await draft('books',{},'check');break;
   case 'capture-save':await draft(v,{},'saved');break;
   case 'm39-editor-profile-retry':if(context.page?.id==='M39')render();return;
   case 'm39-revise':{
@@ -3132,11 +3142,14 @@ async function draft(kind,extra={},step='review'){
     if(snapshot.length)pop('照片已更新');return;
    }
    if(step==='check'){
-    const to=wardrobeOriginURL(path+'review',origin);
+    const to=kind==='books'?bookDraftContinuationLink(path+'matches',origin,d):wardrobeOriginURL(path+'review',origin);
     if(!captureSlots(kind).some(([key])=>String(d[key]||'').startsWith('/api/media/'))){go(to);pop('没有可核对的原图，请手动填写');return;}
     try{
      const j=await info('jobs',{type:'photo-check',kind:'drafts',target:d.id});
-     if(current===context)go(wardrobeOriginURL('/tasks/'+encodeURIComponent(j.id),current.url.searchParams));
+     if(current===context){
+      const href='/tasks/'+encodeURIComponent(j.id);
+      go(kind==='books'?bookDraftContinuationLink(href,origin,d):wardrobeOriginURL(href,current.url.searchParams));
+     }
     }catch(e){if(current===context){go(to);pop('草稿已保存。'+e.message);}}
     return;
    }

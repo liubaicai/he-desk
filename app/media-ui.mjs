@@ -2,6 +2,7 @@ import {assetRecordSource,assetPhotoAnchor} from './asset-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
 import {tx,pic,one,list as records} from './store.mjs';
 import {garmentEditorURL} from './capture.mjs';
+import {bookDraftContinuationLink} from './books.mjs';
 import {wardrobeOriginURL} from './wardrobe.mjs';
 
 const label={queued:'排队中',running:'运行中',needs_review:'待确认',succeeded:'已完成',failed:'失败',cancel_requested:'正在取消',cancelled:'已取消'};
@@ -174,16 +175,19 @@ function timeline(j){
 }
 function task(j,role,u){
  const id=encodeURIComponent(j.target);
- const target=j.targetAvailable?(j.kind==='drafts'?garmentEditorURL(false,j.target,u.searchParams):wardrobeOriginURL('/wardrobe/items/'+id,u.searchParams)):null;
+ const book=j.kind==='drafts'&&j.draftKind==='books';
+ const target=j.targetAvailable?(book?bookDraftContinuationLink('/books/drafts/'+id+'/matches',u.searchParams,one('drafts',j.target)):
+  j.kind==='drafts'?garmentEditorURL(false,j.target,u.searchParams):wardrobeOriginURL('/wardrobe/items/'+id,u.searchParams)):null;
  const edit=j.canManage,processing=['queued','running'].includes(j.status),review=j.status==='needs_review'&&j.inputsCurrent,reviewed=j.status==='succeeded'&&j.inputsCurrent,tpl=j.type==='template-input';
  const ready=review||reviewed;
  const modelURL=new URL(wardrobeOriginURL('/wardrobe/items/'+id+'/model',u.searchParams),u.origin);
  modelURL.searchParams.set('mode','configure');
- const pins=j.pins.map(x=>`<figure>${cover(x.preview,x.slot==='photo'?'正面':x.label)}<figcaption>${tx(x.slot==='photo'?'正面':x.label)}</figcaption>${role==='admin'?'<a download class="m13-original" href="'+tx(x.preview.replace('/preview','/source'))+'">下载原图</a>':''}</figure>`).join('');
+ const pins=j.pins.map(x=>{const name=x.slot==='photo'?(book?'封面':'正面'):x.label;
+  return `<figure>${cover(x.preview,name)}<figcaption>${tx(name)}</figcaption>${role==='admin'?'<a download class="m13-original" href="'+tx(x.preview.replace('/preview','/source'))+'">下载原图</a>':''}</figure>`;}).join('');
  const fallback=j.status==='cancelled'?'已停止，不会继续处理或发布结果。':j.status==='cancel_requested'?'已请求取消，需等任务显示「已取消」。':j.status==='failed'?'本次没有得到可确认的结果。':j.status==='succeeded'?'这是已完成的历史核对，不需要等待。':'任务在本地运行，完成后可回来查看。';
  const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
-   target?link(taskGlyph('tick')+(j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
+   target?link(taskGlyph('tick')+(book?'继续确认书目':j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
  return taskHeader(taskReturn(u,j)||target||'/tasks')+
  `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
@@ -194,7 +198,7 @@ function task(j,role,u){
  ${timeline(j)}
  <section class="m13-card m13-result"><h2 class="m13-tag">${taskGlyph('cube')}处理结果</h2>
  <div class="m13-result-panel">${taskGlyph(tpl?'cube':'image')}<div><b>${ready?(tpl?'正背原图已核对':'照片已核对'):(label[j.status]||'状态待刷新')}</b><p role="status">${tx(j.step)}</p>${!j.inputsCurrent&&j.status==='succeeded'?'<small>这次结果仅供查阅，不再对应当前记录。</small>':''}</div></div>
- <p class="m13-caution">${ready?(tpl?'这里只核对素材，不会生成新网格或自动启用模型。':'自动识别未接入，衣物信息需要手动填写。'):fallback}</p>
+ <p class="m13-caution">${ready?(tpl?'这里只核对素材，不会生成新网格或自动启用模型。':book?'这里只核对照片；请返回确认书名、ISBN 和版本。':'任务不会自动填写衣物资料。拍过标签时，可在确认页尝试本机读取尺码。'):fallback}</p>
  ${!target?'<p class="m13-note">原记录已不可用，不能继续填写或发布此任务。</p>':''}</section>
  <div class="m13-actions">${primary}
  ${tpl&&target&&ready?link('返回衣物详情',target,'m13-secondary'):''}
