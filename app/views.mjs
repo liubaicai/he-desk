@@ -2509,7 +2509,7 @@ const outfitMark=(name)=>{
 };
 export function outfitListHeader(){
  return '<header class="m14-head">'+
- '<a class="m14-brand" href="/today">'+media('decorations/decoration-whale.svg')+'<span><b>小鲸成长屋</b><small>'+(demo()?'M14 · 演示数据':'家庭衣柜')+'</small></span>'+(demo()?'<i aria-hidden="true">M14</i>':'')+'</a>'+
+ '<a class="m14-brand" href="/today">'+media('decorations/m14-original-whale.webp')+'<span><b class="m14-wordmark">小鲸成长屋</b><small>'+(demo()?'M14 · 演示数据':'家庭衣柜')+'</small></span>'+(demo()?'<i aria-hidden="true">M14</i>':'')+'</a>'+
  '<div class="m14-head-art" aria-hidden="true"></div></header>';
 }
 function outfitCollectionFilters(params){
