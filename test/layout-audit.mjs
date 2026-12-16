@@ -8,6 +8,7 @@ export async function createLayoutAudit({command,evaluate}){
  const routes=specs.flatMap(page=>page.routes.map(path=>({id:page.id,path,parts:path.split('/')})))
   .sort((a,b)=>a.path.includes(':')-b.path.includes(':'));
  const seen=new Map();
+ const scale=process.env.HE_LAYOUT_AUDIT_SCALE==='large'?'large':null;
  const picturePath=process.env.HE_LAYOUT_AUDIT_SCREENSHOTS;
  const pictureDir=picturePath?resolve(picturePath):'';
  if(pictureDir)await mkdir(pictureDir,{recursive:true});
@@ -57,14 +58,19 @@ export async function createLayoutAudit({command,evaluate}){
    if(!page||seen.has(page.id))return;
    const [width,height,y]=await evaluate('[innerWidth,innerHeight,scrollY]');
    if(width!==320&&width!==390)return;
-   const next=width===320?390:320,results=[await measure()];
-   await capture(page.id,width);
+   const rootScale=scale?await evaluate('document.documentElement.getAttribute("data-scale")'):null;
+   const next=width===320?390:320,results=[];
    try{
+    if(scale)await evaluate('document.documentElement.setAttribute("data-scale","large")');
+    results.push(await measure());
+    await capture(page.id,width);
     await command('Emulation.setDeviceMetricsOverride',{width:next,height:next===320?720:844,deviceScaleFactor:1,mobile:true});
     results.push(await measure());await capture(page.id,next);
     await command('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:true});
     results.push(await measure());
    }finally{
+    if(scale)await evaluate(rootScale===null?'document.documentElement.removeAttribute("data-scale")':
+     'document.documentElement.setAttribute("data-scale",'+JSON.stringify(rootScale)+')');
     await command('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
     if(y)await evaluate('window.scrollTo(0,'+Number(y)+');void 0');
    }
@@ -72,7 +78,7 @@ export async function createLayoutAudit({command,evaluate}){
   },
   report(){
    const measured=[...seen.values()].filter(p=>new Set(p.results.map(x=>x.viewport)).size===3);
-   return {widths:[320,360,390],measuredPages:measured.length,registeredPages:specs.length,...(pictureDir?{captureWidth:390,capturedPages:[...captures].sort()}:{}),
+   return {widths:[320,360,390],...(scale?{scale}:{}),measuredPages:measured.length,registeredPages:specs.length,...(pictureDir?{captureWidth:390,capturedPages:[...captures].sort()}:{}),
     notMeasured:specs.map(p=>p.id).filter(id=>!measured.some(m=>m.id===id)),
     overflow:measured.filter(p=>p.results.some(r=>r.document>r.viewport+1||r.spillingControls>0))
      .map(p=>({id:p.id,route:p.route,results:p.results.map(({touch,...r})=>r)})),
