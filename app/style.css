@@ -1561,7 +1561,8 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m32-main{min-height:100dvh;align-content:start;position:relative;isolation:isolate;padding:8px 12px calc(17px + env(safe-area-inset-bottom));gap:6px;color:#573a2d;background:radial-gradient(ellipse at 0 4%,#fae7d4 0,transparent 30%),linear-gradient(#fff7ee 0,#fff4e9 72%,#f8ebdb);overflow-wrap:anywhere}
 .m32-main:after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:19px;background:radial-gradient(ellipse at 18% 130%,#c6d9dd 0 45%,transparent 47%),radial-gradient(ellipse at 82% 130%,#c7d9dd 0 54%,transparent 56%)}
 .m32-head{display:grid;grid-template-columns:44px minmax(0,1fr) 66px;min-height:44px;padding:0;background:none;gap:4px}
-.m32-head>a{position:relative;z-index:1;transform:translateX(clamp(17px,7.25vw,29px));height:44px;width:44px;display:grid;place-items:center;background:#f9ead7;border-radius:50%}
+.m32-head>a{position:relative;z-index:1;isolation:isolate;transform:translateX(clamp(17px,7.25vw,29px));height:44px;min-width:44px;width:44px;display:grid;place-items:center;background:transparent;border-radius:0}
+.m32-head>a::before{content:"";position:absolute;inset:0;z-index:-1;background:#f9ead7;border-radius:50%;pointer-events:none}
 .m32-head h1{font-weight:900;font-size:clamp(18px,5.55vw,26px);line-height:1.2;letter-spacing:.02em;text-align:center}
 .m32-head h1:after{display:block;content:"";width:47px;height:4px;border-radius:65%;background:#e9a580;margin:4px auto 0;transform:rotate(-5deg)}
 .m32-head>span{display:flex;align-items:center;gap:2px}.m32-head>span img:first-child{width:18px}.m32-head>span img:last-child{min-width:0;flex:1}
