@@ -248,10 +248,38 @@ export function refundBudget(x,editing){
  if(!linked.length||editing?.lineId===null)opts.unshift({id:null,name:'整笔购买',limit:balance});
  return opts;
 }
+function backfillSource(q){
+ const fromLedger=oneValue(q,'fromLedger')==='1',filter=fromLedger?transactionQuery(q):null;
+ const out=filter&&!filter.invalid?transactionParams(filter):new URLSearchParams();
+ if(fromLedger)out.set('fromLedger','1');
+ else{
+  const period=oneValue(q,'period'),month=oneValue(q,'month'),year=oneValue(q,'year');
+  if(['month','year','all'].includes(period))out.set('period',period);
+  if(validMonth(month))out.set('month',month);
+  if(validYear(year))out.set('year',year);
+ }
+ const category=oneValue(q,'category');
+ if(ledgerCategories.includes(category))out.set('category',category);
+ if(oneValue(q,'queue')==='paid-dates')out.set('queue','paid-dates');
+ return out;
+}
+export function backfillPurchaseBack(url,id){
+ const p=url.searchParams;
+ if(oneValue(p,'fromBackfill')!=='1')return '';
+ const safe=backfillSource(p);
+ return '/spending/missing-prices'+(safe.size?'?'+safe:'')+(/^[A-Za-z0-9_-]{1,100}$/.test(id||'')?'#m37-purchase-'+id:'');
+}
+export function backfillPurchaseURL(id,source){
+ const q=backfillSource(source);q.set('fromBackfill','1');
+ return purchaseDetailURL(id,q);
+}
 export function purchaseDetailURL(id,returnParams={},patch={}){
  const q=new URLSearchParams();
  const u=returnParams instanceof URL?returnParams.searchParams:returnParams;
- if(u instanceof URLSearchParams&&oneValue(u,'fromLedger')==='1'){
+ if(u instanceof URLSearchParams&&oneValue(u,'fromBackfill')==='1'){
+  for(const [key,value] of backfillSource(u))q.set(key,value);
+  q.set('fromBackfill','1');
+ }else if(u instanceof URLSearchParams&&oneValue(u,'fromLedger')==='1'){
   const filter=transactionQuery(u);
   for(const [key,value] of transactionParams(filter.invalid?{}:filter))q.set(key,value);
   q.set('fromLedger','1');
