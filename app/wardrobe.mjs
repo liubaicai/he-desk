@@ -13,6 +13,22 @@ export const wardrobeBays=[
 export const garmentBay=g=>wardrobeBays.find(b=>b.categories.includes(g?.category))||wardrobeBays[3];
 const reminderAlert=/^(temporary|shortage|fit)-[0-6]$/;
 const reminderStates=['open','snoozed','done'],reminderKinds=['laundry','size','stock'];
+export function reminderPreferencesLink(status,type){
+ const p=new URLSearchParams({fromReminders:'1'});
+ if(reminderStates.includes(status))p.set('remindStatus',status);
+ if(reminderKinds.includes(type))p.set('remindType',type);
+ return '/settings/preferences?'+p+'#inventory';
+}
+export function reminderPreferencesBack(input){
+ if(input.getAll('fromReminders').length!==1||input.get('fromReminders')!=='1')return '';
+ return reminderListFromParams(input);
+}
+function reminderListFromParams(input){
+ const p=new URLSearchParams(),status=input.get('remindStatus'),type=input.get('remindType');
+ if(input.getAll('remindStatus').length===1&&reminderStates.includes(status))p.set('status',status);
+ if(input.getAll('remindType').length===1&&reminderKinds.includes(type))p.set('type',type);
+ return '/reminders'+(p.size?'?'+p:'');
+}
 const wardrobePageNumber=/^[1-9]\d{0,5}$/;
 const wardrobeKeys=[...garmentFilters,'bay','wearable','alert','remindStatus','remindType'];
 function reminderWardrobeParams(id,status,type){
@@ -37,10 +53,7 @@ export function reminderGarmentBack(input){
 }
 export function reminderWardrobeBack(input){
  if(input.getAll('alert').length!==1||!reminderAlert.test(input.get('alert')||''))return '/reminders';
- const p=new URLSearchParams(),status=input.get('remindStatus'),type=input.get('remindType');
- if(input.getAll('remindStatus').length===1&&reminderStates.includes(status))p.set('status',status);
- if(input.getAll('remindType').length===1&&reminderKinds.includes(type))p.set('type',type);
- return '/reminders'+(p.size?'?'+p:'');
+ return reminderListFromParams(input);
 }
 export function wardrobeURL(path,input,overrides={}){
  const p=new URLSearchParams();

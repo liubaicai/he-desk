@@ -14,7 +14,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -2156,7 +2156,7 @@ function remindersPage({url:u,canEdit=true}){
   '<span class="m19-thumb" aria-hidden="true">'+media('samples/garments/sample-garment-'+(x.kind==='size'?'cardigan-blue':x.kind==='laundry'?'socks-cream':x.category==='鞋袜'?'shoes-mary-jane':'sweater-oat')+'-thumb.webp')+'</span>';
  const tabs=(opts,key,val)=>opts.map(([k,label])=>chip(label,withQ(u,key,k==='all'?'':k),k===val)).join('');
  const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
- '<h1>'+media('decorations/m19-reminder-bell-original.webp','m19-bell')+'提醒中心</h1>'+btn('规则','/settings/preferences#inventory','m19-rules')+'</div>';
+ '<h1>'+media('decorations/m19-reminder-bell-original.webp','m19-bell')+'提醒中心</h1>'+btn('规则',reminderPreferencesLink(status,type),'m19-rules')+'</div>';
  const cards=rows.map(x=>{
   const s=x.stats,tag=x.kind==='size'?'尺码':x.kind==='laundry'?'洗护影响':x.type==='temporary'?'暂不可穿':'库存短缺';
   const title=x.kind==='laundry'?'暂时不够穿':x.title;
@@ -2200,7 +2200,8 @@ function preferences({url,canEdit,settingsIdentity,display}){
   (mode==='outfit'?captureIcon('shirt'):mode==='reminders'?prefMarker('pack'):mode==='notice'?settingsMark('bell'):mode==='display'?prefMarker('access'):icon(name))+'</span>';
  const section=(key,mode,title,symbol,body,sub='')=>'<details class="m43-section" id="'+key+'" '+(tab===mode||anchor===key?'open':'')+'><summary>'+groupMark(mode,symbol)+'<strong>'+title+'</strong>'+(sub?'<small>'+tx(sub)+'</small>':'')+icon('chevron-down')+'</summary><div class="m43-fields">'+body+'</div></details>';
  const fitting='<fieldset class="m43-feeling"><legend>'+prefMarker('feel')+'体感</legend><div>'+feelings.map(v=>'<label><input type="radio" name="layerFeeling" value="'+v+'" '+((x.layerFeeling||'适中')===v?'checked':'')+'><span>'+v+'</span></label>').join('')+'</div></fieldset>';
- const header='<header class="m43-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>偏好与提醒</h1>'+'<span class="m43-brand">'+media('decorations/decoration-whale.svg')+'小鲸成长屋</span>'+media('backgrounds/bg-preferences-original-header.webp','m43-original-art')+'</header>';
+ const remindBack=reminderPreferencesBack(url.searchParams);
+ const header='<header class="m43-head"><a href="'+tx(remindBack||'/settings')+'" aria-label="'+(remindBack?'返回提醒中心':'返回设置')+'">'+icon('back')+'</a><h1>偏好与提醒</h1>'+'<span class="m43-brand">'+media('decorations/decoration-whale.svg')+'小鲸成长屋</span>'+media('backgrounds/bg-preferences-original-header.webp','m43-original-art')+'</header>';
  return header+'<form data-form="preferences" data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'">'+
  (canEdit?section('weather-profile','outfit','穿衣与天气','nav-wardrobe-outline',fitting+
  '<div class="field m43-field m43-outfit-field"><span class="m43-field-label">'+prefMarker('city')+'城市</span><input name="city" type="hidden" value="'+tx(x.city||'')+'"><button type="button" class="btn m43-city-trigger" data-action="m43-city" aria-haspopup="dialog" aria-label="'+tx(x.city?'选择天气城市，当前 '+x.city:'选择天气城市')+'"><span data-m43-selected-city>'+tx(x.city?x.city+' · 手动选择':'手动选择或输入')+'</span>'+icon('chevron-right')+'</button></div>'+
