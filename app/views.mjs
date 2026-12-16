@@ -662,14 +662,31 @@ function bookList({url:u,canEdit=true}){
  const memberRows=b=>(members.get(b.id)||[]).map(x=>x.linked?
    `<li id="${tx(managedMemberId(b.id,x.linked.id))}">${x.linked.archived?`<span>${tx(x.name)}</span>`:`<a href="${tx(detail(x.linked,b.id))}">${tx(x.name)}</a>`}<small>${bookInventory(x.linked)}</small></li>`:
    `<li><span>${tx(x.name)}</span><small>仅册目，未登记副本</small></li>`).join('');
+ const archiveNames=new Map();
+ for(const book of rows)if(book.archived){
+  const key=normText(book.name),matches=archiveNames.get(key)||[];
+  matches.push(book);archiveNames.set(key,matches);
+ }
+ const archiveHint=book=>{
+  if(!book.archived)return '';
+  const matches=archiveNames.get(normText(book.name))||[];
+  if(matches.length<2)return '';
+  for(const [name,value] of [['归档前位置：',x=>String(x.position||'').trim()],['ISBN ',x=>isbnKey(x.isbn)]]){
+   const text=value(book),key=normText(text);
+   if(key&&matches.filter(x=>normText(value(x))===key).length===1)return name+text;
+  }
+  const id=String(book.id),suffix=id.slice(-6);
+  return '记录 '+(matches.filter(x=>String(x.id).slice(-6)===suffix).length===1?suffix:id);
+ };
  const cards=items.map((b,i)=>{
   const set=b.format==='set',status=bookInventory(b),cover=shelfCover(b,false,i),children=members.get(b.id)||[],sub=`<span class="m20-set-tag">套装${b.setCount?' · '+tx(b.setCount)+' 册':''}</span>`;
   const label=b.archived?'曾经持有':bookReading(b)||'未标记';
   const inlineSet=set&&children.length&&!multi&&!b.archived;
-  const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
+  const hint=archiveHint(b),copyHint=hint?'<small class="m20-copy-hint">'+tx(hint)+'</small>':'';
+  const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${copyHint}${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
   return `<article id="${tx(bookRowId(b.id))}" class="m20-card${set?' is-set':''}${inlineSet?' m20-set-inline':''}" data-book-row="${tx(b.id)}">${multi?
   `<label class="m20-check"><input type="checkbox" name="selectedBook" data-rev="${b._rev??(b.demo?0:1)}" value="${tx(b.id)}" ${b.archived?' disabled':''} aria-label="选择 ${tx(b.name)}">${cover}${info}</label>`:
-  b.archived?`<div class="m20-row">${cover}${info}${btn('收藏箱',archivedLink(b),'tiny')}</div>`:
+  b.archived?`<div class="m20-row">${cover}${info}<a class="btn tiny" href="${tx(archivedLink(b))}" aria-label="${tx('在收藏箱查看《'+b.name+'》'+(hint?'，'+hint:''))}">收藏箱</a></div>`:
   `<a class="m20-row" href="${tx(detail(b))}" aria-label="${tx(b.name+' · '+label)}">${cover}${info}${arrow}</a>`}
   ${set&&children.length?`<details class="m20-members"><summary><span aria-hidden="true">☰</span><span>展开册目 ${children.length} 项</span>${inlineSet?arrow:''}</summary><ul>${memberRows(b)}</ul></details>`:''}</article>`;
  }).join('');
