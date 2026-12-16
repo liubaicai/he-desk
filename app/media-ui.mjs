@@ -162,7 +162,9 @@ function tasks(rows,u,role){
   const anchor=taskRowId(j.id),returned=!!anchor&&u.hash==='#'+anchor;
   const moment=taskMoment[j.status]||'更新';
   const source=j.kind==='drafts'?(target?.kind==='books'?'图书草稿':target?.kind==='garments'?'衣物草稿':''):j.kind==='garments'?'衣柜衣物':'';
-  return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p>'+(j.status==='running'?'<span class="m47-task-activity" aria-hidden="true"></span>':'')+
+  // A stopped task should not borrow the item's current photo as historical evidence.
+  const thumbnail=j.status==='cancelled'?'':cover(target?.photo);
+  return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(thumbnail||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p>'+(j.status==='running'?'<span class="m47-task-activity" aria-hidden="true"></span>':'')+
    '<small class="m47-task-moment">'+(source?source+' · ':'')+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j,taskGlyph(taskStatusGlyph[j.status]||'timer'))+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
  '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+
