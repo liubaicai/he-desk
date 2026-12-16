@@ -822,7 +822,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m15-scene span{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .m15-weather{max-width:100%;padding:0 3px;color:#6c6460}
 .m15-status{padding:6px 9px;color:#8c4835;background:#fff0dc;border:1px solid #f0d4be;border-radius:9px;font-size:12px;overflow-wrap:anywhere}
-.m15-status .btn{margin:2px 0 0 5px}
+.m15-status .btn{margin:2px 0 0 5px;min-width:44px;min-height:44px}
 .m15-tray{position:relative;isolation:isolate;min-width:0;min-height:clamp(132px,43vw,205px);display:grid;align-items:stretch;border:6px solid #e0b48a;border-radius:22px;box-shadow:inset 0 3px 8px #77442260,0 3px 6px #9c612e36;background:repeating-linear-gradient(3deg,#ead0ad28 0,#d9ae813e 2px,#f5dec142 6px,#eac39b38 11px,#e8c49c5a 15px),linear-gradient(171deg,#e7bc91,#f4d7b5 40%,#e6bd8b 100%);overflow:hidden}
 .m15-tray:before{content:"";position:absolute;inset:0;border-radius:15px;pointer-events:none;border:1px solid #fff6e098;z-index:-1}
 .m15-tray-tag{position:absolute;left:3px;top:3px;z-index:2;display:flex;align-items:center;gap:4px;min-height:25px;padding:2px 7px;border-radius:8px;background:#ffeacb;color:#6f522d;box-shadow:0 2px 4px #6d401e33;font-size:12px;transform:rotate(-6deg);max-width:90%}
