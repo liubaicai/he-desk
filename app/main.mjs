@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookComparison,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2486,8 +2486,9 @@ async function click(e){
    if(a==='capture-review'&&v==='books'){await draft(v,{},'matches');break;}
    if(a==='capture-review'&&v==='garments'){await draft(v,{},'check');break;}await draft(v);break;
   case 'select-edition':case 'reject-edition': {
-   const page=context,d=one('drafts',page.id);
-   if(b.disabled||page.page?.id!=='M22'||d?.kind!=='books'||userFlow.session.account?.role==='viewer')return;
+   const page=context,session=userFlow.session,d=one('drafts',page.id);
+   if(b.disabled||page.page?.id!=='M22'||d?.kind!=='books'||session.account?.role==='viewer')return;
+   const active=()=>page===context&&userFlow.session===session&&b.isConnected;
    const controls=[...app.querySelectorAll('[data-action=select-edition],[data-action=reject-edition]')];controls.forEach(c=>c.disabled=true);
    try{
     let value=rejectEdition(d);
@@ -2496,19 +2497,23 @@ async function click(e){
      const selected=()=>matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q).find(x=>x.selectable&&x.key===v);
      const hit=selected();
      if(!hit)throw Error('书目候选已经不可用，请返回重新选择');
-     await refreshBookComparison();if(page!==context)return;
+     const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+     try{await refreshExactBookSource(hit.source==='catalog'?'editions':'books',hit.book.id,active,captureScope);}
+     catch{if(active())pop('暂时无法核对选中的书目，草稿没有更改。');return;}
+     if(!active())return;
      const latest=selected();
      // Never copy newly changed bibliographic fields until the fresh choice is visible.
-     if(!latest||latest.book._rev!==hit.book._rev){
+     if(!latest||latest.book._rev!==hit.book._rev||!!latest.book.demo!==!!hit.book.demo){
       render(false);
       pop(latest?'候选书目已更新，请核对新版资料后再选。':'候选书目已不可用，草稿未改。请重新选择或手动录入。');
       return;
      }
      value=editionPatch(d,latest.book,q.isbn,latest.source);
     }
+    if(!active())return;
     if(a==='select-edition'||d.chosenFrom||d.editionSelection)value=await save('drafts',value,{optimistic:true});
-    if(page===context)go(bookDraftContinuationLink('/books/drafts/'+encodeURIComponent(d.id)+'/review',page.url.searchParams,value));
-   }catch(x){if(page===context)pop(x.status===409||x.status===412?'草稿有更新，请重新打开并核对后再选。':x.message);}
+    if(active())go(bookDraftContinuationLink('/books/drafts/'+encodeURIComponent(d.id)+'/review',page.url.searchParams,value));
+   }catch(x){if(active())pop(x.status===409||x.status===412?'草稿有更新，请重新打开并核对后再选。':x.message);}
    finally{for(const c of controls)c.disabled=false;}
    break;
   }
