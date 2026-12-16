@@ -2206,9 +2206,10 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m47-note{margin:4px 2px;text-align:center;color:#5f727e;font-size:12px}
 .m47-footer{padding:4px 7px 8px;border-radius:15px;background:radial-gradient(ellipse at 12% 110%,#dceaf3 0 27%,transparent 28%),radial-gradient(ellipse at 88% 127%,#c8dce9 0 35%,transparent 36%),#f8f2ea}
 .m47-footer-privacy{display:flex;align-items:center;justify-content:center;gap:7px;min-height:45px}
-.m47-footer-privacy img{width:clamp(44px,16vw,62px);height:44px;object-fit:contain}
+.m47-footer-privacy img{width:clamp(64px,24vw,101px);height:auto;object-fit:contain;mask-image:linear-gradient(to right,#000 95%,transparent),linear-gradient(to bottom,transparent,#000 8%);mask-composite:intersect}
 .m47-footer-privacy span{display:flex;align-items:center;gap:4px;padding:6px 9px;border:1px solid #d0dce1;border-radius:16px;background:#fff9f2e8;color:#345b6c;font-size:12px;font-weight:700}
 .m47-footer-privacy svg{flex:none}
+@media(max-width:345px){.m47-footer-privacy{gap:4px}.m47-footer-privacy img{width:57px;flex:none}.m47-footer-privacy span{padding-inline:6px;gap:3px}}
 @media(max-width:345px){.m47-task{grid-template-columns:46px minmax(0,1fr) auto;gap:5px}.m47-art{width:46px;height:53px}.m47-task h3{font-size:13px}}
 
 /* M48 · Archived items and safeguarded restoration */
