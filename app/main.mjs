@@ -1227,7 +1227,12 @@ async function saveObservation(f){
  if(!name||!validObservation(input,theme)){observationStatus('请填写生活事件、日期、主题与记录状态。');return;}
  if(notes.length>200&&notes!==(prev?.notes||'').trim()){observationStatus('生活事件请缩短到 200 字以内。');return;}
  if(Object.keys(c.uploads).length){observationStatus('照片还在处理，完成后再保存。');return;}
- const picked=c.pending.photo,recordId=editing||(f.dataset.requestId||=uid());
+ const picked=c.pending.photo;
+ let recordId=editing;
+ if(!recordId){
+  try{recordId=f.dataset.requestId||=uid();}
+  catch(error){observationStatus(error.message);return;}
+ }
  const stop=[...f.elements,...app.querySelectorAll('[data-action=m32-delete]')].filter(x=>'disabled'in x&&!x.disabled);
  c.busy=true;f.setAttribute('aria-busy','true');stop.forEach(x=>x.disabled=true);
  f.querySelector('.m32-pick').open=false;
