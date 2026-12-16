@@ -1990,6 +1990,10 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m42-art{text-align:center;padding:4px 0 11px}
 .m42-art>img{display:block;width:100%;height:auto;max-height:152px;object-fit:contain}
 .m42-art h1{font-size:30px;margin:2px auto 0;line-height:1.2;color:#224e61}
+.m42-art h1>span{display:inline-block;position:relative}
+.m42-art h1>span::before,.m42-art h1>span::after{content:"";position:absolute;top:50%;transform:translateY(-50%);width:clamp(15px,5.4vw,22px);height:26px;background-position:center;background-size:contain;background-repeat:no-repeat;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse,#000 54%,transparent 88%);pointer-events:none}
+.m42-art h1>span::before{inset-inline-end:calc(100% + 5px);background-image:url('/assets/decorations/m42-invite-rays-left-original.webp')}
+.m42-art h1>span::after{inset-inline-start:calc(100% + 5px);background-image:url('/assets/decorations/m42-invite-rays-right-original.webp')}
 .m42-art h1::after{display:block;content:"";height:4px;width:42%;margin:6px auto 0;background:#f1bab1;border-radius:50%}
 .m42-card{border:1px solid #ecded3;background:#fffaf6;border-radius:17px;overflow:hidden;box-shadow:0 2px 9px #94674716}
 .m42-card header{background:#f7e9dc;display:flex;gap:7px;align-items:center;padding:8px 10px}
