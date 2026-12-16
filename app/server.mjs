@@ -127,6 +127,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const model=modelAPI(db,{family,get,media});
   const exportData=exportAPI(db,family,all);
   const coverResources=coverOCRResources(root,acceptsGzip);
+  // This manifest has route descriptions and public capability flags only.
+  // Do not use its compression path for user-scoped APIs.
+  const publicPageManifest=Buffer.from(JSON.stringify({...catalog,...(weatherForecast?{weatherForecast:true,forecastCities}:{}),...(catalogLookup?{catalogLookupAvailable:true}:{})}));
+  let compressedPageManifest;
   const server=serverFactory(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -137,7 +141,13 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!['GET','HEAD'].includes(req.method)||/^\/(?:api|assets|app|vendor)(?:\/|$)/.test(u.pathname))return json(res,400,{error:'路径格式不正确'});
         p='/not-found';malformedBrowser=true;
       }
-      if(p==='/api/pages' && req.method==='GET')return json(res,200,{...catalog,...(weatherForecast?{weatherForecast:true,forecastCities}:{}),...(catalogLookup?{catalogLookupAvailable:true}:{})});
+      if(p==='/api/pages'&&req.method==='GET'){
+        const compressed=acceptsGzip(req.headers['accept-encoding']);
+        const body=compressed?await(compressedPageManifest??=gzipStatic(publicPageManifest,{level:4})):publicPageManifest;
+        res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Length':body.length,'Cache-Control':'no-store',
+          Vary:'Accept-Encoding',...(compressed?{'Content-Encoding':'gzip'}:{})});
+        return res.end(body);
+      }
       if(p==='/api/weather/hourly'&&req.method==='GET'){
         if(!weatherForecast)return json(res,404,{error:'未配置逐时天气，可继续手填。'});
         const actor=family.session(req);
