@@ -90,12 +90,15 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  const addedDraftSource=(scope,job,target,pins)=>job.kind==='drafts'&&job.type==='photo-check'&&
   sourcePins(scope,target).some(({slot})=>!pins.some(pin=>pin.slot===slot));
  const publicJob=(j,account,detail=false)=>{
-  const values=JSON.parse(j.pins), target=detail&&record(j.scope,j.kind,j.target);
+  const values=JSON.parse(j.pins), target=(detail||j.status==='succeeded')&&record(j.scope,j.kind,j.target);
+  const front=values.find(x=>x.slot==='photo');
+  const currentThumbnail=j.status!=='succeeded'||!!(front&&target&&!target.archived&&!target.deleted&&target.photo===assetURL(front.id));
   const draftKind=j.kind==='drafts'&&['garments','books'].includes(target?.kind)?target.kind:null;
   const targetAvailable=!!target&&!target.archived&&!target.deleted&&(j.kind==='garments'||!!draftKind);
   return {
   id:j.id,type:j.type,kind:j.kind,target:j.target,status:j.status,step:j.step,updated:j.updated,
   base:j.base,canManage:account.role==='admin'||account.role==='editor'&&account.actor===j.creator,
+  ...(!currentThumbnail?{currentThumbnail:false}:{}),
   ...(detail?{targetAvailable,...(targetAvailable&&draftKind?{draftKind,...(addedDraftSource(j.scope,j,target,values)?{addedDraftPhoto:true}:{})}:{}),inputsCurrent:j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j),
     events:q('SELECT status,step,at FROM media_events WHERE scope=? AND job=? ORDER BY rowid DESC LIMIT 12').all(j.scope,j.id).reverse()}:{}),
   pins:!detail||j.status==='cancelled'?[]:values.filter(x=>meta(j.scope,x.id)).map(({slot,id,sha})=>({slot,label:slots[slot],sha,preview:assetURL(id)}))
