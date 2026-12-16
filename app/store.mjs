@@ -313,6 +313,16 @@ export async function probePurchaseDeletion(attempt,active){
  else current.purchases=[row,...(prior||[])];
  return {absent,revision:row?._rev??1};
 }
+export async function probeRefundDeletion(attempt,active){
+ const current=live,scope=recordScope,prior=current.purchases;
+ const row=await exactScopedReceipt('purchases','purchase',attempt.id,attempt.scope,AbortSignal.timeout(4000));
+ if(!active()||current!==live||scope!==recordScope||current.purchases!==prior)throw Error('账本或登录小屋已变化');
+ if(row===null&&attempt.demo)return {gone:false,absent:false,revision:0};
+ const gone=row===null||row.deleted===true||row.archived===true;
+ if(gone)current.purchases=(prior||[]).filter(x=>x.id!==attempt.id);
+ else current.purchases=(prior||[]).some(x=>x.id===row.id)?prior.map(x=>x.id===row.id?row:x):[row,...(prior||[])];
+ return {gone,absent:!gone&&!refundHistory(row).some(x=>x.key===attempt.key),revision:row?._rev??1};
+}
 export async function purchaseReadback(attempt,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.purchases;
  const hit=await exactScopedReceipt('purchases','purchase',attempt.id,captureScope,AbortSignal.timeout(8000));
@@ -649,7 +659,7 @@ export async function changePurchaseRefund(id,key,revision,update,signal){
  const current=live;
  const response=await fetch('/api/records/purchases/'+encodeURIComponent(id)+'/refunds/'+encodeURIComponent(key),{
   method:update?'PUT':'DELETE',signal,
-  headers:{'if-match':'"'+revision+'"',...(update?{'content-type':'application/json'}:{})},
+  headers:{'if-match':'"'+revision+'"',...(recordScope?{'x-he-record-scope':recordScope}:{}),...(update?{'content-type':'application/json'}:{})},
   ...(update?{body:JSON.stringify(update)}:{})
  });
  const next=await response.json().catch(()=>null);

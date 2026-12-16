@@ -281,8 +281,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         const deleting=req.method==='DELETE';
         if(!deleting&&!req.headers['content-type']?.startsWith('application/json'))return json(res,415,{error:'必须使用 JSON'});
         const input=deleting?null:await body(req);
-        if(!family.local){const current=family.session(req);
-          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});}
+        if(!childWriteScope())return json(res,403,{error:'登录账号、小屋或角色已变化，请重新加载。'});
         const saved=stored(scope,'purchases',id);
         const old=saved||family.local&&homeSettings(scope).demo!==false&&demoPurchaseRows(todayInHouse()).find(x=>x.id===id);
         if(!old||old.deleted||old.archived)return json(res,404,{error:'这笔购买已不存在或归档。'});
