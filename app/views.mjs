@@ -343,7 +343,7 @@ function bookCapture({url:u,canEdit}){
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
  const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
- return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):'/drafts':'/bookshelf'}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('back')}</a><h1>录入一本书</h1>
+ return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):'/drafts':'/bookshelf'}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
