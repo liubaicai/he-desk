@@ -720,6 +720,11 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m11-fit summary b{font-size:12px;color:#3b657b;border-left:1px solid #c9c0b8;padding-left:6px}
 .m11-laundry-art{width:clamp(41px,15vw,68px);height:auto;min-width:0;flex:none;align-self:end;object-fit:contain;pointer-events:none}
 [data-scale=large] .m11-laundry-art{display:none}
+[data-scale=large] .m11-row .field,[data-scale=large] .m11-fold>summary{font-size:17px}
+[data-scale=large] .m11-fit>summary{font-size:15px}
+[data-scale=large] .m11-fit>summary b,[data-scale=large] .m11-fold>summary small{font-size:14px}
+[data-scale=large] .m11-unconfirmed{left:79px}
+@media(max-width:345px){[data-scale=large] .m11-fit-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .m11-fit-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 6px}
 .m11-fit-inputs select{padding-inline:3px;min-height:44px}
 .m11-section>.field,.m11-fit-inputs .field{margin:0;min-width:0}
