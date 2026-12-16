@@ -2596,7 +2596,10 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m54-hero h2{color:#263a43}.m54-hero div span{color:#215672;background:#daeaf0}
 .m54-band{padding:6px;margin-bottom:5px;background:#f1eeec;color:#4e666b}
 .m54-card{padding:7px 9px;margin-bottom:5px}.m54-card p{margin:2px 0}
-.m54-decision{background:linear-gradient(105deg,#e9f4fc,#f6f4e9)}
+.m54-decision{position:relative;isolation:isolate;overflow:hidden;padding-inline-end:clamp(90px,26vw,116px);background:linear-gradient(105deg,#e9f4fc,#f6f4e9)}
+.m54-decision::after{content:"";position:absolute;inset-inline-end:0;inset-block-end:0;z-index:-1;width:clamp(82px,23.7vw,106px);max-height:100%;aspect-ratio:269/188;background:url('/assets/decorations/m54-recommendation-cloud-original.webp') right bottom/contain no-repeat;mask-image:linear-gradient(90deg,transparent,#000 13%);pointer-events:none}
+[data-scale=large] .m54-decision{padding-inline-end:9px}
+[data-scale=large] .m54-decision::after{display:none}
 .m54-overlap{background:#fff0d3;border-color:#fae7b9}
 
 /* M01 second pass: keep the illustration clear, and show real actionable summaries. */
