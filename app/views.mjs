@@ -892,9 +892,9 @@ function recommendationReadReturn(values){
  const params=recommendationReturnParams(values,'owned');
  return params?'/books/recommendations?'+params:'';
 }
-function bookRecommendationISBNReturn(query,book){
+function bookRecommendationISBNReturn(query,book,{set=false}={}){
  const evidence=query.getAll('fromRecommendationISBN'),expected=isbnKey(book?.isbn);
- if(!expected||book.deleted||book.format==='set'||query.size!==2||evidence.length!==1||evidence[0]!==expected)return '';
+ if(!expected||book.deleted||(book.format==='set')!==set||query.size!==2||evidence.length!==1||evidence[0]!==expected)return '';
  const filters=recommendationReturnParams(query.getAll('fromRecommendation'),'discover');
  if(!filters)return '';
  filters.set('isbn',expected);filters.set('checked','1');
@@ -1185,13 +1185,15 @@ function setOrigin(u,id,mode='',slot=''){
  return out.pathname+out.search;
 }
 function bookSet({id,url:u,canEdit=true,canExport}){
- const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
+ const q=u.searchParams,archive=q.get('from')==='archive',historical=historicalBook(id);
+ const fromISBNRecommendation=bookRecommendationISBNReturn(q,historical,{set:true});
+ const b=archive||fromISBNRecommendation?historical:one('books',id),fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
  const fromPurchase=canEdit&&b&&!b.archived?purchaseInventoryContext(u,'books',id):null;
  const priceMember=setPriceMemberReturn(q,b);
- const back=fromAssets||fromPurchase?.href||fromBackfill||priceMember||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||taskIntakeReturn(q)||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
+ const back=fromAssets||fromPurchase?.href||fromBackfill||priceMember||fromISBNRecommendation||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||taskIntakeReturn(q)||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
- const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':priceMember?'返回单册详情':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
+ const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':priceMember?'返回单册详情':fromISBNRecommendation?'返回本机 ISBN 查询':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
  if(!b||b.format!=='set')return mast()+blank('未找到这个套装',btn('回图书管理',back));
  const members=Array.isArray(b.members)?b.members:[],rev=b._rev??(b.demo?0:1);
  const total=/^\d{1,3}$/.test(String(b.setCount))&&Number(b.setCount)>0?Number(b.setCount):null;
@@ -1418,7 +1420,7 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
  const intro=head+`<div class="m28-filter-bank">${nav}${groups}</div>`;
  if(discover){
   const results=discoveryPicks(published,held,filters),searchISBN=(q.get('isbn')||'').slice(0,25),exactISBN=isbnKey(searchISBN),checked=q.get('checked')==='1'&&!!exactISBN;
-  const localCopy=x=>bookPath(x)+(x.format==='set'?'':'?'+new URLSearchParams({fromRecommendationISBN:exactISBN,fromRecommendation:listOrigin}));
+  const localCopy=x=>bookPath(x)+'?'+new URLSearchParams({fromRecommendationISBN:exactISBN,fromRecommendation:listOrigin});
   const local=checked?[...held.map(x=>[x,'藏书',localCopy(x)]),...archived.map(x=>[x,'曾持有',localCopy(x)]),...published.map(x=>[x,'馆外书目','/catalog/books/'+encodeURIComponent(x.id)+'?'+new URLSearchParams({fromLocalISBN:exactISBN,fromRecommendation:listOrigin})])].filter(([x])=>isbnKey(x.isbn)===exactISBN):[];
   const exact=checked?card(`<h2>本机 ISBN 结果</h2><p>${tx(exactISBN)} · 不受推荐筛选影响</p>`+
     (local.length?local.map(([x,label,link])=>item(label+' · '+x.name,link)).join(''):'<p>本机未核实到同版；不代表没有这本书。</p>'),'m28-exact'):'';

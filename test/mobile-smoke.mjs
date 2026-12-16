@@ -816,6 +816,8 @@ try{
  await putHome('editions','m28-forest',{name:'森林里的邻居',photo:'/assets/samples/books/sample-book-forest-music-thumb.webp',tag:'认知',language:'中文',minMonths:24,maxMonths:48});
  await putHome('editions',m28id,{name:'花园里的种子',photo:m28cover,tag:'认知',language:'中文',minMonths:24,maxMonths:48});
  await putHome('editions','m28-costly',{name:'超出参考预算的书',tag:'认知',language:'中文',minMonths:24,maxMonths:48,referencePrice:8980});
+ const m28Set='m28-synthetic-isbn-set';
+ await putHome('books',m28Set,{name:'本机 ISBN 套装',format:'set',setCount:2,isbn});
  const discover28='/books/recommendations?mode=discover&tag='+encodeURIComponent('认知')+'&language='+encodeURIComponent('中文')+'&months=36&budget=50&isbn='+isbn;
  await open(discover28,'花园里的种子');
  assert(!await js('document.querySelector("main").textContent.includes("超出参考预算的书")'));
@@ -841,6 +843,12 @@ try{
 
  await js('document.querySelector("form[data-form=recommend]").requestSubmit()');
  await wait('document.querySelector(".m28-exact")?.textContent.includes("立体版")&&new URLSearchParams(location.search).get("isbn")==="'+isbn+'"');
+ const beforeM28SetReturn=await js('location.search');
+ await click('.m28-exact a[href^="/book-sets/'+m28Set+'?"]');
+ await wait('location.pathname==="/book-sets/'+m28Set+'"&&!!document.querySelector(".m25-head")');
+ await click('.m25-head a[aria-label="返回本机 ISBN 查询"]');
+ await wait('location.hash==="#m28-lookup"&&document.querySelector(".m28-exact")?.textContent.includes("本机 ISBN 套装")');
+ assert.deepEqual(new URLSearchParams(await js('location.search')),new URLSearchParams(beforeM28SetReturn));
  const beforeM28Clear=await js('Object.fromEntries([...new URLSearchParams(location.search)].filter(([k])=>k!=="isbn"&&k!=="checked"))');
  const beforeM28ClearRecords=await fetch(origin+'/api/records').then(r=>r.json());
  await click('.m28-lookup a[href$="#m28-lookup"]');
@@ -857,7 +865,7 @@ try{
  await click('[data-action=m28-restore][data-value="catalog~'+m28id+'"]');
  await wait('document.querySelector(".m28-hero h2")?.textContent.includes("花园里的种子")');
  const after28=await fetch(origin+'/api/records').then(r=>r.json());
- assert.deepEqual(after28.books,after27.books);assert.deepEqual(after28.purchases,after27.purchases);assert.deepEqual(after28.reading,after27.reading);
+ assert.deepEqual(after28.books.filter(x=>x.id!==m28Set),after27.books);assert.deepEqual(after28.purchases,after27.purchases);assert.deepEqual(after28.reading,after27.reading);
  assert(after28.wishlist.some(x=>x.name==='花园里的种子'&&x.status==='想读'));
  await open('/wardrobe/items?category=上装','衣物管理');
  await click('a[href*="batch=1"]');await wait('!!document.querySelector("[data-form=garment-batch]")');
