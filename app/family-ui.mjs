@@ -241,7 +241,7 @@ const titles={M06:'小鲸成长屋 · 家长登录',M07:'建立小屋',M41:'家�
 export function familyView(c){
  const id=c.page.id;
  let content=({M06:login,M07:setup,M41:members,M42:invitation,M49:account})[id](c);
- if(id==='M49')return '<header class="family-header m49-head"><a href="/settings" aria-label="返回设置">‹ 返回</a><b>家长账号</b><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M49" aria-label="家长账号与安全">'+content+'</main>';
+ if(id==='M49')return '<header class="family-header m49-head"><a href="/settings" aria-label="返回设置">'+familyMark('arrow')+'</a><b>家长账号</b><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M49" aria-label="家长账号与安全">'+content+'</main>';
  if(id==='M42')return '<header class="family-header m42-head"><a href="/" aria-label="返回">‹ 返回</a><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M42" aria-label="接受家庭邀请">'+content+'</main>';
  if(id==='M41')return '<header class="family-header m41-head"><a href="/settings" aria-label="返回设置"><img src="'+A+'icons/back.svg" alt=""></a><b>家庭成员</b><img src="'+A+'brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><main class="family-main family-M41" aria-label="家庭成员">'+content+'</main>';
  if(id==='M07'){
