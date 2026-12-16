@@ -305,6 +305,22 @@ export function purchaseEditorRefund(purchase,params){
  const focus=oneValue(params,'refundId');
  return focus&&purchase?.id&&refundHistory(purchase).some(r=>refundKey(r?.key)&&refundEventId(purchase.id,r.key)===focus)?focus:'';
 }
+// Fixed internal path and allowlisted book-list state; never accept a destination URL.
+export function purchaseBookOrigin(q){
+ if(!(q instanceof URLSearchParams))return null;
+ const id=oneValue(q,'purchaseBookId');
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))return null;
+ const raw=oneValue(q,'purchaseBookList');
+ const source=new URLSearchParams(raw.length<=1600?raw:'');
+ const p=new URLSearchParams(),from=oneValue(source,'from');
+ if(['books','shelf','shelf-next'].includes(from)){
+  p.set('from',from);
+  for(const k of ['q','theme','format','readingStatus','inventoryStatus','sort','page']){
+   const v=oneValue(source,k);if(v&&v.length<=180)p.set(k,v);
+  }
+ }
+ return {id,params:p,href:'/books/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
+}
 export function purchaseDetailURL(id,returnParams={},patch={}){
  const q=new URLSearchParams();
  const u=returnParams instanceof URL?returnParams.searchParams:returnParams;
@@ -320,6 +336,9 @@ export function purchaseDetailURL(id,returnParams={},patch={}){
   if(origin){
    q.set('fromOverview','1');addSpendingOverview(q,origin);
    if(oneValue(u,'overviewAllocation')==='1')q.set('overviewAllocation','1');
+  }else{
+   const book=purchaseBookOrigin(u);
+   if(book){q.set('purchaseBookId',book.id);if(book.params.size)q.set('purchaseBookList',book.params);}
   }
  }
  for(const k of ['panel','refundId','purchaseLineId'])if(patch[k])q.set(k,patch[k]);
