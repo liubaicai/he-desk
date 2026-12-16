@@ -1766,7 +1766,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  const exportMark='<svg viewBox="0 0 22 22" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 14V3m-4 4 4-4 4 4M4 12v7h14v-7"/></svg>';
  const hero=`<aside class="m05-hero"><div class="m05-hero-copy"><h2>${headingLabel}净投入</h2><strong data-net="${v.net}">${shownYuan(v.net)}</strong><small>实付 ${yuan(v.paid)} <span>−</span> 退款 ${yuan(v.refund)}</small></div>
  ${media('backgrounds/bg-spending-whale-wave.webp','m05-whale')}<svg class="m05-waves" aria-hidden="true" viewBox="0 0 400 44" preserveAspectRatio="none"><path fill="#c6e1e3" d="M0 34q30-22 63-11T133 28Q182 42 223 20T304 19Q360 29 400 6v38H0z"/><path fill="#79bbcb" d="M0 39q44 0 61-5t49 1q34 9 84-5t90 4q34 5 55-7t61-1v18H0z"/></svg></aside>`;
- return `<div class="m05-title">${media('backgrounds/bg-spending-original-masthead.webp','m05-masthead-art')}<a href="/today" class="m05-brand" aria-label="回到今日小屋">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a><h1>花费账本</h1>${canExport?btn(exportMark+' 导出','/settings/data','tiny'):'<span></span>'}</div>
+ return `<div class="m05-title">${media('backgrounds/bg-spending-original-masthead.webp','m05-masthead-art')}<a href="/today" class="m05-brand" aria-label="回到今日小屋">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a><h1>花费账本</h1>${canExport?`<a class="btn tiny m05-export" href="${tx(toTransactions()+'#m34-export')}" aria-label="查看当前范围并导出流水 CSV">${exportMark} 导出</a>`:'<span></span>'}</div>
  <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${calendarMark}${shortPeriod} ▾</summary>
  <form data-form="spending-period" class="m05-period-fields">
  ${select('查看范围','period',Object.entries(spendPeriods),period)}
@@ -1843,7 +1843,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
   <div class="m34-refresh">${control('刷新流水','m34-refresh','','tiny')}<small data-m34-refresh-status role="status"></small></div>
  </section>`;
  const art=media('decorations/m34-open-book-original.webp','m34-footer-art');
- const footer=canEdit||canExport?`<footer class="m34-footer">${art}${canEdit?btn(icon('add')+' 新增购买',queryPath('/spending/purchases/new',q),'primary m34-add'):''}
+ const footer=canEdit||canExport?`<footer class="m34-footer"${canExport?' id="m34-export"':''}>${art}${canEdit?btn(icon('add')+' 新增购买',queryPath('/spending/purchases/new',q),'primary m34-add'):''}
   ${canExport?control('导出 CSV','m34-export','','m34-export'):''}</footer>`:'';
  return top+range+counts+rangeNote+controls+(index.length?`<section class="m34-list" aria-label="流水明细">${index.map(row).join('')}</section>`:'')+
  (missing.length?`<section class="m34-list m34-missing" aria-label="待补价格"><h2>◇ 价格待补 ${canEdit?btn('批量补充',queryPath('/spending/missing-prices',q),'tiny'):''}</h2>${missing.map(row).join('')}</section>`:'')+
