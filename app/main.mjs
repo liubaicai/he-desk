@@ -1,3 +1,4 @@
+import {taskIntakeReturn} from './task-origin.mjs';
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
 import {assetOrigin,assetBack} from './asset-origin.mjs';
@@ -3858,9 +3859,10 @@ async function saveBookEditor(f,data,mode){
    const origins=scope.url.searchParams,from=bookListOrigin(origins);
    const ledger=(!fresh&&(origins.has('fromPurchaseItem')||origins.has('fromBackfill')));
    const readingCover=!fresh&&row.format!=='set'&&readingCoverOriginParams(origins);
-   const entry=fresh&&!bookDraftShelf(origins)&&bookIntakeReturn(origins);
+   const entry=fresh&&!bookDraftShelf(origins)&&bookIntakeReturn(origins),fromTask=fresh&&!entry&&!bookDraftShelf(origins)&&taskIntakeReturn(origins);
    go(linked?path+'?'+new URLSearchParams({from:'wishlist',wishId:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})}):
     entry?booksURL(path,new URL(entry,scope.url.origin).searchParams,{from:entry.startsWith('/bookshelf')?'shelf':'books'}):
+     fromTask?path+'?'+new URLSearchParams({captureTasks:fromTask}):
      from||ledger||readingCover?booksURL(path,origins,{from}):path);
   }
  }catch(e){

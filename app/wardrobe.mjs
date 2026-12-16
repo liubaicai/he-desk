@@ -1,3 +1,4 @@
+import {taskIntakeReturn} from './task-origin.mjs';
 import {backfillInventoryOriginParams,purchasedInventoryOriginParams} from './ledger.mjs';
 export const categories=['上装','下装','连体衣','外套','鞋袜','帽子','其他'];
 export const careStates=['可穿','待洗','晾晒','收纳'];
@@ -119,6 +120,8 @@ export function wardrobeOriginURL(path,input,overrides={}){
  const from=Object.hasOwn(overrides,'from')?overrides.from:input.get('from');
  const side=Object.hasOwn(overrides,'side')?overrides.side:input.get('side');
  const extra=new URLSearchParams();
+ const taskBack=!from&&taskIntakeReturn(input);
+ if(taskBack)extra.set('captureTasks',taskBack);
  if(from==='cabinet'||from==='list'||from==='reminders'&&reminderGarmentBack(input))extra.set('from',from);
  const drafts=from==='drafts'&&wardrobeDraftSource(input);
  if(drafts){

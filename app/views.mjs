@@ -1,5 +1,5 @@
 import {assetBack} from './asset-origin.mjs';
-import {taskIntakeReturn} from './media-ui.mjs';
+import {taskIntakeReturn} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
 import {displaySetupMonth} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
@@ -325,9 +325,9 @@ function wardrobeIntakeReturn(params){
 }
 function garmentCapture({url:u,canEdit}){
  const p=u.searchParams,scope=captureTarget(p,'garments',one),row=scope.row,slot=captureSlot(p,'garments'),shelf=wardrobeDraftSource(p);
- const shelfReturn=scope.mode==='draft'&&p.get('editor')!=='1'&&shelf,taskBack=scope.mode==='new'?taskIntakeReturn(u):'';
+ const shelfReturn=scope.mode==='draft'&&p.get('editor')!=='1'&&shelf,taskBack=scope.mode==='edit'?'':taskIntakeReturn(p);
  const back=scope.mode==='edit'?wardrobeOriginURL(garmentURL(row)+'/edit',p):
-  scope.mode==='draft'?(p.get('editor')==='1'?garmentEditorURL(false,row.id,p):wardrobeIntakeReturn(p)||m52DraftBack(shelf,row.id&&shelf?row.id:'')):
+  scope.mode==='draft'?(p.get('editor')==='1'?garmentEditorURL(false,row.id,p):wardrobeIntakeReturn(p)||taskBack||m52DraftBack(shelf,row.id&&shelf?row.id:'')):
   shelf?m52DraftBack(shelf):wardrobeIntakeReturn(p)||taskBack||wardrobeURL('/wardrobe/items',p,{batch:''});
  if(!canEdit)return heading('录入一件衣服')+blank('只读成员不能新增或补拍衣物',btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny capture-return'));
  if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn(shelf?'回草稿箱':'回衣物列表',back,'tiny capture-return'));
@@ -361,7 +361,7 @@ export function bookCaptureFrame(slot,src,status='',error=false,demoScene=false,
 }
 function bookCapture({url:u,canEdit}){
  const scope=captureTarget(u.searchParams,'books',one),row=scope.row,slot=captureSlot(u.searchParams,'books'),shelf=bookDraftShelf(u.searchParams);
- const sourceShelf=scope.mode==='missing'?'':bookIntakeReturn(u.searchParams)||(scope.mode==='new'?taskIntakeReturn(u):'');
+ const sourceShelf=scope.mode==='missing'?'':bookIntakeReturn(u.searchParams)||taskIntakeReturn(u.searchParams);
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架',sourceShelf||'/bookshelf','tiny capture-return'));
  if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny capture-return'));
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
@@ -410,7 +410,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  const row={...e,...editor?.values};
  const side=p.get('side')==='back'?'back':'';
  const back=shelf?m52DraftBack(shelf,!inventory?id:isGarmentEditDraft(one('drafts',editDraft),id)?editDraft:''):
-  inventory?wardrobeOriginURL(garmentURL(e),p,{side}):wardrobeIntakeReturn(p)||'/drafts';
+  inventory?wardrobeOriginURL(garmentURL(e),p,{side}):wardrobeIntakeReturn(p)||taskIntakeReturn(p)||'/drafts';
  const cameraURL=slot=>captureURL(p,{[inventory?'update':'draftId']:e.id,slot,editor:true});
  const photo=(k,n)=>{
   const src=img(e[k],n),stock=typeof e[k]==='string'&&e[k].startsWith(A+'samples/garments/'),capture=tx(cameraURL(k)),retake=`<a class="m11-retake" data-editor-retake href="${capture}" aria-label="补拍${n}">补拍${n}</a>`;
@@ -468,7 +468,7 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  const draftScope=canEdit?m52DraftSource(p):'';
  const fromAssets=canExport?assetBack(p):'',fromBackfill=canEdit&&g?backfillInventoryReturn(u,'garments',id):'';
  const fromPurchase=canEdit&&g?purchaseInventoryContext(u,'garments',id):null;
- const home=fromAssets||fromPurchase?.href||fromBackfill||(draftScope?m52DraftBack(draftScope):source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||fromReminder||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor);
+ const home=fromAssets||fromPurchase?.href||fromBackfill||(draftScope?m52DraftBack(draftScope):source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||fromReminder||taskIntakeReturn(p)||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor);
  const glyph=editorGlyph;
  const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
  const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}"${draftScope&&!fromAssets&&!fromBackfill&&!fromPurchase?' data-m52-return':''} aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':draftScope?'返回草稿箱':fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':fromReminder?'返回提醒中心':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
@@ -809,7 +809,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const fromISBNRecommendation=bookRecommendationISBNReturn(q,b);
  const ownedOrigin=b&&!b.archived&&!b.deleted&&b.format!=='set'&&q.size===1&&recommendationReturnParams(q.getAll('fromOwnedRecommendation'),'owned');
  const fromOwnedRecommendation=ownedOrigin?'/books/recommendations?'+ownedOrigin:'';
- const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||fromGrowthBook||fromISBNRecommendation||fromOwnedRecommendation||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||fromGrowthBook||fromISBNRecommendation||fromOwnedRecommendation||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)||taskIntakeReturn(q)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':fromGrowthBook?'返回成长主题':fromISBNRecommendation?'返回本机 ISBN 查询':fromOwnedRecommendation?'返回家中推荐':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('decorations/m24-header-brand-original.webp','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit,canExport});
@@ -1174,7 +1174,7 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
  const fromPurchase=canEdit&&b&&!b.archived?purchaseInventoryContext(u,'books',id):null;
  const priceMember=setPriceMemberReturn(q,b);
- const back=fromAssets||fromPurchase?.href||fromBackfill||priceMember||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
+ const back=fromAssets||fromPurchase?.href||fromBackfill||priceMember||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||taskIntakeReturn(q)||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
  const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':priceMember?'返回单册详情':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;

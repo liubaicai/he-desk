@@ -4,6 +4,7 @@ import {tx,pic,one,list as records,deadlineSignal} from './store.mjs';
 import {captureURL,garmentEditorURL,garmentSlots} from './capture.mjs';
 import {bookDraftContinuationLink} from './books.mjs';
 import {wardrobeOriginURL} from './wardrobe.mjs';
+import {taskListURL,taskStatusFilters,taskTypeFilters,safeTaskChoice as safeChoice} from './task-origin.mjs';
 
 const label={queued:'排队中',running:'运行中',needs_review:'待确认',succeeded:'已完成',failed:'失败',cancel_requested:'正在取消',cancelled:'已取消'};
 const titles={'template-input':'3D 衣物素材核对','photo-check':'照片核对'};
@@ -104,22 +105,8 @@ function assets(list,u){
  (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?mode=view','tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+
  '<section class="m46-retain"><h2>清理与备份</h2><p>清理会解除素材引用，停止依赖旧原图的未完成任务，不会删除仓库内置模板。自动备份尚未配置；已有手工备份由部署方单独清理。</p>'+link('查看素材任务','/tasks?'+new URLSearchParams({assetFrom:assetOrigin(new URL(u.pathname+u.search,u.origin))}),'tiny m46-task-link')+'</section>';
 }
-const taskStatusFilters=['','active','queued','running','needs_review','failed','done','succeeded','cancelled','cancel_requested'];
-const taskTypeFilters=['','photo-check','template-input'];
 const taskMoment={queued:'入队',running:'开始核对',needs_review:'等待确认',failed:'失败',succeeded:'完成',cancel_requested:'请求停止',cancelled:'停止'};
 const taskStatus=(j,x)=>!x||x===j.status||x==='active'&&['queued','running','cancel_requested'].includes(j.status)||x==='done'&&['cancelled','succeeded'].includes(j.status);
-const safeChoice=(all,s)=>all.includes(s)?s:'';
-function taskListURL(u){
- const q=new URLSearchParams(),status=safeChoice(taskStatusFilters,u.searchParams.get('status')),type=safeChoice(taskTypeFilters,u.searchParams.get('type'));
- if(status)q.set('status',status);if(type)q.set('type',type);
- const from=assetBack(u.searchParams);if(from)q.set('assetFrom',from);
- return '/tasks'+(q.size?'?'+q:'');
-}
-export function taskIntakeReturn(u){
- const vals=u.searchParams.getAll('captureTasks');
- if(vals.length!==1||vals[0].length>1500||!/^\/tasks(?:\?[^#]*)?$/.test(vals[0]))return '';
- return taskListURL(new URL(vals[0],u.origin));
-}
 const taskRowId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)?'task-row-'+id:'';
 function taskReturn(u,j){
  const from=u.searchParams.get('taskList');

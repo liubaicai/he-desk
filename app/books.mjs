@@ -1,3 +1,4 @@
+import {taskIntakeReturn} from './task-origin.mjs';
 import {isoDate,backfillInventoryOriginParams,purchasedInventoryOriginParams,readingCoverOriginParams} from './ledger.mjs';
 // Evidence comes only from the local holdings and fields entered by the user.
 export const normText = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'');
@@ -163,7 +164,12 @@ export function bookDraftContinuationLink(path,params,draft){
   return to.pathname+to.search+to.hash;
  }
  const shelfReturn=draft?.kind==='books'&&shelfEntryReturn(params);
- if(!shelfReturn)return path;
+ if(!shelfReturn){
+  const task=draft?.kind==='books'&&taskIntakeReturn(params);
+  if(!task)return path;
+  const to=new URL(path,'https://local.invalid');to.searchParams.set('captureTasks',task);
+  return to.pathname+to.search+to.hash;
+ }
  const to=new URL(path,'https://local.invalid'),src=new URL(shelfReturn,to.origin).searchParams;
  to.searchParams.set('fromShelf','1');if(src.size)to.searchParams.set('shelfIntake',src);
  return to.pathname+to.search+to.hash;
