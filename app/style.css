@@ -1611,6 +1611,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m32-read-meta img{width:16px;height:16px}.m32-read .m04-observation-photo{margin-top:7px}
 @media(max-width:345px){.m32-main{padding-inline:8px}.m32-shelf{margin-inline:-8px}.m32-head{grid-template-columns:44px minmax(0,1fr) 54px}.m32-choice{grid-template-columns:76px minmax(0,1fr)}.m32-caption{font-size:13px}.m32-choice label span{font-size:12px}}
 
+.m32-main [data-action=m32-refresh]{min-width:44px;min-height:44px;touch-action:manipulation}
 .m32-main [data-action=m32-refresh][hidden],.m32-main [data-m32-theme][hidden]{display:none}
 .m32-choice .m32-caption{white-space:nowrap}
 @media(max-width:345px){.m32-choice{grid-template-columns:81px minmax(0,1fr)}}
