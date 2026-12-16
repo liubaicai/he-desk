@@ -302,6 +302,13 @@ export function captureFrame(slot,src,status='',error=false,revert='',persisted=
   (revert?'<div class="m10-revert">'+control('撤回这张新照片','m10-revert-photo',slot,'tiny')+'<small>'+tx(revert)+'</small></div>':'');
  return `<div class="m10-frame-empty">${captureIcon(slot==='label'?'tag':'shirt')}<h2>${title}</h2><small>${slot==='photo'?'先拍正面，背面可稍后补拍':'请使用同一件衣服'}</small></div>`+notice;
 }
+function previewCreationNotice(kind){
+ const crypto=globalThis.crypto;
+ const available=kind==='wishlist'?typeof crypto?.subtle?.digest==='function':typeof crypto?.randomUUID==='function';
+ if(available)return '';
+ const subject=kind==='garments'?'衣物草稿':kind==='books'?'图书草稿':'想读记录';
+ return '<p class="mobile-preview-notice" role="note"><strong>当前地址不能新建'+subject+'。</strong> '+(kind==='wishlist'?'仍可查看清单。':'仍可挑选照片并预览。')+' 要保存新记录，请用可信 HTTPS 地址打开。</p>';
+}
 function garmentCapture({url:u,canEdit}){
  const p=u.searchParams,scope=captureTarget(p,'garments',one),row=scope.row,slot=captureSlot(p,'garments'),shelf=wardrobeDraftSource(p);
  const shelfReturn=scope.mode==='draft'&&p.get('editor')!=='1'&&shelf;
@@ -314,6 +321,7 @@ function garmentCapture({url:u,canEdit}){
  const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">照片已保存</small></button>`;
  return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
  ${scope.mode==='edit'?'<span></span>':control('存草稿','capture-save','garments','m10-save tiny')}</div>
+ ${scope.mode==='new'?previewCreationNotice('garments'):''}
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
  <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'',false,'',!!row?.[slot])}</div>
  <div class="m10-shortcuts">${shortcut('back','补拍背面 · 可稍后','shirt')}${shortcut('label','拍摄标签','tag')}</div>
@@ -347,6 +355,7 @@ function bookCapture({url:u,canEdit}){
  return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):'/drafts':'/bookshelf'}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
+ ${scope.mode==='new'?previewCreationNotice('books'):''}
  <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
  <div class="m21-tabs" aria-label="选择录入方式">
  <button type="button" class="btn${slot==='photo'?' on':''}${row?.photo?' filled':''}" data-action="capture-slot" data-value="photo" data-slot-label="拍封面" aria-label="拍封面，${row?.photo?'照片已保存':'未选照片'}" aria-pressed="${slot==='photo'}">${captureIcon('camera')} 拍封面<span data-book-dot aria-hidden="true">${row?.photo?' ✓':''}</span></button>
@@ -1385,6 +1394,7 @@ function wishlist({url:u,canEdit}){
  '<form class="m53-search" action="/books/wishlist" method="GET">'+icon('search')+(f?'<input type="hidden" name="status" value="'+tx(f)+'">':'')+'<input name="q" aria-label="搜索书名" placeholder="搜索书名" maxlength="100" value="'+tx(typed)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
  '<div class="m53-tabs" aria-label="收藏状态">'+tabs+'</div>'+
  (rows.length?rows.map(row).join(''):blank('还没有符合条件的收藏'))+
+ (canEdit?previewCreationNotice('wishlist'):'')+
  (canEdit?'<details class="m53-add" '+(u.searchParams.has('title')||u.searchParams.has('isbn')?'open':'')+'><summary>手动加入想读</summary>'+
  form('wishlist-new',null,field('要加入的书名','name',(u.searchParams.get('title')||'').slice(0,140),'text','required maxlength="160"')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn',isbnKey(u.searchParams.get('isbn')))+area('想读理由','notes'),'＋ 手动加入想读')+'</details>':'')+
  '<p class="m53-foot"><span class="m53-foot-label">'+editorGlyph('info')+'<span>收藏不会计入藏书或花费。</span></span>'+btn('看看家中推荐','/books/recommendations','tiny')+'</p>';
