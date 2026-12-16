@@ -14,7 +14,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -428,13 +428,13 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  const outfitId=source==='outfit'?p.get('outfitId'):'';
  const fromOutfit=outfitId&&outfitIds(one('outfits',outfitId)).includes(id)?'/outfits/'+encodeURIComponent(outfitId)+outfitSource(u):'';
  const archivedRow=source==='archive'?list('garments',{archive:true}).find(row=>row.id===id):null;
- const fromTryOn=tryOnDetailReturn(p,id);
+ const fromTryOn=tryOnDetailReturn(p,id),fromReminder=reminderGarmentBack(p);
  const draftScope=canEdit?m52DraftSource(p):'';
  const fromAssets=canExport?assetBack(p):'';
- const home=fromAssets||(draftScope?m52DraftBack(draftScope):source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor);
+ const home=fromAssets||(draftScope?m52DraftBack(draftScope):source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||fromReminder||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor);
  const glyph=editorGlyph;
  const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
- const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}"${draftScope&&!fromAssets?' data-m52-return':''} aria-label="${fromAssets?'返回照片与模型资产':draftScope?'返回草稿箱':fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
+ const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}"${draftScope&&!fromAssets?' data-m52-return':''} aria-label="${fromAssets?'返回照片与模型资产':draftScope?'返回草稿箱':fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':fromReminder?'返回提醒中心':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
  if(!g&&source==='archive'){
   const a=archivedRow;
   if(a){
@@ -2099,7 +2099,8 @@ function remindersPage({url:u,canEdit=true}){
  const type=types.some(([k])=>k===typeKey)?typeKey:'all';
  const rows=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).filter(x=>
   (status==='all'||(x.state==='pending'?'open':x.state)===status)&&(type==='all'||x.kind===type));
- const typeLabel=Object.fromEntries(types)[type],first=rows[0];
+ const typeLabel=Object.fromEntries(types)[type];
+ const returned=rows.find(x=>x.items.length&&u.hash==='#m19-related-'+x.id),first=returned||rows[0];
  const art=(x,big=false)=>x.kind==='laundry'&&big?
   (x.category==='鞋袜'&&x.items.some(({id})=>one('garments',id)?.care==='待洗')?
    '<div class="m19-basket m19-basket-reference" aria-hidden="true">'+media('decorations/m19-laundry-basket-original.webp')+'</div>':
@@ -2108,12 +2109,11 @@ function remindersPage({url:u,canEdit=true}){
  const tabs=(opts,key,val)=>opts.map(([k,label])=>chip(label,withQ(u,key,k==='all'?'':k),k===val)).join('');
  const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
  '<h1>'+media('decorations/m19-reminder-bell-original.webp','m19-bell')+'提醒中心</h1>'+btn('规则','/settings/preferences#inventory','m19-rules')+'</div>';
- const cards=rows.map((x,i)=>{
+ const cards=rows.map(x=>{
   const s=x.stats,tag=x.kind==='size'?'尺码':x.kind==='laundry'?'洗护影响':x.type==='temporary'?'暂不可穿':'库存短缺';
   const title=x.kind==='laundry'?'暂时不够穿':x.title;
   const summary=x.kind==='laundry'?x.category+' · 待洗或晾晒 '+s.dirty+' 件':x.kind==='size'?x.summary:'可穿 '+s.ready+' 件 · 最低 '+s.target+' 件';
-  const related=new URLSearchParams({alert:x.id,from:'list'});
-  return `<details name="m19-cards" class="m19-card kind-${x.kind}" data-alert-card data-alert-id="${x.id}" data-alert-state="${x.state}" data-alert-fp="${tx(x.fingerprint)}" ${i===0?'open':''}>
+  return `<details name="m19-cards" class="m19-card kind-${x.kind}" data-alert-card data-alert-id="${x.id}" data-alert-state="${x.state}" data-alert-fp="${tx(x.fingerprint)}" ${x===first?'open':''}>
    <summary>${art(x)}<span class="m19-summary"><span class="m19-title"><b>${tx(title)}</b><small>${tag}</small></span><span class="m19-sub">${tx(summary)}</span></span>${icon('chevron-down')}</summary>
    <div class="m19-card-body">
     <div class="m19-evidence">${art(x,true)}<div>
@@ -2121,7 +2121,7 @@ function remindersPage({url:u,canEdit=true}){
     `<p>${tx(x.summary)}${x.reviewDays?' · 复查间隔 '+x.reviewDays+' 天':''}</p>`}
     <small>${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):x.state==='done'?' · 本次已处理':''}</small>
     </div></div>
-    ${x.items.length?`<details class="m19-items"><summary>相关衣物 ${x.items.length} 件</summary><div>${x.items.map(g=>btn(tx(g.name),wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(g.id),related),'tiny')).join('')}</div></details>`:''}
+    ${x.items.length?`<details class="m19-items" id="m19-related-${x.id}"${x===returned?' open':''}><summary>相关衣物 ${x.items.length} 件</summary><div>${x.items.map(g=>btn(tx(g.name),reminderGarmentLink(g.id,x.id,status,type),'tiny')).join('')}</div></details>`:''}
     <div class="m19-controls">${btn(wardrobeGlyph('hanger')+' '+x.label,reminderWardrobeLink(x.id,status,type),'primary m19-related')}${canEdit?(x.state==='pending'?control('⊜ 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
    </div>
   </details>`;

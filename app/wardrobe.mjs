@@ -15,12 +15,25 @@ const reminderAlert=/^(temporary|shortage|fit)-[0-6]$/;
 const reminderStates=['open','snoozed','done'],reminderKinds=['laundry','size','stock'];
 const wardrobePageNumber=/^[1-9]\d{0,5}$/;
 const wardrobeKeys=[...garmentFilters,'bay','wearable','alert','remindStatus','remindType'];
-export function reminderWardrobeLink(id,status,type){
- if(!reminderAlert.test(id||''))return '/wardrobe/items';
+function reminderWardrobeParams(id,status,type){
+ if(!reminderAlert.test(id||''))return new URLSearchParams();
  const p=new URLSearchParams({alert:id});
  if(reminderStates.includes(status))p.set('remindStatus',status);
  if(reminderKinds.includes(type))p.set('remindType',type);
- return '/wardrobe/items?'+p;
+ return p;
+}
+export function reminderWardrobeLink(id,status,type){
+ const p=reminderWardrobeParams(id,status,type);return '/wardrobe/items'+(p.size?'?'+p:'');
+}
+export function reminderGarmentLink(garmentId,id,status,type){
+ const p=reminderWardrobeParams(id,status,type);
+ if(p.size)p.set('from','reminders');
+ return wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(garmentId),p);
+}
+export function reminderGarmentBack(input){
+ const id=input.get('alert');
+ if(input.getAll('from').length!==1||input.get('from')!=='reminders'||input.getAll('alert').length!==1||!reminderAlert.test(id||''))return '';
+ return reminderWardrobeBack(input)+'#m19-related-'+id;
 }
 export function reminderWardrobeBack(input){
  if(input.getAll('alert').length!==1||!reminderAlert.test(input.get('alert')||''))return '/reminders';
@@ -92,7 +105,7 @@ export function wardrobeOriginURL(path,input,overrides={}){
  const from=Object.hasOwn(overrides,'from')?overrides.from:input.get('from');
  const side=Object.hasOwn(overrides,'side')?overrides.side:input.get('side');
  const extra=new URLSearchParams();
- if(from==='cabinet'||from==='list')extra.set('from',from);
+ if(from==='cabinet'||from==='list'||from==='reminders'&&reminderGarmentBack(input))extra.set('from',from);
  const drafts=from==='drafts'&&wardrobeDraftSource(input);
  if(drafts){
   extra.set('from','drafts');extra.set('draftType',drafts);
