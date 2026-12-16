@@ -1366,9 +1366,12 @@ function updateCode(){
  }
  f.querySelector('[type=submit]').disabled=!available||busy||!!f.dataset.verifying;
 }
-app.addEventListener('paste',e=>{
- const el=e.target;if(!el.matches('[data-form=family-login] input[name=code]')||!e.clipboardData)return;
- const simple=e.clipboardData.getData('text/plain').trim().replace(/[\s-]+/g,'');
+document.addEventListener('paste',e=>{
+ const el=e.target;
+ if(!el.matches?.('[data-form=family-login] input[name=code],[data-form=family-security] input:is([name=code],[name=newCode])')||
+    el.disabled||el.readOnly||!e.clipboardData)return;
+ const simple=e.clipboardData.getData('text/plain').trim()
+  .replace(/[０-９]/g,digit=>String(digit.charCodeAt(0)-0xff10)).replace(/[\s\u2010-\u2013\uFF0D-]+/g,'');
  if(!/^[0-9]{6}$/.test(simple))return;
  e.preventDefault();el.value=simple;el.dispatchEvent(new Event('input',{bubbles:true}));
 });
