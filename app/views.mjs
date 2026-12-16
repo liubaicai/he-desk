@@ -1904,7 +1904,7 @@ function growth({canEdit}){
  ${canObserve?`<span>${icon('search')}观察 <b>${observationCount}</b> 条</span>`:''}</div>
  <div class="m04-tree">${media('illustrations/illustration-growth-tree-mobile.webp','m04-tree-art')}
  <div class="m04-tree-props" aria-hidden="true">${activeCount?media('decorations/decoration-sparkle.svg','m04-tree-spark'):''}${media('decorations/decoration-leaf.svg','m04-tree-leaf')}${media('backgrounds/bg-growth-tree-original-ground.webp','m04-tree-ground')}${media('decorations/m04-tree-books-original.webp','m04-tree-books')}</div>
- ${contact?`<a class="m04-tree-contact" href="${growthNode(contact.tag)}" aria-label="接触过：查看${tx(contact.tag)}的共读来源">${media('decorations/m04-contact-kitten-original.webp')}<small>接触过</small></a>`:''}
+ ${contact?`<a class="m04-tree-contact" href="${tx(growthNode(contact.tag,contact.growthFocus))}" aria-label="接触过：查看${tx(contact.growthFocus||contact.tag)}的共读来源">${media('decorations/m04-contact-kitten-original.webp')}<small>接触过</small></a>`:''}
  ${nodes.map((n,i)=>{
    const [key,x,y]=growthItems[i],label=n.labels.join('、')||'尚待探索';
    return `<a data-node="${n.tag}" data-lit="${n.active?'yes':'no'}" class="m04-node${related?.tag===n.tag?' selected':''}" href="${growthNode(n.tag)}" style="--x:${x}%;--y:${y}%" aria-label="${n.tag}：${label}">
