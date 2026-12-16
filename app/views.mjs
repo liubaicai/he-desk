@@ -605,7 +605,7 @@ function bookList({url:u,canEdit=true}){
  const activeScope=hiddenStock?'<div class="m20-active-scope"><p>'+(results.reading?'阅读：'+tx(results.reading)+' · ':'')+'库存：'+tx(results.inventory)+'</p>'+btn('清除库存筛选',href({inventoryStatus:'',page:''}),'tiny')+'</div>':'';
  const head=`<div class="m20-brand">${media('backgrounds/m20-brand-original.webp','m20-brand-original')}<a href="/today">${media('decorations/decoration-whale.svg')}<b>小鲸成长屋</b></a></div>
  <div class="m20-head">${btn(icon('back')+'<span class="visuallyhidden">回书架</span>',booksURL('/bookshelf',q),'m20-back')}<h1>图书管理</h1>${canEdit?btn(multi?'完成':'多选',href({batch:multi?'':'1'}),'primary m20-toggle'):'<span></span>'}</div>`;
- const stat=(state,mode)=>`<span class="m20-stat">${mode==='read'?icon('book-open'):'<span aria-hidden="true">⌂</span>'}${mode==='read'?'阅读':'库存'}：<b data-state="${tx(state||'未标记')}">${tx(state||'未标记')}</b></span>`;
+ const stat=(state,mode)=>`<span class="m20-stat">${media('decorations/m20-'+(mode==='read'?'reading':'inventory')+'-status-original.webp','m20-stat-icon')}${mode==='read'?'阅读':'库存'}：<b data-state="${tx(state||'未标记')}">${tx(state||'未标记')}</b></span>`;
  const memberRows=b=>(members.get(b.id)||[]).map(x=>x.linked?
    `<li id="${tx(managedMemberId(b.id,x.linked.id))}">${x.linked.archived?`<span>${tx(x.name)}</span>`:`<a href="${tx(detail(x.linked,b.id))}">${tx(x.name)}</a>`}<small>${bookInventory(x.linked)}</small></li>`:
    `<li><span>${tx(x.name)}</span><small>仅册目，未登记副本</small></li>`).join('');

@@ -25,7 +25,7 @@
 | M17 穿着记录与反馈 | [原稿](../assets/design/mobile/pages/m17-wear-log.png) | [M17 穿着记录：首轮已核对，未判 1:1](mobile-wear-log-preview.jpg) |
 | M18 天气与出行条件 | [原稿](../assets/design/mobile/pages/m18-weather.png) | [M18 · 天气演示恢复原稿的云与太阳](mobile-weather-demo-original-sky-preview.jpg)；[M18 · 长城市名也保留「更换」入口](mobile-weather-city-affordance.jpg) |
 | M19 提醒中心 | [原稿](../assets/design/mobile/pages/m19-reminders.png) | [M19 · 提醒卡片恢复原稿的小图标](mobile-reminder-original-status-icons-preview.jpg) |
-| M20 图书管理列表 | [原稿](../assets/design/mobile/pages/m20-book-list.png) | 未在本索引列出片段图。 |
+| M20 图书管理列表 | [原稿](../assets/design/mobile/pages/m20-book-list.png) | [阅读与库存状态图标](mobile-book-list-status-original-preview.jpg)。 |
 | M21 图书拍照与扫码录入 | [原稿](../assets/design/mobile/pages/m21-book-capture.png) | [M21 · 图书录入页头按原稿恢复左尖角与粉色波浪](mobile-book-capture-masthead-preview.jpg)；[M21 · 恢复封面选项的强调线与录入提示的粉色波纹](mobile-book-capture-marks-review.jpg) |
 | M22 书目候选与版本确认 | [原稿](../assets/design/mobile/pages/m22-book-matches.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) |
 | M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) |
