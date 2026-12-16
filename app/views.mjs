@@ -2706,8 +2706,11 @@ function outfit({id,url:u,canEdit=true}){
  const readyIds=ready.selection.map(g=>g.id);
  const wear=readyIds.length&&!ready.incompatible?'<a class="btn m16-wear-action" data-m16-action="wear" href="'+tx(wearPath({create:true,ids:readyIds,source:id,today:true,outfitList:origin}))+'">'+detailMark('record')+'记录今天穿了</a>':
   '<button type="button" class="btn m16-wear-action" disabled>'+detailMark('record')+'记录今天穿了</button>';
+ const outfitName=o.name||'未命名搭配',useParkName=parkArt&&outfitName==='公园散步';
+ const logo=img(A+'decorations/m16-brand-original-wordmark.webp','小鲸成长屋','m16-original-brand')+'<b class="m16-live-brand">小鲸成长屋</b>';
+ const lettering=useParkName?'<h2 class="m16-original-name">'+media('decorations/m16-park-original-wordmark.webp','m16-park-wordmark')+'<span>'+tx(outfitName)+'</span></h2>':'<h2>'+tx(outfitName)+'</h2>';
  return title+
-  '<section class="m16-hero" aria-label="已保存的搭配预览"><div class="m16-options"><a href="/today">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b>'+(demo()?'<small>M16</small>':'')+'</a><h2>'+tx(o.name||'未命名搭配')+'</h2></div>'+
+  '<section class="m16-hero" aria-label="已保存的搭配预览"><div class="m16-options"><a href="/today">'+logo+(demo()?'<small>M16</small>':'')+'</a>'+lettering+'</div>'+
   '<div class="m16-scene" aria-hidden="true">'+(parkArt?media('decorations/m16-park-shelf-original.webp','m16-shelf-original'):media('decorations/prop-oak-plank-thumb.webp','m16-shelf')+media('decorations/prop-pothos-thumb.webp','m16-plant')+media('decorations/prop-whale-plush.webp','m16-plush'))+(parkArt?media('decorations/m16-park-lamp-original.webp','m16-lamp-original'):media('decorations/prop-house-lamp-thumb.webp','m16-lamp'))+(parkArt?media('decorations/m16-park-frame-original.webp','m16-park-frame'):'<span class="m16-frame">'+media('decorations/decoration-sprout.svg')+'</span>')+'</div>'+
   '<div class="m16-display"><div class="m16-rail" aria-hidden="true"></div>'+media('decorations/prop-wood-pedestal.webp','m16-pedestal')+
   '<div class="m16-preview" data-count="'+show.length+'">'+show.map(z=>'<div class="m16-preview-piece is-'+tx(z.slot)+'">'+(z.slot!=='shoes'?outfitMark('hanger'):'')+editorThumb(z)+'</div>').join('')+(show.length?'':'<p>未保存单品</p>')+'</div>'+(extra?'<small class="m16-extra">另有 '+extra+' 件</small>':'')+'</div></section>'+
