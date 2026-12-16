@@ -75,8 +75,10 @@ export function exportAPI(db,family,all){
    const kind=r.kind.slice(scope.length);
    if(!groups.includes(kind))continue;
    const x=JSON.parse(r.data);
-   if(filtered&&!inRange([x.date,x.created].find(dayKey)))continue;
-   if(photoIds&&!x.deleted)collectPhotoRefs(x,photoIds);
+   // Portable reports keep the visible history, including archived rows, but
+   // do not copy records marked deleted in legacy data.
+   if(!x||x.deleted||filtered&&!inRange([x.date,x.created].find(dayKey)))continue;
+   if(photoIds)collectPhotoRefs(x,photoIds);
    records[kind].push(clean(x));
   }
   const exportedAt=new Date().toISOString();
