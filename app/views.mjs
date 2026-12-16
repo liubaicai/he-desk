@@ -1069,6 +1069,15 @@ function bookReadingHistory({url:u,canEdit=true}){
  const dateLabel=key=>{const date=new Date(key+'T00:00:00Z');return (key.slice(0,4)===local.slice(0,4)?stamp:fullStamp).format(date)+'（'+weekday.format(date).replace('星期','周')+'）';};
  const groups=new Map();
  for(const row of rows){const date=isoDate(row.date)?row.date:'';if(!groups.has(date))groups.set(date,[]);groups.get(date).push(row);}
+ const sameDayCopy=row=>isoDate(row.date)&&(row.editionId||row.bookId)?JSON.stringify([
+  row.date,row.editionId?'edition':'book',row.editionId||row.bookId,isbnKey(row.isbn)
+ ]):'';
+ const sameDayCounts=new Map(),sameDaySeen=new Map(),sameDayOrder=new Map();
+ for(const row of base){const key=sameDayCopy(row);if(key)sameDayCounts.set(key,(sameDayCounts.get(key)||0)+1);}
+ for(const row of base){
+  const key=sameDayCopy(row);if(!key||sameDayCounts.get(key)<2)continue;
+  const n=(sameDaySeen.get(key)||0)+1;sameDaySeen.set(key,n);sameDayOrder.set(row.id,n);
+ }
  const copyById=new Map(books.map(b=>[b.id,b])),editionById=new Map(editions.map(b=>[b.id,b]));
  const details=(r)=>{
   const physical=copyById.get(r.bookId),outside=editionById.get(r.editionId);
@@ -1088,7 +1097,7 @@ function bookReadingHistory({url:u,canEdit=true}){
   const anchor=readingRowAnchor(r.id);
   return `<article class="item m29-item"${anchor?' id="'+anchor+'"':''}>${cover}<a class="m29-entry" href="${tx(to)}">
    <div class="m29-title"><h3>《${tx(title)}》</h3>${observationTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
-   <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':unrecordedVersion?'<span>版本未记录</span>':''}</div>
+   <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':unrecordedVersion?'<span>版本未记录</span>':''}${sameDayOrder.has(r.id)?`<span data-m29-same-day>同日记录 ${sameDayOrder.get(r.id)}</span>`:''}</div>
    <div class="m29-meta"><span>${m29Glyph('person')}${tx(r.caregiver||'陪读者未记')}</span><span class="m29-mood${mood==='喜欢'||mood==='很喜欢'?' liked':''}${mood==='很喜欢'?' m29-very-liked':''}">${mood==='喜欢'||mood==='很喜欢'?'♥':'♡'} ${tx(mood)}</span><span>${m29Glyph('clock')}${tx(minutes)}</span></div></a></article>`;
  };
  const timeline=[...groups].map(([key,entries])=>`<section class="m29-day"><h2><b>${key===local?'今天':key===yesterday?'昨天':key?'更早':'日期未记录'}</b>${key?`<time datetime="${key}">${tx(dateLabel(key))}</time>`:''}</h2>${entries.map(details).join('')}</section>`).join('');
