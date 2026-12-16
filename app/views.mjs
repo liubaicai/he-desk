@@ -2467,7 +2467,7 @@ function preferences({url,canEdit,settingsIdentity,display}){
  section('reading-profile','reading','阅读偏好','book-open',
  select('阅读语言','readingLanguage',[['','不限'],...languages],x.readingLanguage||'')+select('阅读主题','readingTheme',[['','不限'],...themes],x.readingTheme||'')+field('参考预算（元）','readingBudget',x.readingBudget,'number','min="0" max="1000000" step="0.01"'),[x.readingLanguage,x.readingTheme].filter(Boolean).join(' / '))+
  section('inventory','reminders','库存与尺码提醒','book-set','<p>留空或填 0 不提醒。尺码复查按最后一次手动确认日期计算。</p><div class="two-cols">'+categories.map((g,i)=>field(g+'最低数量','threshold_'+i,t[g]??'','number','min="0" max="99"')).join('')+'</div>'+field('尺码复查天数','fitReviewDays',x.fitReviewDays??'','number','min="0" max="365"')):'<p class="m43-info">当前角色只能在此设备修改字体和动态效果。</p>')+
- section('notice-profile','notice','通知方式','sun','<p>目前只显示应用内提醒，不会请求定位或外部推送。</p>'+btn('查看或暂缓提醒','/reminders','tiny'),'应用内')+
+ section('notice-profile','notice','通知方式','sun','<p>目前只显示应用内提醒，不会请求定位或外部推送。</p>'+btn('查看或暂缓提醒',remindBack||'/reminders','tiny'),'应用内')+
  section('display','display','显示与无障碍','settings',select('字体','displayScale',[['normal','标准'],['large','大字']],display?.displayScale||'normal')+
  select('动态效果','motion',[['normal','标准'],['reduce','减少动态']],display?.motion||'normal')+'<p>即时预览。未手动设置时跟随系统的减少动态偏好；保存只影响当前账号在这台设备的显示。</p>','字体 / 减少动态')+
  (local?section('data-mode','data','演示数据','observation',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')):'')+
