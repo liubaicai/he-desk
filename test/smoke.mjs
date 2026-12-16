@@ -188,6 +188,12 @@ test('manual weather keeps unwearable clothes out; reminder follows the inventor
  const childWarning=wardrobeAlerts([shirt,laundry,foreign],current,[held],day)[0];
  assert.equal(childWarning.state,'snoozed');
  assert.deepEqual(childWarning.items.map(x=>x.id),['dirty']);
+ const {tryOnWardrobe}=await import('../app/wardrobe.mjs');
+ const outfit={id:'foreign-fit',childId:'other-child'};
+ const tryOn=tryOnWardrobe([shirt,foreign],id=>id===outfit.id?outfit:null,current.childId);
+ assert.equal(tryOn.getGarment('a'),shirt);
+ assert.equal(tryOn.getGarment('foreign'),undefined);
+ assert.equal(tryOn.getOutfit(outfit.id),null);
 });
 
 test('M19 preserves shortage acknowledgement for non-fitting care and renews real occurrences',async t=>{

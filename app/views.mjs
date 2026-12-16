@@ -14,7 +14,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -2066,9 +2066,10 @@ function purchaseDetail({id,url:u,canEdit}){
 }
 
 function tryon({url:u,canEdit=true}){
- const inventory=list('garments'),getG=id=>one('garments',id), versions=u.searchParams.getAll('avatarVersionId'), avatar=versions.length>1?'':(versions[0]??null);
- const current=tryOnSelection(u.searchParams,getG,id=>one('outfits',id),demo());
- const origin=tryOnOrigin(u.searchParams,id=>one('outfits',id));
+ const {inventory,getGarment,getOutfit}=tryOnWardrobe(list('garments'),id=>one('outfits',id),state.settings.childId||'home');
+ const versions=u.searchParams.getAll('avatarVersionId'),avatar=versions.length>1?'':(versions[0]??null);
+ const current=tryOnSelection(u.searchParams,getGarment,getOutfit,demo());
+ const origin=tryOnOrigin(u.searchParams,getOutfit);
  const listReturn=origin?outfitListOrigin(u):'';
  const detailReturn=!!origin&&u.searchParams.getAll('tryReturn').length===1&&u.searchParams.get('tryReturn')==='detail';
  const outfitBack=detailReturn?'/outfits/'+encodeURIComponent(origin)+outfitSource(u):listReturn||'/outfits';

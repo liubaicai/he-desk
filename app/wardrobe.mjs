@@ -217,6 +217,16 @@ export function outfitSlots(items){
 export const tryOnModes=['outfitId','garmentId','ids'];
 const fittingSlot=g=>g&&Object.hasOwn(ownedSlots,g.category)&&canWear(g)?ownedSlots[g.category]:null;
 export const tryOnWearable=g=>!!fittingSlot(g);
+// This only selects records for the active wearer; render assets and model
+// versions are chosen separately.
+export function tryOnWardrobe(garments,getOutfit,child){
+ const inventory=garments.filter(g=>garmentForChild(g,child));
+ const byId=new Map(inventory.map(g=>[g.id,g]));
+ return {inventory,getGarment:id=>byId.get(id),getOutfit:id=>{
+  const outfit=getOutfit(id);
+  return outfit&&(!outfit.childId||outfit.childId===child)?outfit:null;
+ }};
+}
 export function tryOnSelection(params,getGarment,getOutfit,demo){
  const modes=tryOnModes.filter(k=>params.has(k));
  if(modes.length>1||modes.some(k=>params.getAll(k).length!==1))return {selection:[],issue:'只可指定一组搭配来源，请重新选择。'};

@@ -15,7 +15,7 @@ import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineRe
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
@@ -3155,8 +3155,9 @@ async function click(e){
   }
   case 'pick-garment': {
    if(context.page?.id!=='M02')break;
-   const selection=tryOnSelection(context.url.searchParams,id=>one('garments',id),id=>one('outfits',id),state.settings.demo!==false).selection;
-   const picks=list('garments').filter(g=>tryOnWearable(g)&&!selection.some(x=>x.id===g.id)&&swapTryOn(selection,g));
+   const {inventory,getGarment,getOutfit}=tryOnWardrobe(list('garments'),id=>one('outfits',id),state.settings.childId||'home');
+   const selection=tryOnSelection(context.url.searchParams,getGarment,getOutfit,state.settings.demo!==false).selection;
+   const picks=inventory.filter(g=>tryOnWearable(g)&&!selection.some(x=>x.id===g.id)&&swapTryOn(selection,g));
    const groups=categories.map(k=>{
     const gs=picks.filter(g=>g.category===k),current=selection.find(g=>g.category===k);
     return gs.length?`<details class="try-picker" ${gs.length===1||current?'open':''}><summary>${tx(k)} · ${current?'替换 '+tx(current.name):'加入搭配'}</summary><div class="stack">${gs.map(g=>control(tx(g.name),'try-swap',g.id,'')).join('')}</div></details>`:'';
@@ -3166,12 +3167,13 @@ async function click(e){
   }
   case 'try-swap': {
    if(context.page?.id!=='M02')break;
-   const u=context.url,selection=tryOnSelection(u.searchParams,id=>one('garments',id),id=>one('outfits',id),state.settings.demo!==false).selection;
-   const change=swapTryOn(selection,one('garments',v));
+   const u=context.url,{getGarment,getOutfit}=tryOnWardrobe(list('garments'),id=>one('outfits',id),state.settings.childId||'home');
+   const selection=tryOnSelection(u.searchParams,getGarment,getOutfit,state.settings.demo!==false).selection;
+   const change=swapTryOn(selection,getGarment(v));
    if(!change)throw Error('这件衣物目前不可搭配');
    if(change.removed.length&&!confirm('这次会替换：'+change.removed.map(g=>g.name).join('、')+'。外套、鞋袜和帽子保留，继续吗？'))return;
    const version=u.searchParams.getAll('avatarVersionId');
-   go(tryOnURL(change.next,version.length>1?'':version[0],!!stage||u.searchParams.get('view')==='3d',tryOnOrigin(u.searchParams,id=>one('outfits',id)),outfitListOrigin(u),u.searchParams.getAll('tryReturn').length===1&&u.searchParams.get('tryReturn')==='detail'));
+   go(tryOnURL(change.next,version.length>1?'':version[0],!!stage||u.searchParams.get('view')==='3d',tryOnOrigin(u.searchParams,getOutfit),outfitListOrigin(u),u.searchParams.getAll('tryReturn').length===1&&u.searchParams.get('tryReturn')==='detail'));
    break;
   }
 
