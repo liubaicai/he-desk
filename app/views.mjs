@@ -3116,13 +3116,14 @@ function draftBox({url,canEdit,settingsIdentity}){
  const confirmed=d=>d.kind==='garments'&&inventory.has(d.id);
  const row=d=>{
   const book=d.kind==='books',edit=d.kind==='garmentedit',id=encodeURIComponent(d.id),saved=confirmed(d);
-  const steps=book?bookSlots:garmentSlots,ready=steps.filter(([key])=>!!d[key]),first=ready.find(([key])=>key==='photo')||ready[0];
-  const match=book&&(d.editionNeedsReview||d.isbn&&!d.editionId),missingBack=!book&&!edit&&d.photo&&!d.back;
+  const steps=book?bookSlots:garmentSlots,ready=steps.filter(([key])=>!!pic(d[key]));
+  const match=book&&(d.editionNeedsReview||d.isbn&&!d.editionId),missingBack=!book&&!edit&&pic(d.photo)&&!pic(d.back);
   const origin=new URLSearchParams({from:'drafts',draftType:garmentScope});
   const editOrigin=edit&&isGarmentEditDraft(d,d.garmentId)?new URLSearchParams({...Object.fromEntries(origin),draftEdit:d.id}):new URLSearchParams();
   const details=edit?garmentEditorURL(true,d.garmentId,editOrigin):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),bookScope):garmentEditorURL(false,d.id,origin);
   const capture=edit?captureURL(editOrigin,{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,bookScope):captureURL(origin,{draftId:d.id});
-  const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
+  const front=img(d.photo,book?'封面照片':'正面照片','m52-shot')||'<span class="m52-missing">'+
+   icon(book?'book-open':'nav-wardrobe-outline')+(book?'未补封面':saved?'草稿无正面照片':'未补正面')+'</span>';
   const name=d.name||'未命名草稿';
   const status=saved?['saved','nav-wardrobe-outline','已入库 · 保留草稿']:match?['action','book-open','待选择版本']:
    missingBack?['action','camera','待补背面']:['draft','observation','未提交'];
@@ -3132,7 +3133,7 @@ function draftBox({url,canEdit,settingsIdentity}){
    '<details class="m52-row-menu" name="m52-draft-menu"><summary aria-label="'+tx('管理草稿：'+name)+'"><svg width="21" height="12" viewBox="0 0 21 12" aria-hidden="true" fill="currentColor"><circle cx="3" cy="6" r="1.6"/><circle cx="10.5" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/></svg></summary>'+
    '<div class="m52-actions m52-row-menu-actions">'+secondary+discard+'</div></details>';
   return '<article class="m52-row" id="'+tx(m52DraftAnchor(d.id))+'"><div class="m52-photos"><span class="m52-photo">'+front+'</span>'+
-   (book?'':'<span class="m52-photo">'+(img(d.back,'','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div class="m52-row-content"><h2>'+tx(name)+'</h2>'+
+   (book?'':'<span class="m52-photo">'+(img(d.back,'背面照片','m52-shot')||'<span class="m52-missing">'+icon(saved?'nav-wardrobe-outline':'camera')+(saved?'草稿无背面照片':'未补背面')+'</span>')+'</span>')+'</div><div class="m52-row-content"><h2>'+tx(name)+'</h2>'+
    '<span data-m52-draft="'+tx(d.id)+'" data-m52-state="'+status[0]+'">'+icon(status[1])+status[2]+'</span>'+
    '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+dateLabel(d)+'</small>'+
    '<small><span data-m52-storage>'+storedLabel+'</span> · '+(ready.length?ready.length+' 张照片（'+ready.map(([,label])=>tx(label)).join('、')+'）':'还未添加照片')+'</small>'+
