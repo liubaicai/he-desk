@@ -4805,9 +4805,9 @@ function syncM18Suggestion(f){
 function clearM18Forecast(){
  weatherForecastLoad?.abort();weatherForecastLoad=null;
  const form=app.querySelector('form[data-form=weather]');
- if(form)delete form.m18ForecastSnapshot;
+ if(form){delete form.m18ForecastSnapshot;delete form.m18ForecastDisplay;}
  const result=app.querySelector('[data-m18-forecast-result]'),status=app.querySelector('[data-m18-forecast-status]');
- if(result)result.replaceChildren();
+ if(result){result.replaceChildren();delete result.dataset.m18ForecastOld;}
  if(status){status.hidden=true;status.textContent='';}
  const button=app.querySelector('[data-action=weather-forecast]');if(button)button.disabled=false;
 }
@@ -4817,21 +4817,27 @@ async function fetchM18Forecast(button){
  if(scope.page?.id!=='M18'||button.disabled||!form||!output||!status||manifest.weatherForecast!==true)return;
  const city=form.elements.city.value.trim().replace(/市$/,''),date=form.elements.date.value;
  const tell=message=>{status.hidden=false;status.textContent=message;};
+ const discardDisplay=()=>{delete form.m18ForecastDisplay;delete form.m18ForecastSnapshot;delete output.dataset.m18ForecastOld;output.replaceChildren();};
  if(!manifest.forecastCities?.includes(city)){
-  output.replaceChildren();tell('该城市未接入。可从城市设置选择支持的城市，或继续手填。');
+  discardDisplay();tell('该城市未接入。可从城市设置选择支持的城市，或继续手填。');
   if(!form.querySelector('.m18-fields')?.disabled){
    form.querySelector('#m18-location').open=true;
    const cities=form.querySelector('.m18-forecast-cities');if(cities)cities.open=true;
   }
   return;
  }
- if(!date){output.replaceChildren();tell('请先选择日期。');return;}
+ if(!date){discardDisplay();tell('请先选择日期。');return;}
+ const period=form.elements.period.value,shown=form.m18ForecastDisplay;
+ const age=Date.now()-shown?.at;
+ const keep=shown?.city===city&&shown?.date===date&&shown?.period===period&&age>=-60000&&age<=6*60*60000&&!!output.querySelector('.m18-forecast-hours');
  const ctl=new AbortController();weatherForecastLoad=ctl;
- const active=()=>context===scope&&session===userFlow.session&&weatherForecastLoad===ctl&&form.elements.city.value.trim().replace(/市$/,'')===city&&form.elements.date.value===date;
+ const active=()=>context===scope&&session===userFlow.session&&weatherForecastLoad===ctl&&form.elements.city.value.trim().replace(/市$/,'')===city&&form.elements.date.value===date&&form.elements.period.value===period;
  const deadline=setTimeout(()=>ctl.abort(),5500);
  button.disabled=true;
  delete form.m18ForecastSnapshot;
- output.replaceChildren();tell('正在读取逐时预报…');
+ if(keep){output.querySelector('.m18-forecast-apply')?.remove();output.dataset.m18ForecastOld='yes';}
+ else discardDisplay();
+ tell(keep?'正在重新读取，下方是上次预报…':'正在读取逐时预报…');
  try{
   const response=await fetch('/api/weather/hourly?'+new URLSearchParams({city,date}),{signal:ctl.signal,cache:'no-store'});
   const data=await response.json();
@@ -4848,20 +4854,24 @@ async function fetchM18Forecast(button){
     tx(label)+'</span><b>'+(Number.isFinite(e.temp)?tx(e.temp)+'°C':'温度未知')+
     '</b><small>'+(Number.isFinite(e.rainChance)?'降雨 '+tx(e.rainChance)+'%':'降雨未知')+'</small></li>';
   };
-  const times=form.elements.period.value;
+  const times=period;
   const selected={morning:[8,9,10,11],afternoon:[14,15,16],evening:[18,19,20,21],all:[8,11,14,18]}[times]||[8,11,14,18];
   const chosen=data.hours.filter(h=>selected.includes(Number(h.time?.slice?.(0,2))));
   const rows=(chosen.length?chosen:data.hours).slice(0,4);
   const temperatureChoices=data.stale||form.querySelector('.m18-fields')?.disabled?[]:data.hours.filter(h=>Number.isFinite(h.temp));
   form.m18ForecastSnapshot={city,date,choices:temperatureChoices};
+  form.m18ForecastDisplay={city,date,period,stamp,at:local.getTime()};delete output.dataset.m18ForecastOld;
   const opts=temperatureChoices.map(h=>'<option value="'+tx(h.time)+'"'+(rows.find(x=>Number.isFinite(x.temp))?.time===h.time?' selected':'')+'>'+tx(h.time)+' · '+tx(h.temp)+'°C</option>').join('');
   const apply=opts?'<div class="m18-forecast-apply"><label>带入哪个小时 <select data-m18-forecast-choice>'+opts+'</select></label>'+control('带入温度','weather-forecast-use','','tiny')+'</div>':'';
   output.innerHTML='<p class="m18-forecast-stamp">'+tx(city)+' · '+tx(date)+' · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>'+
    '<ul class="m18-forecast-hours">'+rows.map(makeRow).join('')+'</ul>'+
    (data.hours.length>rows.length?'<details class="m18-forecast-all"><summary>查看这一天的逐时预报</summary><ul>'+data.hours.map(makeRow).join('')+'</ul></details>':'')+apply;
   tell((data.stale?'服务暂不可用，显示缓存 · ':'预报 · ')+'获取于 '+stamp+'。不会自动改动手填条件。');
- }catch(e){if(active()){output.replaceChildren();tell(e.name==='AbortError'?'读取超时，仍可手动填写。':
-  e instanceof TypeError||e instanceof SyntaxError?'暂未读取到预报，仍可手动填写。':e.message);}}
+ }catch(e){if(active()){
+  if(keep)tell((e.name==='AbortError'?'读取超时':'暂未取得新预报')+'，显示上次预报 · 获取于 '+shown.stamp+'。仍可手动填写。');
+  else{discardDisplay();tell(e.name==='AbortError'?'读取超时，仍可手动填写。':
+   e instanceof TypeError||e instanceof SyntaxError?'暂未读取到预报，仍可手动填写。':e.message);}
+ }}
  finally{clearTimeout(deadline);if(weatherForecastLoad===ctl){weatherForecastLoad=null;if(button.isConnected)button.disabled=false;}}
 }
 function useM18ForecastTemperature(){
