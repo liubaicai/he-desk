@@ -2816,3 +2816,8 @@
 ### M22 · 单凭书名查到多个版本时，不默认勾选
 
 [320／360／390 宽的前后对照](mobile-book-match-ambiguous-edition-preview.jpg)。没有明确 ISBN 且有多条可选候选时，说明要按手中实物选版本，不把第一条称为推荐或预先选中。三宽验证实际点选一版后才能继续，精确 ISBN 查询仍可用；只选候选不写入草稿或藏书。
+
+
+### M23 · 图书编辑页脚恢复原稿的淡蓝云朵
+
+[320／360／390 宽的前后对照](mobile-book-editor-footer-clouds-preview.jpg) · [确认图书原稿](../assets/design/mobile/pages/m23-book-editor.png)。只使用页脚两侧无字的装饰；三宽「查重并保存」位置、按钮大小和页面高度不变，装饰不会拦截点按。用合成草稿核对，未写入。
