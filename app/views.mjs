@@ -1248,8 +1248,8 @@ function compare({url:u,canEdit=true}){
  const detail=(x)=>x.source==='catalog'?(catalogSource?.id===x.book.id?catalogSource.href:'/catalog/books/'+encodeURIComponent(x.book.id)):bookPath(x.book);
  const extra=(x)=>canEdit&&x.source!=='archive'?control('补充目录','m27-toc',x.key,'tiny'):'';
  const row=(name,key)=>`<div><b>${name}</b><span>${tx(left[key]||'未填写')}</span><span>${tx(right[key]||'未填写')}</span></div>`;
- const folds=`<details class="m27-fold"><summary>${icon('book-set')}<b>版本与语言</b>${icon('chevron-down')}</summary><div class="compare-rows">${[['语言','language'],['版本','edition'],['ISBN','isbn'],['形式','medium'],['作者','author'],['出版社','publisher']].map(f=>row(...f)).join('')}</div></details>
- <details class="m27-fold"><summary>${icon('book-open')}<b>目录覆盖</b>${icon('chevron-down')}</summary>
+ const folds=`<details class="m27-fold"><summary>${media('decorations/m27-versions-fold-original.webp','m27-fold-icon')}<b>版本与语言</b>${icon('chevron-down')}</summary><div class="compare-rows">${[['语言','language'],['版本','edition'],['ISBN','isbn'],['形式','medium'],['作者','author'],['出版社','publisher']].map(f=>row(...f)).join('')}</div></details>
+ <details class="m27-fold"><summary>${media('decorations/m27-contents-fold-original.webp','m27-fold-icon')}<b>目录覆盖</b>${icon('chevron-down')}</summary>
  <p class="m27-inset">${info.coverage}。只反映已录入资料。</p><div class="m27-toc-columns">${toc('第一本',info.left)}${toc('第二本',info.right)}</div>
  <details class="m27-details-source"><summary>完整简介与来源备注</summary><div class="m27-toc-columns">${[a,b].map((x,i)=>`<div><b>第 ${i+1} 本</b><p>${tx(x.book.summary||'暂无简介')}</p>${x.book.provenance?`<small>来源备注：${tx(x.book.provenance)}</small>`:''}</div>`).join('')}</div></details>
  <div class="m27-source-links">${btn('查看第一本',detail(a),'tiny')}${extra(a)}${btn('查看第二本',detail(b),'tiny')}${extra(b)}</div></details>`;
