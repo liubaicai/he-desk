@@ -1615,8 +1615,10 @@ function catalogDetail({id,url,canEdit}){
  if(fromLocal){backParams.set('isbn',isbn);backParams.set('checked','1');}
  const fromGrowthBook=growthLinkedBookReturn(url,e,true);
  const back=fromGrowthBook||fromWishlist||'/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
- const head='<div class="m54-mast">'+'<div class="m54-brand">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div><header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?'返回成长主题':fromWishlist?'返回想读清单':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1></header>';
- if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
+ const head=(action='')=>'<div class="m54-mast"><div class="m54-brand">'+img(A+'decorations/m54-original-wordmark.webp','小鲸成长屋','m54-wordmark')+
+  '<b class="m54-live-brand">小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div>'+
+  '<header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?'返回成长主题':fromWishlist?'返回想读清单':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1>'+action+'</header>';
+ if(!e)return head()+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const matches=isbn?list('books').filter(x=>isbnKey(x.isbn)===isbn):[];
  const origin=new URLSearchParams({fromCatalogCopy:id,...(fromLocal?{fromLocalISBN:isbn}:{}),
@@ -1639,13 +1641,17 @@ function catalogDetail({id,url,canEdit}){
   ...(discoveryOrigin?{wishCatalogRecommendation:String(discoveryOrigin)}:{})})+'#'+anchor:'');
  const wishLabel=wish?.status==='已购买'?'查看已购买的收藏':wishDeferred(wish)?'查看暂缓的收藏':'查看想读收藏';
  const saveWish=wishPath?btn(wishLabel,wishPath,'m54-wishlist-link'):canEdit?control('加入想读','catalog-wish',id,'m54-wishlist-action'):'';
+ const heart='<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="'+(wishPath?'currentColor':'none')+
+  '" stroke="currentColor" stroke-width="1.7"><path d="M12 21 4.5 13.5C-1.7 7.2 6.1 1.1 12 7.1c5.9-6 13.7.1 7.5 6.4Z"/></svg>';
+ const wishHead=wishPath?'<a href="'+tx(wishPath)+'" class="btn m54-wish-mast is-saved" aria-label="'+tx(wishLabel)+'">'+heart+'</a>':
+  canEdit?'<button type="button" class="btn m54-wish-mast" data-action="catalog-wish" data-value="'+tx(id)+'" aria-label="加入想读">'+heart+'</button>':'';
  const evidenceParams=step=>new URLSearchParams({fromCatalogEvidence:id,catalogStep:step,...(fromLocal?{fromLocalISBN:isbn}:{}),
   ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{}),...wishScope});
  const compareParams=new URLSearchParams([['left',compareBookRef('catalog',id)],...evidenceParams('compare')]);
  const checkBefore=bookEvidenceURL('/books/check',evidenceParams('check'),null,{q:ref});
  if(matches.length===1)compareParams.set('right',compareBookRef('owned',matches[0].id));
  const cover=img(e.photo,'','m54-cover')||'<span class="m54-cover">'+icon('book-open')+'</span>';
- return head+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/m54-bookshelf-original.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
+ return head(wishHead)+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/m54-bookshelf-original.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
  '<small>ISBN：'+tx(e.isbn||'未填写')+'</small><span>'+tx(tag||'主题待定')+' · '+age+'</span></div></section>'+
  '<section class="m54-band"><strong>馆外书目</strong> · 未计入家庭库存与账本</section>'+
  '<section class="m54-card m54-decision"><h2><svg class="m54-decision-star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.3 7 .9-5 5 1.2 7L12 17.9l-6.3 3.3 1.2-7-5-5 7-.9Z" fill="#ffd17b" stroke="#397385" stroke-width="1.7" stroke-linejoin="round"/></svg>为什么推荐</h2>'+

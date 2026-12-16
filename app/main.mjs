@@ -3285,7 +3285,7 @@ async function click(e){
     const wish=await addWish(e,scope,{edition:true});
     if(context===scope&&session===userFlow.session&&wish){
      if(detail)render(false);
-     if(focused)app.querySelector('.m54-wishlist-link')?.focus({preventScroll:true});
+     if(focused)app.querySelector(b.classList.contains('m54-wish-mast')?'a.m54-wish-mast':'.m54-wishlist-link')?.focus({preventScroll:true});
      pop(wish.created?'已加入想读，不会入库':'已在想读清单，原记录保留');
     }
    }finally{if(b.isConnected)b.disabled=false;}

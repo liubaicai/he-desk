@@ -2964,6 +2964,14 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m54-head{grid-template-columns:44px minmax(0,1fr)}
 .m54-head>a{width:44px;height:44px}
+.m54-head:has(.m54-wish-mast){grid-template-columns:44px minmax(0,1fr) 44px}
+.m54-head .m54-wish-mast{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;color:#80584d;background:transparent;border:0;box-shadow:none}
+.m54-head .m54-wish-mast.is-saved{color:#a95144}
+.m54-mast .m54-brand .m54-wordmark{width:clamp(110px,35vw,144px);height:auto;max-height:31px;object-fit:contain}
+.m54-live-brand{display:none}
+[data-scale="large"] .m54-mast .m54-wordmark{display:none}
+[data-scale="large"] .m54-live-brand{display:block;font-size:1.1rem}
+
 
 .m18-city-choices{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
 .m18-city-choices .btn{min-height:44px;overflow-wrap:anywhere;max-width:100%}
