@@ -1,3 +1,4 @@
+import {makeWeatherForecast,forecastCities} from '../app/weather-hourly.mjs';
 import {garmentSizeChoices} from '../app/cover-ocr.mjs';
 import {assetRecordSource,recordPhotoAssetBack} from '../app/asset-origin.mjs';
 import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL,garmentSearchMatcher} from '../app/wardrobe.mjs';
@@ -1168,4 +1169,26 @@ test('static text and the public page manifest negotiate gzip without compressin
  assert(Number(pages.headers.get('content-length'))<Number(uncompressed.headers.get('content-length')));
  assert.deepEqual(await pages.json(),await uncompressed.json());
  await records.arrayBuffer();
+});
+
+test('optional weather requests use only rounded public centers for the preference cities',async()=>{
+ const day='2026-12-17',sent=[];
+ const forecast=makeWeatherForecast({now:()=>Date.parse(day+'T03:00:00Z'),request:async(url,options)=>{
+  const uri=new URL(url);sent.push([...uri.searchParams]);
+  assert.equal(uri.origin,'https://api.open-meteo.com');
+  assert.equal(uri.pathname,'/v1/forecast');
+  assert.equal(options.credentials,'omit');
+  return Response.json({utc_offset_seconds:28800,hourly_units:{temperature_2m:'°C',precipitation_probability:'%'},
+   hourly:{time:[day+'T10:00'],temperature_2m:[12],precipitation_probability:[30],weather_code:[2]}});
+ }});
+ for(const [input,name,latitude,longitude] of [['天津市','天津','39.1','117.2'],['苏州','苏州','31.3','120.6']]){
+  assert(forecastCities.includes(name));
+  const result=await forecast(input,day);
+  assert.equal(result.city,name);
+  assert.deepEqual(result.hours,[{time:'10:00',temp:12,rainChance:30,code:2}]);
+  assert.deepEqual(Object.fromEntries(sent.at(-1)),{latitude,longitude,timezone:'Asia/Shanghai',
+   start_date:day,end_date:day,hourly:'temperature_2m,precipitation_probability,weather_code'});
+ }
+ await assert.rejects(forecast('另一个城市',day),{status:400});
+ assert.equal(sent.length,2);
 });

@@ -1,6 +1,8 @@
 // An explicit opt-in. Coordinates are rounded city centres, never device or household location.
 const cities=Object.freeze({'北京':[39.9,116.4],'上海':[31.2,121.5],'广州':[23.1,113.3],'深圳':[22.5,114.1],
- '杭州':[30.3,120.2],'成都':[30.7,104.1],'南京':[32.1,118.8],'武汉':[30.6,114.3],'西安':[34.3,108.9],'重庆':[29.6,106.6]});
+ '杭州':[30.3,120.2],'成都':[30.7,104.1],'南京':[32.1,118.8],'武汉':[30.6,114.3],'西安':[34.3,108.9],'重庆':[29.6,106.6],
+ // Rounded public city centers: GeoNames places 1792947 (Tianjin) and 1886760 (Suzhou, Jiangsu).
+ '天津':[39.1,117.2],'苏州':[31.3,120.6]});
 export const forecastCities=Object.freeze(Object.keys(cities));
 const endpoint='https://api.open-meteo.com/v1/forecast';
 const zone='Asia/Shanghai';
