@@ -193,6 +193,7 @@ function renderPage(scroll=false,m46Selection){
  if(context?.page?.id==='M34')context.m34Export?.abort();
  const priorTaskList=context?.page?.id==='M47'&&context.taskSession===userFlow.session&&
   Array.isArray(mediaRows)&&mediaLastSync?{rows:mediaRows,stamp:mediaLastSync,session:context.taskSession}:null;
+ clearM47Press(context);
  familyLoad?.abort();mediaLoad?.abort();weatherForecastLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
@@ -459,6 +460,45 @@ function paintMedia(current,x){
   }
  }
 }
+// Do not replace task links between a touch down and its click. An inserted task
+// can otherwise turn the original tap into navigation to a different task.
+function clearM47Press(page){
+ const press=page?.m47Press;
+ if(!press)return;
+ clearTimeout(press.release);
+ delete page.m47Press;
+}
+function deferM47Paint(page,session,paint){
+ const press=page.page.id==='M47'&&page.m47Press;
+ if(!press||press.session!==session)return false;
+ press.paint=paint;
+ return true;
+}
+function releaseM47Press(page,press,delay){
+ clearTimeout(press.release);
+ press.release=setTimeout(()=>{
+  if(page.m47Press!==press||press.pointers.size)return;
+  clearM47Press(page);
+  if(context===page&&userFlow.session===press.session)press.paint?.();
+ },delay);
+}
+document.addEventListener('pointerdown',e=>{
+ const page=context,session=userFlow.session;
+ if(page?.page?.id!=='M47'||!['touch','pen'].includes(e.pointerType)||e.button!==0||!e.target.closest?.('.m47-task'))return;
+ if(page.m47Press?.session!==session)clearM47Press(page);
+ const press=page.m47Press??={session,pointers:new Set()};
+ clearTimeout(press.release);
+ press.pointers.add(e.pointerId);
+},true);
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{
+ const page=context,press=page?.m47Press;
+ if(press?.pointers.delete(e.pointerId)&&!press.pointers.size)
+  releaseM47Press(page,press,type==='pointercancel'?0:380);
+},true);
+document.addEventListener('click',()=>{
+ const page=context,press=page?.m47Press;
+ if(press&&!press.pointers.size)releaseM47Press(page,press,0);
+},true);
 async function fetchMedia(){
  if(!isMedia(context)||mediaBusy)return;
  const current=context,session=userFlow.session,ctl=new AbortController();mediaLoad=ctl;mediaBusy=true;
@@ -480,29 +520,40 @@ async function fetchMedia(){
      current.photoOperationReceipt.id===x.id&&x.type==='photo-check')delete current.photoOperationReceipt;
   if(current.page.id==='M47')current.taskSession=session;
   if(current.page.id==='M46')delete current.m46NeedsRefresh;
-  mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
-  paintMedia(current,x);
-  const sync=app.querySelector('[data-m47-synced],[data-m13-synced]');
-  if(sync)sync.textContent='最近同步 '+mediaLastSync;
+  const stamp=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
+  const paint=()=>{
+   mediaLastSync=stamp;
+   paintMedia(current,x);
+   const sync=app.querySelector('[data-m47-synced],[data-m13-synced]');
+   if(sync)sync.textContent='最近同步 '+mediaLastSync;
+  };
+  if(!deferM47Paint(current,session,paint))paint();
  }catch(e){
   if(context!==current||mediaLoad!==ctl||userFlow.session!==session||e.name==='AbortError'&&!timedOut)return;
   delete current.m46Selection;
-  const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?timeoutMessage:e.message)+' '+control('重新加载','media-refresh','','tiny');
-  if(['M46','M47'].includes(current.page.id)&&[401,403].includes(e.status)){
-   mediaRows=null;mediaLastSync='';delete current.taskSession;
-   const photos=current.page.id==='M46';
-   if(photos){if(sheet.open)sheet.close();sheet.replaceChildren();}
-   main.innerHTML='<p data-media-error class="notice" role="status">暂不能查看'+(photos?'照片':'任务')+'：登录状态或权限已变化。'+control('重新读取','media-refresh','','tiny')+'</p>';
-  }else if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
-   mediaRows=null;
-   main.innerHTML=taskLoading(msg);
-  }else{
-   if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留 '+tx(mediaLastSync||'上次')+' 的'+(current.page.id==='M46'?'照片列表':'任务状态')+'。</p>');
-   if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
-  }
+  const paint=()=>{
+   const main=app.querySelector('main'),msg='暂未同步：'+tx(timedOut?timeoutMessage:e.message)+' '+control('重新加载','media-refresh','','tiny');
+   if(['M46','M47'].includes(current.page.id)&&[401,403].includes(e.status)){
+    mediaRows=null;mediaLastSync='';delete current.taskSession;
+    const photos=current.page.id==='M46';
+    if(photos){if(sheet.open)sheet.close();sheet.replaceChildren();}
+    main.innerHTML='<p data-media-error class="notice" role="status">暂不能查看'+(photos?'照片':'任务')+'：登录状态或权限已变化。'+control('重新读取','media-refresh','','tiny')+'</p>';
+   }else if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
+    mediaRows=null;
+    main.innerHTML=taskLoading(msg);
+   }else{
+    if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留 '+tx(mediaLastSync||'上次')+' 的'+(current.page.id==='M46'?'照片列表':'任务状态')+'。</p>');
+    if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
+   }
+  };
+  if(current.page.id==='M47'&&[401,403].includes(e.status)){
+   clearM47Press(current);
+   paint();
+  }else if(!deferM47Paint(current,session,paint))paint();
  }finally{if(timeout!==null)clearTimeout(timeout);if(context===current&&mediaLoad===ctl)mediaBusy=false;}
 }
 document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&context?.page?.id==='M47')clearM47Press(context);
  if(!document.hidden&&['M13','M47'].includes(context?.page?.id))void fetchMedia();
 });
 window.addEventListener('popstate',event=>{
