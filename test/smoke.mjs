@@ -8,6 +8,8 @@ import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resum
 import {growthEvidence,growthNodeReturn,growthTimelineReturn,timelineFilters,timelineGroups} from '../app/growth.mjs';
 import {editionReading,lastBookReaction,filterReading} from '../app/book-history.mjs';
 import test from 'node:test';
+import {chromiumBin} from './chromium-bin.mjs';
+import {win32} from 'node:path';
 import assert from 'node:assert/strict';
 import {createApp} from '../app/server.mjs';
 import {assetDir,baseRevision,baseHash,templateSpec,resolveModel} from '../app/model-spec.mjs';
@@ -1204,4 +1206,14 @@ test('avatar version preserves only its applicable assets origin',()=>{
  assert.equal(back(origin),path);
  assert.equal(back('/settings/assets?fromPrivacy=1'),'/settings/assets?fromPrivacy=1');
  for(const invalid of ['//fixture.test/settings/assets','/settings/assets?type=photo','/settings/assets?type=garment3d','/settings/assets?type=avatar&ownerId=other'])assert.equal(back(invalid),'');
+});
+
+
+test('the browser smoke command finds a conventional stable install or honors the explicit override',()=>{
+ const root='C:/Program Files',edge=win32.join(root,'Microsoft','Edge','Application','msedge.exe');
+ const windows={platform:'win32',env:{PROGRAMFILES:root},isFile:path=>path===edge};
+ assert.equal(chromiumBin(windows),edge);
+ assert.equal(chromiumBin({...windows,env:{...windows.env,CHROME_BIN:'C:/Test Chromium/browser.exe'}}),'C:/Test Chromium/browser.exe');
+ assert.equal(chromiumBin({platform:'darwin',env:{},isFile:path=>path.includes('Chromium.app')}),'/Applications/Chromium.app/Contents/MacOS/Chromium');
+ assert.equal(chromiumBin({platform:'linux',env:{},isFile:()=>false}),'chromium');
 });

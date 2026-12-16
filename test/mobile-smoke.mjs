@@ -1,5 +1,6 @@
 import {injectCover} from './cover-image.mjs';
 import {injectBarcode} from './isbn-image.mjs';
+import {chromiumBin} from './chromium-bin.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdtemp,readFile,readdir,rm,writeFile,mkdir} from 'node:fs/promises';
@@ -39,14 +40,20 @@ await new Promise(r=>family.listen(0,'127.0.0.1',r));
 const familyOrigin='http://127.0.0.1:'+family.address().port;
 const opt=['--headless=new','--disable-dev-shm-usage','--remote-debugging-port=0','--disable-background-networking','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--user-data-dir='+root];
 if(process.platform==='linux'&&process.env.CHROME_SANDBOX!=='1')opt.push('--no-sandbox');
-const browser=spawn(process.env.CHROME_BIN||'chromium',[...opt,'about:blank'],{stdio:'ignore'});
-let launchError;browser.on('error',e=>{launchError=e;});
+const executable=chromiumBin();
+const browser=spawn(executable,[...opt,'about:blank'],{stdio:'ignore'});
+let launchError,exited;browser.once('error',e=>{launchError=e;});
+browser.once('exit',(code,signal)=>{exited={code,signal};});
 let ws;const t0=Date.now();
 const deadline=()=>Date.now()-t0>115000;
 try{
  let endpoint;
  while(!endpoint&&!deadline()){
-  if(launchError)throw launchError;
+  if(launchError){
+   if(launchError.code==='ENOENT')throw Error('未找到可运行的 Chromium；请把 CHROME_BIN 设为 Chrome、Edge 或 Chromium 可执行文件的完整路径。',{cause:launchError});
+   throw launchError;
+  }
+  if(exited)throw Error('浏览器在启动验收前退出（'+(exited.signal??exited.code??'未知')+'）。请核对 CHROME_BIN 指向可用的 Chrome、Edge 或 Chromium。');
   try{const port=(await readFile(join(root,'DevToolsActivePort'),'utf8')).split('\n')[0];const list=await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());endpoint=list.find(x=>x.type==='page')?.webSocketDebuggerUrl;}
   catch{await nap(160);}
  }
