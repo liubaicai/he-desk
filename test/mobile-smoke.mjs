@@ -2644,7 +2644,9 @@ try{
  await open(sensoryPath,'阅读证据',growthOrigin);
  assert.deepEqual(await js('[...document.querySelectorAll("[data-m31-evidence]")].map(a=>a.dataset.m31Evidence.startsWith("growth-reading")?a.dataset.m31Evidence:"observation")'),['growth-reading-2','observation','growth-reading-1']);
  assert(await js('document.querySelector(".growth-badges").textContent.includes("尝试过") && document.querySelector(".growth-badges").textContent.includes("接触过")'));
- assert.equal(await js('document.querySelector("a.m31-books").getAttribute("href")'),'/catalog/books/'+edId);
+ const sensoryRelatedBook=new URL(await js('document.querySelector("a.m31-books").getAttribute("href")'),growthOrigin);
+ assert.equal(sensoryRelatedBook.pathname,'/catalog/books/'+edId);
+ assert.equal(sensoryRelatedBook.searchParams.get('nodeId'),'感官');
  await js(`(()=>{const original=window.fetch.bind(window);window.fetch=(input,...args)=>{if(input==="/api/records"){window.fetch=original;return Promise.resolve(new Response(null,{status:503}));}return original(input,...args);};})()`);
  await click('[data-action=m31-refresh]');await wait('document.querySelector("[data-m31-status]").textContent.includes("仍显示上次")');
  assert.equal(await js('document.querySelectorAll("[data-m31-evidence]").length'),3);

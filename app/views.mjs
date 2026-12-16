@@ -766,12 +766,12 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
  const fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
  const fromPurchase=canEdit&&b&&!b.archived?purchaseInventoryContext(u,'books',id):null;
- const fromReading=readingCoverReturn(q,b);
+ const fromReading=readingCoverReturn(q,b),fromGrowthBook=growthLinkedBookReturn(u,b,false);
  const fromISBNRecommendation=bookRecommendationISBNReturn(q,b);
  const ownedOrigin=b&&!b.archived&&!b.deleted&&b.format!=='set'&&q.size===1&&recommendationReturnParams(q.getAll('fromOwnedRecommendation'),'owned');
  const fromOwnedRecommendation=ownedOrigin?'/books/recommendations?'+ownedOrigin:'';
- const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||fromISBNRecommendation||fromOwnedRecommendation||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
- const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':fromISBNRecommendation?'返回本机 ISBN 查询':fromOwnedRecommendation?'返回家中推荐':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
+ const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||fromGrowthBook||fromISBNRecommendation||fromOwnedRecommendation||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':fromGrowthBook?'返回成长主题':fromISBNRecommendation?'返回本机 ISBN 查询':fromOwnedRecommendation?'返回家中推荐':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit,canExport});
  const stock=b.archived?'已归档':bookInventory(b),writable=canEdit&&!b.archived,key=encodeURIComponent(id);
@@ -1405,8 +1405,9 @@ function catalogDetail({id,url,canEdit}){
  const readingScope={editionId:id,fromCatalog:id,...(fromLocal?{fromLocalISBN:isbn}:{}),
   ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})};
  if(fromLocal){backParams.set('isbn',isbn);backParams.set('checked','1');}
- const back='/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
- const head='<div class="m54-mast">'+'<div class="m54-brand">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div><header class="m54-head"><a href="'+tx(back)+'" aria-label="返回发现新书">'+icon('back')+'</a><h1>书目详情</h1></header>';
+ const fromGrowthBook=growthLinkedBookReturn(url,e,true);
+ const back=fromGrowthBook||'/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
+ const head='<div class="m54-mast">'+'<div class="m54-brand">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div><header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?'返回成长主题':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const matches=isbn?list('books').filter(x=>isbnKey(x.isbn)===isbn):[];
@@ -1567,6 +1568,18 @@ const exactGrowthBook=record=>{
  if(!book||book.format==='set'||!record.name||String(record.name).trim()!==String(book.name).trim()||isbnKey(record.isbn)!==isbnKey(book.isbn))return null;
  return {book,href:(outside?'/catalog/books/':'/books/')+encodeURIComponent(book.id),outside};
 };
+function growthLinkedBookReturn(url,book,outside){
+ const q=url.searchParams,keys=[...q.keys()];
+ if(!book||book.archived||book.deleted||new Set(keys).size!==keys.length||
+  keys.some(k=>!['fromGrowthBook','nodeId','focus','fromGrowth','month','type','tag'].includes(k)))return '';
+ const recordId=q.get('fromGrowthBook'),tag=q.get('nodeId');
+ if(!/^[A-Za-z0-9_-]{1,160}$/.test(recordId||'')||!hasGrowthTheme(tag))return '';
+ const focus=observationNodeFocus(q,tag);
+ if(q.has('focus')&&!focus||q.has('fromGrowth')&&!growthTimelineReturn(url)||!q.has('fromGrowth')&&['month','type','tag'].some(k=>q.has(k)))return '';
+ const row=growthData().nodes.find(n=>n.tag===tag)?.read.find(x=>x.id===recordId&&(!focus||x.growthFocus===focus));
+ const matched=row&&exactGrowthBook(row);
+ return matched&&matched.book.id===book.id&&matched.outside===outside?growthNodeReturn(url):'';
+}
 const growthBadges=node=>`<span class="growth-badges">${(node?.labels?.length?node.labels:['尚待探索']).map(text=>`<small>${text}</small>`).join('')}</span>`;
 function growth({canEdit}){
  const data=growthData(),{events,nodes,readingCount,activeCount,observationCount}=data;
@@ -1626,7 +1639,13 @@ function growthDetail({id,url:u,canEdit}){
  const q=growthNodeParams(u,id);if(!focus)q.delete('focus');q.set('mode','view');
  const bip=exactGrowthBook;
  const related=new Map(),snapshot=record=>`《${tx(record.name||'未命名图书')}》`;
- for(const entry of focus?node.read.filter(event=>event.growthFocus===focus):node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
+ for(const entry of focus?node.read.filter(event=>event.growthFocus===focus):node.read){
+  const b=bip(entry);
+  if(b&&!related.has(b.href)){
+   const backOrigin=growthNodeParams(u,id);backOrigin.set('fromGrowthBook',entry.id);
+   related.set(b.href,{...b,href:b.href+'?'+backOrigin});
+  }
+ }
  const year=day().slice(0,4);
  const calendar=date=>{
   if(!isoDate(date))return '日期未填';
