@@ -3914,6 +3914,11 @@ function reportReading(form,message,conflict=false){
  if(status){status.hidden=false;status.textContent=message;}
  if(conflict&&refresh){refresh.hidden=false;form.dataset.conflict='yes';form.querySelector('button[type=submit]').disabled=true;}
 }
+function syncM39Birth(input){
+ if(input.name!=='birth'||input.form?.id!=='m39-profile')return;
+ const label=input.form.querySelector('[data-m39-birth]');
+ if(label)label.textContent=displaySetupMonth(input.value);
+}
 function syncM17Date(input){
  if(input.name!=='date'||input.form?.dataset.form!=='wear')return;
  const label=input.form.querySelector('[data-m17-date]');
@@ -3921,6 +3926,7 @@ function syncM17Date(input){
 }
 document.addEventListener('change',e=>{
  syncM17Date(e.target);
+ syncM39Birth(e.target);
  const f=e.target.closest('[data-form=reading]');
  if(f&&e.target.name==='date'){const display=f.querySelector('[data-m30-date]');if(display)display.textContent=readingDateText(e.target.value);return;}
  if(!f||!['sourceKey','bookId','editionId'].includes(e.target.name))return;
@@ -4580,7 +4586,10 @@ async function submitted(e){
     }
     const newForm=document.getElementById('m39-profile');
     if(newForm&&sibling&&newForm.dataset.child===sibling.dataset.child){
-     for(const [key,value] of dirty)if(newForm.elements[key])newForm.elements[key].value=value;
+     for(const [key,value] of dirty)if(newForm.elements[key]){
+      newForm.elements[key].value=value;
+      syncM39Birth(newForm.elements[key]);
+     }
      const focus=focusName&&newForm.elements[focusName];
      if(focus){focus.focus({preventScroll:true});if(typeof start==='number')focus.setSelectionRange(start,end);}
     }
@@ -5520,6 +5529,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
  const input=e.target;
  syncM17Date(input);
+ syncM39Birth(input);
  if(input.form?.id==='m11-editor'&&input.name==='color'){
   const marker=input.form.querySelector('[data-m11-color]'),swatch=garmentColorSwatch(input.value);
   if(marker){marker.hidden=!swatch;if(swatch)marker.style.setProperty('--m11-color',swatch);else marker.style.removeProperty('--m11-color');}

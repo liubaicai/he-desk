@@ -44,7 +44,7 @@
 | M36 购买详情与退款 | [原稿](../assets/design/mobile/pages/m36-purchase-detail.png) | [M36：退款等待保存时保留实际提交金额](mobile-refund-pending-save-preview.jpg) |
 | M37 补充价格 | [原稿](../assets/design/mobile/pages/m37-missing-prices.png) | [M37：批量补价只保存勾选项，未提交内容不消失](mobile-backfill-unsubmitted-price-preview.jpg) |
 | M38 设置首页 | [原稿](../assets/design/mobile/pages/m38-settings.png) | [M38 · 家庭卡片恢复原稿里的小画框、木鲸和水波](mobile-settings-family-art-review.jpg) |
-| M39 宝宝资料与测量记录 | [原稿](../assets/design/mobile/pages/m39-child-profile.png) | [M39：新增测量回执不会清空另一处正在修改的资料](mobile-measurement-profile-draft-preview.jpg) |
+| M39 宝宝资料与测量记录 | [原稿](../assets/design/mobile/pages/m39-child-profile.png) | [出生年月中文对照](mobile-child-birth-month-zh-preview.jpg)；[M39：新增测量回执不会清空另一处正在修改的资料](mobile-measurement-profile-draft-preview.jpg) |
 | M40 宝宝形象与3D模型管理 | [原稿](../assets/design/mobile/pages/m40-avatar.png) | 模型工作暂停；这一项没有新的模型验收。 |
 | M41 家庭成员与邀请管理 | [原稿](../assets/design/mobile/pages/m41-family.png) | [成员角色图标与邀请触区（合成账号）](mobile-family-role-marks-matched-preview.jpg)；[管理页首、提示与页脚对照](mobile-family-management-controls-preview.jpg)。 |
 | M42 接受家庭邀请 | [原稿](../assets/design/mobile/pages/m42-invite.png) | [M42 · 邀请标题恢复原稿两侧的暖色装饰](mobile-invite-title-original-rays-preview.jpg) |
