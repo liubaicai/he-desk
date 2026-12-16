@@ -204,9 +204,9 @@ const cabinetDrawerFront='<svg class="m08-drawer-front" viewBox="48 348 384 82" 
 function closet({url:u,canEdit}){
  const p=u.searchParams,{f,bay,matches:gs,wearable,wash}=wardrobeQuery(list('garments'),p);
  const listURL=wardrobeURL('/wardrobe/items',p);
- const patches={hang:'decoration-leaf.svg',fold:'decoration-sun.svg',shoe:'decoration-sparkle.svg'};
+ const seasonIcons=['spring','summer','winter'];
  const seasonLinks=[['','全部'],['春秋','春秋'],['夏季','夏季'],['秋冬','冬季'],['四季','四季']].map(([value,label],i)=>
-  `<a href="${tx(wardrobeURL('/wardrobe',p,{season:value,...(f.season===value?{}:{page:''})}))}" class="chip" ${f.season===value?'aria-current="true"':''}>${i&&i<=3?media('decorations/'+Object.values(patches)[i-1]):''}${label}</a>`).join('');
+  `<a href="${tx(wardrobeURL('/wardrobe',p,{season:value,...(f.season===value?{}:{page:''})}))}" class="chip" ${f.season===value?'aria-current="true"':''}>${i&&i<=3?media('decorations/m08-'+seasonIcons[i-1]+'-original.webp'):''}${label}</a>`).join('');
  const visible=wardrobeBays.filter(b=>!bay||bay===b.id).filter(b=>!f.category||b.id===garmentBay({category:f.category}).id);
  const searchCabinet=`<details class="m08-find" ${f.q?'open':''}><summary aria-label="查找衣物">${icon('search')}</summary><form data-form="m08-find" role="search"><input type="search" name="q" maxlength="140" aria-label="搜索衣物名称或尺码" placeholder="名称或尺码" value="${tx(f.q)}"><button type="submit" class="btn tiny">查找</button>${f.q?btn('清除关键词',wardrobeURL('/wardrobe',p,{q:'',page:''}),'tiny'):''}</form></details>`;
 
@@ -224,7 +224,7 @@ function closet({url:u,canEdit}){
  const focused=Boolean(bay||p.get('wearable')==='1'||garmentFilters.some(k=>f[k]));
  const metric=(tone,key,label,count,glyph,overrides)=>{
   const props=`class="m08-stat ${tone}" data-wardrobe-count="${key}"`;
-  const content=wardrobeGlyph(glyph)+`<span>${label} <b>${count}</b> 件</span>`;
+  const content=media('decorations/m08-'+(glyph==='wash'?'wash-stat':'wear-stat')+'-original.webp','m08-metric-art')+`<span>${label} <b>${count}</b> 件</span>`;
   return count?`<a ${props} href="${tx(wardrobeURL('/wardrobe/items',p,{...overrides,page:''}))}">${content}</a>`:`<div ${props}>${content}</div>`;
  };
  return `<div class="m08-counts">

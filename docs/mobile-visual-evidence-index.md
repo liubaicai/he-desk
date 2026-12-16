@@ -13,7 +13,7 @@
 | M05 花费概览 | [原稿](../assets/design/mobile/05-spending.png) | [M05：正占比圆环按设计在两段直接标示](mobile-spending-matched-ring-preview.jpg)；[M05 花费概览：首轮已核对，未判 1:1](mobile-spending-preview.jpg) |
 | M06 家长登录 | [原稿](../assets/design/mobile/pages/m06-login.png) | [M06 · 登录页顶栏恢复原画右上角的绿植](mobile-login-top-leaves-review.jpg) |
 | M07 首次建立小屋 | [原稿](../assets/design/mobile/pages/m07-onboarding.png) | [M07 · 宝贝资料一步恢复原稿标题的小光线](mobile-onboarding-title-original-rays-preview.jpg) |
-| M08 实体感衣柜 | [原稿](../assets/design/mobile/pages/m08-wardrobe.png) | [M08：鞋袜层使用原始衣柜抽屉素材](mobile-cabinet-original-drawer-preview.jpg) |
+| M08 实体感衣柜 | [原稿](../assets/design/mobile/pages/m08-wardrobe.png) | [状态与季节图标](mobile-cabinet-status-original-preview.jpg)；[M08：鞋袜层使用原始衣柜抽屉素材](mobile-cabinet-original-drawer-preview.jpg) |
 | M09 衣物管理列表 | [原稿](../assets/design/mobile/pages/m09-garment-list.png) | [M09 · 衣物管理改用仓库里的状态与操作图标](mobile-garment-list-icons-review.jpg)；[M09 衣物管理列表：首轮已核对，未判 1:1](mobile-garment-list-preview.jpg) |
 | M10 衣服拍照录入 | [原稿](../assets/design/mobile/pages/m10-garment-capture.png) | [M10 · 选中新照片不等于已存进草稿](mobile-garment-photo-state-preview.jpg)；[M10 衣服拍照录入：首轮已核对，未判 1:1](mobile-garment-capture-preview.jpg) |
 | M11 衣物识别确认与编辑 | [原稿](../assets/design/mobile/pages/m11-garment-editor.png) | [合身与洗护摘要对照](mobile-garment-fit-laundry-original-preview.jpg)。 |
@@ -55,7 +55,7 @@
 | M47 后台任务中心 | [原稿](../assets/design/mobile/pages/m47-tasks.png) | [早期任务中心对照](mobile-task-center-preview.jpg)。 |
 | M48 成长收藏箱与归档 | [原稿](../assets/design/mobile/pages/m48-archive.png) | [M48：长名称不会把恢复物品确认表单挤出画面](mobile-archive-long-review-preview.jpg) |
 | M49 家长账号与安全 | [原稿](../assets/design/mobile/pages/m49-account.png) | [M49 · 账号页返回按钮按原稿用左尖角并扩大点击范围](mobile-account-back-target-preview.jpg) |
-| M50 帮助与产品说明 | [原稿](../assets/design/mobile/pages/m50-help.png) | [拍照示例与页脚图案](mobile-help-photo-answer-original-preview.jpg)；[帮助页原稿对照](mobile-growth-drafts-help-matched-preview.jpg)；[早期帮助页对照](mobile-help-preview.jpg)。 |
+| M50 帮助与产品说明 | [原稿](../assets/design/mobile/pages/m50-help.png) | [帮助页原稿对照](mobile-growth-drafts-help-matched-preview.jpg)；[早期帮助页对照](mobile-help-preview.jpg)。 |
 | M51 不可访问与异常页 | [原稿](../assets/design/mobile/pages/m51-unavailable.png) | [M51 · 同一缺页状态对齐页首品牌和主标题](mobile-missing-page-layout-matched-preview.jpg)；[M51 · 找不到页面时恢复原稿的帮助图标](mobile-missing-page-original-help-preview.jpg) |
 | M52 录入草稿箱 | [原稿](../assets/design/mobile/pages/m52-drafts.png) | [M52 · 空草稿箱直接开始衣物或图书录入](mobile-draft-entry-return-review.jpg) |
 | M53 想读与待购清单 | [原稿](../assets/design/mobile/pages/m53-wishlist.png) | [M53 · 想读页脚恢复原稿的小枝叶](mobile-wishlist-footer-original-leaves-preview.jpg) |
