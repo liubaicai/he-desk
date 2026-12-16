@@ -81,14 +81,19 @@ export function garmentSizeChoices(lines){
  const choices=new Map();
  for(const line of lines){
   const normal=String(line).normalize('NFKC').toUpperCase().trim();
-  const explicit=/^(?:SIZE|尺码|号型)\s*[:：]?\s*/.test(normal);
-  const value=normal.replace(/^(?:SIZE|尺码|号型)\s*[:：]?\s*/,'').replace(/\s*([/\-])\s*/g,'$1').trim();
+  const prefix=/^(?:SIZE|尺[码碼]|[号號]型)\s*[:：]?\s*/;
+  const explicit=prefix.test(normal);
+  const value=normal.replace(prefix,'').replace(/\s*([/\-])\s*/g,'$1').trim();
   if(!value||/[%°℃]/.test(value)||/洗|涤|成分|编号/.test(value))continue;
   const standard=/^(\d{2,3})(?:\/(\d{2,3})\s*([ABCY])?)?$/.exec(value);
+  // A whole label line may include the height unit. Never extract a number
+  // from a measurement such as 胸围 90 CM or from care instructions.
+  const height=/^(\d{2,3})\s*(?:CM|厘米)$/.exec(value);
   const age=/^(?:0?\d|1[0-8])(?:-(?:[1-9]|1[0-8]|2[0-4]))?\s*(?:T|Y|M|个月|月|岁)$/.test(value);
   const letter=/^(?:[2-4]X[SL]|XX[SL]|X[SL]|[SML])$/.test(value);
-  if(!(standard&&childHeights.has(standard[1])&&(standard[2]==null||Number(standard[2])>=35&&Number(standard[2])<=120)||age||explicit&&letter))continue;
-  const result=value.replace(/(\d)\s+([ABCTYM]|月|岁)/g,'$1$2');
+  const heightSize=height&&childHeights.has(height[1])?height[1]:'';
+  if(!(standard&&childHeights.has(standard[1])&&(standard[2]==null||Number(standard[2])>=35&&Number(standard[2])<=120)||heightSize||age||explicit&&letter))continue;
+  const result=heightSize||value.replace(/(\d)\s+([ABCTYM]|月|岁)/g,'$1$2');
   const confidence=explicit||standard?.[2]?2:1;
   choices.set(result,Math.max(choices.get(result)||0,confidence));
  }

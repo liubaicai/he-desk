@@ -1,3 +1,4 @@
+import {garmentSizeChoices} from '../app/cover-ocr.mjs';
 import {assetRecordSource,recordPhotoAssetBack} from '../app/asset-origin.mjs';
 import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
@@ -11,6 +12,12 @@ import {createApp} from '../app/server.mjs';
 import {assetDir,baseRevision,baseHash,templateSpec,resolveModel} from '../app/model-spec.mjs';
 import {transactionQuery,transactionReturn,purchaseTransactions} from '../app/ledger.mjs';
 import {spend} from '../app/store.mjs';
+
+test('label size candidates normalize explicit height units but ignore unrelated measurements',()=>{
+ assert.deepEqual(garmentSizeChoices(['90 CM','尺碼：９０厘米','ＳＩＺＥ：１００ ＣＭ','号型 110 / 56 A']),['90','100','110/56A']);
+ assert.deepEqual(garmentSizeChoices(['８０ＣＭ','95厘米','尺码 12 M','SIZE XS']),['12M','XS','80','95']);
+ assert.deepEqual(garmentSizeChoices(['胸围 90 CM','衣长 85厘米','建议身高 110厘米','90 CM × 50 CM','洗涤 60℃','成分 100%','编号 100','SIZE 45 CM']),[]);
+});
 
 test('turnaround base and selectable templates match the shipped GLBs',async()=>{
  const {readFile,access}=await import('node:fs/promises'),{createHash}=await import('node:crypto');
