@@ -884,7 +884,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  (writable?form('book-custody',id,`<h2>${stock==='借出'?'登记归还':'登记借出'}</h2><input type="hidden" name="expected" value="${b._rev??(b.demo?0:1)}"><input type="hidden" name="action" value="${stock==='借出'?'return':'loan'}">`+
  (stock==='借出'&&b.loanNote?`<p>借阅备注：${tx(b.loanNote)}</p>`:'')+field(stock==='借出'?'归还备注（选填）':'借阅备注（选填）','loanNote','','text','maxlength="240"'),stock==='借出'?'确认已归还':'确认借出'):'')+
  (canEdit&&stock!=='借出'?`<div class="actions">${b.archived?'':control('归档图书','archive','books:'+id,'tiny')}${control('删除这册','delete','books:'+id,'tiny danger')}</div>`:''))+
- `<div class="m24-bottom">${writable?btn(icon('book-open')+'记录一次共读','/reading-logs/new?bookId='+key+'&returnTo='+encodeURIComponent(u.pathname+u.search),'primary'):''}${btn('查看这册记录',copyHistory,'m24-history')}</div>`+
+ `<footer class="m24-bottom" aria-label="共读常用操作">${writable?btn(icon('book-open')+'记录一次共读','/reading-logs/new?bookId='+key+'&returnTo='+encodeURIComponent(u.pathname+u.search),'primary'):''}${btn(icon('clock')+'查看这册记录',copyHistory,'m24-history')}</footer>`+
  (b.demo?'<small class="m24-demo">M24 · 演示数据</small>':'');
 }
 function recommendationReadReturn(values){
