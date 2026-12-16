@@ -974,7 +974,7 @@ main.m17-main{width:min(100%,540px);max-width:none;min-height:100svh;margin-inli
 .m17-wash-row .m15-thumb{width:33px;height:27px}.m17-wash-row .m15-thumb-placeholder svg{width:15px;height:15px}
 .m17-frozen-wash{width:18px;height:18px;display:grid;place-items:center;border:1px solid #bca08b;border-radius:5px;color:#426f7e}.m17-frozen-wash svg{width:15px;height:15px}
 .m17-hint{display:flex;align-items:center;gap:5px;line-height:1.2;margin:6px 0 2px;color:#765e50;font-size:clamp(10px,3.1vw,13px)}.m17-hint svg{width:14px;height:14px}
-.m17-meta{margin:0 4px;font-size:12px;color:#765b47}.m17-meta summary{padding:4px 1px;cursor:pointer}
+.m17-meta{margin:0 4px;font-size:12px;color:#765b47}.m17-meta summary{padding:4px 1px;cursor:pointer}.m17-meta[data-m17-picker]>summary{min-height:44px;padding-block:11px}
 .m17-meta-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px 2px;font-size:12px}.m17-meta-fields label{display:grid;gap:2px}.m17-meta-fields input,.m17-meta-fields textarea{min-width:0;width:100%;font-size:14px;padding:5px 7px}.m17-meta-fields label:last-child{grid-column:1/3}
 .m17-pick-list{display:grid;gap:3px;max-height:170px;overflow:auto}.m17-pick-list label{display:flex;align-items:center;gap:7px;padding:5px;background:#fffaf2;border-radius:5px}
 .m17-pick-list input{width:18px;height:18px;margin:0;accent-color:#437f97}
@@ -1054,12 +1054,12 @@ main.m19-main{min-height:100svh;gap:10px;padding:8px 8px calc(12px + env(safe-ar
 .m19-basket.m19-basket-reference img{position:static;display:block;width:100%;height:auto;mix-blend-mode:normal;transform:none}
 .m19-basket:before{content:"";position:absolute;left:8%;right:13%;bottom:10%;height:68%;border-radius:19% 19% 28% 27%/32% 34% 23% 25%;border:4px solid #cb9566;background:repeating-linear-gradient(0deg,#ae794d49 0 2px,transparent 2px 8px),repeating-linear-gradient(100deg,#f1cba2 0 7px,#ca986c 8px 11px);box-shadow:0 3px 5px #94644642;z-index:0}
 .m19-basket span{position:absolute;top:22%;left:6%;right:11%;height:22%;border-radius:50%;background:#9b674d;border:5px solid #e8b887;z-index:0}.m19-basket:after{content:"";position:absolute;left:17%;top:24%;width:31%;height:51%;border-radius:6px 8px 11px 7px;transform:rotate(12deg);background:repeating-linear-gradient(0deg,#e7ded0 0 15px,#9bb4c6 16px 20px,#dbe0df 21px 23px,#8aa5b8 24px 27px);box-shadow:1px 3px 5px #83614255;z-index:1}.m19-basket img{position:absolute;right:-6%;bottom:-5%;width:65%;height:70px;object-fit:contain;mix-blend-mode:multiply;transform:rotate(-11deg);z-index:2}
-.m19-items{font-size:12px;color:#38596a;border-top:1px solid #f0ded0;padding:3px 2px 0}.m19-items>summary{cursor:pointer}.m19-items>div{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.m19-items .tiny{min-height:44px;min-width:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start}
+.m19-items{font-size:12px;color:#38596a;border-top:1px solid #f0ded0;padding:3px 2px 0}.m19-items>summary{min-height:44px;padding-block:12px;cursor:pointer}.m19-items>div{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.m19-items .tiny{min-height:44px;min-width:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start}
 .m19-controls{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:7px}.m19-controls .btn:only-child{grid-column:span 2}.m19-controls .btn{min-width:0;min-height:44px;padding:5px;font-size:clamp(12px,4vw,17px);font-weight:820;background:#fff1e7}
 .m19-controls .btn svg{width:19px;height:19px;flex:none}.m19-controls .m19-related,.m19-main .m19-done{background:linear-gradient(153deg,#5c99ae,#326b83);box-shadow:0 3px 4px #9b69503b;border-color:#54889d}
 .m19-controls .m19-snooze.danger{background:linear-gradient(#ffded3,#f5c7b5);color:#893f37;border-color:#f1bfa9}
 .m19-main .m19-done{margin:4px 1px 0;font-size:clamp(17px,5.7vw,24px);min-height:49px;letter-spacing:.02em;border-radius:22px}.m19-main .m19-done[hidden]{display:none}
-.m19-recalc,.m19-demo{text-align:center;font-size:12px;color:#586773}.m19-types{text-align:center;font-size:12px;color:#3b6579}.m19-types>summary{cursor:pointer}.m19-types .chips{justify-content:center;flex-wrap:wrap}.m19-demo{opacity:.82;margin-top:-3px}
+.m19-recalc,.m19-demo{text-align:center;font-size:12px;color:#586773}.m19-types{text-align:center;font-size:12px;color:#3b6579}.m19-types>summary{min-height:44px;padding-block:12px;cursor:pointer}.m19-types .chips{justify-content:center;flex-wrap:wrap}.m19-demo{opacity:.82;margin-top:-3px}
 .m19-scope{justify-content:space-between}.m19-scope>span{min-width:0}
 
 /* M20 · native mobile book inventory */
