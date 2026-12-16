@@ -6,6 +6,10 @@ export function readDeviceDisplay(id,fallback){
  let legacy=fallback;
  try{const saved=localStorage.getItem(key(id));if(saved)legacy=JSON.parse(saved);}catch{}
  const out=normalizeDisplay(legacy);
+ // Follow the device for a fresh profile, but never overwrite a saved choice.
+ if(legacy?.motion!=='reduce'&&legacy?.motion!=='normal'&&
+    typeof globalThis.matchMedia==='function'&&globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  out.motion='reduce';
  try{
   const scale=localStorage.getItem(fieldKey(id,'displayScale')),motion=localStorage.getItem(fieldKey(id,'motion'));
   if(scale==='large'||scale==='normal')out.displayScale=scale;

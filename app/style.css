@@ -70,6 +70,7 @@ dialog{background:#fff9f0;border:1px solid #e6ceb0;border-radius:20px 20px 0 0;w
 html[data-scale=large]{font-size:16px}
 html[data-scale=large] .muted,html[data-scale=large] small{font-size:13px}
 html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){html:not([data-motion]) *,html:not([data-motion]) *::before,html:not([data-motion]) *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 /* Family entry, setup, invitations and account: editable screens over project artwork. */
 .family-header{min-height:49px;justify-content:space-between;padding:6px 15px;background:#fff6e9;box-shadow:0 1px 0 #dcc8ae68}
