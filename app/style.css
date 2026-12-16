@@ -2885,6 +2885,11 @@ dialog{bottom:var(--keyboard-dock-gap,0px);max-height:min(82dvh,calc(var(--keybo
 /* A record-based dialog title may be longer than one line; do not scroll the form sideways on focus. */
 dialog>.line.between>h2{min-width:0;overflow-wrap:anywhere}
 dialog>.line.between>[data-action=close]{flex:none;white-space:nowrap}
+/* The city sheet can grow taller than the space above the phone keyboard. */
+dialog:has(.m43-city-picker){padding-block-start:0;scroll-padding-block-start:58px}
+dialog:has(.m43-city-picker)>.line.between{position:sticky;inset-block-start:0;z-index:2;background:#fff9f0;padding-block:7px 5px}
+dialog:has(.m43-city-picker)>.line.between>[data-action=close]{min-width:44px;min-height:44px}
+
 
 #m35-editor input[aria-invalid=true]{outline:2px solid #a75542;outline-offset:2px}
 
