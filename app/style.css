@@ -542,6 +542,11 @@ nav a.on{background:#dfedf2;color:#346f88}
 /* M08: garment images remain real records over an illustrated wooden cabinet. */
 .m08-head{display:grid;grid-template-columns:69px minmax(0,1fr) 44px;gap:5px;padding:5px 13px 2px;min-height:58px;background:#fbf4eb;color:#17394b}
 .m08-head h1{font-family:inherit;font-weight:900;font-size:clamp(22px,7.1vw,34px);text-align:center;white-space:nowrap;letter-spacing:.04em}.m08-head .iconbtn{min-width:44px;min-height:44px;border-radius:16px;background:#fffaf3;color:#41758c;border-color:#ecdfd2}.m08-logo{display:grid;justify-items:center;line-height:1;min-height:44px}.m08-logo img{display:block;width:clamp(55px,16vw,68px);max-width:100%;height:44px;object-fit:contain}
+.m08-original-title{position:relative;min-width:0}
+.m08-original-title .m08-title-wordmark{display:block;width:clamp(126px,39vw,165px);max-width:100%;height:auto;max-height:38px;object-fit:contain;margin-inline:auto}
+.m08-original-title>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-scale="large"] .m08-original-title .m08-title-wordmark{display:none}
+[data-scale="large"] .m08-original-title>span{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
 .m08-main{padding:4px 13px calc(75px + env(safe-area-inset-bottom));gap:10px;background:linear-gradient(180deg,#fbf5ed 30%,#f3dfca 74%,#fff9f0);min-height:calc(100dvh - 58px)}
 .m08-glyph{width:22px;height:22px;flex:none}
 .m08-counts{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:9px}.m08-stat{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:4px;border-radius:17px;font-size:clamp(11px,3.55vw,15px);font-weight:780;text-align:center;background:#e6eff1;color:#285065}.m08-stat.wash{background:#f8e5e5;color:#884a51}.m08-stat b{font-size:clamp(18px,6vw,27px);line-height:1;font-variant-numeric:tabular-nums}.m08-stat .m08-glyph{width:clamp(22px,7vw,31px);height:auto}.m08-metric-art{width:clamp(28px,9vw,36px);height:auto;object-fit:contain;flex:none;pointer-events:none}
