@@ -650,6 +650,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m11-row{position:relative;display:flex;align-items:center;gap:8px;border:1px solid #e5d8ca;border-radius:10px;background:linear-gradient(90deg,#f7eee4,#fdf8f2);padding:0 7px;min-width:0}
 .m11-row .field{flex:1;min-width:0;display:grid;grid-template-columns:minmax(56px,41%) minmax(0,1fr);gap:6px;align-items:center;margin:0;font-weight:730;font-size:15px;white-space:nowrap;color:#3c4548}
 .m11-row .field input,.m11-row .field select{min-width:0;width:100%;min-height:29px;height:29px;padding:1px 4px;border-radius:5px;border-color:transparent;background-color:transparent;box-shadow:none;color:#263845;font-size:14px;font-weight:700}
+.m11-color-value{display:flex;min-width:0;align-items:center;gap:3px}.m11-color-value [data-m11-color]{width:16px;height:16px;border-radius:50%;background:var(--m11-color);border:1px solid #352e2226;flex:0 0 auto}.m11-color-value [data-m11-color][hidden]{display:none}
 .m11-row .field :is(select,input):focus{border-color:#82a6b9;background-color:#fff}
 .m11-row:nth-child(2) .m11-glyph,.m11-row:nth-child(3) .m11-glyph,.m11-row:nth-child(5) .m11-glyph{color:#ae785f}
 .m11-row:nth-child(4) .m11-glyph{color:#71865b}

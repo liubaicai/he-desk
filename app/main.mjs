@@ -15,7 +15,7 @@ import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineRe
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
-import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
+import {garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
@@ -5021,6 +5021,10 @@ document.addEventListener('focusin',e=>{
 });
 document.addEventListener('input',e=>{
  const input=e.target;
+ if(input.form?.id==='m11-editor'&&input.name==='color'){
+  const marker=input.form.querySelector('[data-m11-color]'),swatch=garmentColorSwatch(input.value);
+  if(marker){marker.hidden=!swatch;if(swatch)marker.style.setProperty('--m11-color',swatch);else marker.style.removeProperty('--m11-color');}
+ }
  if(input.form?.id==='m11-editor'&&input.name==='material'){
   const badge=input.form.querySelector('.m11-unconfirmed');
   if(badge)badge.hidden=!!input.value.trim();

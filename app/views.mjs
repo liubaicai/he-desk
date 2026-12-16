@@ -14,7 +14,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
+import {garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -396,6 +396,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  const purchasePanel=`<p>${tx(linked)}</p>${purchased?'':field('价格备注（元，不计入账本）','cost',row.price==null?'':row.price/100,'number','min="0" step="0.01"')}`
   +`<button class="btn tiny m11-secondary" type="submit" value="purchase">${purchased?'保存后编辑原购买记录':'保存后添加购买记录'}</button>`;
  const fitLabel=row.fit||'待复查',careLabel=row.care||'洗护待确认';
+ const swatch=garmentColorSwatch(row.color);
  return `<header class="m11-title"><a class="m11-back" href="${tx(back)}" ${shelf?'data-garment-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">‹</a><h1>确认这件衣服</h1><button class="btn m11-draft tiny" type="submit" value="draft" form="m11-editor" formnovalidate>存草稿</button></header>
  <form id="m11-editor" class="m11-form" data-form="garment" data-id="${tx(e.id)}" data-rev="${tx(editor?.revision??e._rev??0)}">
  <section class="m11-hero"><div class="m11-pair">${photo('photo','正面')}${photo('back','背面')}</div><label class="m11-name">${media('decorations/decoration-whale.svg')}<input name="name" aria-label="名称" value="${tx(row.name)}" maxlength="120" required placeholder="给衣服起个名字"></label></section>
@@ -405,7 +406,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  ${!inventory&&e.copiedFromGarment?'<p class="m11-caption">这是下一件衣物的草稿。只沿用了基本资料，照片、洗护、购买和历史都没有复制；确认后才入库。</p>':''}
  ${section('基本信息','','info',
  line('category',neutral('类别','category',cats,row.category,'待分类'))+
- line('color',field('颜色','color',row.color,'text','placeholder="可留空"'))+
+ line('color','<label class="field">颜色<span class="m11-color-value"><span data-m11-color aria-hidden="true"'+(swatch?' style="--m11-color:'+swatch+'"':' hidden')+'></span><input name="color" type="text" value="'+tx(row.color)+'" placeholder="可留空"></span></label>','m11-color')+
  line('ruler',field('尺码','size',row.size,'text','placeholder="可留空"'))+
  line('stem',neutral('季节','season',seasons,row.season))+
  line('cloth',field('材质','material',row.material,'text','placeholder="未知，可留空"')+`<span class="m11-unconfirmed"${String(row.material||'').trim()?' hidden':''}>待确认</span>`,'m11-material')+

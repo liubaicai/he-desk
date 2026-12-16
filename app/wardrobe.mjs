@@ -248,3 +248,16 @@ export function updateReminderConditions(old,next){
 export function garmentForChild(row,child,originalChild=child){
  return !!row&&(Object.hasOwn(row,'assignedChildId')?row.assignedChildId===child:child===originalChild);
 }
+
+// Display hints for named colors only. The saved value remains the user's text.
+const garmentSwatches=Object.freeze({
+ '雾蓝':'#7993a6','浅蓝':'#9bbcd8','蓝':'#4a78a8','藏青':'#28394e','深蓝':'#34557a',
+ '白':'#f8f4e9','米白':'#e9ddc4','奶白':'#f1e4cb','米':'#e5d0aa','浅灰':'#c7c6c2','灰':'#909092','黑':'#37383b',
+ '粉':'#d99da8','浅粉':'#e6b5be','紫':'#a18ab2','红':'#b85551','橙':'#d68755','黄':'#dab166',
+ '浅绿':'#adc39b','绿':'#7d9c74','卡其':'#b59a72','棕':'#97745f','咖啡':'#765c50'
+});
+export function garmentColorSwatch(value){
+ if(typeof value!=='string')return '';
+ const key=value.normalize('NFKC').trim().replace(/色$/,'');
+ return Object.hasOwn(garmentSwatches,key)?garmentSwatches[key]:'';
+}
