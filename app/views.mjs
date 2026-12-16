@@ -1302,6 +1302,7 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  const setPurchaseContext=new URLSearchParams({purchaseBookId:id}),purchaseList=bookListOrigin(q);
  const setPurchaseList=new URL(booksURL('/book-sets/'+encodeURIComponent(id),q,{from:purchaseList,batch:''}),u.origin).searchParams;
  if(priceMember)setPurchaseList.set('setPriceFrom',priceMember);
+ if(memberDetail)setPurchaseList.set('fromSetMemberDetail',memberDetail);
  if(setPurchaseList.size)setPurchaseContext.set('purchaseBookList',setPurchaseList);
  const purchaseHref=purchase?(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,!b.archived?setPurchaseContext:undefined)):
   '/spending/purchases/new?'+new URLSearchParams({bookId:id,...Object.fromEntries(setPurchaseContext)});
@@ -2336,8 +2337,9 @@ export function purchaseInventoryContext(u,kind,id){
  return {id:p.id,href:purchaseDetailURL(p.id,q,{refundId})};
 }
 function purchaseSetBack(origin,set){
- const q=new URLSearchParams(origin.params),member=setPriceMemberReturn(q,set);
+ const q=new URLSearchParams(origin.params),member=setPriceMemberReturn(q,set),memberDetail=memberDetailForSet(q,set);
  q.delete('setPriceFrom');if(member)q.set('setPriceFrom',member);
+ q.delete('fromSetMemberDetail');if(memberDetail)q.set('fromSetMemberDetail',memberDetail);
  return '/book-sets/'+encodeURIComponent(set.id)+(q.size?'?'+q:'');
 }
 function purchaseBookBack(q,purchase){
@@ -2347,7 +2349,7 @@ function purchaseBookBack(q,purchase){
  if(!bookPurchaseCanReturn(purchase,list('purchases'),books,origin.id))return '';
  const book=books.find(b=>b.id===origin.id);
  if(book?.format==='set')return purchaseSetBack(origin,book);
- const params=new URLSearchParams(origin.params);params.delete('setPriceFrom');
+ const params=new URLSearchParams(origin.params);params.delete('setPriceFrom');params.delete('fromSetMemberDetail');
  return '/books/'+encodeURIComponent(origin.id)+(params.size?'?'+params:'');
 }
 function purchaseGarmentBack(q,purchase){
