@@ -628,6 +628,25 @@ function bookshelf({url:u,canEdit}){
  `<div class="actions m03-more">${btn('管理图书',management)}${btn('想读清单','/books/wishlist?'+new URLSearchParams({shelf:sourceRecommendation}))}${btn('发现新书',recommendationLink('discover'))}</div>`;
 }
 
+function archiveBookNames(books){
+ const grouped=new Map();
+ for(const book of books)if(book.archived){
+  const key=normText(book.name),matches=grouped.get(key)||[];
+  matches.push(book);grouped.set(key,matches);
+ }
+ return grouped;
+}
+function archiveBookCopyHint(book,grouped){
+ if(!book.archived)return '';
+ const matches=grouped.get(normText(book.name))||[];
+ if(matches.length<2)return '';
+ for(const [label,value] of [['归档前位置：',x=>String(x.position||'').trim()],['ISBN ',x=>isbnKey(x.isbn)]]){
+  const text=value(book),key=normText(text);
+  if(key&&matches.filter(x=>normText(value(x))===key).length===1)return label+text;
+ }
+ const id=String(book.id),suffix=id.slice(-6);
+ return '记录 '+(matches.filter(x=>String(x.id).slice(-6)===suffix).length===1?suffix:id);
+}
 const bookRowId=id=>'book-row-'+encodeURIComponent(id);
 const managedMemberId=(set,member)=>'book-managed-member-'+encodeURIComponent(set)+'~'+encodeURIComponent(member);
 function managedMemberReturn(q,member){
@@ -662,27 +681,12 @@ function bookList({url:u,canEdit=true}){
  const memberRows=b=>(members.get(b.id)||[]).map(x=>x.linked?
    `<li id="${tx(managedMemberId(b.id,x.linked.id))}">${x.linked.archived?`<span>${tx(x.name)}</span>`:`<a href="${tx(detail(x.linked,b.id))}">${tx(x.name)}</a>`}<small>${bookInventory(x.linked)}</small></li>`:
    `<li><span>${tx(x.name)}</span><small>仅册目，未登记副本</small></li>`).join('');
- const archiveNames=new Map();
- for(const book of rows)if(book.archived){
-  const key=normText(book.name),matches=archiveNames.get(key)||[];
-  matches.push(book);archiveNames.set(key,matches);
- }
- const archiveHint=book=>{
-  if(!book.archived)return '';
-  const matches=archiveNames.get(normText(book.name))||[];
-  if(matches.length<2)return '';
-  for(const [name,value] of [['归档前位置：',x=>String(x.position||'').trim()],['ISBN ',x=>isbnKey(x.isbn)]]){
-   const text=value(book),key=normText(text);
-   if(key&&matches.filter(x=>normText(value(x))===key).length===1)return name+text;
-  }
-  const id=String(book.id),suffix=id.slice(-6);
-  return '记录 '+(matches.filter(x=>String(x.id).slice(-6)===suffix).length===1?suffix:id);
- };
+ const archiveNames=archiveBookNames(rows);
  const cards=items.map((b,i)=>{
   const set=b.format==='set',status=bookInventory(b),cover=shelfCover(b,false,i),children=members.get(b.id)||[],sub=`<span class="m20-set-tag">套装${b.setCount?' · '+tx(b.setCount)+' 册':''}</span>`;
   const label=b.archived?'曾经持有':bookReading(b)||'未标记';
   const inlineSet=set&&children.length&&!multi&&!b.archived;
-  const hint=archiveHint(b),copyHint=hint?'<small class="m20-copy-hint">'+tx(hint)+'</small>':'';
+  const hint=archiveBookCopyHint(b,archiveNames),copyHint=hint?'<small class="m20-copy-hint">'+tx(hint)+'</small>':'';
   const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${copyHint}${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
   return `<article id="${tx(bookRowId(b.id))}" class="m20-card${set?' is-set':''}${inlineSet?' m20-set-inline':''}" data-book-row="${tx(b.id)}">${multi?
   `<label class="m20-check"><input type="checkbox" name="selectedBook" data-rev="${b._rev??(b.demo?0:1)}" value="${tx(b.id)}" ${b.archived?' disabled':''} aria-label="选择 ${tx(b.name)}">${cover}${info}</label>`:
@@ -2754,7 +2758,13 @@ const archiveReasons=[['','全部原因'],['small','偏小归档'],['gifted','�
 const archiveValue=(row,kind)=>kind==='garments'&&garmentDisposition(row)||(['gifted','已送出','已送人','送出'].includes(row.archiveReason)?'gifted':['sold','已出售','出售'].includes(row.archiveReason)?'sold':row.fit==='偏小'?'small':'ordinary');
 const archiveReason=(row,kind)=>archiveReasons.find(([key])=>key===archiveValue(row,kind))[1];
 const archiveRowId=(kind,id)=>'archive-'+kind+'-'+encodeURIComponent(id);
-const archiveMatches=(row,kind,type,reason,term,textileMatch)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||(kind==='garments'?(textileMatch||garmentSearchMatcher(term))(row):[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase()))));
+function archiveBookMatches(row,term){
+ const code=isbnKey(term);
+ if(code)return isbnKey(row.isbn)===code;
+ const text=term.toLowerCase();
+ return [row.name,row.size,row.category,row.author,row.position].some(value=>String(value||'').toLowerCase().includes(text));
+}
+const archiveMatches=(row,kind,type,reason,term,textileMatch)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||(kind==='garments'?(textileMatch||garmentSearchMatcher(term))(row):archiveBookMatches(row,term)));
 const archiveWardrobeOptions={
  category:categories,season:seasons,fit:fitStates,care:careStates,sort:garmentSort.map(([key])=>key),
  bay:wardrobeBays.map(row=>row.id),wearable:['1']
@@ -2851,6 +2861,7 @@ function archive({canEdit,url}){
  ].map(row=>({kind,row})));
  const textileMatch=garmentSearchMatcher(term);
  const available=all.filter(({kind,row})=>archiveMatches(row,kind,type,reason,term,textileMatch));
+ const archiveNames=archiveBookNames(available.filter(({kind})=>kind==='books').map(({row})=>row));
  const retainedPurchases=new Set((canEdit?list('purchases'):[]).flatMap(p=>purchaseLines(p).filter(line=>line?.kind&&line.id).map(line=>line.kind+':'+line.id)));
  const filter=(key,value)=>{const q=new URLSearchParams(p);value?q.set(key,value):q.delete(key);return archiveBack(q);};
  const wardrobeScope=archiveWardrobeScope(p),bookManagement=archiveBookManagementScope(p);
@@ -2864,13 +2875,15 @@ function archive({canEdit,url}){
   const bookId=r.id,archiveScope=new URLSearchParams({bookId,...(type?{type}:{}),...(reason?{reason}:{}),...(term?{q:term}:{})});
   const memories=cloth?btn('查看回忆',wearPath({garment:r.id,archiveScope:new URLSearchParams({garmentId:r.id,...Object.fromEntries(archiveFilters(p))}).toString()}),'tiny'):
    r.format==='set'?btn('查看册目',rowURL(kind,r),'tiny'):btn('查看回忆','/reading-logs?'+new URLSearchParams({bookId,archiveScope}),'tiny');
+  const hint=cloth?'':archiveBookCopyHint(r,archiveNames);
   const anchor=archiveRowId(kind,r.id),reviewFit=canEdit&&cloth&&r.archived&&(!r.lifecycle||r.lifecycle==='在用')&&archiveValue(r,kind)==='small';
   const rowMenu=canEdit&&r.archived&&!reviewFit?'<details class="m48-row-menu" name="m48-row-menu"><summary aria-label="'+tx('管理归档：'+r.name)+'"><svg aria-hidden="true" width="20" height="12" viewBox="0 0 20 12" fill="currentColor"><circle cx="3" cy="6" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="17" cy="6" r="1.6"/></svg></summary><div class="m48-row-tools">'+
    btn('查看详情',rowURL(kind,r),'tiny')+control(cloth&&r.lifecycle&&r.lifecycle!=='在用'?'解除归档':'恢复使用','m48-review',kind+':'+r.id,'tiny')+'</div></details>':'';
   const restorePanel=reviewFit?'<aside class="m48-fit-review"><p><span aria-hidden="true">ⓘ</span>恢复前请重新确认尺码和洗护状态。</p><div>'+
    control('恢复使用','m48-review',kind+':'+r.id,'tiny primary')+btn('查看详情',rowURL(kind,r),'tiny m48-fit-detail')+'</div></aside>':'';
   return '<article class="m48-row'+(url.hash==='#'+anchor?' m48-returned':'')+'" id="'+tx(anchor)+'">'+(img(r.photo,'','m48-thumb')||'<span class="m48-thumb">'+icon(cloth?'nav-wardrobe-outline':'book-open')+'</span>')+
-   '<div class="m48-item-body"><a class="m48-item-title" href="'+tx(rowURL(kind,r))+'">'+tx(r.name)+'</a><span class="m48-tag" data-disposition="'+archiveValue(r,kind)+'">'+archiveReason(r,kind)+'</span>'+rowMenu+
+   '<div class="m48-item-body"><a class="m48-item-title" href="'+tx(rowURL(kind,r))+'"'+(hint?' aria-label="'+tx(r.name+'，'+hint)+'"':'')+'>'+tx(r.name)+'</a><span class="m48-tag" data-disposition="'+archiveValue(r,kind)+'">'+archiveReason(r,kind)+'</span>'+rowMenu+
+   (hint?'<small class="m48-copy-hint">'+tx(hint)+'</small>':'')+
    '<small>'+tx([r.category,r.size].filter(Boolean).join(' · '))+'</small>'+
    (r.archived&&isoDate(r.archivedOn)?'<small class="m48-archive-day">归档于 <time datetime="'+tx(r.archivedOn)+'">'+tx(r.archivedOn)+'</time></small>':'')+
    '<small>'+(count?(cloth?'曾穿着 ':'共读 ')+count+' 次':'历史记录继续保留')+'</small>'+
@@ -2881,7 +2894,7 @@ function archive({canEdit,url}){
  return head+'<section class="m48-hero">'+media('decorations/m48-archive-chest-original.webp','m48-chest')+
  (type==='garments'?'<h2 class="m48-wardrobe-title">小小衣服，<br>装着长大的回忆。</h2>':'<h2>把用过的好物留在回忆里</h2>')+
  '<p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
- '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+(bookManagement?'<input type="hidden" name="bookManagementArchive" value="'+tx(bookManagement.token)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
+ '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+(bookManagement?'<input type="hidden" name="bookManagementArchive" value="'+tx(bookManagement.token)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="'+(type==='books'?'书名、ISBN 或原位置':'搜索收藏箱')+'" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+
  (items||blank('这个筛选下还没有归档物品'))+

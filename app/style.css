@@ -2329,6 +2329,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m48-tabs a.on,.m48-reasons a.on{background:#3c788f;color:white}
 .m48-row{display:grid;grid-template-columns:83px minmax(0,1fr);gap:8px;min-height:93px;align-items:center;border:1px solid #eddacc;border-radius:14px;background:#fff8f1;padding:5px;box-shadow:0 2px 7px #8f604216}
 .m48-thumb{display:grid;place-items:center;width:83px;height:81px;object-fit:cover;border-radius:9px;background:#f1e1d5}
+.m48-copy-hint{overflow-wrap:anywhere}
 .m48-item-title{font-size:16px;font-weight:800;color:#3e2c22;text-decoration:none;overflow-wrap:anywhere}
 .m48-tag{margin-left:5px;border-radius:8px;background:#e4eef1;color:#3a6273;padding:1px 5px;white-space:nowrap;font-size:11px}
 .m48-tag[data-disposition=gifted]{background:#fceedf;color:#935022}
