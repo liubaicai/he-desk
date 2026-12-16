@@ -222,5 +222,5 @@ export function assetPanel(x,origin){
  <a class="btn" download href="${tx(x.preview.replace('/preview','/source'))}">下载原图（可能含原始拍摄信息）</a>
  <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>{const href=assetLink(o),name=tx(o.name||'未命名记录');return `<li>${tx(assetKinds[o.kind]||o.kind)} · ${href?link(name,assetRecordSource(href,origin,x.id),'tiny m46-asset-owner-link'):name}</li>`;}).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
  ${mediaCleanupTasks([x])}<small>清理照片不会删除内置模板。</small>
- ${button('解除引用并清理原图和预览','media-remove',x.id,'danger')}`;
+ ${button('查看这张照片的清理范围','media-remove',x.id,'danger')}`;
 }
