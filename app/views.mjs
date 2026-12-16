@@ -2136,7 +2136,9 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
  const storedPeriod=times.find(([key])=>key===(w?.period||'all'))?.[1]||'时段未记录';
  const info=example?'演示天气来源 · 12月08日09:00更新':valid?(plan?'未来计划假设':'手动输入')+' · '+storedPeriod+' · '+updated+' · 非实时预报':w?
     '历史／缓存条件 · '+tx(dateKey||'日期不明')+(w.temp!=null&&w.temp!==''?' · '+tx(w.temp)+'°C':'')+'，不会用于新建议':weatherForecastEnabled?'可查逐时预报，也可手动输入。':'未接入实时预报，可手动输入';
- const sky=type=>'<span class="m18-sky '+type+'" aria-hidden="true">'+media('decorations/decoration-sun.svg')+media('decorations/decoration-cloud.svg')+'</span>';
+ const sky=(type,reference=false)=>'<span class="m18-sky '+type+(reference?' is-reference':'')+'" aria-hidden="true">'+(reference?
+  media('decorations/m18-sky-'+(type==='cloudy'?'partly':'overcast')+'-original.webp'):
+  media('decorations/decoration-sun.svg')+media('decorations/decoration-cloud.svg'))+'</span>';
  const edit=!example&&canEdit,periods=times.map(([k,l])=>[k,({morning:'08:00—11:00',afternoon:'14:00—16:00',evening:'18:00—21:00'})[k]||l]);
  const outingArt=key=>'<span class="m18-outing-art art-'+key+'" aria-hidden="true"></span>';
  const row=(mark,html)=>'<div class="m18-row">'+(mark==='date'?'<span aria-hidden="true">📅</span>':outingArt(mark))+html+'</div>';
@@ -2145,12 +2147,12 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
  <section class="m18-hero">
   <h1>天气与出行</h1>
   ${media('decorations/m18-cottage-original.webp','m18-house')}
-  ${sky(example?'cloudy':w?.rain==='heavy'||w?.rain==='light'?'rain':valid&&w?.rain==='no'?'cloudy':'neutral')}
+  ${sky(example?'cloudy':w?.rain==='heavy'||w?.rain==='light'?'rain':valid&&w?.rain==='no'?'cloudy':'neutral',example)}
   ${edit?'<button type="button" class="m18-city" data-action="weather-city" aria-label="'+tx(city?'更换城市：'+city:'设置城市')+'"><span aria-hidden="true">📍</span><span class="m18-city-name">'+tx(city||'设置城市')+'</span><span class="m18-city-affordance" aria-hidden="true">'+(city?'更换 ›':'›')+'</span></button>':'<span class="m18-city">📍 '+tx(city||'城市未设置')+'</span>'}
   <div class="m18-temp">${valid?'<strong>'+tx(w.temp)+'<sup>°C</sup></strong><b>'+tx(example?'多云':conditions.find(x=>x[0]===w.rain)?.[1]||'降雨待确认')+'</b>':'<b>待填'+(plan?'计划条件':'天气')+'</b>'}</div>
   <p>${info}</p>
  </section>
- ${example?`<section class="m18-hours" aria-label="逐时预报演示">${[[10,19],[12,21],[14,22],[16,20]].map(([hour,temp],i)=>`<div><span>${hour}时</span>${sky(i===3?'neutral':'cloudy')}<b>${temp}°</b></div>`).join('')}</section>`:
+ ${example?`<section class="m18-hours" aria-label="逐时预报演示">${[[10,19],[12,21],[14,22],[16,20]].map(([hour,temp],i)=>`<div><span>${hour}时</span>${sky(i===3?'neutral':'cloudy',true)}<b>${temp}°</b></div>`).join('')}</section>`:
  `<div class="m18-mode-block"><div class="m18-modes" role="navigation" aria-label="天气查看范围"><a href="/weather" data-m18-mode="today" ${plan?'':'aria-current="page"'}>今天的条件</a><a href="/weather?plan=1" data-m18-mode="plan" ${plan?'aria-current="page"':''}>未来出行计划</a></div>
  ${weatherForecastEnabled?`<section class="m18-forecast"><div class="m18-no-hours">${control('查看逐时预报','weather-forecast','','tiny m18-forecast-query')}<span>需要时再查询</span></div>
   <small>只发送所选城市的粗略中心坐标和日期，不读取定位。</small><p class="m18-forecast-status" data-m18-forecast-status aria-live="polite" hidden></p>

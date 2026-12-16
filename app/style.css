@@ -1004,6 +1004,7 @@ main.m18-main{min-height:100svh;gap:11px;padding:8px 10px calc(15px + env(safe-a
 .m18-hours{border-radius:18px;background:#fff9f2;border:1px solid #fffaf3;box-shadow:0 3px 6px #ba845825;padding:6px 4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .m18-hours>div{display:grid;justify-items:center;align-content:center;line-height:1.08;min-height:70px;border-left:1px solid #f0e4d9;gap:2px}.m18-hours>div:first-child{border:0}.m18-hours b{font-size:21px}
 .m18-sky{position:relative;display:block;width:40px;height:30px}.m18-sky img{position:absolute;width:85%;height:100%;object-fit:contain;bottom:-6%;left:0}.m18-sky img:first-child{width:74%;height:88%;right:-3%;left:auto;top:-6%}.m18-sky img:last-child{filter:drop-shadow(0 2px 1px #879baa33)}.m18-sky.neutral img:first-child,.m18-sky.rain img:first-child{display:none}.m18-sky.rain img:last-child{filter:brightness(.78) saturate(.55)} 
+.m18-sky.is-reference img:only-child{display:block;inset:0;width:100%;height:100%;filter:none;object-fit:contain;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-composite:intersect}
 .m18-mode-block{display:grid;gap:3px}
 .m18-no-hours{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 8px;padding-inline:10px;background:#fff8ef;border-radius:11px;color:#685f58;font-size:.8125rem}
 .m18-no-hours span{min-width:0;overflow-wrap:anywhere}
