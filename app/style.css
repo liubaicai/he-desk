@@ -1394,6 +1394,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m29-head h1{font-size:clamp(17px,5.45vw,24px);color:#28586b;white-space:nowrap;font-weight:900}
 .m29-art{position:absolute;right:0;top:0;width:clamp(100px,39vw,155px);height:auto;pointer-events:none;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 10%),linear-gradient(to bottom,#000 83%,transparent);mask-composite:intersect}
 .m29-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:relative;z-index:3}
+.m29-date-error{margin:0;color:#9a3b2d;font-size:.86rem;line-height:1.35}
 .m29-picker>summary{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;list-style:none;border-radius:22px;border:1px solid #ebdbca;background:#fffaf3;min-height:44px;font-size:clamp(10px,3vw,13px);color:#5f5146}
 .m29-picker>summary::-webkit-details-marker{display:none}.m29-picker>summary::after{content:"▾";color:#85766b}.m29-picker>summary span{max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.m29-picker svg,.m29-picker img{width:16px;height:16px;color:#518297;flex:none}
 .m29-picker[open]>summary{background:#e7f2f4;border-color:#a8ccd0}.m29-filter-body{display:grid;gap:8px;position:absolute;z-index:1;top:calc(100% + 6px);inset-inline:0;padding:12px;border:1px solid #e6d6c5;background:#fffbf5;box-shadow:0 8px 22px #52362030;border-radius:13px}

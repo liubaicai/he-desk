@@ -4300,6 +4300,17 @@ async function submitted(e){
   u.searchParams.set('year',validYear(o.year)?o.year:prior.year);go(u.pathname+u.search);return;
  }
  if(m==='reading-filter'){
+  const status=f.querySelector('[data-m29-date-error]');
+  if(status){
+   const {from,to}=f.elements;
+   for(const field of [from,to]){field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}
+   const invalid=o.from&&!isoDate(o.from)?from:o.to&&(!isoDate(o.to)||o.from&&o.from>o.to)?to:null;
+   if(invalid){
+    status.hidden=false;status.textContent=invalid===to&&o.from>o.to?'结束日期不能早于开始日期。已保留原筛选。':'请输入有效日期。已保留原筛选。';
+    invalid.setAttribute('aria-invalid','true');invalid.setAttribute('aria-describedby',status.id);invalid.focus();return;
+   }
+   status.hidden=true;
+  }
   const p=new URLSearchParams(context.url.search);
   if(Object.hasOwn(o,'readingScope')){
    for(const k of ['bookId','editionId','returnTo'])p.delete(k);
