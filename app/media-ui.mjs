@@ -1,6 +1,6 @@
 import {assetRecordSource,assetPhotoAnchor} from './asset-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
-import {tx,pic,one,list as records} from './store.mjs';
+import {tx,pic,one,list as records,deadlineSignal} from './store.mjs';
 import {garmentEditorURL} from './capture.mjs';
 import {bookDraftContinuationLink} from './books.mjs';
 import {wardrobeOriginURL} from './wardrobe.mjs';
@@ -19,8 +19,14 @@ export async function info(path,data,signal,headers){
 }
 export async function storeImage(source,preview,scope){
  const head=new DataView(new ArrayBuffer(4));head.setUint32(0,preview.size);
- const r=await fetch('/api/media',{method:'POST',...(scope?{headers:{'x-he-record-scope':scope}}:{}),body:new Blob([head.buffer,preview,source],{type:'application/octet-stream'})});
- const x=await r.json();if(!r.ok)throw Error(x.error);return x.preview;
+ const signal=deadlineSignal(60000);
+ try{
+  const r=await fetch('/api/media',{method:'POST',signal,...(scope?{headers:{'x-he-record-scope':scope}}:{}),body:new Blob([head.buffer,preview,source],{type:'application/octet-stream'})});
+  const x=await r.json();if(!r.ok)throw Error(x.error);return x.preview;
+ }catch(error){
+  if(signal.aborted)throw Error('等待照片保存超时，请检查连接后重试。');
+  throw error;
+ }
 }
 const cover=(url,alt='')=>pic(url)?`<img src="${pic(url)}" alt="${tx(alt)}" loading="lazy">`:'';
 const taskName=j=>one(j.kind,j.target)?.name||'家庭素材';
