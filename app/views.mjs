@@ -1544,6 +1544,7 @@ export function catalogWishlistDetailSource(q,edition){
 }
 const catalogWishlistDetailBack=(q,edition)=>catalogWishlistDetailSource(q,edition)?.back||'';
 const catalogWishParam=(q,edition)=>catalogWishlistDetailBack(q,edition)?q.get('wishDetail'):'';
+const catalogCoverPlaceholder=stem=>'<span class="'+stem+'-cover catalog-cover-placeholder">'+icon('book-open')+'<small>封面待补</small></span>';
 function wishlist({url:u,canEdit}){
  const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);
  const rows=list('wishlist').filter(x=>wishlistInFilter(x,f)&&(!query||normText(x.name).includes(query))),catalogOrigin=wishCatalogReturn(u.searchParams);
@@ -1563,13 +1564,13 @@ function wishlist({url:u,canEdit}){
   const owned=w.ownedId&&historicalBook(w.ownedId),paid=w.status==='已购买',deferred=wishDeferred(w),edition=w.editionId&&one('editions',w.editionId);
   const exactISBN=wishlistExactISBN(w),copies=!paid&&exactISBN?list('books').filter(b=>wishlistMatchingCopy(w,b,exactISBN)):[],same=copies.length>0;
   const cents=Number.isSafeInteger(w.referencePrice)?w.referencePrice:edition?.referencePrice;
-  const photo=img(w.photo||edition?.photo,'','m53-cover')||'<span class="m53-cover">'+icon('book-open')+'</span>';
+  const photo=img(w.photo||edition?.photo,'','m53-cover')||catalogCoverPlaceholder('m53');
   const anchor=wishlistAnchor(w.id),scope={...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{}),...(shelf===null?{}:{wishShelf:shelf})};
   const rowCatalogOrigin=catalogOrigin?.params.get('wishEntry')===w.id?Object.fromEntries(catalogOrigin.params):{};
   const catalogLink=anchor&&wishlistHasCatalog(w,edition)?'/catalog/books/'+encodeURIComponent(edition.id)+'?'+
    new URLSearchParams({wishDetail:new URLSearchParams({fromWishlist:w.id,...scope,...rowCatalogOrigin})}):'';
   const cover=catalogLink?'<a class="m53-catalog-cover" href="'+tx(catalogLink)+'" aria-label="'+tx('查看馆外书目：'+w.name)+'">'+photo+
-   '<span aria-hidden="true">'+icon('chevron-right')+'</span></a>':photo;
+   '<span class="m53-catalog-arrow" aria-hidden="true">'+icon('chevron-right')+'</span></a>':photo;
   const ownedOrigin=wishlistOriginBook(owned)&&paid&&anchor?new URLSearchParams({from:'wishlist',wishId:w.id,...scope,...rowCatalogOrigin}):null;
   const check='/books/check?'+new URLSearchParams({q:exactISBN||w.name,...(anchor?{fromWishlist:w.id,...scope,...rowCatalogOrigin,...(copies.length>1?{showCopies:'1'}:{})}:{})});
   const matchOrigin=anchor?'?'+new URLSearchParams({from:'wishlist-match',wishId:w.id,...scope,...rowCatalogOrigin}):'';
@@ -1650,7 +1651,7 @@ function catalogDetail({id,url,canEdit}){
  const compareParams=new URLSearchParams([['left',compareBookRef('catalog',id)],...evidenceParams('compare')]);
  const checkBefore=bookEvidenceURL('/books/check',evidenceParams('check'),null,{q:ref});
  if(matches.length===1)compareParams.set('right',compareBookRef('owned',matches[0].id));
- const cover=img(e.photo,'','m54-cover')||'<span class="m54-cover">'+icon('book-open')+'</span>';
+ const cover=img(e.photo,'','m54-cover')||catalogCoverPlaceholder('m54');
  return head(wishHead)+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/m54-bookshelf-original.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
  '<small>ISBN：'+tx(e.isbn||'未填写')+'</small><span>'+tx(tag||'主题待定')+' · '+age+'</span></div></section>'+
  '<section class="m54-band"><strong>馆外书目</strong> · 未计入家庭库存与账本</section>'+

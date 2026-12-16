@@ -2532,8 +2532,8 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m53-row{display:grid;grid-template-columns:91px minmax(0,1fr);gap:8px;align-items:start;min-height:93px;padding:6px;border-radius:13px;background:#fff9f4;border:1px solid #edddcf;box-shadow:0 2px 7px #89573314}
 .m53-cover{display:grid;place-items:center;border-radius:9px;width:91px;height:auto;aspect-ratio:8/9;object-fit:contain;background:#f1e3d8}
 .m53-catalog-cover{display:block;position:relative;border-radius:9px}
-.m53-catalog-cover>span{position:absolute;inset:auto 4px 4px auto;display:grid;place-items:center;width:21px;height:21px;border:1px solid #fffaf0;border-radius:50%;background:#fff4e5;color:#3d5b69;box-shadow:0 1px 3px #3c2a2547;pointer-events:none}
-.m53-catalog-cover>span .icon{width:13px;height:13px}
+.m53-catalog-cover>.m53-catalog-arrow{position:absolute;inset:auto 4px 4px auto;display:grid;place-items:center;width:21px;height:21px;border:1px solid #fffaf0;border-radius:50%;background:#fff4e5;color:#3d5b69;box-shadow:0 1px 3px #3c2a2547;pointer-events:none}
+.m53-catalog-cover>.m53-catalog-arrow .icon{width:13px;height:13px}
 .m53-title{display:flex;align-items:flex-start;gap:4px}.m53-title h2{font-size:16px;line-height:1.15;margin:0;overflow-wrap:anywhere}
 .m53-heart{margin-left:auto;min-width:44px;min-height:44px;flex:none;background:none!important;border:none!important;color:#c56e55;padding:0 6px;font-size:15px}
 .m53-heart.is-paused{color:#756b60;font-size:19px}
@@ -2630,6 +2630,8 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m54-head a{width:34px;height:34px;background:#fffaf2;border-color:#f4e9db}
 .m54-display{position:relative;display:grid;place-items:center;height:clamp(132px,47vw,190px);overflow:hidden;margin-bottom:3px;}
 .m54-display .m54-cover{position:absolute;z-index:2;bottom:9%;width:58%;height:91%;background:#dae9eb;box-shadow:2px 4px 8px #83604e33;border-radius:7px;object-fit:contain}
+.catalog-cover-placeholder{display:grid;place-items:center;align-content:center;gap:5px;padding:5px;text-align:center;color:#4b6571}
+.catalog-cover-placeholder>small{font-size:.76rem;line-height:1.12;overflow-wrap:anywhere}
 .m54-display .m54-shelf{position:absolute;bottom:0;width:100%;height:clamp(15px,4.6vw,21px);object-fit:fill;pointer-events:none}
 .m54-display .m54-plant,.m54-display .m54-rabbit{position:absolute;width:19%;bottom:8%;left:1%;pointer-events:none;z-index:1}
 .m54-display .m54-rabbit{left:auto;right:2%;width:14%}
