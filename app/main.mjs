@@ -59,6 +59,13 @@ function setEditorStatus(f,text,review=false){
 function keepEditor(f,editor){
  return {key:editor.key,revision:editor.revision,values:garmentEditorPatch(garmentEditorInput(Object.fromEntries(new FormData(f))),editor.row),configure:f.elements.configure.checked,review:editor.review};
 }
+function hasUnsavedGarmentEditor(f,editor,saved){
+ const retained=keepEditor(f,editor);
+ const fields=saved?.fields&&typeof saved.fields==='object'&&!Array.isArray(saved.fields)?saved.fields:{};
+ const configure=!!(saved?.configure??editor.row.editorConfigure);
+ return [...new Set([...Object.keys(fields),...Object.keys(retained.values)])]
+  .some(key=>(fields[key]??'')!==(retained.values[key]??''))||retained.configure!==configure;
+}
 function updateEditorPhotoRevision(mode,before,after){
  const inv=mode==='edit';
  if(editorMemory?.key===editKey(inv,after.id)&&editorMemory.revision===baseRev(before))editorMemory.revision=baseRev(after);
@@ -1979,6 +1986,15 @@ async function click(e){
    if(f?.dataset.saving){pop('正在保存家庭偏好，请等结果。');return;}
    if(f?.dataset.m43Initial&&f.dataset.m43Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('偏好有未保存的修改，要离开吗？'))return;
   }
+  if(context.page?.id==='M11'&&link.matches('.m11-back')&&!link.hasAttribute('data-garment-draft-return')){
+   const f=app.querySelector('#m11-editor'),editor=context.editor;
+   if(f?.dataset.saving){pop('正在保存这件衣物，请等结果。');return;}
+   if(f&&editor){
+    const draft=editor.inventory&&one('drafts',garmentEditDraftId(editor.id));
+    const saved=isGarmentEditDraft(draft,editor.id)?draft:null;
+    if(hasUnsavedGarmentEditor(f,editor,saved)&&!confirm('衣物有未保存的资料，要离开这页吗？'))return;
+   }
+  }
   if(context.page?.id==='M35'&&link.matches('.m35-head a')){
    const form=app.querySelector('#m35-editor');
    if(form?.dataset.saving==='yes'){pop('正在保存这笔购买，请等保存结果。');return;}
@@ -1997,13 +2013,8 @@ async function click(e){
    const f=garmentDraftReturn&&app.querySelector('#m11-editor'),editor=current.editor;
    if(camera.busy||f?.dataset.saving||app.querySelector('#m23-editor[aria-busy="true"]')){pop('正在保存录入资料，请稍等。');return;}
    if(f&&editor){
-    const retained=keepEditor(f,editor);
     const prior=editDraft&&one('drafts',editDraft),saved=isGarmentEditDraft(prior,current.id)?prior:null;
-    const fields=saved?.fields&&typeof saved.fields==='object'&&!Array.isArray(saved.fields)?saved.fields:{};
-    const configure=!!(saved?.configure??editor.row.editorConfigure);
-    const dirty=[...new Set([...Object.keys(fields),...Object.keys(retained.values)])]
-     .some(key=>(fields[key]??'')!==(retained.values[key]??''));
-    if((dirty||retained.configure!==configure)&&!confirm('衣物有未保存的资料，要返回草稿箱吗？'))return;
+    if(hasUnsavedGarmentEditor(f,editor,saved)&&!confirm('衣物有未保存的资料，要返回草稿箱吗？'))return;
    }
    const back=bookDraftReturn?bookDraftShelfBack:m52DraftBack,active=()=>context===current&&link.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
    link.setAttribute('aria-busy','true');
