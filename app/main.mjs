@@ -9,7 +9,7 @@ import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
 import {priceBatchLimit,directBackfillEditReturn,bookPurchaseCanReturn} from './price-backfill.mjs';
 import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn,bookSetReadingReturn,todayReadingReturn} from './book-history.mjs';
-import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
+import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin,outfitCreateGarmentOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin,purchaseGarmentOrigin} from './ledger.mjs';
@@ -2033,13 +2033,14 @@ async function saveOutfitEdit(f,intent){
   }
   if(!active())return;
   outfitMemory=null;
-  const id=encodeURIComponent(saved.id),detail='/outfits/'+id+outfitSource(current.url);
+  const id=encodeURIComponent(saved.id),garmentFrom=outfitCreateGarmentOrigin(current.url),garmentId=current.url.searchParams.get('garmentId');
+  const origin=outfitListOrigin(current.url)||(garmentFrom&&outfitIds(saved).includes(garmentId)?'/outfits?'+new URLSearchParams({garmentId,garmentFrom}):'');
+  const detail='/outfits/'+id+(garmentFrom&&origin?'?'+new URLSearchParams({outfitList:origin}):outfitSource(current.url));
   if(intent==='try'){
    try{await refreshOutfits(active,deadlineSignal(8000));}
    catch{if(active()){go(detail);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
    if(!active())return;
    const latest=one('outfits',saved.id);
-   const origin=outfitListOrigin(current.url);
    if(!latest){go(origin||'/outfits');pop('保存后，这套搭配已不在列表。');return;}
    const select=tryOnSelection(new URLSearchParams({outfitId:saved.id}),key=>one('garments',key),()=>latest,false);
    go('/try-on?'+new URLSearchParams({outfitId:saved.id,tryReturn:'detail',...(origin?{outfitList:origin}:{}),...(select.issue||!select.selection.length?{replace:'1'}:{})}));
@@ -2433,7 +2434,8 @@ async function click(e){
    const q=context.outfitEditor;if(q?.busy)break;
    readOutfitFields(q);
    if(q&&outfitInputChanged(q)&&!confirm('返回会丢弃本页未保存的修改。确定返回吗？'))break;
-   if(history.state?.internal){discardHistoryEditor=context;history.back();}else go(v);break;
+   if(!context.id&&outfitCreateGarmentOrigin(context.url)){outfitMemory=null;go(v);}
+   else if(history.state?.internal){discardHistoryEditor=context;history.back();}else go(v);break;
   }
   case 'm11-review':{
    const current=context,f=document.querySelector('#m11-editor'),editor=current.editor,session=userFlow.session;

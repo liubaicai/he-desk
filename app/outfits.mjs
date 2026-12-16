@@ -3,6 +3,9 @@ import {canWear,wearReason,ownedSlots,seasons,fitSnapshot,outfitListOrigin,garme
 export const editorSlots=[['top','上装'],['bottom','下装'],['shoes','鞋袜'],['onepiece','连体衣'],['outer','外套'],['headwear','帽子']];
 const keyOf=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
 export {outfitListOrigin} from './wardrobe.mjs';
+// Directly opened from a wardrobe item, distinct from an explicit collection origin.
+export const outfitCreateGarmentOrigin=u=>u?.pathname==='/outfits/new'&&!outfitListOrigin(u)&&!u.searchParams.has('ids')
+ ?garmentDetailOriginReturn(u.searchParams):'';
 export const outfitSource=u=>{const v=outfitListOrigin(u);return v?'?outfitList='+encodeURIComponent(v):'';};
 export const outfitIds=row=>Array.isArray(row?.garmentIds)?row.garmentIds:[];
 export const sameOutfitIds=(a,b)=>a.length===b.length&&a.every((id,i)=>id===b[i]);
