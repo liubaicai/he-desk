@@ -3260,7 +3260,8 @@ function restoreBookEditorView(form,viewState){
  if(field){field.value=viewState.query;applyBookCopyQuery(group);}
 }
 async function saveBookEditor(f,data,mode){
- const scope=context,id=f.dataset.id,fresh=f.dataset.draft==='yes',rev=Number(f.dataset.rev),subject=one(fresh?'drafts':'books',id);
+ if(f.dataset.refreshing){pop('正在核对原书，核对后可再保存。');return;}
+ const scope=context,session=userFlow.session,id=f.dataset.id,fresh=f.dataset.draft==='yes',rev=Number(f.dataset.rev),subject=one(fresh?'drafts':'books',id);
  const box=f.querySelector('.m23-status'),status=box.firstElementChild,reload=box.querySelector('[data-m23-refresh]');
  const report=t=>{box.hidden=false;status.textContent=t;};
  const isbn=f.elements.isbn;
@@ -3334,12 +3335,17 @@ async function saveBookEditor(f,data,mode){
   if(e.status===409&&(!e.bookData?.reason||e.bookData.reason==='revision')){
    reload.hidden=false;
    reload.onclick=async()=>{
-    reload.disabled=true;
+    const active=()=>context===scope&&session===userFlow.session&&f.isConnected;
+    if(!active()||reload.disabled||f.dataset.refreshing)return;
+    const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+    f.dataset.refreshing='yes';reload.disabled=true;
     try{
+     await refreshExactBooks([id],active,captureScope);
+     if(fresh&&!one('books',id))await refreshDraftReturn(id,captureScope,active,'books');
+     if(!active())return;
+     if(fresh&&one('books',id)){report('这份草稿已入库。当前填写仍保留，请回书架核对原书。');reload.hidden=true;return;}
+     if(!one(fresh?'drafts':'books',id)){report('这条记录已不在当前列表，当前填写仍保留。请回书架核对。');reload.hidden=true;return;}
      const pending=editorSnapshot(f),names=[...new Set([...initial,...pending].map(([k])=>k))].filter(k=>editorTouched(initial,pending,k));
-     await refreshBookEditor();
-     if(context!==scope)return;
-     if(!one(fresh?'drafts':'books',id)){report('这条记录已不在当前列表，请回书架核对。');reload.hidden=true;return;}
      const editorView=bookEditorViewState(f);render(false);
      const next=document.querySelector('#m23-editor');if(!next)return;
      restoreBookEditorView(next,editorView);
@@ -3354,7 +3360,8 @@ async function saveBookEditor(f,data,mode){
      }
      updateBookEditor(next);applyBookCopyQuery(next.querySelector('.m23-link-copies'));
      const panel=next.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent=conflicts.length?'已读回最新版本和照片。你改过的字段仍显示你的输入；部分字段也被他人修改，请核对后再保存。':'已读回最新版本和照片，并保留你改过的字段。请核对后重新提交。';
-    }catch(err){report(err.message);}finally{reload.disabled=false;}
+    }catch{if(active())report('暂时未能核对原记录，本页填写仍保留。');}
+    finally{delete f.dataset.refreshing;if(reload.isConnected)reload.disabled=false;}
    };
   }
  }finally{resume();}
