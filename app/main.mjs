@@ -1272,13 +1272,19 @@ async function familyAction(a,b,v){
   const address=loginAddress(email.value),item=loginState(address);
   if(item.pending||item.retry>Date.now()||f.dataset.verifying)return;
   userFlow.address=email.value;item.pending=true;delete item.error;delete item.verifyError;
+  const started=Date.now();
   updateCode();
   try{
-   const x=await familyRequest('code',{email:address});
+   const x=await familyRequest('code',{email:address},deadlineSignal(8000));
    const t=Date.now();item.retry=t+(x.retryAfter??60)*1000;item.expires=t+(x.validFor??600)*1000;
    if(f.isConnected&&loginAddress(email.value)===address)f.elements.code.value='';
   }catch(e){
-   item.error=e.status?e.message:'暂时无法发送，请检查网络后重试';
+   if(e.status)item.error=e.message;
+   else{
+    // Delivery may have taken effect even when this browser missed the reply.
+    item.error='没收到发送确认。如果已收到验证码，可以直接填写；未收到请在倒计时结束后重发。';
+    item.retry=Math.max(item.retry||0,started+60000);
+   }
    if(e.retryAfter>0)item.retry=Date.now()+e.retryAfter*1000;
    if(e.status===503)item.expires=0;
   }finally{delete item.pending;updateCode();}
