@@ -2144,7 +2144,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m46-tabs .chip{padding:0 3px;min-height:44px;display:grid;place-items:center;text-align:center;background:#f6e6d7;color:#3e4950;border:0;font-weight:750;font-size:13px}
 .m46-tabs .chip.on{background:#3d798e;color:#fff}
 .m46-card,.m46-retain{border:1px solid #ecdbcd;border-radius:13px;padding:7px 9px;background:#fff9f3;box-shadow:0 2px 7px #97664411}
-.m46-card h2,.m46-retain h2{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:15px}
+.m46-task-link.btn{min-height:44px}.m46-card h2,.m46-retain h2{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:15px}
 .m46-card h2 img{width:17px;height:17px}.m46-card p,.m46-retain p,.m46-owners{margin:3px 0 6px;font-size:12px;color:#5b6c77}
 .m46-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .m46-photos article{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:5px;align-items:start;min-height:83px;position:relative;border:1px solid #eedfd2;border-radius:10px;padding:4px;background:#fcf5ed}
