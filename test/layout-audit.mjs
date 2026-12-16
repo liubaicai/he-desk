@@ -16,7 +16,23 @@ export async function createLayoutAudit({command,evaluate}){
    .filter(e=>{const r=e.getBoundingClientRect();
     return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&(r.left< -1||r.right>innerWidth+1)&&!scroller(e);})
    .map(e=>e.tagName);
-  return {viewport:innerWidth,document:document.documentElement.scrollWidth,spillingControls:spill.length};
+  // A small box is a review lead, not a failure: some CSS hit areas extend
+  // past the box, and inline links and genuinely obscured controls are skipped.
+  const hit=(e,x,y)=>e.contains(document.elementFromPoint(x,y));
+  const seen=new Set(),touch=[];
+  for(const e of main.querySelectorAll('button:not(:disabled),a.btn[href],header a[href],summary')){
+   const r=e.getBoundingClientRect();
+   if(!r.width||!r.height||r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||scroller(e))continue;
+   if(r.width>=44&&r.height>=44)continue;
+   const x=r.x+r.width/2,y=r.y+r.height/2;
+   if(!hit(e,x,y))continue;
+   if([[-21,-21],[-21,21],[21,-21],[21,21]].every(([dx,dy])=>hit(e,x+dx,y+dy)))continue;
+   // Selectors are diagnostic hints without recording control values or hrefs.
+   const selectorHint=e.localName+(e.classList[0]?'.'+e.classList[0]:'');
+   if(seen.has(selectorHint))continue;seen.add(selectorHint);
+   touch.push({control:selectorHint,width:Math.floor(r.width*10)/10,height:Math.floor(r.height*10)/10});
+  }
+  return {viewport:innerWidth,document:document.documentElement.scrollWidth,spillingControls:spill.length,touch};
  })()`);
  return {
   async sample(path){
@@ -39,7 +55,10 @@ export async function createLayoutAudit({command,evaluate}){
    const measured=[...seen.values()].filter(p=>new Set(p.results.map(x=>x.viewport)).size===2);
    return {widths:[320,390],measuredPages:measured.length,registeredPages:specs.length,
     notMeasured:specs.map(p=>p.id).filter(id=>!measured.some(m=>m.id===id)),
-    overflow:measured.filter(p=>p.results.some(r=>r.document>r.viewport+1||r.spillingControls>0))};
+    overflow:measured.filter(p=>p.results.some(r=>r.document>r.viewport+1||r.spillingControls>0))
+     .map(p=>({id:p.id,route:p.route,results:p.results.map(({touch,...r})=>r)})),
+    compactControlCandidates:measured.flatMap(p=>p.results.filter(r=>r.touch.length).map(r=>({id:p.id,viewport:r.viewport,controls:r.touch})))};
+
   }
  };
 }

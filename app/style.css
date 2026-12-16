@@ -647,7 +647,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m11-name input:focus{background:#fff;border-color:#81a1b2}
 .m11-glyph{width:21px;height:21px;flex:0 0 21px;color:#4f788c}
 .m11-fold{border:1px solid #ded2c6;border-radius:14px;background:#f9f3ea;box-shadow:0 1px 3px #8c6f5725;min-width:0;overflow:hidden}
-.m11-fold summary,.m11-fit summary{list-style:none;display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:32px;padding:3px 10px;cursor:pointer;color:#263845;line-height:1.15;font-size:15px;font-weight:800}
+.m11-fold summary,.m11-fit summary{list-style:none;display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:44px;padding:3px 10px;cursor:pointer;color:#263845;line-height:1.15;font-size:15px;font-weight:800}
 .m11-fold summary::-webkit-details-marker,.m11-fit summary::-webkit-details-marker{display:none}
 .m11-fold summary span,.m11-fit summary span{flex:auto}
 .m11-fold summary small{font-size:12px;color:#746d67;font-weight:600}
@@ -685,7 +685,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m11-next input::before{content:"";width:17px;height:17px;left:2px;top:2px;border-radius:50%;background:#fff;position:absolute;box-shadow:0 1px 3px #4c5b65}
 .m11-next input:checked{background:#507b90;border-color:#507b90}
 .m11-next input:checked::before{left:19px}
-.m11-confirm.btn.primary{width:100%;min-height:42px;margin:2px 0 0;border-radius:26px;font-size:19px;font-weight:800;background:linear-gradient(135deg,#537f92,#416d82);color:#fff;border:1px solid #477083;box-shadow:0 3px 5px #976d5133}
+.m11-confirm.btn.primary{width:100%;min-height:44px;margin:2px 0 0;border-radius:26px;font-size:19px;font-weight:800;background:linear-gradient(135deg,#537f92,#416d82);color:#fff;border:1px solid #477083;box-shadow:0 3px 5px #976d5133}
 .m11-confirm span{display:inline-grid;place-items:center;color:#3c7085;background:#fffaf4;border-radius:50%;width:21px;height:21px;line-height:1;margin-right:7px}
 .m11-caption{font-size:11px;text-align:center;color:#74665d;margin:2px 0 0}
 @media(max-width:345px){.m11-title{grid-template-columns:45px minmax(0,1fr) 54px}.m11-title h1{font-size:20px}.m11-unconfirmed{left:61px}.m11-fit summary span{font-size:11px}}
