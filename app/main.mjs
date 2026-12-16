@@ -4649,6 +4649,9 @@ async function submitted(e){
  }
  if(['m39-profile','m39-measure','m39-measure-revise'].includes(m)){
   if(f.dataset.saving)return;
+  if(context.m39Saving){pop('正在保存宝宝资料或测量，请等结果。');return;}
+  const newMeasurement=m==='m39-profile'?app.querySelector('#m39-add form[data-form=m39-measure]'):null;
+  if(newMeasurement?.m39Receipt){pop('请先核对上次的测量保存结果。');return;}
   const birth=f.elements.birth;
   if(m==='m39-profile'&&birth?.type==='text'&&!setupBirthIsValid(birth.value)){
    birth.setAttribute('aria-invalid','true');
@@ -4656,6 +4659,7 @@ async function submitted(e){
    birth.focus();return;
   }
   const target=context,correction=m==='m39-measure-revise',measurement=m!=='m39-profile',locked=[];
+  target.m39Saving=f;
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');
   const pending=document.createElement('p');pending.className='m39-save-state';pending.setAttribute('role','status');pending.textContent=measurement?'正在保存测量，请稍等。':'正在保存资料，请稍等。';f.append(pending);
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
@@ -4712,27 +4716,29 @@ async function submitted(e){
    if(!recovered){
     await reloadFamily();
     const newest=editorChildProfileScope(),newestSession=userFlow.session;
-    if(measurement&&newest&&context===target)
+    if((measurement||newMeasurement)&&newest&&context===target)
      await loadEditorChildProfile(newest,before.id,()=>context===target&&userFlow.session===newestSession&&editorChildProfileScope()===newest,deadlineSignal(9000));
    }
    if(context!==target)return;
-   if(!measurement)go('/settings');
+   const currentSession=userFlow.session;
+   const sameScope=scope===JSON.stringify([currentSession.mode,currentSession.account?.id,currentSession.mode==='local'?null:currentSession.account?.home,childProfile(state.settings).id]);
+   const pendingMeasurement=correction?app.querySelector('#m39-add form[data-form=m39-measure]'):newMeasurement;
+   const measurementFields=['date',...measurementKeys].map(key=>pendingMeasurement?.elements[key]).filter(Boolean);
+   const measurementDraft=sameScope&&pendingMeasurement?.dataset.child===before.id&&!pendingMeasurement.dataset.saving&&!pendingMeasurement.m39Receipt
+    &&measurementFields.some(field=>field.value!==field.defaultValue)
+    ?measurementFields.map(field=>[field.name,field.value]):[];
+   if(!measurement&&!measurementDraft.length)go('/settings');
    else{
     // Read unsaved sibling fields immediately before repainting; do not replay untouched old profile data.
-    const sibling=document.getElementById('m39-profile'),focused=sibling?.contains(document.activeElement)?document.activeElement:null;
+    const sibling=measurement?document.getElementById('m39-profile'):null,focused=sibling?.contains(document.activeElement)?document.activeElement:null;
     const dirty=sibling?[...sibling.elements].filter(field=>{
      if(!field.name||!('value'in field)||field.disabled)return false;
      const original=field.tagName==='SELECT'?Array.from(field.options).find(o=>o.defaultSelected)?.value??field.options[0]?.value:field.defaultValue;
      return field.value!==original;
     }).map(field=>[field.name,field.value]):[];
-    const newMeasurement=correction?document.querySelector('#m39-add form[data-form=m39-measure]'):null;
-    const currentSession=userFlow.session;
-    const sameScope=scope===JSON.stringify([currentSession.mode,currentSession.account?.id,currentSession.mode==='local'?null:currentSession.account?.home,childProfile(state.settings).id]);
-    const measurementDraft=sameScope&&newMeasurement?.dataset.child===before.id&&!newMeasurement.dataset.intent&&!newMeasurement.dataset.saving&&!newMeasurement.m39Receipt
-     ?['date',...measurementKeys].map(key=>newMeasurement.elements[key]).filter(field=>field&&field.value!==field.defaultValue).map(field=>[field.name,field.value]):[];
-    const wasExpanded=measurementDraft.length&&newMeasurement.closest('details').open;
+    const wasExpanded=measurementDraft.length&&pendingMeasurement.closest('details').open;
     const focusName=focused?.name,start=focused?.selectionStart,end=focused?.selectionEnd;
-    render(!focusName&&!(correction&&sameScope));
+    render(!focusName&&!(correction&&sameScope)&&!measurementDraft.length);
     if(measurementDraft.length){
      const nextMeasurement=document.querySelector('#m39-add form[data-form=m39-measure]');
      if(nextMeasurement?.dataset.child===before.id){
@@ -4740,6 +4746,7 @@ async function submitted(e){
        nextMeasurement.elements[key].value=value;
        syncM39TemporalField(nextMeasurement.elements[key]);
       }
+      if(pendingMeasurement.dataset.intent)nextMeasurement.dataset.intent=pendingMeasurement.dataset.intent;
       nextMeasurement.closest('details').open=wasExpanded;
      }
     }
@@ -4753,7 +4760,7 @@ async function submitted(e){
      if(focus){focus.focus({preventScroll:true});if(typeof start==='number')focus.setSelectionRange(start,end);}
     }
     const history=document.getElementById('m39-history');
-    if(history){
+    if(history&&measurement){
      history.open=true;
      if(correction&&sameScope&&!focusName){
       const edited=[...history.querySelectorAll('[data-action=m39-revise]')].find(button=>button.dataset.value===payload.measurementId);
@@ -4761,9 +4768,10 @@ async function submitted(e){
      }
     }
    }
-   pop(correction?'测量已更正':measurement?'测量已保存':recovered?'已核对宝宝资料':'资料已保存');
+   pop(correction?'测量已更正':measurement?'测量已保存':measurementDraft.length?'宝宝资料已保存。测量输入已保留，尚未提交。':recovered?'已核对宝宝资料':'资料已保存');
   }catch(error){report((error.status?error.message+'。本页输入保留。':error.message)||'未能保存，当前输入仍保留。');}
   finally{
+   if(target.m39Saving===f)delete target.m39Saving;
    delete f.dataset.saving;f.removeAttribute('aria-busy');pending.remove();
    for(const field of locked)field.disabled=false;
   }
