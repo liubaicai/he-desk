@@ -1665,6 +1665,15 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m33-footer .m33-add{position:relative}.m33-footer .m33-add::after{content:"";position:absolute;right:-.32em;top:-.35em;width:1.03em;height:1.04em;background:url('/assets/decorations/m33-add-rays-original.webp') center/contain no-repeat;pointer-events:none}
 @media(max-width:340px){.m33-head{min-height:76px}.m33-entry{padding-inline:6px}.m33-entry-body{gap:6px}.m33-badge{padding-inline:5px}.m33-entry-head time,.m33-no-date{padding-inline:6px}.m33-type{gap:3px}}
 
+[data-scale=large] .m33-tools summary,[data-scale=large] .m33-type,[data-scale=large] .m33-topic-options>a{font-size:16px}
+[data-scale=large] .m33-type{min-width:0;white-space:normal;text-align:center}
+[data-scale=large] .m33-entry-body:not(.no-photo){grid-template-columns:minmax(62px,28%) minmax(0,1fr)}
+[data-scale=large] .m33-detail h3{font-size:19px}
+[data-scale=large] .m33-copy p{font-size:16px;line-height:1.42;-webkit-line-clamp:4}
+[data-scale=large] .m33-related a,[data-scale=large] .m33-badge,[data-scale=large] .m33-count{font-size:14px}
+[data-scale=large] .m33-entry-head>a{min-width:0;white-space:normal}
+[data-scale=large] .m33-footer .m33-add{font-size:20px}
+
 /* M34 · signed purchase and refund rows, aligned with the paper mobile design. */
 .m34-main{padding:0 12px calc(86px + env(safe-area-inset-bottom));gap:9px;min-height:100dvh;min-width:0;background:radial-gradient(ellipse at 13% 17%,#f7e6d6,transparent 42%),#fdf4eb;color:#3c413f}
 .m34-head{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;text-align:center;min-height:53px;background:none;padding:4px 0 0;isolation:isolate}
