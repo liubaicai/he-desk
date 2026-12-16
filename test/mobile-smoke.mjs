@@ -1855,7 +1855,8 @@ try{
  };
  await putWardrobe('settings','home',{demo:false});
  await open('/wardrobe','衣柜里还没有衣服',shelfOrigin);
- assert.equal(await js('document.querySelector(".m08-actions .primary").getAttribute("href")'),'/wardrobe/items/new');
+ assert.equal(await js('document.querySelector(".m08-actions .primary").pathname'),'/wardrobe/items/new');
+ assert.equal(await js('new URL(document.querySelector(".m08-actions .primary").href).searchParams.get("from")'),'cabinet');
  const gear=(name,file,category,season='春秋',other={})=>({name,photo:file?'/assets/samples/garments/sample-garment-'+file+'-thumb.webp':'',category,season,fit:'合身',care:'可穿',...other});
  const cabinetBroken='/assets/samples/garments/m08-missing-test.webp';
  const neutralCabinetPhoto=await js(`(()=>{const c=document.createElement('canvas');c.width=160;c.height=120;const x=c.getContext('2d');
