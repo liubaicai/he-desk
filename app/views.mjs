@@ -2375,7 +2375,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
  const outingArt=key=>'<span class="m18-outing-art art-'+key+'" aria-hidden="true"></span>';
  const row=(mark,html)=>'<div class="m18-row">'+(mark==='date'?'<span aria-hidden="true">📅</span>':outingArt(mark))+html+'</div>';
  const initially=example?dateKey:plan?(valid?dateKey:tomorrow(today)):today;
- return `<div class="m18-head">${example?btn(icon('back')+'<span class="visuallyhidden">返回天气</span>','/weather','m18-back'):control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m18-back')}<span>${media('decorations/decoration-whale.svg')}<b>小鲸成长屋</b><small>M18</small></span></div>
+ return `<div class="m18-head">${example?btn(icon('back')+'<span class="visuallyhidden">返回天气</span>','/weather','m18-back'):control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m18-back')}<span>${img(A+'decorations/m18-wordmark-original.webp','小鲸成长屋')}<small>M18</small></span></div>
  <section class="m18-hero">
   <h1>天气与出行</h1>
   ${media('decorations/m18-cottage-original.webp','m18-house')}
