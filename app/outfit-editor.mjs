@@ -50,6 +50,7 @@ export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
  if(!e||id&&!e.prior)return top+`<div class="card empty"><h2>没找到这套搭配</h2><a class="btn tiny" href="/outfits">返回搭配收藏</a></div>`;
  const f=e.fields,z=editorPieces(e),bad=z.filter(x=>x.why).length,extras=z.some(x=>['onepiece','outer','headwear'].includes(x.slot)),moreLabel=z.filter(x=>['onepiece','outer','headwear'].includes(x.slot)).length;
  const other=z.filter(x=>x.slot==='other'),show=z.slice(0,6);
+ const threePiece=show.length===3&&show.every((piece,i)=>piece.slot===['top','bottom','shoes'][i]);
  const knownSeason=f.season&&!seasons.includes(f.season)?[f.season]:[];
  const ready=bad?'有 '+bad+' 件不可穿':z.length?'当前可穿':'还没选择';
  return top+`<form data-form="outfit" id="m15-editor" data-id="${tx(id||'')}">
@@ -63,7 +64,7 @@ export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
     ${tx(e.issue||'')}${e.stale?ctrl('载入最新搭配','m15-review','','tiny'):''}${e.detachWeather?ctrl('不关联天气，继续编辑','m15-detach-weather','','tiny'):''}${e.undo?ctrl('撤销移除','m15-undo','','tiny'):''}</div>
    <section class="m15-tray" aria-label="搭配组合预览">
     <b class="m15-tray-tag ${bad?'is-warning':''}"><i aria-hidden="true">${bad?'!':z.length?'✓':'+'}</i>${ready}</b>
-    ${show.length?`<div class="m15-pieces" data-count="${show.length}">${show.map(p=>editorThumb(p)).join('')}</div>`:'<p class="m15-tray-empty">选好衣物，就能在这里预览搭配</p>'}
+    ${show.length?`<div class="m15-pieces" data-count="${show.length}"${threePiece?' data-layout="classic"':''}>${show.map(p=>editorThumb(p)).join('')}</div>`:'<p class="m15-tray-empty">选好衣物，就能在这里预览搭配</p>'}
     ${z.length>show.length?`<small class="m15-more-count">另有 ${z.length-show.length} 件</small>`:''}
    </section>
    <h2 class="m15-slot-heading">从家中真实衣物选择</h2>
