@@ -2868,6 +2868,17 @@ function childSettings({id,url,canEdit}){
  const editable=canEdit?'':' disabled',nativeMonth=canEdit&&setupNativeMonth();
  const photo=media(childAvatarArtwork(profile.avatarPreset),'m39-avatar');
  const sorted=[...profile.history].sort((a,b)=>b.date.localeCompare(a.date));
+ const perDay=new Map(),positionByDay=new Map();
+ for(const row of sorted)perDay.set(row.date,(perDay.get(row.date)||0)+1);
+ const measurementHistoryRow=row=>{
+  const order=(positionByDay.get(row.date)||0)+1;
+  positionByDay.set(row.date,order);
+  const known=isoDate(row.date),duplicate=known&&perDay.get(row.date)>1;
+  const date=known?'<time datetime="'+tx(row.date)+'">'+tx(readingDateText(row.date))+'</time>':'<span>日期未知</span>';
+  const ordinal=duplicate?'<small>同日记录 '+order+'</small>':'';
+  const title='更正 '+(known?row.date:'日期未知')+(duplicate?' 的第 '+order+' 条测量':' 的测量');
+  return '<div class="m39-history-row"><div class="m39-history-head"><span class="m39-history-date">'+date+ordinal+'</span><button type="button" class="btn tiny m39-revise" data-action="m39-revise" data-value="'+tx(row.id)+'" aria-label="'+tx(title)+'">更正</button></div><div class="m39-values">'+dimensions(row)+'</div></div>';
+ };
  const last=sorted[0]||profile,head=isoDate(last.date)?'最近测量 · '+readingDateText(last.date):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
  const dimensions=(row,mode)=>measurementKeys.map((k,i)=>{
   if(mode==='top'&&i>=2||mode==='more'&&i<2)return '';
@@ -2892,7 +2903,7 @@ function childSettings({id,url,canEdit}){
  '<button class="btn primary" type="submit">保存测量</button></form></details></section>'+
  '<details class="m39-fold"><summary>'+icon('compare')+'肩宽等更多尺寸'+icon('chevron-down')+'</summary><div class="m39-values">'+(dimensions(last,'more')||'<p>暂未填写，可在新增测量中补充。</p>')+'</div></details>'+
  '<details id="m39-history" class="m39-fold"><summary>'+icon('book-open')+'查看测量历史（'+sorted.length+'）'+icon('chevron-down')+'</summary>'+
- (sorted.map(row=>'<div class="m39-history-row"><div class="m39-history-head">'+(isoDate(row.date)?'<time datetime="'+tx(row.date)+'">'+tx(readingDateText(row.date))+'</time>':'<span>日期未知</span>')+'<button type="button" class="btn tiny m39-revise" data-action="m39-revise" data-value="'+tx(row.id)+'" aria-label="'+tx('更正 '+row.date+' 的测量')+'">更正</button></div><div class="m39-values">'+dimensions(row)+'</div></div>').join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
+ (sorted.map(measurementHistoryRow).join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
  '<a class="m39-model" href="/avatar">'+icon('stage')+'<span>宝宝形象与 3D 模型<small>测量更新不会覆盖旧模型</small></span>'+icon('chevron-right')+'</a>'+
  (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit"><span aria-hidden="true">✓</span> 保存资料</button>':'');
 }

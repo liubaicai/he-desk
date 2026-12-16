@@ -2892,7 +2892,8 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 
 .m26-local-cover{display:grid;gap:8px}.m26-local-cover p{margin:0;line-height:1.45}.m26-local-cover [data-cover-status]{color:#43617a}.m26-local-cover [data-cover-result]:empty{display:none}
 
-.m39-revision-panel{display:grid;gap:6px}.m39-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:10px}.m39-history-head .m39-revise{min-width:44px;min-height:44px}.m39-revision-panel [data-m39-revise-status]:empty{display:none}.m39-revision-panel [data-m39-revise-status]{color:#a04733}
+.m39-revision-panel{display:grid;gap:6px}.m39-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:10px}.m39-history-head .m39-revise{min-width:44px;min-height:44px}
+.m39-history-date{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}.m39-history-date small{font-size:.8em;color:#725747}.m39-history-head .m39-revise{flex:none}.m39-revision-panel [data-m39-revise-status]:empty{display:none}.m39-revision-panel [data-m39-revise-status]{color:#a04733}
 
 /* Keep form actions in the visible viewport when the layout viewport did not resize. */
 .m15-bottom,.m09-dock{bottom:var(--keyboard-dock-gap,0px)}
