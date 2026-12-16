@@ -400,13 +400,18 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-38%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;width:88px;padding:8px 1px 0;border-radius:18px;color:#583722;font-weight:800;line-height:1.08;text-align:center}
 .m04-node-art{position:absolute;left:50%;top:-19px;transform:translateX(-50%) rotate(-6deg);height:37px;width:37px;object-fit:contain;filter:drop-shadow(0 2px 2px #49391761)}
 .m04-node:nth-of-type(even) .m04-node-art{transform:translateX(-50%) rotate(7deg)}
-.m04-node-name{position:relative;min-width:65px;padding:4px 8px;border:1px solid #a97441;border-radius:15px;background:linear-gradient(#fff1ca,#f2c68a);box-shadow:0 2px 4px #61441857,inset 0 1px #fff8de;font-size:14px}
+.m04-node-name{position:relative;min-width:65px;padding:4px 8px;border:1px solid #a97441;border-radius:15px;background:linear-gradient(#fff1ca,#f2c68a);box-shadow:0 2px 4px #61441857,inset 0 1px #fff8de;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.m04-node-name::before{content:"";flex:none;width:15px;height:15px;background:url("/assets/decorations/m04-node-glyphs-original.webp") var(--node-glyph,0%) center/600% 100% no-repeat;pointer-events:none}
+.m04-node[data-node="认知"]{--node-glyph:20%}.m04-node[data-node="情绪"]{--node-glyph:40%}.m04-node[data-node="感官"]{--node-glyph:60%}.m04-node[data-node="生活"]{--node-glyph:80%}.m04-node[data-node="艺术"]{--node-glyph:100%}
 .m04-node small{position:relative;font-size:9px;color:#4e392f;background:#fffbefd9;max-width:84px;border-radius:8px;padding:1px 4px;line-height:1.15;text-wrap:balance}
 .m04-node[data-lit=yes] .m04-node-art{filter:drop-shadow(0 0 4px #ffde65) drop-shadow(0 2px 2px #49391761)}
 .m04-node[data-lit=yes] .m04-node-name{border-color:#b17929;background:linear-gradient(#fff7bf,#ffd57d)}
 .m04-node[data-lit=yes] small{background:#eef4db;color:#354f33;box-shadow:0 0 0 1px #879b594d}
 .m04-node.selected .m04-node-name{box-shadow:0 0 0 2px #fff1a7,0 2px 9px #61341775}
-.m04-node:focus-visible{outline:3px solid #225f7a;outline-offset:3px;z-index:2}
+/* Keep a lower branch's raised sticker from stealing the hit area of the branch above it. */
+.m04-node:is([data-node="语言"],[data-node="认知"]){z-index:3}
+.m04-node:is([data-node="情绪"],[data-node="感官"]){z-index:2}
+.m04-node:focus-visible{outline:3px solid #225f7a;outline-offset:3px;z-index:4}
 .m04-card{background:#fff9f2;border-color:#ead5ba;box-shadow:0 3px 7px #8a5c3e22;padding:9px}
 .m04-feature{display:flex;align-items:center;gap:10px;margin-bottom:5px}
 .m04-feature h2{font-size:17px;color:#1a5068;overflow-wrap:anywhere}
