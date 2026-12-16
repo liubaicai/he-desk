@@ -40,7 +40,7 @@ const manifest=await manifestRead;
 let startupBlocked=false,publicHelpOnly=false;
 let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,weatherForecastLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer,childProfilePageLoad;
-let camera={pending:{}},editorMemory,outfitMemory,historyEditorMemory,discardHistoryEditor;
+let camera={pending:{}},editorMemory,outfitMemory,historyEditorMemory,photoCaptureHistoryMemory,discardHistoryEditor;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
 const editKey=(inventory,id)=>[userFlow.session.account?.home||'local',userFlow.session.account?.id||'',inventory?'item':'draft',id].join('\u001f');
 function editorView(scope){
@@ -140,7 +140,7 @@ function clearInviteShare(){userFlow.inviteId=null;userFlow.inviteLink=null;user
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
 function go(href,{replace=false,m46Selection}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
- historyEditorMemory=null;discardHistoryEditor=null;
+ historyEditorMemory=null;photoCaptureHistoryMemory=null;discardHistoryEditor=null;
  if(!replace)rememberMediaScroll(to);
  history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search+to.hash);
  render(true,m46Selection);
@@ -605,7 +605,7 @@ window.addEventListener('popstate',event=>{
  const readingForm=context?.page?.id==='M30'&&app.querySelector('form[data-form=reading]');
  const wearForm=context?.page?.id==='M17'&&app.querySelector('form[data-form=wear]');
  const weatherForm=context?.page?.id==='M18'&&app.querySelector('form[data-form=weather]');
- const bookCapturePage=context?.page?.id==='M21'&&camera.kind==='books';
+ const photoCapturePage=context?.page?.id==='M21'&&camera.kind==='books'||context?.page?.id==='M10'&&camera.kind==='garments';
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
@@ -639,12 +639,20 @@ window.addEventListener('popstate',event=>{
  }else if(weatherForm&&next.url.href!==context.url.href){
   const snapshot=!explicit&&keepWeatherHistory(weatherForm);
   historyEditorMemory=snapshot?historyValues('weather',snapshot):null;
- }else if(bookCapturePage&&next.url.href!==context.url.href){
-  const capture=keepBookCaptureHistory();
-  historyEditorMemory=capture?historyValues('book-capture',capture):null;
+ }
+ if(photoCapturePage&&next.url.href!==context.url.href){
+  const capture=keepPhotoCaptureHistory();
+  photoCaptureHistoryMemory=capture?historyValues('photo-capture',capture):null;
+ }
+ const captureHeld=photoCaptureHistoryMemory;
+ let photoCaptureReturn;
+ if(captureHeld&&(captureHeld.session!==userFlow.session||captureHeld.scope!==tabScope()))photoCaptureHistoryMemory=null;
+ else if(captureHeld&&next.url.href===captureHeld.href){
+  photoCaptureHistoryMemory=null;
+  if(['M10','M21'].includes(next.page?.id))photoCaptureReturn=captureHeld.values;
  }
  const held=historyEditorMemory;
- let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,weatherReturn,bookCaptureReturn;
+ let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,weatherReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -657,7 +665,6 @@ window.addEventListener('popstate',event=>{
   if(held.kind==='reading'&&next.page?.id==='M30')readingReturn=held.values;
   if(held.kind==='wear'&&next.page?.id==='M17')wearReturn=held.values;
   if(held.kind==='weather'&&next.page?.id==='M18')weatherReturn=held.values;
-  if(held.kind==='book-capture'&&next.page?.id==='M21')bookCaptureReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
    if(!next.id||latest){
@@ -683,8 +690,8 @@ window.addEventListener('popstate',event=>{
   restoreWearHistory(wearReturn);
  if(weatherReturn&&context?.page?.id==='M18'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreWeatherHistory(weatherReturn);
- if(bookCaptureReturn&&context?.page?.id==='M21'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
-  restoreBookCaptureHistoryNotice(bookCaptureReturn);
+ if(photoCaptureReturn&&['M10','M21'].includes(context?.page?.id)&&context.url.href===captureHeld.href&&captureHeld.session===userFlow.session&&captureHeld.scope===tabScope())
+  restorePhotoCaptureHistoryNotice(photoCaptureReturn);
 });
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -942,16 +949,16 @@ function photoStatus(c,key){
  const name=captureSlots(c.kind).find(([k])=>k===key)?.[1]||'照片';
  return c.pending[key]?(c.pending[key].saved?'已上传，等待写入记录':name+'已选 · 待保存'):src?name+'已保存':'';
 }
-function keepBookCaptureHistory(){
+function keepPhotoCaptureHistory(){
  const target=camera.target;
  if(!target||target.mode==='missing'||camera.busy||camera.uncertainDraft||camera.uncertainRetake)return null;
  const picked=Object.values(camera.pending).some(photo=>!photo.saved)||Object.keys(camera.uploads).length>0;
  // Retain only a notice marker, never a File, blob URL, recognized text, or draft write.
- return picked?{mode:target.mode,id:target.row?.id||'',hadTitle:!!camera.coverTitle}:null;
+ return picked?{kind:camera.kind,mode:target.mode,id:target.row?.id||'',hadTitle:!!camera.coverTitle}:null;
 }
-function restoreBookCaptureHistoryNotice(held){
- const target=camera.target,notice=app.querySelector('.m21-status');
- if(!notice||target?.mode!==held.mode||(target.row?.id||'')!==held.id)return;
+function restorePhotoCaptureHistoryNotice(held){
+ const target=camera.target,notice=app.querySelector('[data-m10-status]');
+ if(!notice||camera.kind!==held.kind||target?.mode!==held.mode||(target.row?.id||'')!==held.id)return;
  notice.textContent=held.hadTitle?'先前选的封面和暂用书名未存草稿，请重新选图或直接输入书名。':
   '先前选的照片未存草稿，请重新选择。已保存的照片不受影响。';
 }
