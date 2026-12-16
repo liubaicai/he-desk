@@ -4,7 +4,11 @@ import {ledgerSum,demoPurchaseRows,todayInHouse,refundHistory} from './ledger.mj
 export const A='/assets/';
 export const tx = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const day=todayInHouse;
-export const uid = () => crypto.randomUUID();
+export const uid = () => {
+ if(typeof globalThis.crypto?.randomUUID!=='function')
+  throw Error('这里暂不能创建新记录。请在支持此功能的浏览器里用可信 HTTPS 打开。');
+ return globalThis.crypto.randomUUID();
+};
 export const bookPic = p => A+'samples/books/sample-book-'+p+'-thumb.webp';
 export const garmentPic=demoGarmentPhoto;
 const today=day();

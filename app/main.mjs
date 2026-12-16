@@ -2875,7 +2875,7 @@ async function click(e){
     const w=one('wishlist',v);if(!usable(w)){changed();return;}
     let d=findDraft();
     if(!d){
-     const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+     const hash=await wishDigest(v);
      const id='wish-draft-'+Array.from(hash.slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
      if(!active())return;
      try{d=await save('drafts',{id,kind:'books',name:w.name,isbn:w.isbn||'',tag:w.tag,photo:w.photo,wishlistId:v,created:day(),updated:day(),_rev:0},{optimistic:true,signal:deadlineSignal(8000)});}
@@ -3161,6 +3161,8 @@ async function draft(kind,extra={},step='review'){
     delete c.uncertainRetake;
    }
    if(!d&&!savedRetake){
+    // Allocate the new draft identity before any photo leaves this page.
+    if(mode!=='edit')c.draftId ||= row?.id||uid();
     for(const [key,p] of snapshot){
      try{
       if(!active())return;
@@ -3195,7 +3197,6 @@ async function draft(kind,extra={},step='review'){
     if(savedRetake)pop('照片已更新');return;
    }
    if(!d){
-    c.draftId ||= row?.id||uid();
     let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),
      ...(kind==='garments'&&!row?{childId:c.childId}:{}),...row,...prepared,updated:day(),id:c.draftId};
     if(kind==='books'&&value.editionSelection?.cover&&Object.hasOwn(c.pending,'photo')){
@@ -3251,6 +3252,11 @@ async function draft(kind,extra={},step='review'){
    c.busy=false;if(current===context){showPhoto();captureBusy(c);}
  }
 }
+async function wishDigest(value){
+ const subtle=globalThis.crypto?.subtle;
+ if(typeof subtle?.digest!=='function')throw Error('这里暂不能保存新的想读记录或草稿。请用可信 HTTPS 打开。');
+ return new Uint8Array(await subtle.digest('SHA-256',new TextEncoder().encode(value)));
+}
 async function addWish(x,scope,{edition=false}={}){
  if(edition){
   const existing=catalogWishlistMatch(x,list('wishlist'));
@@ -3258,7 +3264,7 @@ async function addWish(x,scope,{edition=false}={}){
  }
  const identity=isbnKey(x.isbn)||(edition?'catalog\0'+x.id:[normText(x.name),normText(x.author)].filter(Boolean).join(':'));
  if(!identity)throw Error('请先填写书名');
- const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity)));
+ const digest=await wishDigest(identity);
  if(context!==scope)return null;
  const id='wish-'+Array.from(digest.slice(0,12),v=>v.toString(16).padStart(2,'0')).join('');
  const fields=Object.fromEntries(['name','isbn','author','tag','photo','edition','notes'].filter(k=>x[k]).map(k=>[k,x[k]]));
