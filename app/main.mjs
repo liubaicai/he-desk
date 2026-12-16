@@ -11,7 +11,7 @@ import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOn
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
-import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,hasGrowthTheme,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
+import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
@@ -4636,7 +4636,9 @@ async function submitted(e){
     const fallback=new URLSearchParams(outside&&editionKnown?{editionId:r.editionId}:r.bookId?{bookId:r.bookId}:{});
     const fromEditor=r.bookId&&bookEditReadingReturn(q,r.bookId,key=>one('books',key));
     const nodeReturn=growthNodeReturn(readingPage.url);
-    if(previous&&nodeReturn&&Object.hasOwn(r,'growthTheme')&&(r.growthTheme===''||hasGrowthTheme(r.growthTheme))&&r.growthTheme!==q.get('nodeId')){
+    const selectedTheme=observationTheme(r.growthTheme),sourceFocus=observationNodeFocus(q,q.get('nodeId'));
+    if(previous&&nodeReturn&&Object.hasOwn(r,'growthTheme')&&(r.growthTheme===''||selectedTheme)&&
+       (selectedTheme?.tag!==q.get('nodeId')||sourceFocus&&selectedTheme?.observationFocus!==sourceFocus)){
      const view=new URL(readingPage.url);view.searchParams.set('mode','view');
      go(view.pathname+view.search,{replace:true});
      pop(r.growthTheme?'已保存，成长主题已改为「'+r.growthTheme+'」':'已保存，这条共读不再关联成长主题');

@@ -87,9 +87,10 @@ export function readingGrowthTheme(row,book){
 }
 export function growthEvidence(reading,observations,books=[],childId){
  const byBook=new Map(books.map(b=>[b.id,b]));
- const events=[...childReading(reading,childId).map(r=>({...r,kind:'reading',
-   tag:readingGrowthTheme(r,byBook.get(r.bookId))})),
-  ...childReading(observations,childId).map(o=>({...o,kind:'observation'}))].sort(evidenceDate);
+ const events=[...childReading(reading,childId).map(r=>{
+  const choice=readingGrowthTheme(r,byBook.get(r.bookId)),theme=observationTheme(choice);
+  return {...r,kind:'reading',tag:theme?.tag||'',growthFocus:theme?.observationFocus||''};
+ }),...childReading(observations,childId).map(o=>({...o,kind:'observation'}))].sort(evidenceDate);
  const nodes=growthThemes.map(tag=>{
   const sources=events.filter(x=>x.tag===tag);
   const read=sources.filter(x=>x.kind==='reading'),observed=sources.filter(x=>x.kind==='observation');

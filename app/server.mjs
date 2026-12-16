@@ -563,7 +563,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           let readingValues, readingSignature, editionToCreate;
           if(readingForm){
             try{readingValues=readingInput(x);}catch(e){return json(res,422,{error:e.message});}
-            if(x.growthTheme!=null&&x.growthTheme!==''&&x.growthTheme!=='inherit'&&!hasGrowthTheme(x.growthTheme))
+            if(x.growthTheme!=null&&x.growthTheme!==''&&x.growthTheme!=='inherit'&&!observationTheme(x.growthTheme))
               return json(res,422,{error:'请选择有效的成长主题'});
             const creating=req.headers['if-match']==='"0"';
             if(creating){

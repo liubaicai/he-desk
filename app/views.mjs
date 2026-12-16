@@ -740,7 +740,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const {purchase,parent:setPurchase}=linkedBookPurchase(list('purchases'),books,id);
  const set=books.filter(x=>x.format==='set'&&Array.isArray(x.members)&&x.members.some(m=>m?.bookId===id));
  const price=setPurchase?'套装购买 · 不单独计账':purchase?linePayment(purchase,'books',id,n=>'¥'+(n/100).toFixed(2)):'价格待补';
- const growth=[...new Set([b.tag,...reading.map(x=>readingGrowthTheme(x,booksById.get(x.bookId)))].filter(hasGrowthTheme))];
+ const growth=[...new Set([b.tag,...reading.map(x=>readingGrowthTheme(x,booksById.get(x.bookId)))].filter(x=>observationTheme(x)))];
  const catalog=b.editionId?one('editions',b.editionId):null;
  const linked=catalog&&isbnKey(b.isbn)&&isbnKey(b.isbn)===isbnKey(catalog.isbn)?catalog:null;
  const unverifiedLink=!!b.editionId&&!linked;
@@ -755,7 +755,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  ${media('decorations/m24-detail-vine-original.webp','m24-plant')}${media('backgrounds/bg-book-detail-original-shelf.webp','m24-plush')}
  <div class="m24-cover-wrap">${media('backgrounds/bg-book-detail-original-pedestal.webp','m24-pedestal')}${img(b.photo,b.name,'m24-cover')}<div class="m24-cover m24-empty"${pic(b.photo)?' hidden':''}>${icon('book-closed')}<span data-m24-cover-message>封面待补</span></div></div>
  <div class="m24-meta"><h2>${tx(b.name)}</h2><p>${tx([b.edition||b.medium,b.author].filter(Boolean).join(' · ')||'版本与作者待补')}</p>
- ${growth.length?`<div class="m24-tags">${growth.map(tag=>`<a href="/growth/nodes/${encodeURIComponent(tag)}">${growthIcon(tag)}${tx(tag)}</a>`).join('')}</div>`:''}
+ ${growth.length?`<div class="m24-tags">${growth.map(tag=>{const chosen=observationTheme(tag);return '<a href="'+tx(growthNode(chosen.tag,chosen.observationFocus))+'">'+growthIcon(chosen.tag)+tx(tag)+'</a>';}).join('')}</div>`:''}
  <div class="m24-stock"><p><span aria-hidden="true">⌂</span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
  ${purchase?`<a href="/spending/purchases/${encodeURIComponent(purchase.id)}"><span aria-hidden="true">◇</span><strong>${tx(price)}</strong></a>`:set.length?`<a href="/book-sets/${encodeURIComponent(set[0].id)}">整套购买 · 到套装主记录补充</a>`:`<p><span aria-hidden="true">◇</span>${price}</p>`}</div></div></section>
  <section class="m24-reading"><h2>${media('decorations/m24-reading-book-original.webp')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
@@ -877,7 +877,7 @@ function bookReadingHistory({url:u,canEdit=true}){
   // Keep historical details without assuming an ISBN that was not recorded.
   const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
   return `<article class="item m29-item">${cover}<a class="m29-entry" href="${tx(to)}">
-   <div class="m29-title"><h3>《${tx(title)}》</h3>${hasGrowthTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
+   <div class="m29-title"><h3>《${tx(title)}》</h3>${observationTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
    <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':unrecordedVersion?'<span>版本未记录</span>':''}</div>
    <div class="m29-meta"><span>${m29Glyph('person')}${tx(r.caregiver||'陪读者未记')}</span><span class="m29-mood${mood==='喜欢'||mood==='很喜欢'?' liked':''}">${mood==='喜欢'||mood==='很喜欢'?'♥':'♡'} ${tx(mood)}</span><span>${m29Glyph('clock')}${tx(minutes)}</span></div></a></article>`;
  };
@@ -1392,7 +1392,8 @@ function reading({id,url:u,canEdit=true}){
 
  const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
  const theme=r?readingGrowthTheme(r,r.bookId&&target&&!target.archived?target:null):target?.tag;
- const themeLink=hasGrowthTheme(theme)?btn(growthIcon(theme)+tx(theme),growthNode(theme),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
+ const growthTarget=observationTheme(theme);
+ const themeLink=growthTarget?btn(growthIcon(growthTarget.tag)+tx(theme),growthNode(growthTarget.tag,growthTarget.observationFocus),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
  const meaning=(label,v)=>`<div><dt>${label}</dt><dd>${tx(v||'未记录')}</dd></div>`;
  if(r&&(!canEdit||q.get('mode')==='view')){
   const summary=meaning('共读日期',r.date)+meaning('图书来源',r.source||'自有')+meaning('阅读进度',r.progress)+meaning('孩子喜好',r.mood)+meaning('时长',r.minutes>0?r.minutes+' 分钟':'')+meaning('陪读者',r.caregiver);
@@ -1439,7 +1440,7 @@ function reading({id,url:u,canEdit=true}){
   picker('时长与陪读者 <small>· 选填</small>',m30Symbol('clock'),field('时长（分钟，可留空）','minutes',emptyDuration,'number','min="1" max="1440"')+field('陪读者','caregiver',r?.caregiver,'text','maxlength="40" placeholder="如：妈妈陪读"'))+
   picker('家长评价 <small>· 选填</small>',m30Symbol('pencil'),area('家长评价','parentReview',r?.parentReview))+
   picker('页码、角色与趣事 <small>· 选填</small>',icon('book-open'),field('页码','pages',r?.pages,'text','maxlength="80"')+field('角色','characters',r?.characters,'text','maxlength="120"')+area('这次的趣事','notes',r?.notes))+
-  picker('关联成长主题',media('decorations/decoration-sprout.svg'),themeLink+select('主题','growthTheme',[['inherit','随书目主题'],['','不关联'],...growthThemes],growthChoice));
+  picker('关联成长主题',media('decorations/decoration-sprout.svg'),themeLink+select('主题','growthTheme',[['inherit','随书目主题'],['','不关联'],...observationChoices],growthChoice));
  return mast+hero+`<form data-form="reading" data-id="${tx(r?.id||'')}" data-rev="${r?._rev??(r?.demo?0:r?1:0)}" class="m30-editor">
  ${sourcePick}${body}
  <p class="m30-status" data-m30-status role="status" aria-live="polite" hidden></p>
@@ -1515,7 +1516,7 @@ function growth({canEdit}){
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }
 function growthDetail({id,url:u,canEdit}){
- const focus=canEdit?observationNodeFocus(u.searchParams,id):'';
+ const focus=observationNodeFocus(u.searchParams,id);
  const parentQ=growthNodeParams(u,id);parentQ.delete('focus');parentQ.delete('nodeId');
  const back=focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):growthTimelineReturn(u)||'/growth';
  const focusQ=new URLSearchParams(parentQ);focusQ.set('focus','自然观察');
@@ -1527,7 +1528,7 @@ function growthDetail({id,url:u,canEdit}){
  const q=growthNodeParams(u,id);if(!focus)q.delete('focus');q.set('mode','view');
  const bip=exactGrowthBook;
  const related=new Map(),snapshot=record=>`《${tx(record.name||'未命名图书')}》`;
- for(const entry of focus?[]:node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
+ for(const entry of focus?node.read.filter(event=>event.growthFocus===focus):node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
  const year=day().slice(0,4);
  const calendar=date=>{
   if(!isoDate(date))return '日期未填';
@@ -1547,7 +1548,7 @@ function growthDetail({id,url:u,canEdit}){
   <div><h3>${title}</h3><p>${tx(desc)}</p></div>
   ${btn((read?'查看阅读':'查看观察')+arrow,href,'primary m31-view')}</div></article>`;
  };
- const sources=node.sources.filter(e=>focus?e.kind==='observation'&&observationThemeChoice(e)===focus:e.kind==='reading'||canEdit);
+ const sources=node.sources.filter(e=>(e.kind==='reading'||canEdit)&&(!focus||(e.kind==='reading'?e.growthFocus:observationThemeChoice(e))===focus));
  const labels=[...(sources.some(x=>x.kind==='observation'&&x.evidence==='tried')?['尝试过']:[]),
   ...(sources.some(x=>x.kind==='reading')?['接触过']:[]),
   ...(sources.some(x=>x.kind==='observation'&&x.evidence!=='tried')?['家长观察']:[])];
@@ -1556,7 +1557,7 @@ function growthDetail({id,url:u,canEdit}){
  ${media('decorations/m31-growth-shelf-original.webp','m31-hero-shelf')}<h1>成长节点详情</h1></div>`;
  const exact=[...related.values()];
  const actionText=icon('book-open')+' 看看相关书籍';
- const bookAction=focus?btn(actionText,'/bookshelf?'+new URLSearchParams({tag:id}),'m31-books'):exact.length===1?btn(actionText,exact[0].href,'m31-books'):
+ const bookAction=focus&&!exact.length?btn(actionText,'/bookshelf?'+new URLSearchParams({tag:id}),'m31-books'):exact.length===1?btn(actionText,exact[0].href,'m31-books'):
   `<details class="m31-book-list"><summary class="btn m31-books">${actionText}</summary>
    ${exact.length?exact.map(x=>item(x.book.name,x.href,x.outside?'馆外书目':'家中藏书',x.book.photo)).join(''):
     `<p>${node.read.length?'历史共读仍保留，没有可确认的当前版本。':'还没有关联图书。'}</p>${btn('去书架找这类书','/bookshelf?'+new URLSearchParams({tag:id}),'tiny')}`}</details>`;
@@ -1564,8 +1565,8 @@ function growthDetail({id,url:u,canEdit}){
  `<section class="m31-status"><div class="m31-status-band">${media('decorations/decoration-leaf.svg')}<h2>${tx(title)}</h2><span class="growth-badges">${(labels.length?labels:['尚待探索']).map((x,i)=>`<small>${i===0?'<i aria-hidden="true">'+(labels.length?'✓':'·')+'</i>':''}${x}</small>`).join('')}</span></div><p>${tx(meaning)}</p></section>
  <p class="m31-caution"><b aria-hidden="true">i</b>节点不代表能力掌握，仅记录孩子在这方面的经历。</p>
  <div class="m31-sources" aria-label="成长来源">${sources.length?sources.map(group).join(''):
-  `<section class="m31-empty">${growthIcon(id)}<h2>尚待探索</h2><p>${focus?'还没有归入自然观察的记录。记录一次在生活里的发现，就能留下探索的足迹。':'还没有可显示的来源。一次共读或生活小记录，就能留下探索的足迹。'}</p></section>`}</div>
- <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+growthNodeParams(u,id),'primary m31-add'):''}${bookAction}${!focus&&canEdit&&id==='感官'?btn('自然观察',focusHref,'m31-books'):''}</div>
+  `<section class="m31-empty">${growthIcon(id)}<h2>尚待探索</h2><p>${focus?'还没有归入自然观察的记录。把一次共读或生活发现归到这里，就能留下探索的足迹。':'还没有可显示的来源。一次共读或生活小记录，就能留下探索的足迹。'}</p></section>`}</div>
+ <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+growthNodeParams(u,id),'primary m31-add'):''}${bookAction}${!focus&&id==='感官'&&(canEdit||node.read.some(e=>e.growthFocus==='自然观察'))?btn('自然观察',focusHref,'m31-books'):''}</div>
  <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
 function growthObservation({id,url:u,canEdit}){
@@ -1648,8 +1649,9 @@ function growthTimeline({url:u,canEdit}){
   const clock=isoDate(e.date)?`<time datetime="${tx(e.date)}">${Number(e.date.slice(5,7))}月${Number(e.date.slice(8))}日</time>`:'<span class="m33-no-date">日期未填</span>';
   const badge=read?'共读记录':'生活观察 · '+observationLabel(e.evidence);
   const nodeQ=new URLSearchParams(q);nodeQ.set('fromGrowth','timeline');
-  const node=hasGrowthTheme(e.tag)?growthNode(e.tag)+'?'+nodeQ:'';
-  const topic=read?e.tag:observationThemeChoice(e);
+  const topic=read?e.growthFocus||e.tag:observationThemeChoice(e),theme=observationTheme(topic);
+  if(theme?.observationFocus)nodeQ.set('focus',theme.observationFocus);
+  const node=theme&&theme.tag===e.tag?growthNode(e.tag)+'?'+nodeQ:'';
   return `<article class="m33-entry ${read?'m33-reading':'m33-observed'}${returned?' m33-returned':''}"${anchor?` id="${tx(anchor)}"`:''} data-m33-id="${tx(e.id)}" data-m33-kind="${e.kind}">
   <div class="m33-entry-head">${clock}<a href="${tx(href)}" class="m33-badge">${glyph(e.kind)}${tx(badge)}${arrow}</a></div>
   <div class="m33-entry-body${thumb?'':' no-photo'}">${thumb?`<a href="${tx(href)}" class="m33-image" aria-label="${tx(title)}">${thumb}</a>`:''}
