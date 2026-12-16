@@ -2104,6 +2104,19 @@ function purchaseDetail({id,url:u,canEdit}){
  const fval=n=>n==null?'—':shownYuan(n);
  const title=x.category==='图书'?'《'+x.name+'》':x.name;
  const links=purchaseLines(x),primary=links[0],set=primary?.kind==='books'&&historicalBook(primary.id);
+ const lineMeta=links.map((l,index)=>{
+  const obj=l.kind==='books'?historicalBook(l.id):one('garments',l.id);
+  const name=l.name||obj?.name||(l.kind==='books'?'原图书':'原衣物');
+  const place=!obj?.archived&&!obj?.deleted&&typeof obj?.position==='string'?obj.position.trim():'';
+  return {l,obj,name,place,index,key:purchaseLineKey(l)};
+ });
+ const lineLabels=new Map(lineMeta.map(row=>{
+  const group=lineMeta.filter(other=>normText(other.name)===normText(row.name));
+  const suffix=group.length<2?'':row.place&&group.filter(other=>normText(other.place)===normText(row.place)).length===1?
+   ' · 现位置：'+row.place:' · 购买项 '+(row.index+1);
+  const label=row.l.kind==='books'?'《'+row.name+'》'+(row.obj?.setCount?'（'+row.obj.setCount+' 册）':''):row.name;
+  return [row.key,{name:row.name+suffix,label:label+suffix}];
+ }));
  const pic0=purchaseThumb(x)||set?.photo;
  const hero=`<section class="m36-hero">${img(pic0,'','m36-cover')||'<span class="m36-cover m36-cover-empty">'+icon(x.category==='图书'?'book-set':'wallet')+'</span>'}<div><h2>${tx(title)}</h2>
  ${set?.format==='set'&&set.setCount?'<b>'+tx(set.setCount)+' 册</b>':''}
@@ -2117,20 +2130,19 @@ function purchaseDetail({id,url:u,canEdit}){
  ${x.discountNote||x.notes||x.beneficiary?'<small class="m36-purchase-note">'+tx([x.beneficiary?(x.beneficiary==='shared'?'家庭共享':x.beneficiaryName||'宝贝'):'',x.discountNote,x.notes].filter(Boolean).join(' · '))+'</small>':''}
  ${x.lines?.length&&purchaseUnallocated(x)>0?'<small class="m36-purchase-note">待分摊 '+fval(purchaseUnallocated(x))+'</small>':''}
  </section>`;
- const itemLinks=links.map(l=>{
-  const obj=l.kind==='books'?historicalBook(l.id):one('garments',l.id),key=purchaseLineKey(l);
+ const itemLinks=lineMeta.map(({l,obj,key})=>{
   const itemPath=obj&&!obj.archived&&!obj.deleted?(l.kind==='books'?(obj.format==='set'?'/book-sets/':'/books/'):'/wardrobe/items/')+encodeURIComponent(l.id):'';
   const chain=new URL(detail(focus?{refundId:event(focus)}:{}),u.origin).searchParams;
   chain.set('fromPurchaseItem',id);
   const href=itemPath?itemPath+'?'+chain:'';
-  const label=l.kind==='books'?'《'+(l.name||obj?.name||'原图书')+'》'+(obj?.setCount?'（'+obj.setCount+' 册）':''):l.name||obj?.name||'原衣物';
+  const label=lineLabels.get(key).label;
   return `<div class="m36-item-link"><span>${m36Glyph('link')} 关联物品</span>
   ${href?'<a href="'+tx(href)+'">'+tx(label)+arrow+'</a>':'<span class="m36-item-text">'+tx(label)+' · 已移出库存</span>'}
   ${Array.isArray(x.lines)?'<small>'+tx(l.amount==null?'待分摊':fval(l.amount))+'</small>':''}
   ${canEdit&&!problem&&links.length>1&&balance.some(o=>o.id===key&&o.limit>0)?btn('退此项',detail({panel:'refund-new',purchaseLineId:key}),'tiny m36-line-refund'):''}</div>`;
  }).join('');
  const entries=[...history].sort((a,b)=>String(isoDate(b.date)?b.date:'').localeCompare(isoDate(a.date)?a.date:'')||String(a.key??'').localeCompare(String(b.key??''))).map(r=>{
-  const line=links.find(l=>purchaseLineKey(l)===r.lineId),isFocus=r===focus;
+  const line=lineLabels.get(r.lineId),isFocus=r===focus;
   return `<div class="m36-refund-row ${isFocus?'m34-refund-focus':''}" data-m36-refund="${tx(r.key)}"><span class="m36-refund-mark">${m36Glyph('history')}</span>
    <div><div>${isoDate(r.date)?'<time datetime="'+tx(r.date)+'">'+tx(m36RefundDate(r.date,x.date))+'</time>':'日期待核对'} · ${problem?'历史退款':r.amount===paid?'全额退款':'部分退款'} <b>${isCents(r.amount)?fval(r.amount):'待核对'}</b></div>
    ${line?.name||r.reason?'<small>'+tx([line?.name,r.reason].filter(Boolean).join(' · '))+'</small>':''}</div>
@@ -2140,7 +2152,7 @@ function purchaseDetail({id,url:u,canEdit}){
  if(canEdit&&((!problem&&panel==='refund-new'&&!q.has('refundId'))||editing)){
   const opts=refundBudget(x,editing),lineParam=val('purchaseLineId');
   const entries=opts.filter(o=>(o.limit??0)>0||o.id===editing?.lineId);
-  const choices=entries.map(o=>[o.id||'order',o.name+' · 可退 '+fval(o.limit)]);
+  const choices=entries.map(o=>[o.id||'order',(lineLabels.get(o.id)?.name||o.name)+' · 可退 '+fval(o.limit)]);
   const selectValue=editing?(editing.lineId||'order'):lineParam&&entries.some(o=>o.id===lineParam)?lineParam:choices[0]?.[0];
   const bool=(!lineParam||entries.some(o=>o.id===lineParam))&&q.getAll('purchaseLineId').length<=1;
   sheet=`<section class="m36-panel" id="m36-panel" aria-label="${editing?'更正退款':'添加退款'}"><header><h2>${editing?'更正退款':'添加退款'}</h2>${btn('关闭',editing?detail({refundId:event(editing)}):plainURL,'tiny')}</header>
