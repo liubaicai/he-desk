@@ -1437,6 +1437,17 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 @media(max-width:350px){.m25-row{grid-template-columns:54px minmax(0,1fr) auto;gap:5px}.m25-price{gap:5px;padding:3px 6px}.m25-price small{padding-left:3px}.m25-rail{padding-inline:5px}.m25-head{padding-inline:8px}}
 @media(max-width:350px){.m25-main{gap:6px}.m25-hero{padding-bottom:5px}.m25-rail{min-height:125px;padding-top:4px;padding-bottom:4px;border-bottom-width:12px;background-size:100% 12px,auto}.m25-rail .m25-pack{height:100px}.m25-row{min-height:53px;padding-block:3px}.m25-row .m25-cover{height:43px}.m25-caption{padding-block:4px}.m25-allocation summary{min-height:38px}}
 
+/* M25: keep the physical member labels and set totals readable. */
+[data-scale=large] .m25-caption p,[data-scale=large] .m25-badges small,[data-scale=large] .m25-price small{font-size:15px}
+[data-scale=large] .m25-row b,[data-scale=large] .m25-manage-link.btn{font-size:17px}
+[data-scale=large] .m25-row{grid-template-columns:minmax(40px,54px) minmax(0,1fr) auto;gap:6px}
+[data-scale=large] .m25-price{flex-wrap:wrap}
+[data-scale=large] .m25-price small{flex:0 0 100%;margin-inline-start:0;border-left:0;padding-inline-start:0;overflow-wrap:anywhere}
+@media(max-width:345px){
+ [data-scale=large] .m25-head{padding-inline:8px}
+ [data-scale=large] .m25-head .m25-leaf{visibility:hidden}
+}
+
 /* M26 · Buy-before check */
 .m26-main{max-width:520px;margin:auto;padding:4px 14px calc(14px + env(safe-area-inset-bottom));gap:4px;background:#fff7ee;color:#263e47}
 .m26-head{position:relative;isolation:isolate;display:grid;grid-template-columns:73px 1fr 73px;align-items:center;gap:3px;min-height:62px;margin-bottom:6px;padding:0 5px 4px}
