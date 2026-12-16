@@ -37,7 +37,7 @@ const manifest=await manifestRead;
 let startupBlocked=false,publicHelpOnly=false;
 let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,weatherForecastLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer,childProfilePageLoad;
-let camera={pending:{}},editorMemory,outfitMemory,historyEditorMemory;
+let camera={pending:{}},editorMemory,outfitMemory,historyEditorMemory,discardHistoryEditor;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
 const editKey=(inventory,id)=>[userFlow.session.account?.home||'local',userFlow.session.account?.id||'',inventory?'item':'draft',id].join('\u001f');
 function editorView(scope){
@@ -93,7 +93,7 @@ function clearInviteShare(){userFlow.inviteId=null;userFlow.inviteLink=null;user
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
 function go(href,{replace=false,m46Selection}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
- historyEditorMemory=null;
+ historyEditorMemory=null;discardHistoryEditor=null;
  history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search+to.hash);
  render(true,m46Selection);
 }
@@ -464,19 +464,35 @@ window.addEventListener('popstate',()=>{
  const next=match(new URL(location.href));
  const editor=context?.page?.id==='M11'?context.editor:null;
  const f=editor&&app.querySelector('#m11-editor');
- // An in-document browser Back/Forward is not an explicit decision to discard text.
- // Keep one tab-memory snapshot only, scoped to this exact edit URL and family.
+ const outfit=context?.page?.id==='M15'?context.outfitEditor:null;
+ const outfitForm=outfit&&app.querySelector('#m15-editor');
+ const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
+ // Keep one in-document history snapshot only, scoped to this edit URL and family.
+ const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
  if(f&&next.url.href!==context.url.href){
   const saved=editor.inventory?one('drafts',garmentEditDraftId(editor.id)):null;
-  historyEditorMemory=!f.dataset.saving&&hasUnsavedGarmentEditor(f,editor,saved)?
-   {scope:tabScope(),session:userFlow.session,href:context.url.href,values:keepEditor(f,editor)}:null;
+  historyEditorMemory=!f.dataset.saving&&hasUnsavedGarmentEditor(f,editor,saved)?historyValues('garment',keepEditor(f,editor)):null;
+ }else if(outfitForm&&next.url.href!==context.url.href){
+  if(explicit||outfit.busy||outfitForm.querySelector('fieldset')?.disabled)historyEditorMemory=null;
+  else{
+   readOutfitFields(outfit);
+   historyEditorMemory=outfitInputChanged(outfit)?historyValues('outfit',keepOutfitHistory(outfit)):null;
+  }
  }
  const held=historyEditorMemory;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
- else if(held&&next.page?.id==='M11'&&next.url.href===held.href){
+ else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
-  if(held.values.key===editKey(next.url.pathname.startsWith('/wardrobe/items/'),next.id))
+  if(held.kind==='garment'&&next.page?.id==='M11'&&held.values.key===editKey(next.url.pathname.startsWith('/wardrobe/items/'),next.id))
    editorMemory={...held.values,resumedHistory:true};
+  if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
+   const latest=next.id?one('outfits',next.id):null;
+   if(!next.id||latest){
+    const stale=held.values.stale||outfitRevision(latest)!==outfitRevision(held.values.prior);
+    outfitMemory={...held.values,stale,
+     issue:stale?'搭配已从另一页更新，已恢复你的输入，请先核对。':'已恢复本页未保存的搭配，衣柜和穿着记录未改动。'};
+   }
+  }
  }
  render(true);
 });
@@ -1756,6 +1772,12 @@ function readOutfitFields(e,f=app.querySelector('#m15-editor')){
  e.fields=outfitFields(Object.fromEntries(new FormData(f)));
  e.more=f.querySelector('[data-m15-more]').open;e.notesOpen=f.querySelector('[data-m15-notes]').open;
 }
+const outfitInputChanged=e=>!sameOutfitIds(e.ids,e.initial)||Object.keys(e.fields).some(k=>e.fields[k]!==e.initialFields[k]);
+function keepOutfitHistory(e){
+ const {key,prior,wearer,originalChild,more,notesOpen,weatherRev,weatherId,detachWeather,stale}=e;
+ return {key,prior,wearer,originalChild,more,notesOpen,weatherRev,weatherId,detachWeather,stale,
+  ids:[...e.ids],initial:[...e.initial],fields:{...e.fields},initialFields:{...e.initialFields},openSlot:null,undo:e.undo?[...e.undo]:null};
+}
 function placeOutfitNotice(e){
  const panel=app.querySelector('[data-m15-status]');
  if(!panel)return;
@@ -2245,8 +2267,8 @@ async function click(e){
   case 'm15-back':{
    const q=context.outfitEditor;if(q?.busy)break;
    readOutfitFields(q);
-   if(q&&(!sameOutfitIds(q.ids,q.initial)||Object.keys(q.fields).some(k=>q.fields[k]!==q.initialFields[k]))&&!confirm('返回会丢弃本页未保存的修改。确定返回吗？'))break;
-   if(history.state?.internal)history.back();else go(v);break;
+   if(q&&outfitInputChanged(q)&&!confirm('返回会丢弃本页未保存的修改。确定返回吗？'))break;
+   if(history.state?.internal){discardHistoryEditor=context;history.back();}else go(v);break;
   }
   case 'm11-review':{
    const current=context,f=document.querySelector('#m11-editor'),editor=current.editor,session=userFlow.session;
