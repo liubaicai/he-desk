@@ -2497,6 +2497,7 @@ function outfitCollection({url:u,canEdit=true}){
  if(source)original.searchParams.set('source',source);
  if(favorite)original.searchParams.set('favorite','1');
  const origin=original.pathname+original.search;
+ const clearText=new URL(original);clearText.searchParams.delete('q');
  const returnParam='?outfitList='+encodeURIComponent(origin);
  const create='/outfits/new?'+new URLSearchParams({outfitList:origin,...(g&&live.has(g)?{garmentId:g}:{})});
  const tile=x=>{
@@ -2544,7 +2545,7 @@ function outfitCollection({url:u,canEdit=true}){
  };
  const modes=tab('全部','',!source&&!favorite)+tab('自建','manual',source==='manual'&&!favorite)+tab('收藏','favorite',favorite)+tab('天气推荐','weather',source==='weather'&&!favorite);
  return `<div class="m14-title"><h1>${outfitMark('bookmark')}<span>搭配收藏</span></h1>${canEdit?btn(outfitMark('plus')+'新建',create,'primary m14-add'):''}</div>
-  <form class="search m14-search" data-form="search" role="search">${icon('search')}<input type="search" aria-label="搜索搭配" name="q" placeholder="搜索搭配" value="${tx(q)}" maxlength="80"><button type="submit" class="m14-search-button">搜索</button></form>
+  <form class="search m14-search" data-form="search" role="search">${icon('search')}<input type="search" aria-label="搜索搭配" name="q" placeholder="搜索搭配" value="${tx(q)}" maxlength="80">${q?`<a class="m14-clear-search" href="${tx(clearText.pathname+clearText.search)}" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>`:''}<button type="submit" class="m14-search-button">搜索</button></form>
   <div class="m14-filters"><div class="m14-tabs" role="group" aria-label="搭配来源">${modes}</div>
    <label class="m14-season">${media('decorations/decoration-leaf.svg')}<span class="visuallyhidden">筛选季节</span><select data-m14-season>${[['','季节'],...seasons.map(s=>[s,s])].map(([v,l])=>`<option value="${v}"${v===season?' selected':''}>${l}</option>`).join('')}</select></label></div>
   ${g?`<p class="m14-scope">只显示包含「${tx(live.get(g)?.name||archived.get(g)?.name||'指定衣物')}」的搭配 <a href="${tx(cleared.pathname+cleared.search)}">清除</a>${returnGarment?` <a class="m14-garment-return" href="${tx(returnGarment)}">返回衣物详情</a>`:''}</p>`:''}

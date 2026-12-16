@@ -3112,6 +3112,13 @@ try{
  await click('.m14-tabs a[href*="source=manual"]');await wait(cards14+'.length===1 && !!document.querySelector("[data-outfit=m14-park]")');
  await fill('.m14-search [name=q]','户外');await click('.m14-search button');
  await wait('new URLSearchParams(location.search).get("q")==="户外" && '+cards14+'.length===1');
+ const beforeM14Clear=await m14Read();
+ const beforeM14ClearQuery=await js('Object.fromEntries([...new URLSearchParams(location.search)].filter(([k])=>k!=="q"))');
+ await click('.m14-clear-search');await wait('!!document.querySelector(".m14-search [name=q]")&&!document.querySelector(".m14-search [name=q]").value');
+ assert.deepEqual(await js('Object.fromEntries(new URLSearchParams(location.search))'),beforeM14ClearQuery);
+ assert.deepEqual(await m14Read(),beforeM14Clear);
+ await fill('.m14-search [name=q]','户外');await click('.m14-search button');
+ await wait('new URLSearchParams(location.search).get("q")==="户外" && '+cards14+'.length===1');
  await js('(()=>{const s=document.querySelector("[data-m14-season]");s.value="夏季";s.dispatchEvent(new Event("change",{bubbles:true}));})()');
  await wait('new URLSearchParams(location.search).get("season")==="夏季" && document.querySelector(".m14-list").textContent.includes("没有符合条件")');
  await open(bySeason14+'&favorite=1','公园散步',growthOrigin);

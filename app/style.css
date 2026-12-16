@@ -777,6 +777,8 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m14-search{min-height:42px;margin:0 3px;background:#f4efec;border-color:#d8d4d1;gap:7px;padding:0 6px 0 12px}
 .m14-search input{min-width:0;font-size:16px;line-height:1.15;padding:9px 0;color:#384653}
 .m14-search input::placeholder{color:#777578}
+.m14-clear-search{height:44px;min-width:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;color:#4c6978;text-decoration:none;font-size:21px;line-height:1}
+.m14-search:has(.m14-clear-search) input::-webkit-search-cancel-button{display:none}
 .m14-search-button{background:transparent;color:#4c6978;border:0;min-width:44px;min-height:44px;padding:0 6px;font-size:11px;white-space:nowrap}
 .m14-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin:0 3px 3px}
 .m14-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.55fr);align-items:center;gap:4px}
