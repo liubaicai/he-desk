@@ -104,7 +104,7 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
  (optionalSources.length?'<section class="m44-withdraw m44-optional-sources"><h2>已启用的外部查询</h2><p>以下不是 AI 照片处理，打开此页不会发起查询。</p>'+
   optionalSources.map(([title,body,label,href])=>'<details><summary>'+title+'</summary><p>'+body+'</p>'+(canRecord?btn(label,href,'tiny m44-alternate'):'')+'</details>').join('')+'</section>':'')+
  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
- '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets?fromPrivacy=1','camera')+link('查看任务','/tasks','settings'):'')+
+ '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets?fromPrivacy=1','camera')+link('查看任务','/tasks?fromPrivacy=1','settings'):'')+
  link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help?article=privacy&from=privacy#privacy','primary m44-privacy-link')+
  '<footer class="m44-footer">'+media('decorations/m44-footer-books-original.webp','m44-footer-art')+
  '<p class="m44-foot">'+mark('info')+'<span>原图和缩小预览分别保存在小屋服务中，不是公开链接。'+(manage?'':' 全家素材清理由管理员处理。')+'</span></p></footer>';

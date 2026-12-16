@@ -138,13 +138,14 @@ function tasks(rows,u,role){
  const changed=u.searchParams.get('changedTask'),moved=changed&&rows.find(j=>j.id===changed&&taskRowId(j.id)&&!result.includes(j));
  const movedStatus=moved?(taskStatus(moved,'active')?'active':taskStatus(moved,'done')?'done':safeChoice(taskStatusFilters,moved.status)):'';
  const fromAssets=role==='admin'?assetBack(source.searchParams):'';
- const movedRoute=moved?'/tasks'+ '?' + new URLSearchParams({...(movedStatus?{status:movedStatus}:{}),...(t?{type:moved.type}:{}),...(fromAssets?{assetFrom:fromAssets}:{})}).toString()+'#'+taskRowId(moved.id):'';
+ const fromPrivacy=role==='admin'&&!fromAssets?privacyAssetsBack(source.searchParams):'';
+ const movedRoute=moved?'/tasks'+ '?' + new URLSearchParams({...(movedStatus?{status:movedStatus}:{}),...(t?{type:moved.type}:{}),...(fromAssets?{assetFrom:fromAssets}:fromPrivacy?{fromPrivacy:'1'}:{})}).toString()+'#'+taskRowId(moved.id):'';
  const go=j=>'/tasks/'+encodeURIComponent(j.id)+'?taskList='+encodeURIComponent(taskListURL(source));
  const intake=path=>path+'?'+new URLSearchParams({captureTasks:taskListURL(source)});
  const art=k=>'<img src="/assets/decorations/'+k+'.webp" alt="">';
  const marks=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  return '<div class="m47-brand"><img src="/assets/decorations/m47-brand-original.webp" alt="小鲸成长屋">'+art('m47-task-shelf-original')+'</div>'+
- '<header class="m47-head"><a class="m47-back" href="'+tx(fromAssets||'/settings')+'" aria-label="'+(fromAssets?'返回照片与模型资产':'返回设置')+'">'+marks('back')+'</a><h1>任务中心</h1>'+button('刷新','media-refresh','','tiny')+'</header><small data-m47-synced></small>'+
+ '<header class="m47-head"><a class="m47-back" href="'+tx(fromAssets||fromPrivacy||'/settings')+'" aria-label="'+(fromAssets?'返回照片与模型资产':fromPrivacy?'返回隐私设置':'返回设置')+'">'+marks('back')+'</a><h1>任务中心</h1>'+button('刷新','media-refresh','','tiny')+'</header><small data-m47-synced></small>'+
  '<div class="m47-filters" aria-label="任务状态">'+groups.map(([k,n])=>'<a class="'+(x===k?'on':'')+'" '+(x===k?'aria-current="page"':'')+' href="'+tx(filterURL(source,'status',k))+'">'+n+' <span>'+scope.filter(j=>taskStatus(j,k)).length+'</span></a>').join('')+'</div>'+
  '<div class="m47-types">'+tabs(source,'type',[['','全部类型'],['photo-check','照片核对'],['template-input','3D 衣物素材']])+'</div>'+
  (moved?'<section class="m47-filter-notice" role="status"><p>刚查看的任务现为「'+tx(label[moved.status]||'已更新')+'」，不在当前筛选中。</p>'+link('查看任务现在的位置',movedRoute,'tiny')+'</section>':'')+
