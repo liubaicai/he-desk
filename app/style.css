@@ -1258,6 +1258,12 @@ main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-
 .m21-main .m21-sources>label:first-child{position:relative}
 .m21-main .m21-sources>label:first-child::after,.m21-main .m21-next:not(:disabled)::after{content:"";position:absolute;top:-12px;width:clamp(16px,5vw,22px);height:15px;background:url('/assets/decorations/m21-cover-rays.svg') center/contain no-repeat;transform:scaleX(-1);pointer-events:none}
 .m21-main .m21-sources>label:first-child::after{right:12%}
+[data-scale=large] .m21-tabs .btn{font-size:clamp(16px,4.25vw,21px)}
+[data-scale=large] .m21-selected-tools .m21-frame-label{font-size:15px}
+[data-scale=large] .m21-photo-status,[data-scale=large] .m21-tip,[data-scale=large] .m21-private{font-size:14px}
+@media(max-width:345px){
+ [data-scale=large] .m21-tabs .btn{flex-direction:column;gap:1px;min-height:56px;white-space:normal;text-align:center}
+}
 .m21-main .m21-next:not(:disabled)::after{right:0}
 .m21-next span{position:absolute;right:16px}
 .m21-tip,.m21-status,.m21-private{text-align:center;margin:6px 4px 0;font-size:13px;color:#5f666a}
