@@ -2286,11 +2286,12 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m51-actions{display:grid;gap:9px;margin:3px 0 7px}
 .m51-actions .btn,.m51-help{min-height:44px;font-size:16px;font-weight:750}
 .m51-help{display:flex;gap:7px;color:#34556a;border:0;background:#f8e6d4;text-decoration:none}
-.m51-help-reference{align-items:center;text-align:start}
-.m51-help-reference span:not(.arrow){flex:1;min-width:0}
+.m51-help-reference{align-items:center;text-align:start;background:#faecde}
+.m51-help-reference span:not(.arrow){flex:1;min-width:0;border-inline-start:1px solid #edc6a4;padding-inline-start:8px}
 .m51-help-reference .arrow{margin-inline-start:auto;pointer-events:none}
-.m51-help-book{width:clamp(35px,13vw,48px);height:36px;padding-inline-end:5px;border-inline-end:1px solid #edc6a4;object-fit:contain;flex:none;mix-blend-mode:multiply;pointer-events:none}
+.m51-help-book{width:clamp(36px,13vw,48px);height:38px;object-fit:contain;flex:none;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse,#000 65%,transparent 100%);pointer-events:none}
 @media(max-width:345px){.m51-hero h1{font-size:20px}.m51-hero p{margin-inline:5px}}
+.m51-head-reference{gap:2px;background:transparent}.m51-head-reference b{font-size:clamp(16px,4.9vw,20px);font-weight:850}.m51-hero-reference h1{font-size:clamp(23px,7.7vw,29px);font-weight:850}
 
 /* M52 · Drafts saved without touching inventory */
 .m52-main{min-height:100dvh;min-width:0;gap:8px;padding:0 10px calc(20px + env(safe-area-inset-bottom));background:#fcf2e8;color:#2d4553}

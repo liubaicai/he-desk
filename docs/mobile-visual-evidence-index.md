@@ -1,0 +1,63 @@
+# 手机版设计对照索引
+
+这里是查找证据的索引，不是 55 页的通过清单。只收录已保存在仓库里的局部对照图，旧对照保留各自实测版本、合成数据和状态；同一个截图组可能涵盖多页。没有对照图的页面也不能只凭能打开就判通过。
+
+先按[逐页验收清单](mobile-page-acceptance.md)选同一状态，再看[具体复核说明](mobile-visual-review.md)。相机、相册、权限、键盘及安全区须真机另验。当前试穿沿用指定底模，历史模型图片不是当前版本的验收证据。
+
+| 页面 | 原始效果图 | 已有局部对照 |
+| --- | --- | --- |
+| M01 今日小屋 | [原稿](../assets/design/mobile/01-today.png) | [M01 今日小屋与共用导航：首轮已核对，未判 1:1](mobile-home-preview.jpg) |
+| M02 3D 试穿舞台 | [原稿](../assets/design/mobile/02-wardrobe-try-on.png) | [较早的二维控件片段](mobile-try-on-controls-preview.jpg)；不作为当前人物或试穿效果验收。 |
+| M03 宝贝书架 | [原稿](../assets/design/mobile/03-bookshelf.png) | [共享组：M03/M02：超长名称不再撑宽手机版](mobile-long-name-layout-preview.jpg)；[M03 宝贝书架：双层实物布局已核对，未判 1:1](mobile-bookshelf-preview.jpg) |
+| M04 成长树 | [原稿](../assets/design/mobile/04-growth-tree.png) | [M04：同日共读与观察长标题，在大字模式仍可打开各自记录](mobile-growth-large-type-long-evidence-preview.jpg)；[M04 成长树及关联观察：首轮已核对，未判 1:1](mobile-growth-preview.jpg) |
+| M05 花费概览 | [原稿](../assets/design/mobile/05-spending.png) | [M05：正占比圆环按设计在两段直接标示](mobile-spending-matched-ring-preview.jpg)；[M05 花费概览：首轮已核对，未判 1:1](mobile-spending-preview.jpg) |
+| M06 家长登录 | [原稿](../assets/design/mobile/pages/m06-login.png) | [M06 · 登录页顶栏恢复原画右上角的绿植](mobile-login-top-leaves-review.jpg) |
+| M07 首次建立小屋 | [原稿](../assets/design/mobile/pages/m07-onboarding.png) | [M07 · 宝贝资料一步恢复原稿标题的小光线](mobile-onboarding-title-original-rays-preview.jpg) |
+| M08 实体感衣柜 | [原稿](../assets/design/mobile/pages/m08-wardrobe.png) | [M08：鞋袜层使用原始衣柜抽屉素材](mobile-cabinet-original-drawer-preview.jpg) |
+| M09 衣物管理列表 | [原稿](../assets/design/mobile/pages/m09-garment-list.png) | [M09 · 衣物管理改用仓库里的状态与操作图标](mobile-garment-list-icons-review.jpg)；[M09 衣物管理列表：首轮已核对，未判 1:1](mobile-garment-list-preview.jpg) |
+| M10 衣服拍照录入 | [原稿](../assets/design/mobile/pages/m10-garment-capture.png) | [M10 · 选中新照片不等于已存进草稿](mobile-garment-photo-state-preview.jpg)；[M10 衣服拍照录入：首轮已核对，未判 1:1](mobile-garment-capture-preview.jpg) |
+| M11 衣物识别确认与编辑 | [原稿](../assets/design/mobile/pages/m11-garment-editor.png) | 未在本索引列出片段图。 |
+| M12 衣物详情 | [原稿](../assets/design/mobile/pages/m12-garment-detail.png) | [M12 · 长尺码和季节说明不会撑宽手机页面](mobile-garment-readable-metrics.jpg)；[M12 · 衣物详情恢复原设计的木挂杆](mobile-garment-rail-review.jpg) |
+| M13 生成与处理任务详情 | [原稿](../assets/design/mobile/pages/m13-task-detail.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) |
+| M14 搭配收藏列表 | [原稿](../assets/design/mobile/pages/m14-outfits.png) | [M14 搭配收藏：首轮已核对，未判 1:1](mobile-outfits-preview.jpg) |
+| M15 搭配编辑器 | [原稿](../assets/design/mobile/pages/m15-outfit-editor.png) | [M15 · 恢复名称右侧的铅笔和选衣标题两侧的装饰](mobile-outfit-editor-design-cues.jpg)；[M15 · 上衣、长裤和鞋的三件搭配使用原稿的预览比例](mobile-outfit-tray-three-items-review.jpg) |
+| M16 搭配详情 | [原稿](../assets/design/mobile/pages/m16-outfit-detail.png) | [M16 · 公园搭配恢复原设计的书架和小灯](mobile-outfit-park-decor-review.jpg)；[M16 搭配详情：首轮已核对，未判 1:1](mobile-outfit-detail-preview.jpg) |
+| M17 穿着记录与反馈 | [原稿](../assets/design/mobile/pages/m17-wear-log.png) | [M17 穿着记录：首轮已核对，未判 1:1](mobile-wear-log-preview.jpg) |
+| M18 天气与出行条件 | [原稿](../assets/design/mobile/pages/m18-weather.png) | [M18 · 天气演示恢复原稿的云与太阳](mobile-weather-demo-original-sky-preview.jpg)；[M18 · 长城市名也保留「更换」入口](mobile-weather-city-affordance.jpg) |
+| M19 提醒中心 | [原稿](../assets/design/mobile/pages/m19-reminders.png) | [M19 · 提醒卡片恢复原稿的小图标](mobile-reminder-original-status-icons-preview.jpg) |
+| M20 图书管理列表 | [原稿](../assets/design/mobile/pages/m20-book-list.png) | 未在本索引列出片段图。 |
+| M21 图书拍照与扫码录入 | [原稿](../assets/design/mobile/pages/m21-book-capture.png) | [M21 · 图书录入页头按原稿恢复左尖角与粉色波浪](mobile-book-capture-masthead-preview.jpg)；[M21 · 恢复封面选项的强调线与录入提示的粉色波纹](mobile-book-capture-marks-review.jpg) |
+| M22 书目候选与版本确认 | [原稿](../assets/design/mobile/pages/m22-book-matches.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) |
+| M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) |
+| M24 图书详情 | [原稿](../assets/design/mobile/pages/m24-book-detail.png) | [M24 · 图书位置和价格标签改回原稿图标](mobile-book-stock-icons-preview.jpg) |
+| M25 套装详情与册目管理 | [原稿](../assets/design/mobile/pages/m25-book-set.png) | [M25 · 书架按实际册数分配封面位置](mobile-book-set-two-volumes-review.jpg) |
+| M26 买前查重与重复结果 | [原稿](../assets/design/mobile/pages/m26-duplicate-check.png) | 未在本索引列出片段图。 |
+| M27 图书内容比较 | [原稿](../assets/design/mobile/pages/m27-book-compare.png) | 未在本索引列出片段图。 |
+| M28 图书推荐 | [原稿](../assets/design/mobile/pages/m28-book-recommendations.png) | [M28 · 《种子去旅行》馆外卡片恢复原稿种子插画](mobile-book-recommendation-original-seeds-preview.jpg) |
+| M29 共读记录列表 | [原稿](../assets/design/mobile/pages/m29-reading-history.png) | [M29 · 已读完和很喜欢的共读标签恢复原稿小光线](mobile-reading-history-original-marks-preview.jpg) |
+| M30 共读记录详情与编辑 | [原稿](../assets/design/mobile/pages/m30-reading-entry.png) | [M30 · 共读页首恢复原稿的叶片](mobile-reading-header-original-leaves-preview.jpg) |
+| M31 成长节点详情 | [原稿](../assets/design/mobile/pages/m31-growth-node.png) | 未在本索引列出片段图。 |
+| M32 家长观察详情与编辑 | [原稿](../assets/design/mobile/pages/m32-observation.png) | 未在本索引列出片段图。 |
+| M33 成长回忆时间线 | [原稿](../assets/design/mobile/pages/m33-growth-timeline.png) | 未在本索引列出片段图。 |
+| M34 购买与退款流水 | [原稿](../assets/design/mobile/pages/m34-transactions.png) | 未在本索引列出片段图。 |
+| M35 购买记录新增与编辑 | [原稿](../assets/design/mobile/pages/m35-purchase-editor.png) | [M35：购买保存等回执时不再接受会被丢掉的编辑](mobile-purchase-pending-save-preview.jpg) |
+| M36 购买详情与退款 | [原稿](../assets/design/mobile/pages/m36-purchase-detail.png) | [M36：退款等待保存时保留实际提交金额](mobile-refund-pending-save-preview.jpg) |
+| M37 补充价格 | [原稿](../assets/design/mobile/pages/m37-missing-prices.png) | [M37：批量补价只保存勾选项，未提交内容不消失](mobile-backfill-unsubmitted-price-preview.jpg) |
+| M38 设置首页 | [原稿](../assets/design/mobile/pages/m38-settings.png) | [M38 · 家庭卡片恢复原稿里的小画框、木鲸和水波](mobile-settings-family-art-review.jpg) |
+| M39 宝宝资料与测量记录 | [原稿](../assets/design/mobile/pages/m39-child-profile.png) | [M39：新增测量回执不会清空另一处正在修改的资料](mobile-measurement-profile-draft-preview.jpg) |
+| M40 宝宝形象与3D模型管理 | [原稿](../assets/design/mobile/pages/m40-avatar.png) | 模型工作暂停；这一项没有新的模型验收。 |
+| M41 家庭成员与邀请管理 | [原稿](../assets/design/mobile/pages/m41-family.png) | 未在本索引列出片段图。 |
+| M42 接受家庭邀请 | [原稿](../assets/design/mobile/pages/m42-invite.png) | [M42 · 邀请标题恢复原稿两侧的暖色装饰](mobile-invite-title-original-rays-preview.jpg) |
+| M43 偏好与提醒设置 | [原稿](../assets/design/mobile/pages/m43-preferences.png) | 未在本索引列出片段图。 |
+| M44 隐私与AI授权 | [原稿](../assets/design/mobile/pages/m44-privacy.png) | 未在本索引列出片段图。 |
+| M45 数据导出与备份 | [原稿](../assets/design/mobile/pages/m45-data.png) | [M45 · 导出卡片右侧恢复原稿的云朵](mobile-export-original-clouds-preview.jpg) |
+| M46 照片与模型资产管理 | [原稿](../assets/design/mobile/pages/m46-assets.png) | 未在本索引列出片段图。 |
+| M47 后台任务中心 | [原稿](../assets/design/mobile/pages/m47-tasks.png) | 未在本索引列出片段图。 |
+| M48 成长收藏箱与归档 | [原稿](../assets/design/mobile/pages/m48-archive.png) | [M48：长名称不会把恢复物品确认表单挤出画面](mobile-archive-long-review-preview.jpg) |
+| M49 家长账号与安全 | [原稿](../assets/design/mobile/pages/m49-account.png) | [M49 · 账号页返回按钮按原稿用左尖角并扩大点击范围](mobile-account-back-target-preview.jpg) |
+| M50 帮助与产品说明 | [原稿](../assets/design/mobile/pages/m50-help.png) | 未在本索引列出片段图。 |
+| M51 不可访问与异常页 | [原稿](../assets/design/mobile/pages/m51-unavailable.png) | [M51 · 同一缺页状态对齐页首品牌和主标题](mobile-missing-page-layout-matched-preview.jpg)；[M51 · 找不到页面时恢复原稿的帮助图标](mobile-missing-page-original-help-preview.jpg) |
+| M52 录入草稿箱 | [原稿](../assets/design/mobile/pages/m52-drafts.png) | [M52 · 空草稿箱直接开始衣物或图书录入](mobile-draft-entry-return-review.jpg) |
+| M53 想读与待购清单 | [原稿](../assets/design/mobile/pages/m53-wishlist.png) | [M53 · 想读页脚恢复原稿的小枝叶](mobile-wishlist-footer-original-leaves-preview.jpg) |
+| M54 候选书目详情 | [原稿](../assets/design/mobile/pages/m54-catalog-book.png) | [M54 · 恢复书目页首的鲸鱼与推荐标签](mobile-catalog-mast-preview.jpg) |
+| M55 3D衣物生成与版本验收 | [原稿](../assets/design/mobile/pages/m55-garment-model.png) | 模型工作暂停；这一项没有新的模型验收。 |
