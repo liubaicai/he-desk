@@ -20,7 +20,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,childMeasurementDateField,weatherHelpText} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,setupBirthIsValid,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -5648,7 +5648,10 @@ async function submitted(e){
     }
     const directNew=!previous&&readingPage.url.pathname==='/reading-logs/new';
     const fromShelf=directNew?shelfEntryReturn(q):'',fromToday=directNew&&r.bookId?todayReadingReturn(q,one('books',r.bookId)):'';
-    go(originGrowth||readingHistoryReturn(history,r.id)||fromEditor||fromSet||(fromBook?returnTo:fromToday||fromShelf||'/reading-logs'+(fallback.size?'?'+fallback:'')));
+    const catalog=directNew&&outside&&r.editionId&&one('editions',r.editionId);
+    const fromCatalog=catalog&&!catalog.archived&&q.getAll('fromCatalog').length===1&&q.get('fromCatalog')===catalog.id&&
+     q.getAll('editionId').length===1&&q.get('editionId')===catalog.id?catalogReadingHistoryHref(catalog,q):'';
+    go(originGrowth||readingHistoryReturn(history,r.id)||fromEditor||fromSet||(fromBook?returnTo:fromToday||fromShelf||fromCatalog||'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){
     if(context===readingPage&&status?.isConnected){

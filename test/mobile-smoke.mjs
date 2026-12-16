@@ -580,11 +580,14 @@ try{
   assert(await js('document.documentElement.scrollWidth===innerWidth'));
   await nap(85);await snap('m54-catalog-'+width);
  }
- await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true}); if(shouldSnap('m54-catalog-390')||shouldSnap('m54-catalog-320'))await open('/catalog/books/edition-'+isbn,'好饿的毛毛虫');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const m54ReadingOrigin='/catalog/books/edition-'+isbn+'?'+new URLSearchParams({fromLocalISBN:isbn,fromRecommendation:'mode=discover&language=%E4%B8%AD%E6%96%87&months=31&budget=80'});
+ await open(m54ReadingOrigin,'书目详情');
  await snap('catalog-detail');
  await click('a[href*="/reading-logs/new?editionId="]');await wait('!!document.querySelector("[data-form=reading]")');
  await js('(()=>{const el=document.querySelector("[name=sourceKey]");el.value="library";el.dispatchEvent(new Event("change",{bubbles:true}))})()');await click('.m30-progress input[value="读了一会儿"]');await snap('catalog-library-reading');await submit();
  await wait('location.pathname==="/reading-logs"&&document.querySelector("main").textContent.includes("图书馆")');
+ assert.equal(await js('document.querySelector(".m29-head a")?.getAttribute("href")'),m54ReadingOrigin);
  await snap('catalog-library-history');
  const afterRead=await (await fetch(origin+'/api/records')).json();
  assert.equal(afterRead.reading.length,(readingBefore.reading||[]).length+1);

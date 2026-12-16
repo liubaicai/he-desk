@@ -940,6 +940,20 @@ function catalogReadingReturn(row,query){
  if(discovery)params.set('fromRecommendation',String(discovery));
  return '/catalog/books/'+encodeURIComponent(row.id)+(params.size?'?'+params:'');
 }
+export function catalogReadingHistoryHref(row,query){
+ const back=catalogReadingReturn(row,query);
+ return '/reading-logs?'+new URLSearchParams({editionId:row.id,...(back.includes('?')?{returnTo:back}:{})});
+}
+function catalogHistoryReturn(values,catalog){
+ if(!catalog||catalog.archived||values.length!==1||values[0].length>12000)return '';
+ const path='/catalog/books/'+encodeURIComponent(catalog.id),value=values[0];
+ if(!value.startsWith(path+'?'))return '';
+ const u=new URL(value,'https://local.invalid'),keys=[...u.searchParams.keys()];
+ if(u.pathname!==path||u.hash||new Set(keys).size!==keys.length||
+  keys.some(k=>!['fromLocalISBN','fromRecommendation'].includes(k)))return '';
+ const back=catalogReadingReturn(catalog,u.searchParams);
+ return back.includes('?')?back:'';
+}
 function localBookReturn(value,id){
  const path='/books/'+encodeURIComponent(id);
  if(typeof value!=='string'||!(value===path||value.startsWith(path+'?')))return '';
@@ -967,7 +981,8 @@ function bookReadingHistory({url:u,canEdit=true}){
  const {id,eid,book,edition,catalog,invalid,base,rows}=filterReading(list('reading'),q,sources);
  const scopes=q.getAll('archiveScope'),scopeToken=scopes.length===1?scopes[0]:'';
  const archiveOrigin=archiveReadingReturn(scopeToken,book),shelfBack=shelfEntryReturn(q);
- const back=archiveOrigin||shelfBack||(book?localBookReturn(q.get('returnTo'),id)||'/books/'+encodeURIComponent(id):localEditionReturn(q.get('returnTo'),edition,books)||(catalog?'/catalog/books/'+encodeURIComponent(eid):'/bookshelf'));
+ const catalogBack=!invalid&&!book?catalogHistoryReturn(q.getAll('returnTo'),catalog):'';
+ const back=archiveOrigin||shelfBack||(book?localBookReturn(q.get('returnTo'),id)||'/books/'+encodeURIComponent(id):catalogBack||localEditionReturn(q.get('returnTo'),edition,books)||(catalog?'/catalog/books/'+encodeURIComponent(eid):'/bookshelf'));
  const shelfScope=shelfBack?new URL(shelfBack,u.origin).searchParams:null;
  if(shelfScope){
   shelfScope.set('fromShelf','1');
@@ -1608,7 +1623,7 @@ function catalogDetail({id,url,canEdit}){
  '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(matches.length===1?'本机已有同 ISBN 版次记录，可先核对藏书。':matches.length?'本机有 '+matches.length+' 条同 ISBN 记录，可逐一核对。':hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p>'+overlap+'</section>'+
  '<div class="m54-actions">'+btn('比较内容','/books/compare?'+compareParams,'tiny')+'</div>'+
  (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?'+new URLSearchParams(readingScope),'primary')+'</div>':'')+
- (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'')+
+ (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读',catalogReadingHistoryHref(e,new URLSearchParams(readingScope)),'tiny'):'')+
  '<footer class="m54-dock" aria-label="书目常用操作">'+saveWish+btn(canEdit?'查重后录入':'查看查重结果',checkBefore,'primary m54-check-action')+'</footer>';
 }
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
