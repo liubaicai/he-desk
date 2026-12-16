@@ -2289,7 +2289,7 @@ const m36Glyph=k=>'<svg class="m36-glyph" viewBox="0 0 24 24" fill="none" stroke
  bin:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/>',
  tune:'<path d="M4 8h16M4 16h16"/><circle cx="8" cy="8" r="2.6" fill="#fcf3e9"/><circle cx="16" cy="16" r="2.6" fill="#fcf3e9"/>'
 })[k]+'</svg>';
-function purchaseInventoryContext(u,kind,id){
+export function purchaseInventoryContext(u,kind,id){
  const q=purchasedInventoryOriginParams(u.searchParams);
  if(!q)return null;
  const p=one('purchases',q.get('fromPurchaseItem'));
