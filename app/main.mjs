@@ -20,7 +20,7 @@ import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,childMeasurementDateField,weatherHelpText} from './views.mjs';
-import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
+import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,setupBirthIsValid,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
@@ -1379,6 +1379,10 @@ async function saveStep(f,next){
  rememberSetup(f);
  if(next==='child'&&f.elements.step.value==='family'&&!setupDraft().name?.trim()){
   f.querySelector('.m07-status').textContent='请填写家庭名称';f.elements.name.focus();return;
+ }
+ const birth=f.elements.birth;
+ if(next==='preferences'&&birth?.type==='text'&&!setupBirthIsValid(birth.value)){
+  f.querySelector('.m07-status').textContent='请输入有效的出生月份，例如 2024-06；不能晚于当前月份。';birth.focus();return;
  }
  const active=context, initial=userFlow.session, status=f.querySelector('.m07-status'), edit={...userFlow.setupEdits};
  const data={...setupDraft(),...edit,finish:next==='done'};let confirmed=false,checked=false;

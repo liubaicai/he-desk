@@ -86,9 +86,15 @@ export const setupAvatars={toddler:'samples/avatars/sample-avatar-toddler-thumb.
 export const setupDraft=()=>({...userFlow.session.draft,...userFlow.setupEdits});
 export const displaySetupMonth=(value)=>/^\d{4}-\d{2}$/.test(value||'')?value.slice(0,4)+'年'+value.slice(5)+'月':'选择出生月份';
 const setupMonth=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit'}).format(new Date());
+export const setupBirthIsValid=value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(value||'')&&value>='1900-01'&&value<=setupMonth();
+function setupNativeMonth(){
+ if(typeof document==='undefined')return true;
+ const input=document.createElement('input');input.type='month';input.value='invalid';
+ return input.type==='month'&&input.value==='';
+}
 export function setupStep(c){
  const d=setupDraft(),requested=c.url.searchParams.get('step'),i=setupSteps.indexOf(requested);
- const hasBirth=/^\d{4}-(0[1-9]|1[0-2])$/.test(d.birth||'')&&d.birth>='1900-01'&&d.birth<=setupMonth();
+ const hasBirth=setupBirthIsValid(d.birth);
  if(!d.name?.trim())return 'family';
  const childReady=!!d.nickname?.trim()&&hasBirth;
  if(i<0)return childReady?'preferences':'child';
@@ -100,12 +106,15 @@ function setup(c){
  const thumb=`<img id="m07-avatar-img" src="${A+setupAvatars[preset]}" alt="">`;
  const house=()=>`<div class="m07-house${step==='child'?' m07-house-original':''}" aria-label="当前小屋名">${step==='child'?`<img class="m07-cabinet-art" src="${A}backgrounds/bg-onboarding-child-cabinet.webp" width="325" height="242" alt="">`:`<img src="${A}decorations/prop-house-lamp-thumb.webp" alt=""><img src="${A}decorations/prop-whale-plush.webp" alt="">`}<div><small>家庭名</small><b data-m07-house>${tx(d.name||'我的小屋')}</b></div></div>`;
  const row=(label,hint,art,element)=>`<span class="m07-summary"><img src="${A}backgrounds/bg-onboarding-child-${art}.webp" alt=""><span><b>${label}</b><small>${hint}</small></span>${element}</span>`;
+ const birth=step==='child'&&(setupNativeMonth()
+  ?`<label class="field">出生月份<span class="m07-birth"><input type="month" name="birth" value="${tx(d.birth)}" required min="1900-01" max="${setupMonth()}"><span aria-hidden="true" data-m07-month>${displaySetupMonth(d.birth)}</span><b aria-hidden="true">⌄</b></span></label>`
+  :`<label class="field">出生月份<input type="text" name="birth" value="${tx(d.birth)}" pattern="[0-9]{4}-(0[1-9]|1[0-2])" maxlength="7" placeholder="YYYY-MM" title="请输入年月，例如 2024-06" aria-describedby="m07-birth-example" autocomplete="off" required><small id="m07-birth-example">格式：年-月，例如 2024-06</small></label>`);
  const select=(name,label,options,selected)=>`<label class="field">${label}<select name="${name}">${options.map(([value,text])=>`<option value="${value}" ${value===selected?'selected':''}>${text}</option>`).join('')}</select></label>`;
  const parts=[
   `<section class="m07-panel"><h2>给小屋起个名字</h2>${field('name','家庭名称',d.name,'required maxlength="40" placeholder="比如：小鲸的家"')}<small>这是家人加入后看到的名字。</small></section>`,
   `<section class="m07-child" aria-label="宝贝资料">
     <div class="m07-avatar"><button class="m07-avatar-pick" type="button" data-action="family-avatar" aria-label="选择内置头像">${thumb}<span aria-hidden="true">✦</span></button><small>头像可跳过</small><input type="hidden" name="avatarPreset" value="${preset}"></div>
-    <div class="m07-entry">${field('nickname','昵称',d.nickname,'required maxlength="32" placeholder="比如：小鲸"')}<label class="field">出生月份<span class="m07-birth"><input type="month" name="birth" value="${tx(d.birth)}" required min="1900-01" max="${setupMonth()}"><span aria-hidden="true" data-m07-month>${displaySetupMonth(d.birth)}</span><b aria-hidden="true">⌄</b></span></label><small>ⓘ 不需要填写具体生日</small></div>
+    <div class="m07-entry">${field('nickname','昵称',d.nickname,'required maxlength="32" placeholder="比如：小鲸"')}${birth}<small>ⓘ 不需要填写具体生日</small></div>
    </section>
    <details class="m07-panel m07-measure" ${d.height||d.weight?'open':''}><summary>${row('身高体重 · 选填','记录宝贝的成长情况，后续可随时补充','measure','<b aria-hidden="true" class="m07-chevron">⌄</b>')}</summary>
    <div class="spread">${field('height','身高（厘米）',d.height,'inputmode="decimal" min="20" max="250" step="0.1"','number')}${field('weight','体重（公斤）',d.weight,'inputmode="decimal" min="0.5" max="250" step="0.1"','number')}</div></details>
