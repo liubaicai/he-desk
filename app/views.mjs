@@ -424,13 +424,21 @@ function garmentEdit({id,url:u,canEdit,editor}){
 export const m52DraftSource=wardrobeDraftSource;
 const m52DraftAnchor=id=>'draft-row-'+encodeURIComponent(id);
 export const m52DraftBack=(scope,id='')=>'/drafts'+(scope==='garment'?'?type=garment':'')+(id?'#'+m52DraftAnchor(id):'');
+function garmentReminderReturn(u){
+ const origin=reminderGarmentBack(u.searchParams);
+ if(!origin)return '';
+ const target=new URL(origin,u.origin),status=target.searchParams.get('status'),type=target.searchParams.get('type');
+ const stillListed=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).some(alert=>
+  target.hash==='#m19-related-'+alert.id&&alert.items.length&&(!status||status===(alert.state==='pending'?'open':alert.state))&&(!type||type===alert.kind));
+ return target.pathname+target.search+(stillListed?target.hash:'');
+}
 function garmentDetail({id,url:u,canEdit,canExport}){
  const p=u.searchParams,source=p.get('from'),back=p.get('side')==='back',g=one('garments',id);
  const rowAnchor=g&&['list','cabinet'].includes(source)?'#'+garmentRowId(g.id):'';
  const outfitId=source==='outfit'?p.get('outfitId'):'';
  const fromOutfit=outfitId&&outfitIds(one('outfits',outfitId)).includes(id)?'/outfits/'+encodeURIComponent(outfitId)+outfitSource(u):'';
  const archivedRow=source==='archive'?list('garments',{archive:true}).find(row=>row.id===id):null;
- const fromTryOn=tryOnDetailReturn(p,id),fromReminder=reminderGarmentBack(p);
+ const fromTryOn=tryOnDetailReturn(p,id),fromReminder=garmentReminderReturn(u);
  const draftScope=canEdit?m52DraftSource(p):'';
  const fromAssets=canExport?assetBack(p):'',fromBackfill=canEdit&&g?backfillInventoryReturn(u,'garments',id):'';
  const fromPurchase=canEdit&&g?purchaseInventoryContext(u,'garments',id):null;
