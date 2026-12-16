@@ -45,6 +45,8 @@ export async function createLayoutAudit({command,evaluate}){
    try{
     await command('Emulation.setDeviceMetricsOverride',{width:next,height:next===320?720:844,deviceScaleFactor:1,mobile:true});
     results.push(await measure());
+    await command('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:true});
+    results.push(await measure());
    }finally{
     await command('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
     if(y)await evaluate('window.scrollTo(0,'+Number(y)+');void 0');
@@ -52,8 +54,8 @@ export async function createLayoutAudit({command,evaluate}){
    seen.set(page.id,{id:page.id,route:page.path,results});
   },
   report(){
-   const measured=[...seen.values()].filter(p=>new Set(p.results.map(x=>x.viewport)).size===2);
-   return {widths:[320,390],measuredPages:measured.length,registeredPages:specs.length,
+   const measured=[...seen.values()].filter(p=>new Set(p.results.map(x=>x.viewport)).size===3);
+   return {widths:[320,360,390],measuredPages:measured.length,registeredPages:specs.length,
     notMeasured:specs.map(p=>p.id).filter(id=>!measured.some(m=>m.id===id)),
     overflow:measured.filter(p=>p.results.some(r=>r.document>r.viewport+1||r.spillingControls>0))
      .map(p=>({id:p.id,route:p.route,results:p.results.map(({touch,...r})=>r)})),
