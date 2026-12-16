@@ -4640,9 +4640,10 @@ async function saveM37(f){
   if(!rows.length)throw Error(f.hasAttribute('data-m37-date-only')?'请选择并填写至少一条实际购买日期。':'请选择并填写至少一条价格、礼物或实际购买日期。');
   if(rows.length>priceBatchLimit)throw Error('每次最多保存 '+priceBatchLimit+' 条，请减少所选项目。');
   const signature=JSON.stringify(rows);
-  if(f.dataset.signature!==signature){
+  if(f.dataset.signature!==signature||!f.dataset.intent){
    if(missing&&!confirm('为 '+missing+' 件尚无购买记录的物品新建账目？已有购买只更新原记录。'))return;
-   f.dataset.signature=signature;f.dataset.intent=uid();
+   const intent=uid();
+   f.dataset.signature=signature;f.dataset.intent=intent;
   }
   const snapshot=snapshotPriceForm(f);
   for(const row of rows)snapshot.delete(row.kind+':'+row.id);
