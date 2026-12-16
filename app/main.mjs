@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1946,6 +1946,11 @@ async function click(e){
    const form=app.querySelector('form[data-form=family-nickname]'),name=form?.elements.nickname;
    if(form?.dataset.saving){pop('正在保存家长昵称，请等结果。');return;}
    if(name&&name.value.trim()!==name.defaultValue.trim()&&!confirm('家长昵称还有未保存的修改，要离开吗？'))return;
+  }
+  if(context.page?.id==='M41'){
+   const form=app.querySelector('form[data-form=family-rename]'),name=form?.elements.name;
+   if(form?.dataset.saving){pop('正在保存小屋名称，请等结果。');return;}
+   if(name&&name.value.trim()!==name.defaultValue.trim()&&!confirm('小屋名称还有未保存的修改，要离开吗？'))return;
   }
   const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
@@ -4594,7 +4599,32 @@ async function submitted(e){
    if(u.origin!==location.origin||!/^\/invite\/[\w-]{43}$/.test(u.pathname))throw Error('请粘贴属于当前小屋服务的邀请链接');
    go(u.pathname);return;
   }
-  if(m==='family-rename'){await familyRequest('rename',o,undefined,householdActionHeaders());await reloadFamily();render();pop('小屋名称已保存');return;}
+  if(m==='family-rename'){
+   const page=context,session=userFlow.session,old=session.account,name=String(o.name||'').trim();
+   if(page.page?.id!=='M41'||!old?.home||old.role!=='admin'||f.dataset.saving)return;
+   if(!name)throw Error('请填写小屋名称');
+   const active=()=>context===page&&session===userFlow.session&&f.isConnected;
+   const status=f.querySelector('[data-m41-rename-status]');
+   const report=message=>{if(active()&&status){status.hidden=false;status.textContent=message;}};
+   f.dataset.saving='yes';
+   const resume=pauseSubmittedInputs(f);
+   try{
+    report('正在保存小屋名称，请稍等。');
+    let written=false;
+    try{await familyRequest('rename',{name},deadlineSignal(9000),householdActionHeaders());written=true;}
+    catch(error){if(error.status&&error.status<500)throw error;}
+    if(!active())return;
+    const next=await familyRequest('session',undefined,deadlineSignal(5500)).catch(()=>null);
+    if(!active())return;
+    const same=next?.mode===session.mode&&next.account?.id===old.id&&next.account.home===old.home&&next.account.role===old.role;
+    if(same&&next.account.name===name&&await refreshHouseholdLabel(name,active,deadlineSignal(5500)).catch(()=>false)&&active()){
+     userFlow.session=next;render();pop('小屋名称已保存');return;
+    }
+    report(written?'名称已提交，暂时无法核对当前显示。输入仍保留，请先重新打开家庭成员页核对。':'没收到保存确认。输入仍保留，不会自动再提交。');
+   }catch(error){report(error.message);}
+   finally{resume();delete f.dataset.saving;}
+   return;
+  }
   if(m==='family-security'){
    if(o.operation==='change-email'){
     const page=context,session=userFlow.session,old=session.account,target=loginAddress(o.email||'');

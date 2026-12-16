@@ -57,6 +57,16 @@ export function householdReadScope(session){
 async function readRecords(signal){
  const scope=recordScope;
  const r=await fetch('/api/records',{signal,...(scope?{cache:'no-store',headers:{'x-he-record-scope':scope}}:{})});if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
+export async function refreshHouseholdLabel(name,active,signal){
+ const current=live,scope=recordScope,prior=live.settings;
+ const records=await readRecords(signal);
+ if(!active()||live!==current||recordScope!==scope||live.settings!==prior||signal?.aborted)return false;
+ const row=records.settings?.find(x=>x.id==='home');
+ if(row?.household!==name||!Number.isInteger(row._rev))return false;
+ if((prior?.find(x=>x.id==='home')?._rev??0)>row._rev)return false;
+ live.settings=[...(prior||[]).filter(x=>x.id!=='home'),row];
+ return true;
+}
 export async function refreshCleanupRecords(scope,stillHere){
  const current=live,prior=Object.entries(current);
  const r=await fetch('/api/records',{signal:deadlineSignal(4000),cache:'no-store',headers:{'x-he-cleanup-scope':scope}});

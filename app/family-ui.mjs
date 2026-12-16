@@ -152,7 +152,7 @@ function members(){
  const mark=(kind)=>'<img src="'+A+'icons/'+kind+'.svg" alt="">';
  const prop=(kind,c)=>'<img class="'+c+'" src="'+A+'decorations/'+kind+'.webp" alt="">';
  const why={admin:'可管理家庭、成员与邀请',editor:'可查看、添加与编辑家庭内容',viewer:'仅可查看共享内容，不能编辑'};
- const rename=admin||isLocal&&u?.home?'<details class="m41-rename"><summary aria-label="编辑小屋名称"><span>'+mark('edit')+'编辑</span></summary>'+form('rename',field('name','小屋名称',v.name,'required maxlength="40"')+submit('保存名称','tiny'))+'</details>':'';
+ const rename=admin||isLocal&&u?.home?'<details class="m41-rename"><summary aria-label="编辑小屋名称"><span>'+mark('edit')+'编辑</span></summary>'+form('rename',field('name','小屋名称',v.name,'required maxlength="40"')+'<p class="m49-hint" role="status" data-m41-rename-status hidden></p>'+submit('保存名称','tiny'))+'</details>':'';
  return '<section class="m41-home">'+prop('prop-oak-plank-thumb','m41-plank')+prop('m41-home-left-original','m41-home-left')+prop('m41-home-right-original','m41-home-right')+
  '<div class="m41-home-name"><h1>'+tx(v.name||'本机小屋')+'</h1>'+rename+
  (isLocal&&!u?.home?nav('/onboarding','设置小屋','tiny'):'')+'</div></section>'+
