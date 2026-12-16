@@ -9,7 +9,9 @@ export const uid = () => {
   throw Error('这里暂不能创建新记录。请在支持此功能的浏览器里用可信 HTTPS 打开。');
  return globalThis.crypto.randomUUID();
 };
-export const bookPic = p => A+'samples/books/sample-book-'+p+'-thumb.webp';
+const referenceBookCovers=new Set(['ocean-whale','moon-boat','forest-music']);
+// Only the bundled demonstration books use the covers painted for M20.
+export const bookPic = p => A+'samples/books/sample-book-'+p+(referenceBookCovers.has(p)?'-design.webp':'-thumb.webp');
 export const garmentPic=demoGarmentPhoto;
 const today=day();
 const seeded = {
