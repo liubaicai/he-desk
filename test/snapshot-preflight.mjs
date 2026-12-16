@@ -102,6 +102,13 @@ try{
  const incompatible=join(folder,'incompatible.sqlite');await copyFile(old,incompatible);
  const version=new DatabaseSync(incompatible);try{version.exec('PRAGMA user_version=1');}finally{version.close();}
  await assert.rejects(preflightSnapshot(active,incompatible,{at}),/结构或版本不同/);
+ const sameColumns=join(folder,'same-columns-different-definition.sqlite');await copyFile(old,sameColumns);
+ const indexed=new DatabaseSync(sameColumns);try{indexed.exec('CREATE INDEX fixture_test_records_id ON records(id)');}finally{indexed.close();}
+ const indexedHash=sha(await readFile(sameColumns));
+ await assert.rejects(preflightSnapshot(active,sameColumns,{at}),/结构或版本不同/);
+ assert.equal(sha(await readFile(sameColumns)),indexedHash);
+ assert.equal(sha(await readFile(active)),currentBytes);
+
  const isolated=join(folder,'local-only.sqlite'),same=join(folder,'another-local-only.sqlite');
  await fresh(isolated);await copyFile(isolated,same);
  const standalone=await preflightSnapshot(isolated,same,{at});

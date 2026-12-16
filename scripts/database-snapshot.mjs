@@ -84,6 +84,11 @@ function footprint(db,at){
  const fields=reviewTables.map(table=>db.prepare('PRAGMA table_info('+table+')').all());
  if(fields.some(rows=>rows.length===0))throw Error('候选或基准缺少恢复预检需要的结构');
  const expectedVersion=db.prepare('PRAGMA user_version').get().user_version;
+ const applicationID=db.prepare('PRAGMA application_id').get().application_id;
+ // Column listings alone miss differences in indexes, triggers, and constraints.
+ // Compare stored definitions (not root page numbers or internal autoindexes).
+ const definitions=db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE substr(name,1,7)<>'sqlite_' ORDER BY type,name,tbl_name").all();
+
  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
  const rows=(sql,...arg)=>db.prepare(sql).all(...arg);
  const keyed=(sql,idx,entry)=>{const out=new Map();for(const x of db.prepare(sql).iterate())out.set(JSON.stringify(idx(x)),entry(x));return out;};
@@ -98,7 +103,7 @@ function footprint(db,at){
  const assets=keyed('SELECT scope,id,sha,preview FROM media',r=>[r.scope,r.id],r=>r.sha+':'+digest(r.preview));
  return {
   totals,
-  schema:digest(JSON.stringify([expectedVersion,fields])),
+  schema:digest(JSON.stringify([expectedVersion,applicationID,fields,definitions])),
   homes:keys(rows("SELECT id FROM homes WHERE id<>'local-device'")),
   users:keys(rows('SELECT id FROM users')),
   memberships:keyed('SELECT user,home,role FROM memberships',r=>[r.user,r.home],r=>r.role),
