@@ -2056,7 +2056,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .family-M41{gap:9px;padding:0 12px 15px;background:linear-gradient(174deg,#fdf4eb,#faeee2);color:#1a4053}
 .m41-head{display:flex;gap:8px;min-height:44px;padding:0 13px;background:#fcf1e7;color:#1c4557}
 .m41-head a{display:grid;place-items:center;width:40px;height:40px;padding:0}.m41-head a img{width:22px;height:22px}
-.m41-head b{font-size:21px;white-space:nowrap}.m41-head>img{margin-left:auto;width:min(33%,130px);height:31px;object-fit:contain}
+.m41-head b{font-size:21px;white-space:nowrap}.m41-head>img{margin-left:auto;width:min(33%,130px);height:31px;object-fit:contain;object-position:right center;mix-blend-mode:multiply;pointer-events:none}
 .m41-home{position:relative;isolation:isolate;min-height:67px;display:grid;align-content:center;border-radius:11px;padding:4px 4px 12px;text-align:center}
 .m41-home>img{position:absolute;z-index:-1;pointer-events:none}
 .m41-plank{width:100%;height:10px;left:0;bottom:0;object-fit:fill}
