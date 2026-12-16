@@ -2969,6 +2969,16 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m28-lookup-status{margin:3px 0;padding:8px 10px;background:#f6eedb;color:#624822;border-radius:10px;font-size:.78rem}
 .m28-lookup-status[hidden],.m28-exact[hidden]{display:none}
 
+/* M28: larger filter labels and recommendations without a dense narrow grid. */
+[data-scale=large] .m28-filter-fields .field,[data-scale=large] .m28-badges,[data-scale=large] .m28-hero>div :is(small,span){font-size:15px}
+[data-scale=large] .m28-filter-fields .field :is(select,input),[data-scale=large] .m28-evidence,[data-scale=large] .m28-evidence>span{font-size:16px}
+@media(max-width:365px){
+ [data-scale=large] .m28-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
+ [data-scale=large] .m28-evidence{grid-template-columns:minmax(0,1fr)}
+ [data-scale=large] .m28-evidence>span{border-right:0;padding-inline-end:0}
+}
+
+
 /* Use one compact search/action row at both mobile widths. */
 .m26-query:has(.m26-photo-link){grid-template-columns:minmax(0,1fr) auto auto}
 .m26-query .m26-photo-link{grid-column:auto;justify-self:stretch}
