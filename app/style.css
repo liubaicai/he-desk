@@ -377,8 +377,9 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-head .brand{color:#174c65}.m04-head .brand img{width:34px;height:29px}.m04-head .brand small{display:none}
 .m04-head .iconbtn{width:34px;height:34px;min-height:34px;padding:6px;border:0;background:transparent}
 .m04-main{gap:8px;grid-template-columns:minmax(0,1fr);padding:0 12px calc(81px + env(safe-area-inset-bottom));background:linear-gradient(#fdf4e9,#fff8f0 90%,transparent);color:#483025}
-.m04-heading{display:flex;align-items:center;gap:10px;min-height:61px;padding:5px 6px 0;background:url('/assets/decorations/decoration-branch.svg') right top/48px no-repeat}
+.m04-heading{display:flex;align-items:center;gap:10px;min-height:61px;padding:5px 6px 0}
 .m04-heading h1{color:#194d64;font-size:clamp(22px,6.4vw,28px)}
+.m04-heading h1::after{content:'';display:inline-block;vertical-align:top;margin-inline-start:4px;width:19px;height:17px;background:url('/assets/decorations/m04-title-leaves-original.webp') center/contain no-repeat;pointer-events:none}
 .m04-heading p{margin-top:2px;color:#745c4d;font-weight:600;font-size:13px}
 .m04-avatar{width:54px;height:54px;object-fit:cover;border-radius:50%;background:#ffedd4;flex:none}
 .m04-count{display:flex;justify-content:space-evenly;gap:4px;flex-wrap:wrap;align-items:center;padding:4px;background:#fff6e8;border:1px solid #f0ddc8;border-radius:19px;color:#634e3d;box-shadow:0 2px 5px #946c4517;min-height:35px}
