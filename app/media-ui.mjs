@@ -115,6 +115,11 @@ function taskListURL(u){
  const from=assetBack(u.searchParams);if(from)q.set('assetFrom',from);
  return '/tasks'+(q.size?'?'+q:'');
 }
+export function taskIntakeReturn(u){
+ const vals=u.searchParams.getAll('captureTasks');
+ if(vals.length!==1||vals[0].length>1500||!/^\/tasks(?:\?[^#]*)?$/.test(vals[0]))return '';
+ return taskListURL(new URL(vals[0],u.origin));
+}
 const taskRowId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)?'task-row-'+id:'';
 function taskReturn(u,j){
  const from=u.searchParams.get('taskList');
@@ -144,6 +149,7 @@ function tasks(rows,u,role){
  const fromAssets=role==='admin'?assetBack(source.searchParams):'';
  const movedRoute=moved?'/tasks'+ '?' + new URLSearchParams({...(movedStatus?{status:movedStatus}:{}),...(t?{type:moved.type}:{}),...(fromAssets?{assetFrom:fromAssets}:{})}).toString()+'#'+taskRowId(moved.id):'';
  const go=j=>'/tasks/'+encodeURIComponent(j.id)+'?taskList='+encodeURIComponent(taskListURL(source));
+ const intake=path=>path+'?'+new URLSearchParams({captureTasks:taskListURL(source)});
  const art=k=>'<img src="/assets/decorations/'+k+'.webp" alt="">';
  const marks=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  return '<div class="m47-brand"><img src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋">'+art('m47-task-shelf-original')+'</div>'+
@@ -159,7 +165,7 @@ function tasks(rows,u,role){
   return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p>'+(j.status==='running'?'<span class="m47-task-activity" aria-hidden="true"></span>':'')+
    '<small class="m47-task-moment">'+(source?source+' · ':'')+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j,taskGlyph(taskStatusGlyph[j.status]||'timer'))+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
- '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):'<div class="m47-intake-options">'+link('拍照录入衣物','/wardrobe/items/new','tiny')+link('录入图书','/books/new','tiny')+'</div>')+'</section>')+
+ '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):'<div class="m47-intake-options">'+link('拍照录入衣物',intake('/wardrobe/items/new'),'tiny')+link('录入图书',intake('/books/new'),'tiny')+'</div>')+'</section>')+
  '<footer class="m47-footer"><p class="m47-note">离开页面后，任务仍会继续。</p><div class="m47-footer-privacy">'+art('m47-footer-whale-original')+
   '<span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 20 6v5c0 4-3 7-8 10-5-3-8-6-8-10V6zM9 12l2 2 4-4"/></svg>只显示当前小屋允许查看的任务。</span></div><p class="m47-note">直接下载不进入队列。</p></footer>';
 }

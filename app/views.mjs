@@ -1,4 +1,5 @@
 import {assetBack} from './asset-origin.mjs';
+import {taskIntakeReturn} from './media-ui.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
 import {displaySetupMonth} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
@@ -324,15 +325,15 @@ function wardrobeIntakeReturn(params){
 }
 function garmentCapture({url:u,canEdit}){
  const p=u.searchParams,scope=captureTarget(p,'garments',one),row=scope.row,slot=captureSlot(p,'garments'),shelf=wardrobeDraftSource(p);
- const shelfReturn=scope.mode==='draft'&&p.get('editor')!=='1'&&shelf;
+ const shelfReturn=scope.mode==='draft'&&p.get('editor')!=='1'&&shelf,taskBack=scope.mode==='new'?taskIntakeReturn(u):'';
  const back=scope.mode==='edit'?wardrobeOriginURL(garmentURL(row)+'/edit',p):
   scope.mode==='draft'?(p.get('editor')==='1'?garmentEditorURL(false,row.id,p):wardrobeIntakeReturn(p)||m52DraftBack(shelf,row.id&&shelf?row.id:'')):
-  shelf?m52DraftBack(shelf):wardrobeIntakeReturn(p)||wardrobeURL('/wardrobe/items',p,{batch:''});
+  shelf?m52DraftBack(shelf):wardrobeIntakeReturn(p)||taskBack||wardrobeURL('/wardrobe/items',p,{batch:''});
  if(!canEdit)return heading('录入一件衣服')+blank('只读成员不能新增或补拍衣物',btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny capture-return'));
  if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn(shelf?'回草稿箱':'回衣物列表',back,'tiny capture-return'));
  const steps=garmentSlots.map(([k,n],i)=>`<button type="button" class="chip${slot===k?' on':''}${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-step="${i+1}" data-slot-label="${n}" aria-label="${n}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}"><span data-step-mark aria-hidden="true">${row?.[k]?'✓':i+1}</span>${n}</button>`).join('');
  const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">照片已保存</small></button>`;
- return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
+ return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':taskBack?'返回任务中心':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
  ${scope.mode==='edit'?'<span></span>':control('存草稿','capture-save','garments','m10-save tiny')}</div>
  ${scope.mode==='new'?previewCreationNotice('garments'):''}
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
@@ -360,13 +361,13 @@ export function bookCaptureFrame(slot,src,status='',error=false,demoScene=false,
 }
 function bookCapture({url:u,canEdit}){
  const scope=captureTarget(u.searchParams,'books',one),row=scope.row,slot=captureSlot(u.searchParams,'books'),shelf=bookDraftShelf(u.searchParams);
- const sourceShelf=scope.mode==='missing'?'':bookIntakeReturn(u.searchParams);
+ const sourceShelf=scope.mode==='missing'?'':bookIntakeReturn(u.searchParams)||(scope.mode==='new'?taskIntakeReturn(u):'');
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架',sourceShelf||'/bookshelf','tiny capture-return'));
  if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny capture-return'));
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
  const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" data-slot-label="${l}" aria-label="${l}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
- return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?.startsWith('/bookshelf')?'返回书架':sourceShelf?'返回图书管理':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
+ return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?.startsWith('/bookshelf')?'返回书架':sourceShelf?.startsWith('/tasks')?'返回任务中心':sourceShelf?'返回图书管理':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  ${scope.mode==='new'?previewCreationNotice('books'):''}
