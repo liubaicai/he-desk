@@ -1023,11 +1023,18 @@ test('historical reading returns only to the actual owning book or its verified 
 });
 
 test('transaction drill-down preserves only canonical spending overview origin',async()=>{
- const {overviewTransactionsURL,overviewBackURL,transactionQuery,transactionPath}=await import('../app/ledger.mjs');
+ const {overviewTransactionsURL,overviewBackURL,transactionQuery,transactionPath,purchaseBookOrigin,purchaseGarmentOrigin,purchaseDetailURL}=await import('../app/ledger.mjs');
  const u=new URL(overviewTransactionsURL({period:'all',kind:'gift',category:'图书'},{period:'month',month:'2026-12',year:'2026',category:'图书'}),'https://fixture.invalid');
  const search=new URL(transactionPath({...transactionQuery(u.searchParams),type:'refund'}),u.origin);
  assert.equal(overviewBackURL(search.searchParams),'/spending?period=month&month=2026-12&year=2026&category=%E5%9B%BE%E4%B9%A6');
  assert.equal(overviewBackURL(new URLSearchParams({overviewPeriod:'month',overviewMonth:'https://outside.invalid/'})),'/spending');
+ const item=new URLSearchParams({purchaseGarmentId:'striped',purchaseGarmentList:'from=list&size=90&size=110&side=back&next=https://outside.invalid/'});
+ const exact=new URL(purchaseDetailURL('order',item),'https://fixture.invalid');
+ assert.equal(purchaseGarmentOrigin(exact.searchParams)?.href,'/wardrobe/items/striped?from=list&side=back');
+ item.append('purchaseGarmentId','different');
+ assert.equal(purchaseGarmentOrigin(item),null);
+ const book=new URLSearchParams({purchaseBookId:'copy',purchaseBookList:new URLSearchParams({readingCoverHistory:'https://outside.invalid/reading-logs',readingCoverRow:'row'})});
+ assert.equal(purchaseBookOrigin(book)?.href,'/books/copy');
 });
 
 test('reminder inventory round trip retains only its actual local status/type filters',async()=>{
