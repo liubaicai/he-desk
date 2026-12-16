@@ -4,7 +4,7 @@ import {displaySetupMonth} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,bookShelfReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,bookShelfReadingReturn,todayReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -1528,8 +1528,7 @@ function reading({id,url:u,canEdit=true}){
  const catalogOrigin=q.getAll('fromCatalog'),catalogRow=selected.catalog;
  const fromCatalog=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&!selected.book&&catalogRow&&!catalogRow.archived&&
   catalogOrigin.length===1&&catalogOrigin[0]===catalogRow.id?catalogReadingReturn(catalogRow,q):'';
- const todayOrigin=q.getAll('fromToday'),fromToday=!id&&u.pathname==='/reading-logs/new'&&todayOrigin.length===1&&todayOrigin[0]==='1'&&!selected.invalid&&
-  selected.book&&!selected.book.archived&&bookInventory(selected.book)==='在家'?'/today#today-reading':'';
+ const fromToday=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid?todayReadingReturn(q,selected.book):'';
  const fromRecommendation=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&selected.book&&!selected.book.archived?
   recommendationReadReturn(q.getAll('fromRecommendation')):'';
  const fromSet=originBook&&bookSetReadingReturn(q,originBook,key=>one('books',key));

@@ -32,6 +32,12 @@ export function bookEditReadingReturn(q,bookId,getBook){
    !(editor.format==='set'?(editor.members||[]).some(m=>m?.bookId===bookId):id===bookId))return '';
  return '/books/'+encodeURIComponent(id)+'/edit';
 }
+export function todayReadingReturn(q,book){
+ const marker=q.getAll('fromToday'),ids=q.getAll('bookId');
+ if(marker.length!==1||marker[0]!=='1'||ids.length!==1||ids[0]!==book?.id||
+   !book||book.archived||book.deleted||book.format==='set'||bookInventory(book)!=='在家')return '';
+ return '/today#today-reading';
+}
 export function bookShelfReadingReturn(q){
  const marker=q.getAll('fromShelf');
  if(marker.length!==1||marker[0]!=='1')return '';
