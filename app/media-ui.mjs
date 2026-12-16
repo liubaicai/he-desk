@@ -30,7 +30,8 @@ export async function storeImage(source,preview,scope){
 }
 const cover=(url,alt='')=>pic(url)?`<img src="${pic(url)}" alt="${tx(alt)}" loading="lazy">`:'';
 const taskName=j=>one(j.kind,j.target)?.name||'家庭素材';
-const statePill=j=>`<span class="media-pill media-${tx(j.status)}">${label[j.status]||'状态待刷新'}</span>`;
+const statePill=(j,mark='')=>`<span class="media-pill media-${tx(j.status)}">${mark}${label[j.status]||'状态待刷新'}</span>`;
+const taskStatusGlyph={queued:'timer',running:'pulse',needs_review:'attention',succeeded:'tick',failed:'cross',cancel_requested:'timer',cancelled:'cross'};
 const title=(s,action='')=>`<div class="line between"><h1 class="heading">${s}</h1>${action}</div>`;
 const groups=[['','全部'],['active','运行中'],['needs_review','待确认'],['failed','失败'],['done','已结束']];
 function filterURL(u,name,v){const x=new URLSearchParams(u.search);v?x.set(name,v):x.delete(name);return u.pathname+(x.size?'?'+x:'');}
@@ -156,7 +157,7 @@ function tasks(rows,u,role){
   const moment=taskMoment[j.status]||'更新';
   const source=j.kind==='drafts'?(target?.kind==='books'?'图书草稿':target?.kind==='garments'?'衣物草稿':''):j.kind==='garments'?'衣柜衣物':'';
   return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p>'+(j.status==='running'?'<span class="m47-task-activity" aria-hidden="true"></span>':'')+
-   '<small class="m47-task-moment">'+(source?source+' · ':'')+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j)+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
+   '<small class="m47-task-moment">'+(source?source+' · ':'')+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j,taskGlyph(taskStatusGlyph[j.status]||'timer'))+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
  '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):'<div class="m47-intake-options">'+link('拍照录入衣物','/wardrobe/items/new','tiny')+link('录入图书','/books/new','tiny')+'</div>')+'</section>')+
  '<footer class="m47-footer"><p class="m47-note">离开页面后，任务仍会继续。</p><div class="m47-footer-privacy">'+art('m47-footer-whale-original')+
@@ -169,6 +170,9 @@ const taskGlyph=(n)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 3 4 4-3 6 6M16 8h.01"/>',
  cube:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5 12 12l8-4.5M12 12v9"/>',
  tick:'<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.3 2.3 4.7-5.2"/>',
+ attention:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>',
+ pulse:'<circle cx="12" cy="12" r="8" stroke-dasharray="2 4"/>',
+ cross:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
  back:'<path d="m14 6-6 6 6 6"/>'
 }[n]||''}</svg>`;
 function taskHeader(to='/tasks'){
