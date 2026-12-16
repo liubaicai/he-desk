@@ -1973,16 +1973,19 @@ function growthDetail({id,url:u,canEdit}){
  };
  const displayDate=date=>isoDate(date)?`<time datetime="${tx(date)}" title="${tx(readingDateText(date))}">${calendar(date)}</time>`:calendar(date);
  const binocular=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.8" cy="15.5" r="4.6"/><circle cx="17.2" cy="15.5" r="4.6"/><path d="m2.5 13.7 3.3-7.1a2.7 2.7 0 0 1 5.1 1l.5 6m10.1.1-3.3-7.1a2.7 2.7 0 0 0-5.1 1l-.5 6m-1.2 1.8h1.2"/></svg>`;
+ const sourceOrdinals=sameDayReadingOrdinals(data.events.filter(e=>e.kind==='reading'));
  const group=event=>{
   const read=event.kind==='reading', subject=read?bip(event):null, evidence=read?'共读':event.evidence==='tried'?'尝试过':'生活中发现';
+  const ordinal=read?sourceOrdinals.get(event.id):null;
+  const caption=ordinal?'同日记录 '+ordinal:'';
   const desc=read?(event.notes||event.parentReview||[event.source,event.progress].filter(Boolean).join(' · ')||'亲子共读记录'):event.notes||'没有填写观察详情';
   const photo=read?event.photo||subject?.book.photo:event.photo;
   const href=read?readingLink(event)+'?'+q:observedLink(event,q),title=read?'绘本'+snapshot(event):tx(event.name||'未命名观察');
   return `<article class="m31-source ${read?'m31-reading':'m31-observed'}" data-m31-evidence="${tx(event.id)}">
-  <header><h2>${read?icon('book-open'):binocular}${read?'阅读证据':'家长观察'}</h2><small>${displayDate(event.date)} · ${tx(evidence)}</small></header>
+  <header><h2>${read?icon('book-open'):binocular}${read?'阅读证据':'家长观察'}</h2><small>${displayDate(event.date)} · ${tx(evidence)}${caption?' · '+tx(caption):''}</small></header>
   <div class="m31-evidence-body">${img(photo,'','m31-thumb')||`<span class="m31-thumb m31-no-photo">${read?icon('book-open'):growthIcon(id)}</span>`}
   <div><h3>${title}</h3><p>${tx(desc)}</p></div>
-  ${btn((read?'查看阅读':'查看观察')+arrow,href,'primary m31-view')}</div></article>`;
+  ${btn((read?'查看阅读':'查看观察')+(caption?'<span class="visuallyhidden">，'+tx(caption)+'</span>':'')+arrow,href,'primary m31-view')}</div></article>`;
  };
  const sources=node.sources.filter(e=>(e.kind==='reading'||canEdit)&&(!focus||(e.kind==='reading'?e.growthFocus:observationThemeChoice(e))===focus));
  const labels=[...(sources.some(x=>x.kind==='observation'&&x.evidence==='tried')?['尝试过']:[]),
