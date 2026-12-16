@@ -5875,8 +5875,9 @@ function hasM18Edits(f){return !!f?.dataset.m18Initial&&f.dataset.m18Initial!==J
 const weatherHistoryFields=['date','period','minutes','activity','space','temp','rain'];
 function keepWeatherHistory(form){
  const line=form.querySelector('[data-m18-status]');
+ // Display-only forecasts are not part of the saved manual field snapshot.
  if(!hasM18Edits(form)||form.dataset.saving||form.m18SaveAttempted||form.m18CityBefore||
-    form.querySelector('.m18-fields')?.disabled||form.m18ForecastSnapshot||line?.dataset.m18ForecastApplied)return null;
+    form.querySelector('.m18-fields')?.disabled||line?.dataset.m18ForecastApplied)return null;
  const initial=Object.fromEntries(JSON.parse(form.dataset.m18Initial)),current=Object.fromEntries(editorSnapshot(form));
  if(current.city!==initial.city)return null;
  const edits=weatherHistoryFields.filter(key=>current[key]!==initial[key]).map(key=>[key,current[key]??'']);
