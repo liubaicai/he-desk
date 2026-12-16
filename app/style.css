@@ -1144,6 +1144,7 @@ main.m19-main{min-height:100svh;gap:10px;padding:8px 8px calc(12px + env(safe-ar
 .m19-controls .btn svg{width:19px;height:19px;flex:none}.m19-controls .m19-related,.m19-main .m19-done{background:linear-gradient(153deg,#5c99ae,#326b83);box-shadow:0 3px 4px #9b69503b;border-color:#54889d}
 .m19-controls .m19-snooze.danger{background:linear-gradient(#ffded3,#f5c7b5);color:#893f37;border-color:#f1bfa9}
 .m19-main .m19-done{margin:4px 1px 0;font-size:clamp(17px,5.7vw,24px);min-height:49px;letter-spacing:.02em;border-radius:22px}.m19-main .m19-done[hidden]{display:none}
+.m19-main .m19-done svg{width:27px;height:27px;flex:none;pointer-events:none}
 .m19-recalc,.m19-demo{text-align:center;font-size:12px;color:#586773}.m19-types{text-align:center;font-size:12px;color:#3b6579}.m19-types>summary{min-height:44px;padding-block:12px;cursor:pointer}.m19-types .chips{justify-content:center;flex-wrap:wrap}.m19-demo{opacity:.82;margin-top:-3px}
 .m19-scope{justify-content:space-between}.m19-scope>span{min-width:0}
 

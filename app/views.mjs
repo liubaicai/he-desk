@@ -2592,6 +2592,7 @@ function remindersPage({url:u,canEdit=true}){
   '<span class="m19-thumb" aria-hidden="true">'+media('samples/garments/sample-garment-'+(x.kind==='size'?'cardigan-blue':x.kind==='laundry'?'socks-cream':x.category==='鞋袜'?'shoes-mary-jane':'sweater-oat')+'-thumb.webp')+'</span>';
  };
  const tabs=(opts,key,val)=>opts.map(([k,label])=>chip(label,withQ(u,key,k==='all'?'':k),k===val)).join('');
+ const reminderMark=pause=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/>'+ (pause?'<path d="M10 9v6m4-6v6"/>':'<path d="m8 12 2.6 2.7L16 9.5"/>')+'</svg>';
  const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
  '<h1>'+media('decorations/m19-reminder-bell-original.webp','m19-bell')+'提醒中心</h1>'+btn('规则',reminderPreferencesLink(status,type),'m19-rules')+'</div>';
  const cards=rows.map(x=>{
@@ -2607,13 +2608,13 @@ function remindersPage({url:u,canEdit=true}){
     <small>${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):x.state==='done'?' · 本次已处理':''}</small>
     </div></div>
     ${x.items.length?`<details class="m19-items" id="m19-related-${x.id}"${x===returned?' open':''}><summary>相关衣物 ${x.items.length} 件</summary><div>${x.items.map(g=>btn(tx(g.name),reminderGarmentLink(g.id,x.id,status,type),'tiny')).join('')}</div></details>`:''}
-    <div class="m19-controls">${btn(wardrobeGlyph('hanger')+' '+x.label,reminderWardrobeLink(x.id,status,type),'primary m19-related')}${canEdit?(x.state==='pending'?control('⊜ 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
+    <div class="m19-controls">${btn(wardrobeGlyph('hanger')+' '+x.label,reminderWardrobeLink(x.id,status,type),'primary m19-related')}${canEdit?(x.state==='pending'?control(reminderMark(true)+' 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
    </div>
   </details>`;
  }).join('');
  return head+`<div class="m19-tabs" aria-label="提醒状态">${tabs(states,'status',status)}</div>`+
  (rows.length?'<div class="m19-cards">'+cards+'</div>':blank('当前没有这类提醒',btn('查看全部提醒','/reminders','tiny')))+
- (rows.length&&canEdit?`<button class="btn primary m19-done" type="button" data-action="alert-handled" data-value="${first.id}" aria-label="标记「${tx(first.title)}」已处理"${first.state==='pending'?'':' hidden'}>✓ 标记当前提醒已处理</button>`:'')+
+ (rows.length&&canEdit?`<button class="btn primary m19-done" type="button" data-action="alert-handled" data-value="${first.id}" aria-label="标记「${tx(first.title)}」已处理"${first.state==='pending'?'':' hidden'}>${reminderMark(false)} 标记当前提醒已处理</button>`:'')+
  `<p class="m19-recalc"><span data-m19-current role="status"${rows.length&&canEdit&&first.state==='pending'?'':' hidden'}>${rows.length&&canEdit&&first.state==='pending'?'只处理「'+tx(first.title)+'」。 ':''}</span>ⓘ 处理后重新计算库存</p>`+
  `<details class="m19-types"${type!=='all'?' open':''}><summary>按类型筛选 · ${typeLabel}</summary><div class="chips">${tabs(types,'type',type)}</div></details>`+
  (demo()?'<p class="m19-demo">M19 · 演示数据</p>':'');
