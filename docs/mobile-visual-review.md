@@ -2826,3 +2826,8 @@
 ### M24 · 图书详情页头恢复原稿小鲸标志
 
 [320／360／390 宽的前后对照](mobile-book-detail-header-whale-preview.jpg) · [图书详情原稿](../assets/design/mobile/pages/m24-book-detail.png)。只取原稿页头的小鲸与站名，标题、返回和编辑仍分别渲染。三宽真实点按返回和编辑，进入原记录，未改藏书或共读记录。
+
+
+### M25／M36 · 查看整套购买后回原套装，确切金额才写「实付」
+
+[320／360／390 宽的前后对照](mobile-set-purchase-context-preview.jpg) · [套装详情原稿](../assets/design/mobile/pages/m25-book-set.png)。已知本套装金额显示「整套实付」，未分摊的订单总额、礼物和待补费用保持区别。从两个同名合成套装中的一套打开购买详情，返回原套装和图书管理的搜索、主题及页码；另一套不能冒充返回来源。没有写入账目。

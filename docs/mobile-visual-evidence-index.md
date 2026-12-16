@@ -30,7 +30,7 @@
 | M22 书目候选与版本确认 | [原稿](../assets/design/mobile/pages/m22-book-matches.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) [失效草稿回原分类](mobile-book-match-stale-draft-return-preview.jpg)。 [同名多版本须主动选择](mobile-book-match-ambiguous-edition-preview.jpg)。 |
 | M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) [页脚云朵改前改后](mobile-book-editor-footer-clouds-preview.jpg)。 |
 | M24 图书详情 | [原稿](../assets/design/mobile/pages/m24-book-detail.png) | [M24 · 图书位置和价格标签改回原稿图标](mobile-book-stock-icons-preview.jpg) [页头小鲸标志改前改后](mobile-book-detail-header-whale-preview.jpg)。 |
-| M25 套装详情与册目管理 | [原稿](../assets/design/mobile/pages/m25-book-set.png) | [M25 · 书架按实际册数分配封面位置](mobile-book-set-two-volumes-review.jpg) |
+| M25 套装详情与册目管理 | [原稿](../assets/design/mobile/pages/m25-book-set.png) | [M25 · 书架按实际册数分配封面位置](mobile-book-set-two-volumes-review.jpg) [套装实付与返回改前改后](mobile-set-purchase-context-preview.jpg)。 |
 | M26 买前查重与重复结果 | [原稿](../assets/design/mobile/pages/m26-duplicate-check.png) | [套装内查重并返回原册目](mobile-set-check-return-preview.jpg)；[离线封面文字样例](mobile-offline-cover-text-preview.jpg)。 [失效查重草稿的返回](mobile-book-duplicate-stale-draft-preview.jpg)。 |
 | M27 图书内容比较 | [原稿](../assets/design/mobile/pages/m27-book-compare.png) | [两枚折叠图标及实触](mobile-book-compare-fold-original-preview.jpg)。 [对比页草稿失效时的返回](mobile-book-compare-stale-draft-preview.jpg)。 |
 | M28 图书推荐 | [原稿](../assets/design/mobile/pages/m28-book-recommendations.png) | [M28 · 《种子去旅行》馆外卡片恢复原稿种子插画](mobile-book-recommendation-original-seeds-preview.jpg) |

@@ -45,8 +45,9 @@ export function linkedBookPurchase(purchases,books,id){
 // A member may return from the chosen whole-set order, never from a title match.
 export function bookPurchaseCanReturn(purchase,purchases,books,id){
  const copy=books.find(b=>b.id===id);
- if(!active(purchase)||!active(copy)||copy.format==='set')return false;
+ if(!active(purchase)||!active(copy))return false;
  if(purchaseHas(purchase,'books',id))return true;
+ if(copy.format==='set')return false;
  const linked=linkedBookPurchase(purchases,books,id);
  return !!linked.parent&&linked.purchase.id===purchase.id;
 }

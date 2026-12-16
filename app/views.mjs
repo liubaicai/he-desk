@@ -1157,7 +1157,9 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  const paidForSet=purchaseItemAmount(purchase,'books',id),hasPrice=!purchase?.gift&&Number.isSafeInteger(paidForSet)&&paidForSet>=0;
  const currency=n=>'¥'+(n/100).toFixed(2);
  const price=purchase?linePayment(purchase,'books',id,currency).replace('单件待分摊','套装待分摊'):'待补';
- const purchaseHref=purchase?'/spending/purchases/'+encodeURIComponent(purchase.id):'/spending/purchases/new?bookId='+encodeURIComponent(id);
+ const setPurchaseContext=new URLSearchParams({purchaseBookId:id}),purchaseList=bookListOrigin(q);
+ if(purchaseList)setPurchaseContext.set('purchaseBookList',new URL(booksURL('/book-sets/'+encodeURIComponent(id),q,{from:purchaseList,batch:''}),u.origin).searchParams);
+ const purchaseHref=purchase?(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,!b.archived?setPurchaseContext:undefined)):'/spending/purchases/new?bookId='+encodeURIComponent(id);
  const rawSlot=q.get('slot')||'',slot=/^\d{1,2}$/.test(rawSlot)?Number(rawSlot):-1;
  const selected=slot>=0&&members[slot]&&!members[slot].bookId?members[slot]:null;
  const addAllowed=members.length<99&&(total==null||members.length<total);
@@ -1235,7 +1237,7 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  return mast(canEdit?btn(icon('book-set')+(edit?'完成':'管理册目'),href(edit?'':'edit'),'m25-manage-link'):'')+
  `<section class="m25-hero"><div class="m25-rail" data-m25-covers="${Math.min(3,members.length)}" data-m25-missing="${!!missing}" style="--m25-covers:${Math.min(3,members.length)}">${media('decorations/prop-pothos-thumb.webp','m25-pothos')}${art(b.photo,b.name,'m25-pack')}${members.slice(0,3).map(m=>{const x=m?.bookId?one('books',m.bookId):null;return art(x?.photo,m?.name);}).join('')}${missing?'<span class="m25-cover m25-question">?</span>':''}</div>
  <div class="m25-caption"><h2>${tx(b.name)}</h2><p>${total==null?'':'共 '+total+' 册 · '}登记册名 ${namedCount} 册 · 已关联藏书 ${linkedCount} 册</p>${summaryIssues.length?'<p><strong>'+tx(summaryIssues.join(' · '))+'</strong></p>':''}</div></section>
- <section class="m25-price">${icon('wallet')}<b>整套${purchase?.gift?'来源':'费用'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
+ <section class="m25-price">${icon('wallet')}<b>整套${purchase?.gift?'来源':hasPrice?'实付':'费用'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
  <section class="m25-members" aria-label="套装册目" data-set-rev="${rev}">${members.map(info).join('')}${gaps}${missing>3?`<p>另有 ${missing-3} 册待补充。</p>`:''}${unknown&&!missing?`<p class="m25-incomplete">${incomplete}。</p>`:''}</section>`+
  manage+`<div class="m25-actions">${!edit&&canEdit?btn('⊕ 补充或关联单册',href('edit')+'#m25-manage','primary'):''}
  ${purchase||canEdit?btn(icon('wallet')+(purchase?'查看整套购买':'登记整套购买'),purchaseHref,'m25-buy'):''}</div>
@@ -2047,7 +2049,9 @@ function purchaseInventoryContext(u,kind,id){
 function purchaseBookBack(q,purchase){
  const origin=purchaseBookOrigin(q);
  if(!origin||!purchase)return '';
- return bookPurchaseCanReturn(purchase,list('purchases'),[...list('books'),...list('books',{archive:true})],origin.id)?origin.href:'';
+ const books=[...list('books'),...list('books',{archive:true})];
+ if(!bookPurchaseCanReturn(purchase,list('purchases'),books,origin.id))return '';
+ return books.find(b=>b.id===origin.id)?.format==='set'?origin.href.replace(/^\/books\//,'/book-sets/'):origin.href;
 }
 function purchaseGarmentBack(q,purchase){
  const origin=purchaseGarmentOrigin(q),g=origin&&one('garments',origin.id);
@@ -2064,7 +2068,7 @@ function purchaseDetail({id,url:u,canEdit}){
  const event=r=>refundKey(r?.key)?refundEventId(id,r.key):'',focus=val('refundId')?history.find(r=>event(r)===val('refundId')):null,panel=val('panel'),editing=panel==='refund'?focus:null;
  const detail=(patch={})=>purchaseDetailURL(id,u,patch);
  const editURL=plainURL.replace(/(\?|$)/,'/edit$1')+(focus&&back?(plainURL.includes('?')?'&':'?')+'refundId='+encodeURIComponent(event(focus)):'');
- const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${fromBackfill?'返回待补记录':ledgerBack?'返回流水':overviewBack?'返回花费账本':bookBack?'返回图书详情':garmentBack?'返回衣物详情':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
+ const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${fromBackfill?'返回待补记录':ledgerBack?'返回流水':overviewBack?'返回花费账本':bookBack?(bookBack.startsWith('/book-sets/')?'返回套装详情':'返回图书详情'):garmentBack?'返回衣物详情':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
  if(!x)return mast+blank('没有这笔购买记录',btn(fromBackfill?'返回待补记录':'查看流水',back||'/spending/transactions','tiny m36-empty-back'));
  const numeric=isCents(paid)&&!x.gift,net=numeric&&!problem?paid-refunded:null,balance=refundBudget(x),available=balance.reduce((n,v)=>n+Math.max(v.limit??0,0),0);
  const remaining=numeric&&!problem?Math.min(paid-refunded,available):0;
