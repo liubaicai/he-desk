@@ -20,7 +20,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,childMeasurementDateField,weatherHelpText} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,setupBirthIsValid,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -3305,7 +3305,11 @@ async function click(e){
     await refreshBookCheck(active,deadlineSignal(8000),{includeWishlist:true});
     if(!active())return;
     const editionRow=one('editions',v);if(!editionRow){changed();return;}
-    const wish=catalogWishlistMatch(editionRow,list('wishlist'));
+    const originWish=catalogWishlistDetailSource(from.url.searchParams,editionRow);
+    if(from.url.searchParams.has('wishDetail')&&!originWish){
+     pop('原想读收藏已变更，没有新建草稿。请返回清单核对。');return;
+    }
+    const wish=originWish?.wish||catalogWishlistMatch(editionRow,list('wishlist'));
     const linked=wish&&wish.status!=='已购买'&&!wish.ownedId;
     if(linked&&wish.deferred===true){
      go('/books/wishlist#wishlist-row-'+encodeURIComponent(wish.id));
@@ -3326,8 +3330,14 @@ async function click(e){
      }
     }
     if(active()){
-     const wishQuery=wishId&&d.wishlistId===wishId?'?'+new URLSearchParams({fromWishlist:wishId}):'';
-     go('/books/drafts/'+encodeURIComponent(d.id)+'/review'+wishQuery);
+     const query=new URLSearchParams(wishId&&d.wishlistId===wishId?{fromWishlist:wishId}:{});
+     const catalog=new URLSearchParams({id:v});
+     for(const [key,limit] of [['fromLocalISBN',26],['fromRecommendation',5500],['wishDetail',7000]]){
+      const values=from.url.searchParams.getAll(key);
+      if(values.length===1&&values[0]&&values[0].length<=limit)catalog.set(key,values[0]);
+     }
+     if(catalog.toString().length<=12000)query.set('catalogIntakeOrigin',catalog);
+     go('/books/drafts/'+encodeURIComponent(d.id)+'/review?'+query);
      if(wishId&&!d.wishlistId)pop('已打开原有馆外草稿，避免重复录入。这份草稿未关联收藏。');
     }
    }catch(e){if(active())pop(e.message);}

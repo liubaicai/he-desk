@@ -17,7 +17,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,garmentDetailOriginReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,bookSetCheckContext,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,recommendationWishlistBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,catalogIntakeOrigin,bookSetCheckContext,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,recommendationWishlistBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export function childMeasurementDateField(value){
  if(!setupNativeDate())return `<input class="date-text-fallback" name="date" aria-label="测量日期" required type="text" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" value="${tx(value)}" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01">`;
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
@@ -370,9 +370,10 @@ function bookCapture({url:u,canEdit}){
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架',sourceShelf||'/bookshelf','tiny capture-return'));
  if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny capture-return'));
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
+ const fromCatalog=!shelf&&catalogDraftBack(u.searchParams,row);
  const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" data-slot-label="${l}" aria-label="${l}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
- return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?.startsWith('/bookshelf')?'返回书架':sourceShelf?.startsWith('/tasks')?'返回任务中心':sourceShelf?'返回图书管理':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
+ return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?(fromWish||fromCatalog)?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?.startsWith('/bookshelf')?'返回书架':sourceShelf?.startsWith('/tasks')?'返回任务中心':sourceShelf?'返回图书管理':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${img(A+'decorations/m21-wordmark-original.webp','小鲸成长屋')}</a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  ${scope.mode==='new'?previewCreationNotice('books'):''}
@@ -708,11 +709,21 @@ function bookList({url:u,canEdit=true}){
  (canEdit?`<div class="m20-actions${multi?'':' m20-action-dock'}" aria-label="图书管理操作">${btn(icon('camera')+' 拍照录入图书','/books/new?'+new URLSearchParams({fromBookManagement:new URL(booksURL('/books',q,{batch:'',page:page>1?page:''}),u.origin).searchParams}),'primary')}${btn(multi?'退出批量':'批量管理',href({batch:multi?'':'1'}),'m20-batch-link')}</div>`:'')+filters+
  `<p class="m20-tail">${btn('买前查重',checkPath,'tiny')}${demo()?'<small>M20 · 演示数据</small>':''}</p>`;
 }
+function catalogDraftBack(q,draft){
+ const origin=draft?.kind==='books'&&catalogIntakeOrigin(q);
+ const edition=origin&&one('editions',origin.id);
+ if(!edition||edition.archived||draft.editionId&&draft.editionId!==edition.id)return '';
+ if(draft.isbn&&isbnKey(draft.isbn)!==isbnKey(edition.isbn))return '';
+ const wish=draft.wishlistId&&one('wishlist',draft.wishlistId);
+ if(draft.editionId!==edition.id&&!catalogWishlistMatch(edition,wish?[wish]:[]))return '';
+ return catalogReadingReturn(edition,origin.context);
+}
 function bookEdit({id,url:u,canEdit=true}){
  const fresh=u.pathname.startsWith('/books/drafts/'),b=one(fresh?'drafts':'books',id),shelf=fresh?bookDraftShelf(u.searchParams):'';
  const wishSource=fresh&&!shelf&&b?.wishlistId&&wishlistCheckContext(u.searchParams);
  const wishBack=wishSource&&wishSource.id===b.wishlistId?wishlistCheckReturn(u.searchParams):'';
- const back=fresh?(shelf?bookDraftShelfBack(shelf,id):wishBack||bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,b)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
+ const catalogBack=fresh&&!shelf&&catalogDraftBack(u.searchParams,b);
+ const back=fresh?(shelf?bookDraftShelfBack(shelf,id):catalogBack||wishBack||bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,b)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
  if(!canEdit)return heading('确认图书信息')+blank('只读成员不能编辑图书',btn('回书架','/bookshelf','capture-return'));
  if(!b||fresh&&b.kind!=='books')return heading('确认图书信息')+blank('没有可编辑的图书',shelf?btn('返回草稿箱',bookDraftShelfBack(shelf),'capture-return'):btn('返回图书管理','/books','capture-return'));
  const logo=media('brand/wordmark-zh-light.svg','m23-brand-mark');
@@ -748,7 +759,7 @@ function bookEdit({id,url:u,canEdit=true}){
  const provenance=fresh?`<div class="m23-source">${btn('更正 ISBN 或补拍资料',bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),qs,b),'tiny')}${btn('核对候选版本',bookDraftEvidenceURL(pathForDraft(id,'matches'),qs,b),'tiny')}${b.editionNeedsReview?'<p>旧版资料待复核，请核对字段和封面。</p>':''}</div>`:'';
  const basicLabel=(asset,title,required=false)=>`<span class="m23-basic-label">${icon(asset)}<span>${title}${required?'<sup aria-hidden="true">*</sup>':''}</span></span>`;
  return `<div class="m23-mast" aria-hidden="true">${media('decorations/m23-editor-house-original.webp','m23-lamp')}${logo}${media('decorations/m23-editor-shelf-original.webp','m23-pothos')}</div>
- <header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':wishBack?'返回想读清单':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
+ <header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':catalogBack?'返回书目详情':wishBack?'返回想读清单':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
  <section class="m23-cover-hero">${img(b.photo,b.name,'m23-cover')||`<div class="m23-cover m23-cover-empty">${icon('book-closed')}<small>暂无封面</small></div>`}<div class="m23-hero-name"><span>${tx(viaMatch)}</span><h2>${tx(title)}</h2></div>${media('backgrounds/bg-book-editor-original-reader.webp','m23-plush')}</section>
  <form id="m23-editor" class="m23-form" data-form="book" data-id="${tx(id)}" data-draft="${fresh?'yes':'no'}" data-rev="${b._rev??(b.demo?0:1)}">
  <section class="m23-basics"><h2>${icon('book-open')} 基本信息</h2><div class="m23-basics-fields">
@@ -1522,15 +1533,16 @@ function wishCatalogReturn(q){
 }
 const wishlistHasCatalog=(wish,edition)=>!!(wish&&edition&&!edition.archived&&!wish.archived&&
  wish.editionId===edition.id&&catalogWishlistMatch(edition,[wish]));
-function catalogWishlistDetailBack(q,edition){
+export function catalogWishlistDetailSource(q,edition){
  const values=q.getAll('wishDetail');
  if(values.length!==1||!values[0]||values[0].length>7000)return '';
  const source=new URLSearchParams(values[0]),scope=wishlistCheckContext(source),keys=[...source.keys()];
  const allowed=['fromWishlist','wishStatus','wishQ','wishShelf','wishCatalog','wishEntry','wishCatalogLookup','wishCatalogRecommendation'];
  if(!scope||keys.length!==new Set(keys).size||keys.some(k=>!allowed.includes(k)))return '';
  const wish=one('wishlist',scope.id);
- return wishlistHasCatalog(wish,edition)?wishlistCheckReturn(source):'';
+ return wishlistHasCatalog(wish,edition)?{wish,back:wishlistCheckReturn(source)}:null;
 }
+const catalogWishlistDetailBack=(q,edition)=>catalogWishlistDetailSource(q,edition)?.back||'';
 const catalogWishParam=(q,edition)=>catalogWishlistDetailBack(q,edition)?q.get('wishDetail'):'';
 function wishlist({url:u,canEdit}){
  const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);

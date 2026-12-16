@@ -214,16 +214,29 @@ export function bookIntakeReturn(params){
  if(managed)return '/books'+(managed.size?'?'+managed:'');
  return shelfEntryReturn(params);
 }
+export function catalogIntakeOrigin(params){
+ const values=params.getAll('catalogIntakeOrigin'),raw=values[0];
+ if(values.length!==1||!raw||raw.length>12000)return null;
+ const context=new URLSearchParams(raw),id=context.get('id'),keys=[...context.keys()];
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(id||'')||new Set(keys).size!==keys.length||
+  keys.some(key=>!['id','fromLocalISBN','fromRecommendation','wishDetail'].includes(key)))return null;
+ return {id,context,raw};
+}
 export function bookDraftContinuationLink(path,params,draft){
  const shelf=bookDraftShelf(params);
  if(shelf){
   if(new URL(path,'https://local.invalid').searchParams.has('draftShelf'))return path;
   return bookDraftShelfLink(path,shelf);
  }
- const wish=wishlistCheckContext(params);
+ const wish=wishlistCheckContext(params),catalog=draft?.kind==='books'&&catalogIntakeOrigin(params);
  if(wish&&draft?.wishlistId===wish.id){
   const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{}),...(wish.shelf===undefined?{}:{wishShelf:wish.shelf})});
+  if(catalog)query.set('catalogIntakeOrigin',catalog.raw);
   return path+(path.includes('?')?'&':'?')+query;
+ }
+ if(catalog){
+  const to=new URL(path,'https://local.invalid');to.searchParams.set('catalogIntakeOrigin',catalog.raw);
+  return to.pathname+to.search+to.hash;
  }
  const managed=draft?.kind==='books'&&bookManagementCheckParams(params);
  if(managed){
