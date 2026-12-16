@@ -40,3 +40,12 @@ export function rehearsalChildProjection(db,{
  }
  return {records,pending};
 }
+
+// Join session selection and partition projection in the isolated P1 rehearsal.
+// A stale or revoked session returns no view; it never falls back to another child.
+export function rehearsalSessionRecords(db,choice,session,request={}){
+ const {child,revision}=request||{};
+ if(!choice.matches(session,child,revision))return null;
+ const verifiedRoster=db.prepare('SELECT child FROM rehearsal_children WHERE home=? ORDER BY child').all(session.home).map(row=>row.child);
+ return rehearsalChildProjection(db,{scope:session.home,role:session.role,verifiedRoster,selectedChild:child});
+}

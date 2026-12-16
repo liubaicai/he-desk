@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {rehearsalSessionRecords} from '../scripts/child-record-projection.mjs';
 import {familyAPI} from '../app/family-server.mjs';
 import {rehearsalChildSessionChoice} from '../scripts/child-session-choice.mjs';
 import {rehearsalSessionMedia} from '../scripts/child-media-projection.mjs';
@@ -49,11 +50,30 @@ try{
   media.run(who.home+':',id,who.id);
   row.run(who.home+':garments','coat-'+child,JSON.stringify({id:'coat-'+child,name:tag,assignedChildId:child,photo:'/api/media/'+id+'/preview'}),'fixed');
  }
- function preview(cookie,child,id,extra={}){
+ function preview(cookie,child,id,extra={},revision=1){
   const req=request(cookie,'GET',extra);
   const freshSession=family.session(req);
-  return rehearsalSessionMedia(db,choices,freshSession,{child,revision:1,id,variant:'preview'});
+  return rehearsalSessionMedia(db,choices,freshSession,{child,revision,id,variant:'preview'});
  }
+ for(const [home,suffix] of [[a.home,'ha'],[c.home,'hc']]){
+  row.run(home+':books','shared-book',JSON.stringify({id:'shared-book',name:'shared-'+suffix}),'fixed');
+  row.run(home+':purchases','shared-receipt',JSON.stringify({id:'shared-receipt',amount:1450}),'fixed');
+ }
+ function recordView(cookie,child,revision=1,extra={}){
+  const req=request(cookie,'GET',extra),freshSession=family.session(req);
+  return rehearsalSessionRecords(db,choices,freshSession,{child,revision});
+ }
+ const view1=recordView(one,'first'),view2=recordView(two,'second'),viewOther=recordView(outside,'first');
+ assert.deepEqual(view1.records.garments.map(x=>x.name),['first private clothing']);
+ assert.deepEqual(view2.records.garments.map(x=>x.name),['second private clothing']);
+ assert.deepEqual(viewOther.records.garments.map(x=>x.name),['other private clothing']);
+ assert.deepEqual(view1.records.books,view2.records.books);
+ assert.deepEqual(view1.records.purchases,view2.records.purchases);
+ assert.notDeepEqual(view1.records.books,viewOther.records.books);
+ assert.equal(recordView(one,'second'),null);
+ assert.equal(recordView(two,'first'),null);
+ assert.equal(recordView(outside,'second'),null);
+ assert.equal(recordView(one,'first',0),null);
  const stableRecords=db.prepare('SELECT * FROM records ORDER BY kind,id').all();
  assert(preview(one,'first',asset));
  assert(!preview(one,'second',assetB));
@@ -64,9 +84,23 @@ try{
  const revoked=await api('revoke-devices',{currentId:a.session,deviceIds:[b.session]},one);
  assert.equal(revoked.code,200);
  assert(!family.session(request(two)));
- assert(!preview(two,'second',assetB,{'x-he-actor':a.id,'x-he-home':a.home,'x-he-role':'admin'}));
+ assert.equal(recordView(two,'second',1,{'x-he-actor':a.id,'x-he-home':a.home,'x-he-role':'admin'}),null);
+ assert.deepEqual(recordView(one,'first'),view1);
+ assert.deepEqual(recordView(outside,'first'),viewOther);
  assert(preview(one,'first',asset));
  assert(preview(outside,'first',asset));
+ assert.deepEqual(choices.choose(a,'second',1),{child:'second',revision:2});
+ assert.equal(recordView(one,'first',1),null);
+ assert.equal(recordView(one,'second',1),null);
+ assert.deepEqual(recordView(one,'second',2),view2);
+ assert.deepEqual(recordView(outside,'first'),viewOther);
+
+
+ assert(!preview(two,'second',assetB,{'x-he-actor':a.id,'x-he-home':a.home,'x-he-role':'admin'}));
+ assert(!preview(one,'first',asset));
+ assert(!preview(one,'second',assetB));
+ assert(preview(one,'second',assetB,{},2));
+ assert(!preview(one,'first',asset,{},2));
  assert.deepEqual(db.prepare('SELECT * FROM records ORDER BY kind,id').all(),stableRecords);
- console.log('PASS real session-cookie lookup and device revocation before isolated child-media selection; no routes, bytes or app data touched');
+ console.log('PASS real session-cookie lookup and device revocation before isolated child-record and media selection; no routes, bytes or app data touched');
 }finally{db.close();}
