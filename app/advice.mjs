@@ -2,6 +2,11 @@ import {canWear,categories,reminderConditionRevision,garmentForChild} from './wa
 export const defaultThresholds={'上装':2,'下装':2,'鞋袜':2};
 export const times=[['morning','上午'],['afternoon','下午'],['evening','晚上'],['all','任意时段']];
 export const conditions=[['no','无雨'],['light','小雨'],['heavy','明显降雨'],['unknown','不确定']];
+export const forecastLiveTTL=20*60_000;
+export const forecastTemperatureFresh=(at,now=Date.now())=>{
+ const age=now-at;
+ return Number.isFinite(age)&&age>=-60_000&&age<forecastLiveTTL;
+};
 const hourlyWeatherGroups=[
  [[0,1],'晴','sun'],[[2,3],'多云或阴','cloud'],[[45,48],'有雾','fog'],[[51,53,55],'毛毛雨','rain'],
  [[56,57,66,67],'冻雨','rain'],[[61,63,65,80,81,82],'有雨','rain'],

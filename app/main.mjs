@@ -17,7 +17,7 @@ import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transa
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
-import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
+import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,purchaseInventoryContext,childMeasurementDateField,weatherHelpText} from './views.mjs';
@@ -5967,15 +5967,16 @@ async function fetchM18Forecast(button){
   const selected={morning:[8,9,10,11],afternoon:[14,15,16],evening:[18,19,20,21],all:[8,11,14,18]}[times]||[8,11,14,18];
   const chosen=data.hours.filter(h=>selected.includes(Number(h.time?.slice?.(0,2))));
   const rows=(chosen.length?chosen:data.hours).slice(0,4);
-  const temperatureChoices=data.stale||form.querySelector('.m18-fields')?.disabled?[]:data.hours.filter(h=>Number.isFinite(h.temp));
-  form.m18ForecastSnapshot={city,date,choices:temperatureChoices};
+  const fresh=forecastTemperatureFresh(local.getTime());
+  const temperatureChoices=data.stale||!fresh||form.querySelector('.m18-fields')?.disabled?[]:data.hours.filter(h=>Number.isFinite(h.temp));
+  form.m18ForecastSnapshot={city,date,at:local.getTime(),choices:temperatureChoices};
   form.m18ForecastDisplay={city,date,period,stamp,at:local.getTime()};delete output.dataset.m18ForecastOld;
   const opts=temperatureChoices.map(h=>'<option value="'+tx(h.time)+'"'+(rows.find(x=>Number.isFinite(x.temp))?.time===h.time?' selected':'')+'>'+tx(h.time)+' · '+tx(h.temp)+'°C</option>').join('');
   const apply=opts?'<div class="m18-forecast-apply"><label>带入哪个小时 <select data-m18-forecast-choice>'+opts+'</select></label>'+control('带入温度','weather-forecast-use','','tiny')+'</div>':'';
   output.innerHTML='<p class="m18-forecast-stamp">'+tx(city)+' · '+tx(date)+' · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>'+
    '<ul class="m18-forecast-hours">'+rows.map(makeRow).join('')+'</ul>'+
    (data.hours.length>rows.length?'<details class="m18-forecast-all"><summary>查看这一天的逐时预报</summary><ul>'+data.hours.map(makeRow).join('')+'</ul></details>':'')+apply;
-  tell((data.stale?'服务暂不可用，显示缓存 · ':'预报 · ')+'获取于 '+stamp+'。不会自动改动手填条件。');
+  tell((data.stale?'服务暂不可用，显示缓存 · ':!fresh?'预报已过期，请重新读取或手填 · ':'预报 · ')+'获取于 '+stamp+'。不会自动改动手填条件。');
  }catch(e){if(active()){
   if(keep)tell((e.name==='AbortError'?'读取超时':'暂未取得新预报')+'，显示上次预报 · 获取于 '+shown.stamp+'。仍可手动填写。');
   else{discardDisplay();tell(e.name==='AbortError'?'读取超时，仍可手动填写。':
@@ -5988,6 +5989,13 @@ function useM18ForecastTemperature(){
  if(context.page?.id!=='M18'||!form||form.dataset.saving||form.querySelector('.m18-fields')?.disabled||!choice)return;
  const snapshot=form.m18ForecastSnapshot;
  if(!snapshot||snapshot.city!==form.elements.city.value.trim().replace(/市$/,'')||snapshot.date!==form.elements.date.value)return;
+ if(!forecastTemperatureFresh(snapshot.at)){
+  delete form.m18ForecastSnapshot;
+  choice.closest('.m18-forecast-apply')?.remove();
+  const status=app.querySelector('[data-m18-forecast-status]');
+  if(status){status.hidden=false;status.textContent='这次预报已过期，请重新读取或手填。已填写的条件不变。';}
+  return;
+ }
  const hour=snapshot.choices.find(x=>x.time===choice.value);
  if(!hour||!Number.isFinite(hour.temp))return;
  form.elements.temp.value=String(hour.temp);

@@ -1,3 +1,4 @@
+import {forecastLiveTTL} from './advice.mjs';
 // An explicit opt-in. Coordinates are rounded city centres, never device or household location.
 const cities=Object.freeze({'北京':[39.9,116.4],'上海':[31.2,121.5],'广州':[23.1,113.3],'深圳':[22.5,114.1],
  '杭州':[30.3,120.2],'成都':[30.7,104.1],'南京':[32.1,118.8],'武汉':[30.6,114.3],'西安':[34.3,108.9],'重庆':[29.6,106.6],
@@ -7,7 +8,7 @@ export const forecastCities=Object.freeze(Object.keys(cities));
 const endpoint='https://api.open-meteo.com/v1/forecast';
 const zone='Asia/Shanghai';
 const stampDay=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(ms);
-const cap=65536, dayMs=86400000, liveTTL=20*60000, staleTTL=6*60*60000, errorTTL=15000;
+const cap=65536, dayMs=86400000, staleTTL=6*60*60000, errorTTL=15000;
 const issue=(status,message)=>Object.assign(Error(message),{status});
 function requestKey(city,date,now){
  const name=typeof city==='string'?city.trim().replace(/市$/,''):'';
@@ -59,7 +60,7 @@ export function makeWeatherForecast({request=fetch,now=Date.now}={}){
   for(const [k,v] of cache)if(start-v.at>staleTTL)cache.delete(k);
   for(const [k,v] of failures)if(start-v>=errorTTL)failures.delete(k);
   const existing=cache.get(key);
-  if(existing&&start-existing.at<liveTTL)return {...existing.value,stale:false};
+  if(existing&&start-existing.at<forecastLiveTTL)return {...existing.value,stale:false};
   const fallback=()=>{if(existing&&now()-existing.at<=staleTTL)return {...existing.value,stale:true};
    throw issue(503,'暂未取得逐时预报，仍可手动填写天气。');};
   if(failures.has(key))return fallback();
