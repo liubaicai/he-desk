@@ -4,7 +4,7 @@ import {displaySetupMonth} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,shelfEntryReturn,todayReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,todayReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -16,7 +16,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export function childMeasurementDateField(value){
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
   '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
@@ -355,13 +355,13 @@ export function bookCaptureFrame(slot,src,status='',error=false,demoScene=false,
 }
 function bookCapture({url:u,canEdit}){
  const scope=captureTarget(u.searchParams,'books',one),row=scope.row,slot=captureSlot(u.searchParams,'books'),shelf=bookDraftShelf(u.searchParams);
- const sourceShelf=scope.mode==='new'?shelfEntryReturn(u.searchParams):'';
+ const sourceShelf=scope.mode==='missing'?'':shelfEntryReturn(u.searchParams);
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架',sourceShelf||'/bookshelf','tiny capture-return'));
  if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny capture-return'));
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
  const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" data-slot-label="${l}" aria-label="${l}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
- return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):'/drafts':tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?'返回书架':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
+ return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?'返回书架':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  ${scope.mode==='new'?previewCreationNotice('books'):''}
@@ -667,7 +667,7 @@ function bookEdit({id,url:u,canEdit=true}){
  const fresh=u.pathname.startsWith('/books/drafts/'),b=one(fresh?'drafts':'books',id),shelf=fresh?bookDraftShelf(u.searchParams):'';
  const wishSource=fresh&&!shelf&&b?.wishlistId&&wishlistCheckContext(u.searchParams);
  const wishBack=wishSource&&wishSource.id===b.wishlistId?wishlistCheckReturn(u.searchParams):'';
- const back=fresh?(shelf?bookDraftShelfBack(shelf,id):wishBack||'/books/new?draftId='+encodeURIComponent(id)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
+ const back=fresh?(shelf?bookDraftShelfBack(shelf,id):wishBack||bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,b)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
  if(!canEdit)return heading('确认图书信息')+blank('只读成员不能编辑图书',btn('回书架','/bookshelf','capture-return'));
  if(!b||fresh&&b.kind!=='books')return heading('确认图书信息')+blank('没有可编辑的图书',shelf?btn('返回草稿箱',bookDraftShelfBack(shelf),'capture-return'):btn('返回图书管理','/books','capture-return'));
  const logo=media('brand/wordmark-zh-light.svg','m23-brand-mark');

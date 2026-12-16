@@ -129,6 +129,12 @@ export function bookDraftShelfBack(shelf,id=''){
 export function bookDraftShelfLink(path,shelf){
  return shelf?path+(path.includes('?')?'&':'?')+new URLSearchParams({draftShelf:shelf}):path;
 }
+export function shelfEntryReturn(q){
+ const marker=q.getAll('fromShelf'),scope=q.getAll('shelfIntake');
+ if(marker.length!==1||marker[0]!=='1'||scope.length>1||scope[0]?.length>1000)return '';
+ const params=scope.length?new URLSearchParams(scope[0]):q;
+ return booksURL('/bookshelf',params,{batch:''});
+}
 export function bookDraftContinuationLink(path,params,draft){
  const shelf=bookDraftShelf(params);
  if(shelf){
@@ -136,9 +142,15 @@ export function bookDraftContinuationLink(path,params,draft){
   return bookDraftShelfLink(path,shelf);
  }
  const wish=wishlistCheckContext(params);
- if(!wish||!draft?.wishlistId||wish.id!==draft.wishlistId)return path;
- const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})});
- return path+(path.includes('?')?'&':'?')+query;
+ if(wish&&draft?.wishlistId===wish.id){
+  const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})});
+  return path+(path.includes('?')?'&':'?')+query;
+ }
+ const shelfReturn=draft?.kind==='books'&&shelfEntryReturn(params);
+ if(!shelfReturn)return path;
+ const to=new URL(path,'https://local.invalid'),src=new URL(shelfReturn,to.origin).searchParams;
+ to.searchParams.set('fromShelf','1');if(src.size)to.searchParams.set('shelfIntake',src);
+ return to.pathname+to.search+to.hash;
 }
 export function bookSetCheckContext(params){
  const values=params.getAll('setCheck'),raw=values[0];

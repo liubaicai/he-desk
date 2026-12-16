@@ -38,11 +38,6 @@ export function todayReadingReturn(q,book){
    !book||book.archived||book.deleted||book.format==='set'||bookInventory(book)!=='在家')return '';
  return '/today#today-reading';
 }
-export function shelfEntryReturn(q){
- const marker=q.getAll('fromShelf');
- if(marker.length!==1||marker[0]!=='1')return '';
- return booksURL('/bookshelf',q,{batch:''});
-}
 // Only a current link between a real set and the exact selected copy can supply a return.
 export function bookSetReadingReturn(q,bookId,getBook){
  if(!bookId||q.getAll('bookId').length!==1||q.get('bookId')!==bookId||q.getAll('fromSet').length!==1)return '';
