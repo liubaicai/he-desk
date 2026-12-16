@@ -1886,7 +1886,7 @@ function growthTimeline({url:u,canEdit}){
  const glyph=(kind)=>kind==='reading'?icon('book-open'):media('decorations/decoration-leaf.svg');
  const pick=(id,name)=>`<a class="m33-type${type===id?' on':''}" href="${tx(refine('type',id))}"${type===id?' aria-current="true"':''}>${id==='all'?'':glyph(id)}${name}</a>`;
  const mast=`<header class="m33-head"><a href="/growth" aria-label="返回成长树">${icon('back')}</a>
- <div><p>${media('decorations/decoration-whale.svg')}小鲸成长屋</p><h1>成长回忆</h1></div>${bookArt}</header>`;
+ <div><p>${img(A+'decorations/m33-wordmark-original.webp','小鲸成长屋','m33-wordmark')}</p><h1>成长回忆</h1></div>${bookArt}</header>`;
  const choices=`<div class="m33-tools">
  <details class="m33-month" name="m33-timeline-filter"><summary>${m29Glyph('date')}<span>${monthLabel(month)}</span>${icon('chevron-down')}</summary>
  <form data-form="growth-month" class="m33-time-pick">${nativeMonthField('选择月份','成长回忆月份',month)}<button class="btn" type="submit">查看</button>
