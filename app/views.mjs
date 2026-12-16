@@ -293,10 +293,10 @@ const captureIcon=n=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none
  pencil:'<path d="M4 20l1-5L17 3l4 4L9 19l-5 1Zm10-14 4 4"/>',
  shirt:'<path d="M8 3 4 5l-2 7 4 2 1-3v10h10V11l1 3 4-2-2-7-4-2a4 4 0 0 1-8 0Z"/>'
  })[n]}</svg>`;
-export function captureFrame(slot,src,status='',error=false,revert=''){
+export function captureFrame(slot,src,status='',error=false,revert='',persisted=false){
  const title=slot==='label'?'拍清尺码和洗护标签':'平铺拍摄，整件入镜';
  const visual=src&&/^blob:/.test(src)?`<img src="${tx(src)}" alt="当前录入照片">`:img(src,'已保存照片');
- const notice=`<span class="m10-photo-state${error?' is-error':''}" role="status"${status?'':' hidden'}>${tx(status)}</span>`;
+ const notice=`<span class="m10-photo-state${error?' is-error':persisted?' is-saved':''}" role="status"${status?'':' hidden'}>${persisted&&!error?'<span class="m10-saved-check" aria-hidden="true">✓</span>':''}${tx(status)}</span>`;
  if(visual)return `<div class="m10-selected-media">${visual}</div><div class="m10-selected-tools">${notice}${control('放大查看','m10-zoom',slot,'tiny m10-zoom')}</div>`+
   (revert?'<div class="m10-revert">'+control('撤回这张新照片','m10-revert-photo',slot,'tiny')+'<small>'+tx(revert)+'</small></div>':'');
  return `<div class="m10-frame-empty">${captureIcon(slot==='label'?'tag':'shirt')}<h2>${title}</h2><small>${slot==='photo'?'先拍正面，背面可稍后补拍':'请使用同一件衣服'}</small></div>`+notice;
@@ -309,12 +309,12 @@ function garmentCapture({url:u,canEdit}){
   shelf?m52DraftBack(shelf):wardrobeURL('/wardrobe/items',p,{batch:''});
  if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn('回衣物列表',back,'tiny'));
  if(!canEdit)return heading('录入一件衣服')+blank('只读成员不能新增或补拍衣物',btn('回衣物列表',back,'tiny'));
- const steps=garmentSlots.map(([k,n],i)=>`<button type="button" class="chip${slot===k?' on':''}${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-step="${i+1}" aria-pressed="${slot===k}"><span data-step-mark>${row?.[k]?'✓':i+1}</span>${n}</button>`).join('');
- const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">已有照片</small></button>`;
+ const steps=garmentSlots.map(([k,n],i)=>`<button type="button" class="chip${slot===k?' on':''}${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-step="${i+1}" data-slot-label="${n}" aria-label="${n}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}"><span data-step-mark aria-hidden="true">${row?.[k]?'✓':i+1}</span>${n}</button>`).join('');
+ const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">照片已保存</small></button>`;
  return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
  ${scope.mode==='edit'?'<span></span>':control('存草稿','capture-save','garments','m10-save tiny')}</div>
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
- <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'')}</div>
+ <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'',false,'',!!row?.[slot])}</div>
  <div class="m10-shortcuts">${shortcut('back','补拍背面 · 可稍后','shirt')}${shortcut('label','拍摄标签','tag')}</div>
  <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span>✓ 平铺拍摄，整件入镜</span><span>✓ 三张照片请保持同一件衣服</span></div></div>
  <div class="m10-sources"><label class="btn primary">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>

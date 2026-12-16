@@ -755,14 +755,20 @@ function showPhoto(){
  if(!frame)return;
  const src=c.pending[key]?.url||c.source[key],status=photoStatus(c,key);
  if(c.kind==='garments'){
-  frame.innerHTML=captureFrame(key,src,status,!!c.issues[key],canRevertCapturePhoto(c,key)?(c.source[key]?'撤回后仍显示已保存的照片。':'不会保存这次选中的照片。'):'');
+  const persisted=k=>!!c.source[k]&&!c.pending[k]&&!c.uploads[k];
+  frame.innerHTML=captureFrame(key,src,status,!!c.issues[key],canRevertCapturePhoto(c,key)?(c.source[key]?'撤回后仍显示已保存的照片。':'不会保存这次选中的照片。'):'',persisted(key));
   frame.setAttribute('aria-busy',String(!!c.uploads[key]));
   document.querySelectorAll('.m10-steps [data-action=capture-slot]').forEach(b=>{
-   const part=b.dataset.value,active=part===key,done=!!(c.source[part]||c.pending[part]);
-   b.classList.toggle('on',active);b.classList.toggle('filled',done);b.setAttribute('aria-pressed',active);
-   b.querySelector('[data-step-mark]').textContent=done?'✓':b.dataset.step;
+   const part=b.dataset.value,active=part===key,saved=persisted(part),pending=!!(c.pending[part]||c.uploads[part]);
+   b.classList.toggle('on',active);b.classList.toggle('filled',saved);b.classList.toggle('pending',pending);
+   b.setAttribute('aria-pressed',active);b.setAttribute('aria-label',b.dataset.slotLabel+'，'+(saved?'照片已保存':pending?'照片未保存':'未选照片'));
+   b.querySelector('[data-step-mark]').textContent=saved?'✓':pending?'…':b.dataset.step;
   });
-  for(const b of document.querySelectorAll('[data-photo-shortcut]'))b.classList.toggle('filled',!!(c.source[b.dataset.value]||c.pending[b.dataset.value]));
+  for(const b of document.querySelectorAll('[data-photo-shortcut]')){
+   const slot=b.dataset.value,saved=persisted(slot),pending=!!(c.pending[slot]||c.uploads[slot]);
+   b.classList.toggle('filled',saved);b.classList.toggle('pending',pending);
+   b.querySelector('.m10-check').textContent=saved?'照片已保存':'照片未保存';
+  }
  }else if(c.kind==='books'){
   frame.innerHTML=bookCaptureFrame(key,src,status,!!c.issues[key],frame.dataset.bookDemo==='true',
    intakeWordsAvailable(c),c.coverTitle?.photo===c.pending.photo?c.coverTitle?.text:'',
