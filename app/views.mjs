@@ -2882,7 +2882,7 @@ function archive({canEdit,url}){
  const headerBack=wardrobeScope?wardrobeURL('/wardrobe',new URLSearchParams(wardrobeScope)):bookManagement?archiveBackToBookManagement(bookManagement):'/settings';
  const backLabel=wardrobeScope?'返回衣柜':bookManagement?'返回图书管理':'返回设置';
  const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);if(wardrobeScope&&kind==='garments')q.set('wardrobeScope',wardrobeScope);if(bookManagement&&kind==='books')q.set('bookManagementArchive',bookManagement.token);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
- const head='<header class="m48-head"><a href="'+tx(headerBack)+'" aria-label="'+backLabel+'">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+
+ const head='<header class="m48-head"><a href="'+tx(headerBack)+'" aria-label="'+backLabel+'">'+icon('back')+'</a><h1>成长收藏箱</h1>'+img(A+'decorations/m48-archive-wordmark-original.webp','小鲸成长屋','m48-brand')+
   '<button type="button" class="m48-search-toggle" data-action="m48-search-toggle" aria-label="搜索收藏箱" aria-controls="m48-search" aria-expanded="'+Boolean(term)+'">'+icon('search')+'</button></header>';
  const items=available.map(({kind,row:r})=>{
   const cloth=kind==='garments',count=cloth?list('wear').filter(w=>(w.garmentIds||[]).includes(r.id)).length:list('reading').filter(w=>w.bookId===r.id).length;
