@@ -1350,6 +1350,18 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m23-tip,.m23-demo{margin:1px 0;text-align:center;color:#556d7a;font-size:12px}.m23-demo{margin:2px 0 0}.m23-status:not([hidden]){display:grid;justify-items:start;gap:5px;border-radius:12px;border:1px solid #c6d9e1;background:#fffaf4;padding:8px;color:#3d555e;font-size:13px}.m23-submit.btn{justify-self:center;width:86%;min-height:44px;margin-top:3px;font-weight:800;font-size:clamp(19px,6vw,25px);border-radius:28px;color:white;background:linear-gradient(#518eaa,#386c80);border:1px solid #377389;box-shadow:0 3px 5px #7d8a8950}
 @media(max-width:350px){.m23-mast{height:38px}.m23-cover-hero{gap:6px}.m23-hero-name h2{margin-top:9px}.m23-form{gap:5px}.m23-basics-fields{padding-inline:8px}.m23-group>summary{gap:5px}.m23-plush{max-height:54px}}
 
+/* M23: match the device text preference while leaving the standard facets unchanged. */
+[data-scale=large] .m23-form :is(.field,.m23-type,.m23-group>summary,.field :is(input,select,textarea)){font-size:17px}
+[data-scale=large] .m23-form .field :is(input,select,textarea),[data-scale=large] .m23-type label{min-height:44px}
+[data-scale=large] .m23-main .m23-form .field :is(input,select,textarea){font-size:17px}
+[data-scale=large] .m23-group>summary b,[data-scale=large] .m23-hero-name span,[data-scale=large] .m23-tip{font-size:14px}
+[data-scale=large] .m23-basic-label{white-space:normal}
+[data-scale=large] .m23-group>summary .icon{flex:none}
+@media(max-width:345px){
+ [data-scale=large] .m23-form .field{grid-template-columns:minmax(0,1fr);gap:2px}
+ [data-scale=large] .m23-type{grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-scale=large] .m23-type legend{grid-column:1/-1}
+}
 .m23-form .field[hidden]{display:none}.m23-mast .m23-brand-mark{width:128px;max-height:none;height:38px;object-fit:contain}.m23-demo{position:relative;isolation:isolate;overflow:hidden;display:block;min-height:22px}.m23-demo::before,.m23-demo::after{content:"";position:absolute;z-index:-1;width:78px;height:29px;bottom:-18px;border-radius:55% 50% 0 0;background:#d8e8ed}.m23-demo::before{left:-12px;box-shadow:38px 7px #d8e8ed}.m23-demo::after{right:-13px;box-shadow:-38px 7px #d8e8ed}
 
 /* M24 · an individual copy and its shared edition reading record */
