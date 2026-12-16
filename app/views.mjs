@@ -928,7 +928,7 @@ function bookReadingHistory({url:u,canEdit=true}){
   }
  }
  const options=[['','全部图书'],...books.map(b=>['bookId~'+b.id,exactLabels.get(b.id)||placeLabel(b)]),...[...versions].map(([key,b])=>['editionId~'+key,b.name+' · 同版'+(isbnKey(b.isbn)?' '+isbnKey(b.isbn):'')])];
- const filters=`<div class="m29-filter-row">${group(m29Glyph('date'),'日期',from||to||reaction?'已选':'全部',field('从','from',from,'date')+field('到','to',to,'date')+select('孩子喜好','reaction',[['','全部'],...readingMoods],reaction)+'<p class="m29-date-error" id="m29-date-error" data-m29-date-error role="status" hidden></p>')}
+ const filters=`<div class="m29-filter-row">${group(m29Glyph('date'),'日期',from||to||reaction?'已选':'全部',nativeDateField('从','from',from)+nativeDateField('到','to',to)+select('孩子喜好','reaction',[['','全部'],...readingMoods],reaction)+'<p class="m29-date-error" id="m29-date-error" data-m29-date-error role="status" hidden></p>')}
  ${group(icon('book-open'),'书籍',book?.name||edition?.name||'全部',select('选择图书或版本','readingScope',options,id?'bookId~'+id:eid?'editionId~'+eid:''))}
  ${group(m29Glyph('people'),'陪读者',caregiver||'全部',select('陪读者','caregiver',[['','全部'],...new Set([...people,...(caregiver?[caregiver]:[])])],caregiver))}</div>`;
  const scope=book||edition?`<div class="m29-scope"><span>${tx(book?exactLabels.get(book.id)||book.name:edition.name)} · ${book?'只看这册':'已确认的同版共读'}</span>${history!==reset?btn('清除条件',reset,'tiny'):''}</div>`:'';
