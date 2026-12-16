@@ -2226,16 +2226,23 @@ export function outfitListHeader(){
  '<a class="m14-brand" href="/today">'+media('decorations/decoration-whale.svg')+'<span><b>小鲸成长屋</b><small>'+(demo()?'M14 · 演示数据':'家庭衣柜')+'</small></span>'+(demo()?'<i aria-hidden="true">M14</i>':'')+'</a>'+
  '<div class="m14-head-art" aria-hidden="true"></div></header>';
 }
-function outfitCollection({url:u,canEdit=true}){
- const params=u.searchParams,q=(params.get('q')||'').trim().slice(0,80);
+function outfitCollectionFilters(params){
+ const q=(params.get('q')||'').trim().slice(0,80);
  const season=seasons.includes(params.get('season'))?params.get('season'):'';
  const source=['manual','weather'].includes(params.get('source'))?params.get('source'):'';
- const favorite=params.get('favorite')==='1',g=params.get('garmentId')||'';
+ return {q,season,source,favorite:params.get('favorite')==='1',g:params.get('garmentId')||''};
+}
+function outfitMatchesCollection(x,{q,season,source,favorite,g}){
+ return (!g||Array.isArray(x.garmentIds)&&x.garmentIds.includes(g))&&
+  (!season||season===x.season)&&(!favorite||x.favorite===true)&&(!source||(x.source==='weather'||x.weather?'weather':'manual')===source)&&
+  (!q||[x.name,x.scene,x.notes].some(t=>String(t??'').toLowerCase().includes(q.toLowerCase())));
+}
+const outfitCardAnchor=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id)?'m14-outfit-'+id:'';
+function outfitCollection({url:u,canEdit=true}){
+ const filters=outfitCollectionFilters(u.searchParams),{q,season,source,favorite,g}=filters;
  const all=list('outfits'),archived=new Map(list('garments',{archive:true}).map(x=>[x.id,x]));
  const live=new Map(list('garments').map(x=>[x.id,x]));
- const filtered=all.filter(x=>(!g||Array.isArray(x.garmentIds)&&x.garmentIds.includes(g))&&
-  (!season||season===x.season)&&(!favorite||x.favorite===true)&&(!source||(x.source==='weather'||x.weather?'weather':'manual')===source)&&
-  (!q||[x.name,x.scene,x.notes].some(t=>String(t??'').toLowerCase().includes(q.toLowerCase()))));
+ const filtered=all.filter(x=>outfitMatchesCollection(x,filters));
  const base=new URL('/outfits',u);for(const [key,val] of Object.entries({q,season,garmentId:g}))if(val)base.searchParams.set(key,val);
  const tab=(label,kind,on)=>{const next=new URL(base);if(kind==='favorite')next.searchParams.set('favorite','1');else if(kind)next.searchParams.set('source',kind);
   return `<a class="m14-tab${on?' on':''}" ${on?'aria-current="true"':''} href="${tx(next.pathname+next.search)}">${label}</a>`;};
@@ -2274,7 +2281,8 @@ function outfitCollection({url:u,canEdit=true}){
   const heartLabel=(heart?'取消收藏 ':'收藏 ')+(x.name||'搭配');
   const heartControl=canEdit?`<button type="button" class="m14-heart" data-action="outfit-favorite" data-value="${tx(x.id)}" aria-pressed="${heart}" aria-label="${tx(heartLabel)}">${outfitMark('heart')}</button>`:
    heart?`<span class="m14-heart m14-heart-read" title="已收藏" aria-label="已收藏">${outfitMark('heart')}</span>`:'';
-  return `<article class="m14-card" data-outfit="${tx(x.id)}">
+  const anchor=outfitCardAnchor(x.id);
+  return `<article class="m14-card" data-outfit="${tx(x.id)}"${anchor?' id="'+anchor+'"':''}>
    <div class="m14-stage${fromWeather?' m14-stage-warm':''}" role="group" aria-label="搭配单品缩略图">
     <span class="m14-rack" aria-hidden="true"></span>
     ${media('decorations/prop-wood-pedestal.webp','m14-wood')}
@@ -2306,7 +2314,9 @@ function outfit({id,url:u,canEdit=true}){
  const o=one('outfits',id),heart=o?.favorite===true,encoded=encodeURIComponent(id);
  const origin=outfitListOrigin(u);
  const pieceHref=k=>'/wardrobe/items/'+encodeURIComponent(k)+'?'+new URLSearchParams({from:'outfit',outfitId:id,...(origin?{outfitList:origin}:{})});
- const back=control(m15Icon('back')+'<span class="visuallyhidden">返回</span>','back',origin,'m16-back');
+ const anchor=origin&&o&&list('outfits').some(x=>x.id===o.id)&&outfitMatchesCollection(o,outfitCollectionFilters(new URL(origin,u).searchParams))?outfitCardAnchor(o.id):'';
+ const backIcon=m15Icon('back')+'<span class="visuallyhidden">返回</span>';
+ const back=origin?btn(backIcon,origin+(anchor?'#'+anchor:''),'m16-back'):control(backIcon,'back','','m16-back');
  const title='<header class="m16-head">'+back+'<h1>搭配详情</h1><div class="m16-head-actions">'+(o&&canEdit?
   btn(detailMark('edit')+'编辑','/outfits/'+encoded+'/edit'+outfitSource(u),'m16-head-link')+
   '<button type="button" class="btn m16-head-link m16-fav" data-action="outfit-favorite" data-value="'+tx(id)+'" aria-pressed="'+heart+'">'+outfitMark('heart')+(heart?'已收藏':'收藏')+'</button>':'')+'</div></header>';

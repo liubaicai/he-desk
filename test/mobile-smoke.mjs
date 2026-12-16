@@ -3060,12 +3060,12 @@ try{
  const url14=await js('location.href');
  assert(await js('new URLSearchParams(location.search).get("outfitList")?.includes("season=")'));
  await js('window.m14BeforeReload=true;history.replaceState(null,"",location.href);void 0');
- await c('Page.navigate',{url:url14});await wait('!window.m14BeforeReload&&document.querySelector(".m16-back")?.dataset.value.includes("season=")');
+ await c('Page.navigate',{url:url14});await wait('!window.m14BeforeReload&&document.querySelector(".m16-back")?.getAttribute("href")?.includes("season=")');
  await click('.m16-head a[href*="/edit"]');await wait('location.pathname==="/outfits/m14-park/edit"&&!!document.querySelector("#m15-editor")');
  await submit();await wait('location.pathname==="/outfits/m14-park"&&new URLSearchParams(location.search).get("outfitList")?.includes("season=")');
 
 
- await click('[data-action=back]');await wait('new URLSearchParams(location.search).get("season")==="春秋" && !!document.querySelector(".m14-card")');
+ await click('.m16-back');await wait('new URLSearchParams(location.search).get("season")==="春秋" && location.hash==="#m14-outfit-m14-park" && !!document.getElementById("m14-outfit-m14-park")');
  await click('.m14-tabs a[href*="source=manual"]');await wait(cards14+'.length===1 && !!document.querySelector("[data-outfit=m14-park]")');
  await fill('.m14-search [name=q]','户外');await click('.m14-search button');
  await wait('new URLSearchParams(location.search).get("q")==="户外" && '+cards14+'.length===1');
