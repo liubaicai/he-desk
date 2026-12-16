@@ -63,6 +63,10 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  }
  const meta=(scope,id)=>q('SELECT id,creator,mime,length(original) AS bytes,length(preview) AS previewBytes,sha,created FROM media WHERE scope=? AND id=?').get(scope,id);
  const assetURL=id=>'/api/media/'+id+'/preview';
+ const sourcePins=(scope,value)=>Object.keys(slots).flatMap(slot=>{
+  const id=assetRx.exec(value[slot]||'')?.[1],r=id&&meta(scope,id);
+  return r?[{slot,id,sha:r.sha}]:[];
+ });
  const account=req=>{
   const a=family.session(req);
   if(!a)throw error(401,'请先登录');
@@ -99,9 +103,12 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   if(!family.local&&!q("SELECT 1 FROM memberships WHERE user=? AND home=? AND role IN ('admin','editor')").get(job.creator,scope.slice(0,-1)))return '创建者已无处理权限';
   const value=record(scope,job.kind,job.target);
   if(!value||value.archived||value.deleted)return '关联记录不存在或已归档';
-  for(const {slot,id,sha} of JSON.parse(job.pins)){
+  const pins=JSON.parse(job.pins);
+  for(const {slot,id,sha} of pins){
    if(value[slot]!==assetURL(id)||meta(scope,id)?.sha!==sha)return '源照片已替换或清理';
   }
+  if(job.kind==='drafts'&&job.type==='photo-check'&&sourcePins(scope,value).length>pins.length)
+   return '草稿新增了原图，请重新核对照片';
   return '';
  }
  function schedule(j){
@@ -254,9 +261,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    if(type==='template-input'&&kind!=='garments')throw error(400,'请先保存衣物');
    const value=record(s,kind,target);
    if(!value||value.archived||value.deleted)throw error(404,'关联记录不存在');
-   const pins=Object.keys(slots).flatMap(slot=>{
-    const id=assetRx.exec(value[slot]||'')?.[1],r=id&&meta(s,id);return r?[{slot,id,sha:r.sha}]:[];
-   });
+   const pins=sourcePins(s,value);
    if(!pins.length||type==='template-input'&&!['photo','back'].every(slot=>pins.some(p=>p.slot===slot)))throw error(409,'请补拍所需原图；旧预览不能用于校验');
    const fingerprint=digest(JSON.stringify([type,kind,target,type==='template-input'?baseRevision:null,pins]));
    const prior=q("SELECT * FROM media_jobs WHERE scope=? AND fingerprint=? AND status NOT IN ('cancelled','failed') ORDER BY updated DESC LIMIT 1").get(s,fingerprint);
