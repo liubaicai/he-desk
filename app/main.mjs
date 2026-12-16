@@ -925,7 +925,7 @@ async function saveObservation(f){
   if(!theme.observationFocus)delete next.observationFocus;
   attempted={input,picked,next,prev,scope,session};
   f.m32Last=attempted;
-  const saved=await save('observations',next,{optimistic:true});
+  const saved=await save('observations',next,{optimistic:true,signal:deadlineSignal(10000)});
   if(active())showSavedObservation(before,saved);
  }catch(e){if(active()){
   if(attempted&&(e.status==null||e.status>=500)){

@@ -178,7 +178,7 @@ export async function measurementReadback({scope,before,attempt},active,matches=
 }
 export async function observationReadback(id,scope,stillHere){
  const current=live,prior=current.observations;
- const r=await fetch('/api/records/observations/'+encodeURIComponent(id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});
+ const r=await fetch('/api/records/observations/'+encodeURIComponent(id),{cache:'no-store',headers:{'x-he-capture-scope':scope},signal:deadlineSignal(5000)});
  if(!r.ok)throw Error('未能核对观察状态');
  const {observation,neverCreated}=await r.json();
  if(live!==current||!stillHere()||current.observations!==prior)throw Error('小屋或观察已变化');
