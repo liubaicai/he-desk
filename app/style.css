@@ -1822,6 +1822,8 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m35-types button[aria-pressed=true]{background:#e4eef0;border:2px solid #40748b;color:#203e47}
 .m35-types button[data-m35-type=购买] svg{color:#577e8b}.m35-types button[data-m35-type=礼物] svg{color:#b66b54}.m35-types button[data-m35-type=价格未知] svg{color:#7c7a76}
 .m35-money,.m35-date{border:1px solid #f4e7dc;background:#fffbf6;border-radius:13px;box-shadow:0 2px 4px #a86b4810;padding:6px 8px}
+.m35-price-note:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:7px;padding:3px 7px;border-radius:10px;background:#f4ece1;color:#5b4d40;font-size:13px}
+.m35-price-note .btn{min-height:44px;flex:none;margin:0;color:#286780}
 .m35-money>div{display:flex;align-items:center;gap:3px;background:linear-gradient(103deg,#ddecf0,#d9e9ed);border-radius:9px;padding:0 9px;color:#224c5b;font-size:clamp(26px,8vw,41px);font-weight:880;min-height:41px}
 .m35-money input{display:block;border:0;background:none;box-shadow:none;color:inherit;font-size:inherit;font-weight:inherit;padding:0;min-height:41px;min-width:0;width:100%;line-height:1}
 .m35-money input::placeholder{color:#5c7e89;opacity:.65}.m35-money p{margin:0;border-radius:9px;background:#f5ece4;color:#5e4c40;padding:8px}

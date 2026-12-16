@@ -4362,6 +4362,11 @@ function purchaseEditorSync(f){
   if(!f.dataset.saving)control.disabled=billed||conflict;
  }
  const key=new Set(selected.map(l=>l.dataset.key));
+ const priceNote=f.querySelector('[data-m35-price-note]'),copyPrice=priceNote?.querySelector('[data-m35-copy-price]');
+ if(priceNote&&copyPrice){
+  priceNote.hidden=!paid||selected.length!==1||!key.has(copyPrice.dataset.m35PriceItem);
+  copyPrice.disabled=priceNote.hidden||!!f.elements.amount.value.trim();
+ }
  const current=selected[0];
  f.querySelector('[data-m35-linked]').textContent=current?current.dataset.cat==='图书'?'已关联图书':'已关联衣物':'未关联库存';
  const title=f.querySelector('[data-m35-title]');
@@ -4430,7 +4435,13 @@ app.addEventListener('click',ev=>{
   else if(refresh.dataset.m36Reload==='price')void refreshPricePanel(refresh);else location.reload();
   return;
  }
- const b=ev.target.closest('[data-m35-type],[data-m35-pick],[data-m35-close]'),f=b?.closest('#m35-editor');if(!f||f.dataset.saving)return;
+ const b=ev.target.closest('[data-m35-type],[data-m35-pick],[data-m35-close],[data-m35-copy-price]'),f=b?.closest('#m35-editor');if(!f||f.dataset.saving)return;
+ if(b.hasAttribute('data-m35-copy-price')){
+  const selected=[...f.querySelectorAll('[name=linked]:checked')];
+  if(b.disabled||f.elements.source.value!=='购买'||f.elements.amount.value.trim()||selected.length!==1||selected[0].value!==b.dataset.m35PriceItem)return;
+  f.elements.amount.value=b.dataset.m35CopyPrice;
+  f.elements.amount.dispatchEvent(new Event('input',{bubbles:true}));f.elements.amount.focus({preventScroll:true});return;
+ }
  if(b.dataset.m35Type){f.elements.source.value=b.dataset.m35Type;purchaseEditorSync(f);return;}
  const panel=f.querySelector('[data-m35-picker]'),open=b.hasAttribute('data-m35-pick')&&panel.hidden;
  panel.hidden=!open;f.querySelector('[data-m35-pick]').setAttribute('aria-expanded',String(open));
