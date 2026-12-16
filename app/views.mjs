@@ -1806,7 +1806,8 @@ function growthLinkedBookReturn(url,book,outside){
   if(!match||match.book.id!==book.id||match.outside!==outside)return '';
   return timelineGroups([row],q,false).length?growthTimelineReturn(url):timelinePath(q);
  }
- if(keys.some(k=>!['fromGrowthBook','nodeId','focus','fromGrowth','month','type','tag'].includes(k)))return '';
+ if(keys.some(k=>!['fromGrowthBook','nodeId','focus','fromGrowth','month','type','tag','evidenceKind','evidenceId'].includes(k)))return '';
+ if((q.has('evidenceKind')||q.has('evidenceId'))&&(!growthTimelineReturn(url)||!timelineAnchor(q.get('evidenceKind'),q.get('evidenceId'))))return '';
  if(!/^[A-Za-z0-9_-]{1,160}$/.test(recordId||'')||!hasGrowthTheme(tag))return '';
  const focus=observationNodeFocus(q,tag);
  if(q.has('focus')&&!focus||q.has('fromGrowth')&&!growthTimelineReturn(url)||!q.has('fromGrowth')&&['month','type','tag'].some(k=>q.has(k)))return '';
@@ -1881,12 +1882,16 @@ function growthDetail({id,url:u,canEdit}){
  const focus=observationNodeFocus(u.searchParams,id);
  const parentQ=growthNodeParams(u,id);parentQ.delete('focus');parentQ.delete('nodeId');
  const fromObservation=canEdit?growthObservationReturn(u,id,focus):'';
- const back=fromObservation||(focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):growthTimelineReturn(u)||'/growth');
+ const timelineBack=growthTimelineReturn(u),originRow=timelineEvidenceParams(u.searchParams),data=growthData();
+ const timelineRowValid=!timelineBack.includes('#')||timelineGroups(data.events,u.searchParams,canEdit).some(([,rows])=>
+  rows.some(row=>row.kind===originRow.get('evidenceKind')&&row.id===originRow.get('evidenceId')));
+ const back=fromObservation||(focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):
+  (timelineRowValid?timelineBack:timelinePath(u.searchParams))||'/growth');
  const focusQ=new URLSearchParams(parentQ);focusQ.set('focus','自然观察');
  const focusHref=growthNode(id)+'?'+focusQ;
  const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="${fromObservation?'返回家长观察':'返回成长来源'}">${icon('back')}</a><b>${tx(title)}</b></header>`;
  if(!hasGrowthTheme(id))return mast('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
- const node=growthData().nodes.find(n=>n.tag===id),[,,,parentMeaning]=growthItems[growthThemes.indexOf(id)];
+ const node=data.nodes.find(n=>n.tag===id),[,,,parentMeaning]=growthItems[growthThemes.indexOf(id)];
  const title=focus||id,meaning=focus==='自然观察'?'留意身边植物与季节的变化。':parentMeaning;
  const q=growthNodeParams(u,id);if(!focus)q.delete('focus');q.set('mode','view');
  const bip=exactGrowthBook;

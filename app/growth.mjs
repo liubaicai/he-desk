@@ -22,8 +22,11 @@ export function observationNodeFocus(params,tag){
  return focus.length===1&&Object.hasOwn(observationFocusParents,focus[0])&&observationFocusParents[focus[0]]===tag?focus[0]:'';
 }
 export const growthNodeParams=(url,tag)=>{
- const q=growthTimelineReturn(url)?timelineFilters(url.searchParams):new URLSearchParams();
- if(growthTimelineReturn(url))q.set('fromGrowth','timeline');
+ const timeline=growthTimelineReturn(url),q=timeline?timelineFilters(url.searchParams):new URLSearchParams();
+ if(timeline){
+  q.set('fromGrowth','timeline');
+  for(const [key,value] of timelineEvidenceParams(url.searchParams))q.set(key,value);
+ }
  if(hasGrowthTheme(tag))q.set('nodeId',tag);
  const focus=observationNodeFocus(url.searchParams,tag);if(focus)q.set('focus',focus);
  return q;
