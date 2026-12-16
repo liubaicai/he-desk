@@ -2663,7 +2663,7 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  const avatar=media(childAvatarArtwork(profile.avatarPreset),'m38-avatar');
  const row=([name,href,symbol])=>'<a href="'+href+'">'+settingsMark(symbol)+'<span>'+name+'</span>'+settingsMark('next')+'</a>';
  const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+settingsMark(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
- return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+'<span class="m38-brand">'+media('decorations/decoration-whale.svg')+'<span>小鲸成长屋</span>'+(demoMode?'<small>M38</small>':'')+'</span></header>'+
+ return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+'<span class="m38-brand">'+img(A+'decorations/m38-wordmark-original.webp','小鲸成长屋','m38-original-wordmark')+(demoMode?'<small>M38</small>':'')+'</span></header>'+
  '<section class="m38-family" aria-label="当前家庭与孩子">'+media('decorations/m38-family-frame-original.webp','m38-scene-shelf')+media('decorations/m38-family-whale-original.webp','m38-scene-toy')+
  '<a class="m38-house" href="/settings/account">'+media('decorations/prop-whale-plush.webp','m38-avatar m38-house-avatar')+'<span><strong'+(wideHouseName?' class="m38-name-wide"':'')+'><span class="m38-house-name">'+tx(household)+'</span>'+settingsMark('home')+'</strong><small>'+tx(local?parent:'家长：'+parent)+'</small></span></a>'+
  '<a class="m38-child" href="/settings/children/home"><span><small>当前孩子</small><strong>'+avatar+tx(child)+'</strong></span></a></section>'+
