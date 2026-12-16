@@ -22,7 +22,7 @@ export function childMeasurementDateField(value){
   '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
 }
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
-const nativeRangeDateField=(label,name,value)=>`<label class="field">${tx(label)}<span class="native-range-date"><span data-native-range-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" name="${tx(name)}" value="${tx(value)}"></span></label>`;
+const nativeDateField=(label,name,value,{required=false}={})=>`<label class="field">${tx(label)}<span class="native-date-picker"><span data-native-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" name="${tx(name)}" value="${tx(value)}"${required?' required':''}></span></label>`;
 const nativeMonthField=(label,accessible,value)=>`<label class="field">${tx(label)}<span class="native-month-picker"><span data-native-month aria-hidden="true">${value?tx(displaySetupMonth(value)):'请选择月份'}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="${tx(accessible)}" value="${tx(value)}"></span></label>`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -1909,7 +1909,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const range=`<details class="m34-range"${f.invalid?' open':''}><summary>${m29Glyph('date')}${tx(f.invalid?'核对日期':dateText)}${icon('chevron-down')}</summary>
   <form data-form="m34-dates" class="m34-date-form">
    ${nativeMonthField('按月查看','流水月份',month)}<button type="submit" name="op" value="month" class="btn">查看所选月份</button>
-   <div class="m34-date-pair">${nativeRangeDateField('起始日','from',f.from)}${nativeRangeDateField('截止日','to',f.to)}</div>
+   <div class="m34-date-pair">${nativeDateField('起始日','from',f.from)}${nativeDateField('截止日','to',f.to)}</div>
    <button type="submit" name="op" value="range" class="btn">查看日期范围</button>
    ${btn('全部日期',set({from:'',to:''}),'tiny')}
    <small data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>
@@ -2101,7 +2101,7 @@ function purchaseDetail({id,url:u,canEdit}){
   sheet=`<section class="m36-panel" id="m36-panel" aria-label="${editing?'更正退款':'添加退款'}"><header><h2>${editing?'更正退款':'添加退款'}</h2>${btn('关闭',editing?detail({refundId:event(editing)}):plainURL,'tiny')}</header>
   ${choices.length&&bool?`<form data-form="refund" data-id="${tx(id)}" data-rev="${x._rev??(x.demo?0:1)}" data-key="${tx(editing?.key||'')}">
   ${select('购买行','lineId',choices,selectValue)}
-  <div class="m36-refund-fields">${field('退款金额（元）','refund',moneyInput(editing?.amount),'text','inputmode="decimal" maxlength="14" required')}${field('实际退款日期','refundDate',isoDate(editing?.date)?editing.date:'','date','required')}</div>
+  <div class="m36-refund-fields">${field('退款金额（元）','refund',moneyInput(editing?.amount),'text','inputmode="decimal" maxlength="14" required')}${nativeDateField('实际退款日期','refundDate',isoDate(editing?.date)?editing.date:'',{required:true})}</div>
   ${field('退款原因','reason',editing?.reason,'text','maxlength="200" placeholder="例如：退回一本书（可留空）"')}
   <p data-m36-panel-status role="status" hidden></p><button type="submit" class="btn primary">保存退款</button></form>`:'<p>没有可退款的购买行，或该行已变化。请先核对实付或分摊。</p>'}</section>`;
  }else if(!(canEdit&&problem&&panel==='refund-new')&&(panel||q.has('refundId')&&!focus))sheet='<p class="m36-alert">指定的退款已不存在，或当前角色不能修改。</p>';

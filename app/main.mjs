@@ -3995,7 +3995,7 @@ function syncNativePeriod(input){
   const label=input.closest?.('.native-month-picker')?.querySelector('[data-native-month]');
   if(label)label.textContent=input.value?displaySetupMonth(input.value):'请选择月份';
  }else if(input.type==='date'){
-  const label=input.closest('.native-range-date')?.querySelector('[data-native-range-date]');
+  const label=input.closest('.native-date-picker')?.querySelector('[data-native-date]');
   if(label)label.textContent=readingDateText(input.value);
  }
 }
@@ -4234,6 +4234,7 @@ async function refreshRefundPanel(link){
   const now=app.querySelector('form[data-form=refund]');
   if(!now||now.dataset.id!==oldId||now.dataset.key!==oldKey){pop('这笔退款已无法编辑，未重复登记。');return;}
   for(const k of ['refund','refundDate','reason'])now.elements[k].value=raw[k];
+  syncNativePeriod(now.elements.refundDate);
   if(intent)now.dataset.intent=intent;
   const valid=[...now.elements.lineId.options].some(o=>o.value===raw.lineId&&!o.disabled);
   if(valid)now.elements.lineId.value=raw.lineId;else now.elements.lineId.selectedIndex=-1;
