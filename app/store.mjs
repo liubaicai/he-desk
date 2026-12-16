@@ -106,13 +106,6 @@ export async function refreshReadingInputs(signal=deadlineSignal(8000),stillHere
   throw Error('共读资料不完整');
  for(const k of kinds)live[k]=records[k]||[];
 }
-export async function refreshObservation(id,stillHere){
- const current=live,prior=live.observations,records=await readRecords();
- if(live!==current||!stillHere()||live.observations!==prior)throw Error('小屋或观察已变化，请重试');
- const fresh=records.observations?.find(x=>x.id===id);
- live.observations=[...(fresh?[fresh]:[]),...(prior||[]).filter(x=>x.id!==id)];
- return fresh&&!fresh.archived&&!fresh.deleted?fresh:null;
-}
 const editorChildProfiles=new WeakMap();
 function rememberEditorChildProfile(current,settings){
  const entry=editorChildProfiles.get(current);
