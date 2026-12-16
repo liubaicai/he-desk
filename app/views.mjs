@@ -1173,8 +1173,11 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  const currency=n=>'¥'+(n/100).toFixed(2);
  const price=purchase?linePayment(purchase,'books',id,currency).replace('单件待分摊','套装待分摊'):'待补';
  const setPurchaseContext=new URLSearchParams({purchaseBookId:id}),purchaseList=bookListOrigin(q);
- if(purchaseList)setPurchaseContext.set('purchaseBookList',new URL(booksURL('/book-sets/'+encodeURIComponent(id),q,{from:purchaseList,batch:''}),u.origin).searchParams);
- const purchaseHref=purchase?(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,!b.archived?setPurchaseContext:undefined)):'/spending/purchases/new?bookId='+encodeURIComponent(id);
+ const setPurchaseList=new URL(booksURL('/book-sets/'+encodeURIComponent(id),q,{from:purchaseList,batch:''}),u.origin).searchParams;
+ if(priceMember)setPurchaseList.set('setPriceFrom',priceMember);
+ if(setPurchaseList.size)setPurchaseContext.set('purchaseBookList',setPurchaseList);
+ const purchaseHref=purchase?(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,!b.archived?setPurchaseContext:undefined)):
+  '/spending/purchases/new?'+new URLSearchParams({bookId:id,...Object.fromEntries(setPurchaseContext)});
  const rawSlot=q.get('slot')||'',slot=/^\d{1,2}$/.test(rawSlot)?Number(rawSlot):-1;
  const selected=slot>=0&&members[slot]&&!members[slot].bookId?members[slot]:null;
  const addAllowed=members.length<99&&(total==null||members.length<total);
@@ -1981,7 +1984,9 @@ function purchaseEdit({id,url:u,canEdit}){
  const focusedRefund=purchaseEditorRefund(e,q),inventoryBack=id&&(purchaseBookBack(q,e)||purchaseGarmentBack(q,e));
  const back=directBackfill||(focusedRefund||fromBackfill||inventoryBack?purchaseDetailURL(id,u,{refundId:focusedRefund}):ledgerBack||overviewPurchaseBack(u));
  const routeG=one('garments',q.get('garmentId')),routeB=one('books',q.get('bookId'));
- const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?'/book-sets/'+encodeURIComponent(routeB.id):'';
+ const setPurchaseOrigin=!id&&routeB?.format==='set'?purchaseBookOrigin(q):null;
+ const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?
+  setPurchaseOrigin?.id===routeB.id?purchaseSetBack(setPurchaseOrigin,routeB):'/book-sets/'+encodeURIComponent(routeB.id):'';
  const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/m35-purchase-shelf-original.webp')+'</div>';
  const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="'+(directBackfill?'返回待补记录':(focusedRefund||inventoryBack)?'返回购买详情':'返回')+'">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
@@ -2062,12 +2067,20 @@ function purchaseInventoryContext(u,kind,id){
  const refundId=ids.length===1&&refundHistory(p).some(r=>refundKey(r?.key)&&refundEventId(p.id,r.key)===ids[0])?ids[0]:'';
  return {id:p.id,href:purchaseDetailURL(p.id,q,{refundId})};
 }
+function purchaseSetBack(origin,set){
+ const q=new URLSearchParams(origin.params),member=setPriceMemberReturn(q,set);
+ q.delete('setPriceFrom');if(member)q.set('setPriceFrom',member);
+ return '/book-sets/'+encodeURIComponent(set.id)+(q.size?'?'+q:'');
+}
 function purchaseBookBack(q,purchase){
  const origin=purchaseBookOrigin(q);
  if(!origin||!purchase)return '';
  const books=[...list('books'),...list('books',{archive:true})];
  if(!bookPurchaseCanReturn(purchase,list('purchases'),books,origin.id))return '';
- return books.find(b=>b.id===origin.id)?.format==='set'?origin.href.replace(/^\/books\//,'/book-sets/'):origin.href;
+ const book=books.find(b=>b.id===origin.id);
+ if(book?.format==='set')return purchaseSetBack(origin,book);
+ const params=new URLSearchParams(origin.params);params.delete('setPriceFrom');
+ return '/books/'+encodeURIComponent(origin.id)+(params.size?'?'+params:'');
 }
 function purchaseGarmentBack(q,purchase){
  const origin=purchaseGarmentOrigin(q),g=origin&&one('garments',origin.id);

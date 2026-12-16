@@ -329,6 +329,8 @@ export function purchaseBookOrigin(q){
   const reading=readingCoverOriginParams(source);
   if(reading)for(const [key,value] of reading)p.set(key,value);
  }
+ const setPriceFrom=oneValue(source,'setPriceFrom');
+ if(setPriceFrom.length<=900&&/^\/books\/[-A-Za-z0-9_]{1,100}(?:\?|$)/.test(setPriceFrom))p.set('setPriceFrom',setPriceFrom);
  return {id,params:p,href:'/books/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
 }
 export function purchaseGarmentOrigin(q){
