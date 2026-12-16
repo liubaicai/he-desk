@@ -18,7 +18,7 @@ import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from
 import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn} from './wardrobe.mjs';
-import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
+import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,setupBirthIsValid,inviteScope} from './family-ui.mjs';
 
@@ -3183,7 +3183,8 @@ async function click(e){
     }
     if(active()){
      const f=from.url.searchParams.get('status'),term=(from.url.searchParams.get('q')||'').trim().slice(0,100);
-     const wish=new URLSearchParams({fromWishlist:v,...(f==='想读'?{wishStatus:f}:{}),...(term?{wishQ:term}:{})});
+     const shelf=wishlistShelfScope(from.url.searchParams);
+     const wish=new URLSearchParams({fromWishlist:v,...(f==='想读'?{wishStatus:f}:{}),...(term?{wishQ:term}:{}),...(shelf===null?{}:{wishShelf:shelf})});
      go('/books/drafts/'+encodeURIComponent(d.id)+'/review?'+wish);
     }
    }catch(e){if(active())pop(e.message);}
@@ -3877,7 +3878,7 @@ async function saveBookEditor(f,data,mode){
    const ledger=(!fresh&&(origins.has('fromPurchaseItem')||origins.has('fromBackfill')));
    const readingCover=!fresh&&row.format!=='set'&&readingCoverOriginParams(origins);
    const entry=fresh&&!bookDraftShelf(origins)&&bookIntakeReturn(origins),fromTask=fresh&&!entry&&!bookDraftShelf(origins)&&taskIntakeReturn(origins);
-   go(linked?path+'?'+new URLSearchParams({from:'wishlist',wishId:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})}):
+   go(linked?path+'?'+new URLSearchParams({from:'wishlist',wishId:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{}),...(wish.shelf===undefined?{}:{wishShelf:wish.shelf})}):
     entry?booksURL(path,new URL(entry,scope.url.origin).searchParams,{from:entry.startsWith('/bookshelf')?'shelf':'books'}):
      fromTask?path+'?'+new URLSearchParams({captureTasks:fromTask}):
      from||ledger||readingCover?booksURL(path,origins,{from}):path);
@@ -5295,7 +5296,7 @@ async function submitted(e){
    for(const el of original)el.disabled=true;
    try{
     const wish=await addWish({...o,name:o.name.trim(),isbn:isbnKey(o.isbn)},scope);
-    if(scope===context&&wish){go('/books/wishlist',{replace:true});pop(wish.created?'已加入想读':'已在想读清单，原记录保留');}
+    if(scope===context&&wish){const shelf=wishlistShelfScope(scope.url.searchParams);go('/books/wishlist'+(shelf===null?'':'?'+new URLSearchParams({shelf})),{replace:true});pop(wish.created?'已加入想读':'已在想读清单，原记录保留');}
    }catch(e){if(scope===context)pop(e.message);}
    finally{delete f.dataset.saving;for(const el of original)el.disabled=false;}
    return;

@@ -73,11 +73,12 @@ export function catalogWishlistMatch(edition,rows){
  return rows.find(row=>isbn?isbnKey(row.isbn)===isbn:row.editionId===edition.id&&!isbnKey(row.isbn))||null;
 }
 export function wishlistCheckContext(params){
- const keys=['fromWishlist','wishStatus','wishQ'];
+ const keys=['fromWishlist','wishStatus','wishQ','wishShelf'];
  if(keys.some(key=>params.getAll(key).length>1))return null;
  const id=params.get('fromWishlist')||'',status=params.get('wishStatus')||'',term=params.get('wishQ')||'';
  if(!/^[A-Za-z0-9_-]{1,160}$/.test(id)||status&&!['想读','已购买'].includes(status)||term!==term.trim().slice(0,100))return null;
- return {id,status,term};
+ const shelf=wishlistShelfScope(params,'wishShelf');
+ return {id,status,term,...(shelf===null?{}:{shelf})};
 }
 function wishlistCatalogParams(params,entry){
  const once=k=>params.getAll(k).length===1?params.get(k):'';
@@ -90,11 +91,15 @@ function wishlistCatalogParams(params,entry){
  if(discover)result.set('wishCatalogRecommendation',discover);
  return result;
 }
-function recommendationShelfScope(query){
- const values=query.getAll('shelf');
+function recommendationShelfScope(query,key='shelf'){
+ const values=query.getAll(key);
  if(values.length!==1||values[0].length>1800)return null;
  const filters=bookManagementCheckParams(new URLSearchParams({fromBookManagement:values[0]}));
  return filters?.get('inventoryStatus')==='曾经持有'?null:filters;
+}
+export function wishlistShelfScope(query,key='shelf'){
+ const scope=recommendationShelfScope(query,key);
+ return scope?String(scope):null;
 }
 export function recommendationShelfBack(query){
  const filters=recommendationShelfScope(query);
@@ -180,7 +185,7 @@ export function bookDraftContinuationLink(path,params,draft){
  }
  const wish=wishlistCheckContext(params);
  if(wish&&draft?.wishlistId===wish.id){
-  const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})});
+  const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{}),...(wish.shelf===undefined?{}:{wishShelf:wish.shelf})});
   return path+(path.includes('?')?'&':'?')+query;
  }
  const managed=draft?.kind==='books'&&bookManagementCheckParams(params);
@@ -222,7 +227,7 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
   const v=params.get(k);if(v)query.set(k,v.slice(0,lim));
  }
  const wish=!draftId&&['/books/check','/books/compare'].includes(path)?wishlistCheckContext(params):null;
- if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);if(params.getAll('showCopies').length===1&&params.get('showCopies')==='1')query.set('showCopies','1');for(const [k,v] of wishlistCatalogParams(params,wish.id))query.set(k,v);}
+ if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);if(wish.shelf!==undefined)query.set('wishShelf',wish.shelf);if(params.getAll('showCopies').length===1&&params.get('showCopies')==='1')query.set('showCopies','1');for(const [k,v] of wishlistCatalogParams(params,wish.id))query.set(k,v);}
  const catalog=!draftId&&!wish&&['/books/check','/books/compare'].includes(path)?catalogEvidenceContext(params):null;
  if(catalog){
   query.set('fromCatalogEvidence',catalog.id);query.set('catalogStep',catalog.step);
@@ -244,7 +249,7 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
 export function bookDraftEvidenceURL(path,params,draft,extra={}){
  const book=draft?.kind==='books'?draft:null;
  const safe=new URLSearchParams(params);
- if(!book&&safe.has('draftId'))for(const key of ['fromWishlist','wishStatus','wishQ'])safe.delete(key);
+ if(!book&&safe.has('draftId'))for(const key of ['fromWishlist','wishStatus','wishQ','wishShelf'])safe.delete(key);
  const target=bookEvidenceURL(path,safe,book?.id,extra);
  return book?bookDraftContinuationLink(target,params,book):target;
 }
