@@ -3986,6 +3986,11 @@ function syncM39TemporalField(input){
   if(label)label.textContent=readingDateText(input.value);
  }
 }
+function syncM05Month(input){
+ if(input.name!=='month'||input.form?.dataset.form!=='spending-period')return;
+ const label=input.form.querySelector('[data-m05-month]');
+ if(label)label.textContent=input.value?displaySetupMonth(input.value):'请选择月份';
+}
 function syncM17Date(input){
  if(input.name!=='date'||input.form?.dataset.form!=='wear')return;
  const label=input.form.querySelector('[data-m17-date]');
@@ -3993,6 +3998,7 @@ function syncM17Date(input){
 }
 document.addEventListener('change',e=>{
  syncM17Date(e.target);
+ syncM05Month(e.target);
  syncM39TemporalField(e.target);
  const f=e.target.closest('[data-form=reading]');
  if(f&&e.target.name==='date'){const display=f.querySelector('[data-m30-date]');if(display)display.textContent=readingDateText(e.target.value);return;}
@@ -5599,6 +5605,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
  const input=e.target;
  syncM17Date(input);
+ syncM05Month(input);
  syncM39TemporalField(input);
  if(input.form?.id==='m11-editor'&&input.name==='color'){
   const marker=input.form.querySelector('[data-m11-color]'),swatch=garmentColorSwatch(input.value);

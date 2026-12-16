@@ -1849,7 +1849,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${calendarMark}${shortPeriod} ▾</summary>
  <form data-form="spending-period" class="m05-period-fields">
  ${select('查看范围','period',Object.entries(spendPeriods),period)}
- ${field('月份','month',month,'month')}
+ <label class="field">月份<span class="m05-month-picker"><span data-m05-month aria-hidden="true">${tx(displaySetupMonth(month))}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="账本月份" value="${tx(month)}"></span></label>
  ${field('年份','year',year,'number','min="1" max="9999" step="1" inputmode="numeric"')}
  <button type="submit" class="btn primary tiny">查看</button></form></details>
  <div class="m05-cats" aria-label="花费分类">${['全部',...ledgerCategories].map((label,i)=>{const p=new URLSearchParams(q);if(i)p.set('category',label);else p.delete('category');const on=i?label===category:!category;return `<a class="chip${on?' on':''}" href="${tx(queryPath('/spending',p))}"${on?' aria-current="true"':''}>${label}</a>`;}).join('')}</div></div>`+
