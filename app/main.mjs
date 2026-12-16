@@ -229,6 +229,7 @@ function renderPage(scroll=false,m46Selection){
   const f=app.querySelector('form[data-form=weather]');
   if(f)f.dataset.m18Initial=JSON.stringify([...new FormData(f)]);
  }
+ if(m17){const f=app.querySelector('form[data-form=wear]');if(f)f.dataset.m17Initial=JSON.stringify(editorSnapshot(f));}
  if(m43){const f=app.querySelector('form[data-form=preferences]');if(f){f.dataset.m43Initial=JSON.stringify(editorSnapshot(f));f.dataset.m43Shared=JSON.stringify(sharedPreferenceFields(new FormData(f)));}}
  if(m30){
   const f=app.querySelector('form[data-form=reading]');
@@ -1800,6 +1801,14 @@ function navigateOutfitFilters(u){
  const safe=outfitListOrigin({origin:u.origin,searchParams:new URLSearchParams({outfitList:u.pathname+u.search})});
  if(safe)go(safe);
 }
+function mayLeaveWearPage(){
+ if(context.page?.id!=='M17')return true;
+ const form=app.querySelector('form[data-form=wear]');
+ if(!form)return true;
+ if(form.getAttribute('aria-busy')==='true'||context.wearDeleting){pop('正在处理这条穿着记录，请等结果。');return false;}
+ return !form.dataset.m17Initial||form.dataset.m17Initial===JSON.stringify(editorSnapshot(form))||
+  confirm('穿着记录还有未保存的改动，要离开这页吗？');
+}
 async function click(e){
  const link=e.target.closest('a[href]');
  if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
@@ -1808,6 +1817,7 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
+  if(!mayLeaveWearPage())return;
   const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
   if(photoBack&&!camera.busy&&
@@ -1981,7 +1991,7 @@ async function click(e){
    if(opening)form.elements.q.focus();else b.focus();
    break;
  }
- case 'm17-back':if(history.state?.internal)history.back();else go(v);break;
+ case 'm17-back':if(!mayLeaveWearPage())break;if(history.state?.internal)history.back();else go(v);break;
   case 'm17-delete':{
    const page=context,row=one('wear',v),session=userFlow.session,f=app.querySelector('[data-form=wear]');
    if(page.page?.id!=='M17'||page.id!==v||!row||b.disabled||f?.dataset.saving||page.wearDeleteCheck||session.account?.role==='viewer')break;
