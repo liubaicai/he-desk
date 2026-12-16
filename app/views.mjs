@@ -25,7 +25,9 @@ export function childMeasurementDateField(value){
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const nativeDatePicker=(value,{name='',required=false,backfillLabel=''}={})=>`<span class="native-date-picker"><span data-native-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" value="${tx(value)}"${name?' name="'+tx(name)+'"':''}${required?' required':''}${backfillLabel?' data-m37-date aria-label="'+tx(backfillLabel)+'"':''}></span>`;
 const nativeDateField=(label,name,value,options)=>`<label class="field">${tx(label)}${nativeDatePicker(value,{name,...options})}</label>`;
-const nativeMonthField=(label,accessible,value)=>`<label class="field">${tx(label)}<span class="native-month-picker"><span data-native-month aria-hidden="true">${value?tx(displaySetupMonth(value)):'请选择月份'}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="${tx(accessible)}" value="${tx(value)}"></span></label>`;
+const nativeMonthField=(label,accessible,value)=>setupNativeMonth()
+ ?`<label class="field">${tx(label)}<span class="native-month-picker"><span data-native-month aria-hidden="true">${value?tx(displaySetupMonth(value)):'请选择月份'}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="${tx(accessible)}" value="${tx(value)}"></span></label>`
+ :`<label class="field">${tx(label)}<input class="month-text-fallback" type="text" name="month" aria-label="${tx(accessible)}" value="${tx(value)}" pattern="[0-9]{4}-(0[1-9]|1[0-2])" maxlength="7" placeholder="YYYY-MM" title="格式：年-月，例如 2026-06"><small>格式：年-月</small></label>`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
 const sampleGarmentPhoto=src=>typeof src==='string'&&src.startsWith(A+'samples/garments/');
