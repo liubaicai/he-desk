@@ -1244,12 +1244,13 @@ function bookSet({id,url:u,canEdit=true,canExport}){
 function compare({url:u,canEdit=true}){
  const p=u.searchParams,choices=compareBookChoices(list('books'),list('books',{archive:true}),list('editions'));
  const a=compareBookSelection(choices,p.get('left')),b=compareBookSelection(choices,p.get('right'));
- const draft=one('drafts',p.get('draftId')),catalogSource=!p.has('draftId')&&catalogEvidenceReturn(p);
- const direct=catalogSource?.step==='compare',discovery=!direct&&discoveryCompareParams(p);
- const back=direct?catalogSource.href:discovery?'/books/recommendations?'+discovery:bookDraftEvidenceURL('/books/check',p,draft);
- const backLabel=direct?'返回馆外书目':discovery?'返回发现新书':'返回查重';
+ const draftIds=p.getAll('draftId'),draftRow=draftIds.length===1?one('drafts',draftIds[0]):null,draft=canEdit&&draftRow?.kind==='books'?draftRow:null;
+ const staleDraft=draftIds.length>0&&!draft,catalogSource=!draftIds.length&&catalogEvidenceReturn(p);
+ const direct=catalogSource?.step==='compare',discovery=!staleDraft&&!direct&&discoveryCompareParams(p);
+ const back=staleDraft?(canEdit?bookDraftShelfBack(bookDraftShelf(p)):'/bookshelf'):direct?catalogSource.href:discovery?'/books/recommendations?'+discovery:bookDraftEvidenceURL('/books/check',p,draft);
+ const backLabel=staleDraft?(canEdit?'返回草稿箱':'返回书架'):direct?'返回馆外书目':discovery?'返回发现新书':'返回查重';
  const label=x=>x.source==='catalog'?'馆外候选':x.source==='archive'?'曾经拥有':x.book.demo?'演示藏书':'本机藏书 · '+bookInventory(x.book);
- const header=`<header class="m27-head"><a href="${tx(back)}" aria-label="${backLabel}">${icon('back')}</a><h1>图书内容比较</h1><a class="m27-brand" href="/today" aria-label="小鲸成长屋，返回首页">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a></header>`;
+ const header=`<header class="m27-head"><a href="${tx(back)}" aria-label="${backLabel}">${icon('back')}</a><h1>图书内容比较</h1><a class="m27-brand" href="/today" aria-label="小鲸成长屋，返回首页">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a></header>${staleDraft?'<p class="m27-edition-proof">原录入草稿已无法继续，可比较现有书目。</p>':''}`;
  const titleCounts=new Map(),sameEditionLabels=new Map(),samePlacementLabels=new Map(),sameSuffixLabels=new Map();
  const bump=(counts,key)=>counts.set(key,(counts.get(key)||0)+1);
  const editionIdentity=x=>[x.book.author,x.book.edition,isbnKey(x.book.isbn)].map(v=>String(v||'').trim()).filter(Boolean).join(' · ');
