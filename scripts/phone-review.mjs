@@ -1,4 +1,5 @@
 import {networkInterfaces} from 'node:os';
+import {createServer as createPlainServer} from 'node:http';
 import {isIPv4} from 'node:net';
 import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
@@ -8,9 +9,9 @@ import {createApp} from '../app/server.mjs';
 import {todayInHouse} from '../app/ledger.mjs';
 import {growthThemes} from '../app/growth.mjs';
 
-const {values:{lan,port='4173',cert,key,ca,workflows=false,family=false,help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},cert:{type:'string'},key:{type:'string'},ca:{type:'string'},workflows:{type:'boolean'},family:{type:'boolean'},help:{type:'boolean',short:'h'}}});
+const {values:{lan,port='4173',cert,key,ca,workflows=false,family=false,'photo-probe':photoProbe=false,help}}=parseArgs({options:{lan:{type:'string'},port:{type:'string'},cert:{type:'string'},key:{type:'string'},ca:{type:'string'},workflows:{type:'boolean'},family:{type:'boolean'},'photo-probe':{type:'boolean'},help:{type:'boolean',short:'h'}}});
 if(help){
- console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4] [--cert 证书.pem --key 私钥.pem [--ca 签发CA.pem]] [--workflows] [--family]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
+ console.log('npm run review:phone -- [--port 4173] [--lan 本机局域网 IPv4] [--cert 证书.pem --key 私钥.pem [--ca 签发CA.pem]] [--workflows] [--family] [--photo-probe]\n只用合成记录和内存数据库。默认仅绑定 127.0.0.1。');
  process.exit(0);
 }
 if(!/^\d{1,5}$/.test(port)||Number(port)>65535)throw Error('端口必须为 0 至 65535。');
@@ -40,7 +41,25 @@ const fixtureDelivery=family?(email,code)=>{
  if(initializing){if(email===fixtureParent)initialCode=code;}
  else console.log('合成验证码（仅本次验收） '+email+' '+code);
 }:null;
-const app=await createApp({file:':memory:',mode:family?'mail':'local',deliver:fixtureDelivery,catalogLookup:null,secure:!!tls,serverFactory:tls?handler=>createSecureServer(tls,handler):undefined});
+const probePath='/__phone-review/photo-check';
+const probePages=photoProbe?new Map(await Promise.all([
+ [probePath,'phone-photo-probe.html','text/html; charset=utf-8'],
+ [probePath+'.mjs','phone-photo-probe.mjs','text/javascript; charset=utf-8']
+].map(async ([path,file,type])=>[path,{type,body:await readFile(new URL('./'+file,import.meta.url))}]))):null;
+function fixtureServer(handler){
+ const dispatch=(req,res)=>{
+  const item=probePages?.get(req.url?.split('?')[0]);
+  if(!item)return handler(req,res);
+  if(req.method!=='GET'&&req.method!=='HEAD'){
+   res.writeHead(405,{allow:'GET, HEAD','cache-control':'no-store'});res.end();return;
+  }
+  res.writeHead(200,{'content-type':item.type,'cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':
+   "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"});
+  res.end(req.method==='HEAD'?undefined:item.body);
+ };
+ return tls?createSecureServer(tls,dispatch):createPlainServer(dispatch);
+}
+const app=await createApp({file:':memory:',mode:family?'mail':'local',deliver:fixtureDelivery,catalogLookup:null,secure:!!tls,serverFactory:tls||photoProbe?fixtureServer:undefined});
 try{
  app.listen(Number(port),host);
  await once(app,'listening');
@@ -124,6 +143,7 @@ try{
  const workflowLinks=workflows?await seedWorkflows():[];
  console.log('仅用于验收：这个小屋没有真实家庭资料、外部投递或在线书目，退出后更改全部丢弃。');
  console.log('今日 '+origin+'/today');
+ if(photoProbe)console.log('照片格式检查（仅在手机本页读取，不上传） '+origin+probePath);
  console.log('衣柜 '+origin+'/wardrobe');
  console.log('书架 '+origin+'/bookshelf');
  console.log('成长 '+origin+'/growth');

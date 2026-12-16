@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>验收：本机照片格式</title>
+<style>
+ :root{font:16px/1.5 system-ui,sans-serif;color:#26424b;background:#fdf4eb}
+ body{max-width:36rem;margin:0 auto;padding:20px}
+ h1{font-size:1.5rem;margin:0}
+ .options{display:flex;flex-wrap:wrap;gap:10px;margin-block:20px}
+ .option{display:flex;min-height:44px;align-items:center;justify-content:center;padding:0 16px;border:1px solid #497b88;border-radius:24px;background:#e4edf0;font-weight:700;cursor:pointer}
+ .option:focus-within{outline:2px solid #2f7083;outline-offset:3px}
+ input[type=file]{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ dl{margin-top:16px;background:#fffaf5;padding:12px;border-radius:12px;border:1px solid #ead9cc}
+ dt{font-weight:700}
+ dd{margin:0 0 10px;overflow-wrap:anywhere}
+ p{max-width:35em}
+</style>
+<main>
+<h1>验收：本机照片格式</h1>
+<p>请选择合成测试图。只在当前浏览器读取，不上传、不保存、不显示图片或文件名。</p>
+<div class="options">
+ <label class="option">拍照入口<input type="file" capture="environment" data-entry="拍照入口" disabled></label>
+ <label class="option">相册／文件入口<input type="file" data-entry="相册／文件入口" disabled></label>
+</div>
+<p id="result-state" role="status">准备中…</p>
+<dl>
+ <dt>触发的入口</dt><dd id="entry">尚未选择</dd>
+ <dt>选择器报的格式</dt><dd id="reported">尚未选择</dd>
+ <dt>按文件字节识别</dt><dd id="detected">尚未选择</dd>
+ <dt>应用录入格式检查</dt><dd id="accepted">尚未选择</dd>
+ <dt>浏览器图片解码</dt><dd id="decoded">尚未选择</dd>
+ <dt>浏览器安全环境</dt><dd id="secure">检查中</dd>
+</dl>
+<p>「可解码」不代表已经生成应用预览或保存。相机、照片或文件的真实来源，请在系统选择器中另行记下；应用内的保存和重开也要单独核对。</p>
+</main>
+<script type="module" src="/__phone-review/photo-check.mjs"></script>
+</html>
