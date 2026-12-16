@@ -207,7 +207,7 @@ const wardrobeGlyph=(name)=>{
 };
 const garmentRowId=id=>'wardrobe-row-'+encodeURIComponent(id);
 export function closetHeader(u){
- return `<header class="apphead m08-head"><a class="m08-logo" href="/today" aria-label="今日小屋">${media('decorations/decoration-whale.svg')}<small>小鲸成长屋</small></a><h1>宝贝的衣柜</h1><a href="${tx(wardrobeURL('/wardrobe/items',u.searchParams))}" class="iconbtn" aria-label="衣物列表">${wardrobeGlyph('list')}</a></header>`;
+ return `<header class="apphead m08-head"><a class="m08-logo" href="/today" aria-label="小鲸成长屋，返回今日小屋">${img(A+'decorations/m08-wordmark-original.webp','')}</a><h1>宝贝的衣柜</h1><a href="${tx(wardrobeURL('/wardrobe/items',u.searchParams))}" class="iconbtn" aria-label="衣物列表">${wardrobeGlyph('list')}</a></header>`;
 }
 const shelfPhoto=g=>{
  const bay=garmentBay(g),src=pic(g.photo),label=tx(g.category||'衣物');
