@@ -1175,6 +1175,10 @@ main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-
 .m21-sources svg{width:28px;height:28px}
 .m21-sources label:focus-within{outline:2px solid #26687b;outline-offset:2px}
 .m21-next.btn{display:flex;justify-content:center;align-items:center;position:relative;gap:8px;width:calc(100% - 8px);margin:0 4px;border-radius:40px;min-height:49px;background:linear-gradient(135deg,#45839a,#34677b);border:1px solid #fff;color:#fff;font-size:clamp(18px,5vw,25px);font-weight:850;box-shadow:0 3px 6px #43809b41}
+.m21-main .m21-sources>label:first-child{position:relative}
+.m21-main .m21-sources>label:first-child::after,.m21-main .m21-next:not(:disabled)::after{content:"";position:absolute;top:-12px;width:clamp(16px,5vw,22px);height:15px;background:url('/assets/decorations/m21-cover-rays.svg') center/contain no-repeat;transform:scaleX(-1);pointer-events:none}
+.m21-main .m21-sources>label:first-child::after{right:12%}
+.m21-main .m21-next:not(:disabled)::after{right:0}
 .m21-next span{position:absolute;right:16px}
 .m21-tip,.m21-status,.m21-private{text-align:center;margin:6px 4px 0;font-size:13px;color:#5f666a}
 .m21-tip{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.1vw,11px)}
