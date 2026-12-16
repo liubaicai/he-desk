@@ -1,5 +1,6 @@
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
+import {assetOrigin,assetBack} from './asset-origin.mjs';
 import {childProfile,childDimensions,measurementKeys,measurementInput,profilePatch} from './child-profile.mjs';
 import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto,rawHEICError} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
@@ -72,30 +73,41 @@ function updateEditorPhotoRevision(mode,before,after){
 }
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const mainTabResume=createMainTabResume(),tabScope=()=>mainTabScope(userFlow.session,state.settings.childId||'home');
-// Match a same-tab navigation to its prior task position without retaining
-// task contents or user identifiers in the browser's history entry.
-const taskScrollMemory=new Map();
-let taskScrollScope='',taskScrollIndex=0;
-function useTaskScrollScope(){
+// Match a same-tab navigation to the old row after async lists reload.
+// History entries carry only an opaque marker, never record data or identities.
+const mediaScrollMemory=new Map();
+let mediaScrollScope='',mediaScrollIndex=0;
+function useMediaScrollScope(){
  const scope=tabScope();
- if(scope!==taskScrollScope){taskScrollMemory.clear();taskScrollScope=scope;}
+ if(scope!==mediaScrollScope){mediaScrollMemory.clear();mediaScrollScope=scope;}
  return scope;
 }
-function rememberTaskScroll(to){
- if(context?.page?.id!=='M47'||context.url.href!==location.href||context.url.hash||!useTaskScrollScope())return;
- const task=/^\/tasks\/([A-Za-z0-9_-]{1,160})$/.exec(to.pathname);
- if(!task)return;
- const rowId='task-row-'+task[1],row=document.getElementById(rowId);
- if(!row?.classList.contains('m47-task'))return;
- const current=history.state||{},marker=performance.timeOrigin+':'+(++taskScrollIndex);
- taskScrollMemory.set(marker,{rowId,top:row.getBoundingClientRect().top,y:scrollY,scope:taskScrollScope});
- if(taskScrollMemory.size>8)taskScrollMemory.delete(taskScrollMemory.keys().next().value);
- history.replaceState({...current,heTaskScroll:marker},'');
+function rememberMediaScroll(to){
+ const page=context?.page?.id;
+ if(!['M46','M47'].includes(page)||context.url.href!==location.href||context.url.hash||!useMediaScrollScope())return;
+ let row;
+ if(page==='M47'){
+  const task=/^\/tasks\/([A-Za-z0-9_-]{1,160})$/.exec(to.pathname);
+  row=task&&document.getElementById('task-row-'+task[1]);
+  if(!row?.classList.contains('m47-task'))return;
+ }else{
+  if(context.url.searchParams.get('manage')==='1'||!['M12','M24','M25'].includes(match(to).page?.id))return;
+  const scoped=assetBack(to.searchParams);
+  if(!scoped)return;
+  const source=new URL(scoped,to.origin);
+  if(assetOrigin(new URL(source.pathname+source.search,to.origin))!==assetOrigin(context.url))return;
+  row=document.getElementById(source.hash.slice(1));
+  if(!row?.classList.contains('media-asset'))return;
+ }
+ const current=history.state||{},marker=performance.timeOrigin+':'+(++mediaScrollIndex);
+ mediaScrollMemory.set(marker,{rowId:row.id,top:row.getBoundingClientRect().top,y:scrollY,scope:mediaScrollScope,page});
+ if(mediaScrollMemory.size>8)mediaScrollMemory.delete(mediaScrollMemory.keys().next().value);
+ history.replaceState({...current,heMediaScroll:marker},'');
 }
-function restoreTaskScroll(current,main){
- const position=current.m47HistoryScroll;
+function restoreMediaScroll(current,main){
+ const position=current.mediaHistoryScroll;
  if(!position)return;
- delete current.m47HistoryScroll;
+ delete current.mediaHistoryScroll;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(context!==current||position.scope!==tabScope()||current.url.hash)return;
   const row=document.getElementById(position.rowId);
@@ -125,7 +137,7 @@ function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(n
 function go(href,{replace=false,m46Selection}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
  historyEditorMemory=null;discardHistoryEditor=null;
- if(!replace)rememberTaskScroll(to);
+ if(!replace)rememberMediaScroll(to);
  history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search+to.hash);
  render(true,m46Selection);
 }
@@ -187,7 +199,7 @@ function renderPage(scroll=false,m46Selection){
  if(redirect){history.replaceState({},'',redirect);target=match(new URL(location.href));}
  context=target;
  if(m46Selection&&target.page?.id==='M46')context.m46Selection=m46Selection;
- mainTabResume.use(tabScope());useTaskScrollScope();
+ mainTabResume.use(tabScope());useMediaScrollScope();
  const display=readDeviceDisplay(userFlow.session.account?.id,state.settings);
  document.documentElement.dataset.scale=display.displayScale;
  document.documentElement.dataset.motion=display.motion;
@@ -419,7 +431,7 @@ function paintMedia(current,x){
    const target=document.getElementById(current.url.hash.slice(1));
    if(target?.classList.contains('m47-returned'))target.scrollIntoView({block:'nearest'});
   }
-  if(initial&&current.page.id==='M47'&&!current.url.hash)restoreTaskScroll(current,main);
+  if(initial&&['M46','M47'].includes(current.page.id)&&!current.url.hash)restoreMediaScroll(current,main);
   if(current.page.id==='M46'&&/^#asset-photo-[-A-Za-z0-9_]{1,100}$/.test(current.url.hash)){
    const target=document.getElementById(current.url.hash.slice(1));
    if(target?.matches('.m46-photos .media-asset')){
@@ -495,7 +507,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('popstate',event=>{
  if(publicHelpOnly){location.reload();return;}
  const next=match(new URL(location.href));
- const taskPosition=next.page?.id==='M47'&&!next.url.hash&&useTaskScrollScope()?taskScrollMemory.get(event.state?.heTaskScroll):null;
+ const mediaPosition=['M46','M47'].includes(next.page?.id)&&!next.url.hash&&useMediaScrollScope()?mediaScrollMemory.get(event.state?.heMediaScroll):null;
  const editor=context?.page?.id==='M11'?context.editor:null;
  const f=editor&&app.querySelector('#m11-editor');
  const outfit=context?.page?.id==='M15'?context.outfitEditor:null;
@@ -540,7 +552,7 @@ window.addEventListener('popstate',event=>{
   }
  }
  render(true);
- if(taskPosition&&context?.page?.id==='M47'&&context.url.href===next.url.href)context.m47HistoryScroll=taskPosition;
+ if(mediaPosition&&context?.page?.id===mediaPosition.page&&context.url.href===next.url.href)context.mediaHistoryScroll=mediaPosition;
  if(observationReturn&&context?.page?.id==='M32'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreObservationHistory(observationReturn);
  if(bookReturn&&context?.page?.id==='M23'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
