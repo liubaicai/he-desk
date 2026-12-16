@@ -343,6 +343,13 @@ export function purchaseGarmentOrigin(q){
    const v=oneValue(source,k);if(v&&v.length<=180)p.set(k,v);
   }
  }
+ const alert=oneValue(source,'alert');
+ if(from==='reminders'&&/^(?:fit|temporary|shortage)-[0-6]$/.test(alert)){
+  p.set('from',from);p.set('alert',alert);
+  const status=oneValue(source,'remindStatus'),type=oneValue(source,'remindType');
+  if(['open','snoozed','done'].includes(status))p.set('remindStatus',status);
+  if(['laundry','size','stock'].includes(type))p.set('remindType',type);
+ }
  if(oneValue(source,'side')==='back')p.set('side','back');
  return {id,params:p,href:'/wardrobe/items/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
 }
