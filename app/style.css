@@ -2376,6 +2376,14 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m47-footer-privacy svg{flex:none}
 @media(max-width:345px){.m47-footer-privacy{gap:4px}.m47-footer-privacy img{width:57px;flex:none}.m47-footer-privacy span{padding-inline:6px;gap:3px}}
 @media(max-width:345px){.m47-task{grid-template-columns:46px minmax(0,1fr) auto;gap:5px}.m47-art{width:46px;height:53px}.m47-task h3{font-size:13px}}
+[data-scale=large] .m47-task h3{font-size:17px}
+[data-scale=large] .m47-task p,[data-scale=large] .m47-task .m47-task-moment{font-size:14px}
+[data-scale=large] .m47-task .media-pill,[data-scale=large] .m47-task .m47-intent{font-size:13px}
+@media(max-width:345px){
+ [data-scale=large] .m47-task{grid-template-columns:46px minmax(0,1fr)}
+ [data-scale=large] .m47-task .m47-art{align-self:start}
+ [data-scale=large] .m47-task .m47-status{grid-column:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:start}
+}
 
 /* M48 · Archived items and safeguarded restoration */
 .m48-main{min-height:100dvh;min-width:0;gap:8px;padding:0 10px calc(15px + env(safe-area-inset-bottom));background:#fcf1e7;color:#463429}
