@@ -871,9 +871,11 @@ main.m16-main{width:min(100%,540px);max-width:none;margin-inline:auto;padding:0 
 .m16-options h2:after{content:"";display:block;width:49%;height:5px;border-top:3px solid #eab97e;border-radius:50%;margin-top:6px;transform:rotate(-7deg)}
 .m16-scene img,.m16-display .m16-pedestal{position:absolute;object-fit:contain;pointer-events:none}
 .m16-shelf{bottom:10%;left:-11%;width:31%;transform:rotate(-3deg);filter:drop-shadow(1px 4px 4px #8a552738)}
+.m16-scene .m16-shelf-original{left:0;bottom:9%;width:29%;height:47%;object-position:left bottom;z-index:-1}
 .m16-plant{width:19%;left:7%;bottom:10%;z-index:-1}
 .m16-plush{width:11%;left:2%;bottom:12%;z-index:-1}
 .m16-lamp{width:18%;right:-2%;bottom:5%;z-index:-1}
+.m16-scene .m16-lamp-original{width:16%;height:42%;right:0;bottom:8%;object-position:right bottom;z-index:-1}
 .m16-display{position:absolute;inset:0 6% 0 34%;z-index:0}
 .m16-rail{position:absolute;inset:6% 8% 10%;border:6px solid #d5a071;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:inset 2px 3px #f8d3aa,2px -2px 1px #b776464a;z-index:-1}
 .m16-display .m16-pedestal{inset:auto -8% -26% -8%;width:116%;height:65%;object-fit:fill;z-index:-1}
