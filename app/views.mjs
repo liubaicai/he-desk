@@ -783,6 +783,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const bookPriceContext=new URLSearchParams({purchaseBookId:id});
  const bookPriceList=bookListOrigin(q);
  if(bookPriceList)bookPriceContext.set('purchaseBookList',new URL(booksURL('/books/'+key,q,{from:bookPriceList,batch:''}),u.origin).searchParams);
+ else if(fromReading)bookPriceContext.set('purchaseBookList',readingCoverOriginParams(q));
  const purchaseHref=purchase&&(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,!b.archived?bookPriceContext:undefined));
  const set=books.filter(x=>x.format==='set'&&Array.isArray(x.members)&&x.members.some(m=>m?.bookId===id));
  const price=setPurchase?'套装购买 · 不单独计账':purchase?linePayment(purchase,'books',id,n=>'¥'+(n/100).toFixed(2)):'价格待补';

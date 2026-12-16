@@ -1,4 +1,4 @@
-import {isoDate,backfillInventoryOriginParams,purchasedInventoryOriginParams} from './ledger.mjs';
+import {isoDate,backfillInventoryOriginParams,purchasedInventoryOriginParams,readingCoverOriginParams} from './ledger.mjs';
 // Evidence comes only from the local holdings and fields entered by the user.
 export const normText = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'');
 export function isbnKey(s) {
@@ -329,13 +329,7 @@ export function bookStates(b,fields={}){
 const keys=['q','theme','format','readingStatus','inventoryStatus','sort','page','batch'];
 export const bookListOrigin=p=>['books','shelf','shelf-next'].includes(p.get('from'))?p.get('from'):'';
 export const shelfBookAnchor=id=>'shelf-book-'+encodeURIComponent(id);
-export function readingCoverOriginParams(p){
- const origin=p.getAll('readingCoverHistory'),ids=p.getAll('readingCoverRow'),path=origin[0]||'';
- if(origin.length!==1||ids.length!==1||path.length>1400||!(path==='/reading-logs'||path.startsWith('/reading-logs?'))||
-   !/^[A-Za-z0-9_-]{1,100}$/.test(ids[0]))return null;
- const u=new URL(path,'https://local.invalid');
- return new URLSearchParams({readingCoverHistory:u.pathname+u.search,readingCoverRow:ids[0]});
-}
+export {readingCoverOriginParams};
 export function booksURL(path,p,opts={}){
  const out=new URLSearchParams();
  for(const k of keys){

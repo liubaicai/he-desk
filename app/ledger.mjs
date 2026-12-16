@@ -305,19 +305,29 @@ export function purchaseEditorRefund(purchase,params){
  const focus=oneValue(params,'refundId');
  return focus&&purchase?.id&&refundHistory(purchase).some(r=>refundKey(r?.key)&&refundEventId(purchase.id,r.key)===focus)?focus:'';
 }
+export function readingCoverOriginParams(p){
+ const origin=p.getAll('readingCoverHistory'),ids=p.getAll('readingCoverRow'),path=origin[0]||'';
+ if(origin.length!==1||ids.length!==1||path.length>1400||!(path==='/reading-logs'||path.startsWith('/reading-logs?'))||
+   !/^[A-Za-z0-9_-]{1,100}$/.test(ids[0]))return null;
+ const u=new URL(path,'https://local.invalid');
+ return new URLSearchParams({readingCoverHistory:u.pathname+u.search,readingCoverRow:ids[0]});
+}
 // Fixed internal path and allowlisted book-list state; never accept a destination URL.
 export function purchaseBookOrigin(q){
  if(!(q instanceof URLSearchParams))return null;
  const id=oneValue(q,'purchaseBookId');
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))return null;
  const raw=oneValue(q,'purchaseBookList');
- const source=new URLSearchParams(raw.length<=1600?raw:'');
+ const source=new URLSearchParams(raw.length<=2200?raw:'');
  const p=new URLSearchParams(),from=oneValue(source,'from');
  if(['books','shelf','shelf-next'].includes(from)){
   p.set('from',from);
   for(const k of ['q','theme','format','readingStatus','inventoryStatus','sort','page']){
    const v=oneValue(source,k);if(v&&v.length<=180)p.set(k,v);
   }
+ }else{
+  const reading=readingCoverOriginParams(source);
+  if(reading)for(const [key,value] of reading)p.set(key,value);
  }
  return {id,params:p,href:'/books/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
 }
