@@ -2004,7 +2004,7 @@ function purchaseDetail({id,url:u,canEdit}){
  const detail=(patch={})=>purchaseDetailURL(id,u,patch);
  const editURL=plainURL.replace(/(\?|$)/,'/edit$1')+(focus&&back?(plainURL.includes('?')?'&':'?')+'refundId='+encodeURIComponent(event(focus)):'');
  const mast=`<header class="m36-head"><a href="${tx(back||'/spending/transactions')}" aria-label="${fromBackfill?'返回待补记录':ledgerBack?'返回流水':overviewBack?'返回花费账本':bookBack?'返回图书详情':garmentBack?'返回衣物详情':'返回购买与退款'}" class="${back?'m34-return':''}">${icon('back')}</a><h1>购买详情</h1>${canEdit&&x?btn('编辑',editURL,'tiny m36-edit'):''}${media('decorations/m36-purchase-vine-original.webp','m36-leaf')}</header>`;
- if(!x)return mast+blank('没有这笔购买记录',btn(fromBackfill?'返回待补记录':'查看流水',back||'/spending/transactions','tiny'));
+ if(!x)return mast+blank('没有这笔购买记录',btn(fromBackfill?'返回待补记录':'查看流水',back||'/spending/transactions','tiny m36-empty-back'));
  const numeric=isCents(paid)&&!x.gift,net=numeric&&!problem?paid-refunded:null,balance=refundBudget(x),available=balance.reduce((n,v)=>n+Math.max(v.limit??0,0),0);
  const remaining=numeric&&!problem?Math.min(paid-refunded,available):0;
  const fval=n=>n==null?'—':shownYuan(n);
@@ -2725,7 +2725,7 @@ function missingPrices({url:u,canEdit}){
  const scopeNote=dateOnly?'<br><small data-m37-scope>只显示已有实付金额但没有购买日期的'+(cat?cat:'衣物和图书')+'。保存只补日期，不改金额或新建账目。</small>':widerQueue?'<br><small data-m37-scope>这里列出'+(cat?'该分类':'全部分类')+'的待补记录，不沿用流水的'+ledgerLimits.join('、')+'筛选。'+(canEdit?'请勾选要补充的记录。':'')+'</small>':'';
  return head+'<p class="m37-info"><b aria-hidden="true">i</b>'+(scopeNote?'<span>'+(dateOnly?'日期待补的实付只计入累计。':'未知价格不会按 0 元计算。')+scopeNote+'</span>':'未知价格不会按 0 元计算。')+'</p>'+
   '<form data-form="m37" class="m37-form"'+(dateOnly?' data-m37-date-only':'')+' novalidate>'+group('',price,0)+group('购买日期待补',date,price.length)+group('没有购买记录',missing,1)+
-  (!anything?blank(dateOnly?'没有待补日期的实付款':'没有待补的价格或购买日期',btn('返回花费账本',back,'tiny')):'')+
+  (!anything?blank(dateOnly?'没有待补日期的实付款':'没有待补的价格或购买日期',btn('返回花费账本',back,'tiny m37-empty-back')):'')+
   '<aside class="m37-tail"><span class="m37-tail-note"><b aria-hidden="true">⟳</b> 只更新对应购买记录。</span>'+media('backgrounds/m37-tail-original.webp','m37-tail-art')+'</aside>'+
   '<p data-m37-status class="m37-status" role="status" hidden></p>'+
   (canEdit&&anything?'<button class="btn primary m37-save" type="submit">'+(dateOnly?'保存所选日期':'保存所选价格')+'</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
