@@ -621,12 +621,13 @@ function bookList({url:u,canEdit=true}){
  const cards=items.map((b,i)=>{
   const set=b.format==='set',status=bookInventory(b),cover=shelfCover(b,false,i),children=members.get(b.id)||[],sub=`<span class="m20-set-tag">套装${b.setCount?' · '+tx(b.setCount)+' 册':''}</span>`;
   const label=b.archived?'曾经持有':bookReading(b)||'未标记';
+  const inlineSet=set&&children.length&&!multi&&!b.archived;
   const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
-  return `<article id="${tx(bookRowId(b.id))}" class="m20-card${set?' is-set':''}" data-book-row="${tx(b.id)}">${multi?
+  return `<article id="${tx(bookRowId(b.id))}" class="m20-card${set?' is-set':''}${inlineSet?' m20-set-inline':''}" data-book-row="${tx(b.id)}">${multi?
   `<label class="m20-check"><input type="checkbox" name="selectedBook" data-rev="${b._rev??(b.demo?0:1)}" value="${tx(b.id)}" ${b.archived?' disabled':''} aria-label="选择 ${tx(b.name)}">${cover}${info}</label>`:
   b.archived?`<div class="m20-row">${cover}${info}${btn('收藏箱','/archive','tiny')}</div>`:
   `<a class="m20-row" href="${tx(detail(b))}" aria-label="${tx(b.name+' · '+label)}">${cover}${info}${arrow}</a>`}
-  ${set&&children.length?`<details class="m20-members"><summary>☰ 展开册目 ${children.length} 项</summary><ul>${memberRows(b)}</ul></details>`:''}</article>`;
+  ${set&&children.length?`<details class="m20-members"><summary><span aria-hidden="true">☰</span><span>展开册目 ${children.length} 项</span>${inlineSet?arrow:''}</summary><ul>${memberRows(b)}</ul></details>`:''}</article>`;
  }).join('');
  const pager=pages>1?`<div class="m20-pager">${page>1?btn('上一页',href({page:page-1===1?'':page-1}),'tiny'):'<span></span>'}<small>第 ${page} / ${pages} 页</small>${page<pages?btn('下一页',href({page:page+1}),'tiny'):''}</div>`:'';
  const filters=`<details class="m20-filters"${results.format||results.theme||results.inventory==='曾经持有'||results.sort!=='latest'?' open':''}><summary>更多筛选</summary><form data-form="book-filters">
