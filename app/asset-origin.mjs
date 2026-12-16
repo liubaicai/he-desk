@@ -53,3 +53,16 @@ export function assetRecordSource(recordPath,url,assetId){
  record.searchParams.set('assetFrom',from);
  return record.pathname+record.search;
 }
+
+export function garmentAssetOrigin(url,id){
+ const source=assetOrigin(url);
+ if(!source||!photoId.test(typeof id==='string'?id:''))return '';
+ const target=new URL(source,'http://localhost'),params=target.searchParams;
+ const type=params.get('type'),owner=params.get('ownerId'),ownerKind=params.get('ownerKind');
+ if(type&&type!=='garment3d'||owner&&(owner!==id||ownerKind&&ownerKind!=='garments'))return '';
+ return target.pathname+target.search;
+}
+export function garmentAssetBack(params,id){
+ const source=assetBack(params);
+ return source&&source===one(params,'assetFrom')?garmentAssetOrigin(new URL(source,'http://localhost'),id):'';
+}

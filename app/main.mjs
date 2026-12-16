@@ -443,7 +443,7 @@ function paintMedia(current,x){
   const focus=main.contains(document.activeElement)?document.activeElement:null;
   const action=focus?.dataset.action,value=focus?.dataset.value,href=focus?.getAttribute('href');
   const timelineOpen=main.querySelector('.m13-events')?.open;
-  mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id)):mediaView(current,x,userFlow.session.account?.role);
+  mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id),userFlow.session.account?.role==='admin'):mediaView(current,x,userFlow.session.account?.role);
   const selection=current.m46Selection;
   if(selection){
    delete current.m46Selection;

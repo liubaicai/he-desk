@@ -1,3 +1,4 @@
+import {garmentAssetBack} from './asset-origin.mjs';
 import {tx,pic} from './store.mjs';
 import {baseRevision,getTemplate,resolveModel} from './model-spec.mjs';
 const path=g=>'/wardrobe/items/'+encodeURIComponent(g.id)+'/model';
@@ -17,9 +18,10 @@ export function stageControls(model,{review=false,mode,illustration=true,flat=''
  <div class="line between ${compact?'try-stage-status':''}"><small id="stage-hint">${compact?(model.length?'3D 为模板示意，不判断实际合身。':'当前搭配可继续用二维查看和记录。'):(model.length?'旋转检查模板外观，不判断实际合身。':'此衣物没有兼容版本，仅作二维示意。')}</small>${model.length?act('打开 3D','open-stage','','tiny'):''}</div>`;
  return compact?`<div class="try-stage-block">${contents}</div>`:review?`<section class="m55-stage">${model.length?inspection:''}${contents}${viewStatus}</section>`:contents+angles;
 }
-export function modelPage(c,data,g){
+export function modelPage(c,data,g,canViewAssets=false){
  if(!g)return '<h1>3D 衣物验收</h1>'+note('衣物不存在或已归档');
  const p=path(g),requested=c.url.searchParams.get('versionId'),mode=c.url.searchParams.get('mode');
+ const assetsBack=mode==='view'&&canViewAssets?garmentAssetBack(c.url.searchParams,g.id):'';
  const avatar=c.url.searchParams.get('avatarVersionId');
  const active=data.versions.find(v=>v.id===data.active);
  const chosen=requested?data.versions.find(v=>v.id===requested):active||data.versions[0];
@@ -28,7 +30,7 @@ export function modelPage(c,data,g){
  const color=chosen?.color||'#6990ad';
  const status=v=>v?.id===active?.id?'当前使用':v?.status==='approved'?'历史版本':v?.status==='held'?'已保留旧版':'待验收';
  const selected=avatar&&avatar!==baseRevision?{issue:'指定的宝宝版本不可用'}:x;
- return `<header class="m55-head"><a href="${p.slice(0,-6)}" aria-label="返回衣物详情">‹</a><h1>3D 衣物验收</h1><img src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><div class="m55-content">
+ return `<header class="m55-head"><a href="${tx(assetsBack||p.slice(0,-6))}" aria-label="${assetsBack?'返回照片与模型资产':'返回衣物详情'}">‹</a><h1>3D 衣物验收</h1><img src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><div class="m55-content">
  <div class="model-hero">${img(g.photo,g.name)}<div class="grow"><b>${tx(g.name)}</b><small>同一套宝宝骨架 · 模板适配</small></div><span class="pillcount">${active?'当前 '+tx(active.tag):'尚未启用'}</span></div>
  <div class="chips m55-modes">${href('配置模板',p+'?mode=configure',configure?'primary tiny':'tiny')}${href('版本对照',p+'?mode=view',!configure?'primary tiny':'tiny')}${href('宝宝版本','/avatar','tiny')}</div>`+
  (configure?`<section class="card stack"><h2>原始正背照片</h2><div class="photo-pair">${g.photo?img(g.photo,'衣物正面'):'<div class="notice">待补正面</div>'}${g.back?img(g.back,'衣物背面'):'<div class="notice">待补背面</div>'}</div>

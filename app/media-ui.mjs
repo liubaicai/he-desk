@@ -1,4 +1,4 @@
-import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack,avatarAssetOrigin} from './asset-origin.mjs';
+import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack,avatarAssetOrigin,garmentAssetOrigin} from './asset-origin.mjs';
 import {privacyOriginPath} from './settings-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
 import {tx,pic,one,list as records,deadlineSignal} from './store.mjs';
@@ -107,7 +107,7 @@ function assets(list,u){
  (!owner&&(!type||type==='avatar')?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><div class="m46-model"><div><strong>通用宝宝底模</strong><small>'+baseRevision+' · 内置资源</small></div>'+link('查看版本','/avatar?'+new URLSearchParams({assetFrom:avatarAssetOrigin(u)}),'tiny')+'</div><p>内置底模仅供查看，不参与照片清理。</p></section>':'')+
  (owner&&type==='avatar'?'<p class="m46-card">宝宝模型不按衣物或图书筛选。点「宝宝模型」查看当前宝宝底模。</p>':'')+
  (!type||type==='garment3d'?'<section class="m46-card"><h2>'+mark('nav-wardrobe-outline')+'衣物模型</h2>'+
- (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?mode=view','tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+
+ (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?'+new URLSearchParams({mode:'view',assetFrom:garmentAssetOrigin(u,g.id)}),'tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+
  '<section class="m46-retain"><h2>清理与备份</h2><p>清理会解除素材引用，停止依赖旧原图的未完成任务，不会删除仓库内置模板。自动备份尚未配置；已有手工备份由部署方单独清理。</p>'+link('查看素材任务','/tasks?'+new URLSearchParams({assetFrom:assetOrigin(new URL(u.pathname+u.search,u.origin))}),'tiny m46-task-link')+'</section>';
 }
 const taskMoment={queued:'入队',running:'开始核对',needs_review:'等待确认',failed:'失败',succeeded:'完成',cancel_requested:'请求停止',cancelled:'停止'};
