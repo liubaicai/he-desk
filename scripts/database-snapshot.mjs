@@ -88,6 +88,13 @@ function footprint(db,at){
  const rows=(sql,...arg)=>db.prepare(sql).all(...arg);
  const keyed=(sql,idx,entry)=>{const out=new Map();for(const x of db.prepare(sql).iterate())out.set(JSON.stringify(idx(x)),entry(x));return out;};
  if(db.prepare('SELECT count(*) AS n FROM records WHERE NOT json_valid(data)').get().n)throw Error('记录结构含无效 JSON');
+ const deletedRecords=new Set();
+ const records=keyed('SELECT kind,id,data FROM records',r=>[r.kind,r.id],r=>{
+  // "kind" includes the household scope in the existing records table.
+  // Archive alone is never a deletion marker.
+  if(JSON.parse(r.data)?.deleted)deletedRecords.add(JSON.stringify([r.kind,r.id]));
+  return digest(r.data);
+ });
  const assets=keyed('SELECT scope,id,sha,preview FROM media',r=>[r.scope,r.id],r=>r.sha+':'+digest(r.preview));
  return {
   totals,
@@ -95,7 +102,7 @@ function footprint(db,at){
   homes:keys(rows("SELECT id FROM homes WHERE id<>'local-device'")),
   users:keys(rows('SELECT id FROM users')),
   memberships:keyed('SELECT user,home,role FROM memberships',r=>[r.user,r.home],r=>r.role),
-  records:keyed('SELECT kind,id,data FROM records',r=>[r.kind,r.id],r=>digest(r.data)),
+  records,deletedRecords,
   assets,links:linkedAssetProblems(db,assets),
   sessions:keys(rows('SELECT id,user FROM sessions WHERE expires>?',at)),
   invites:keys(rows('SELECT id,home FROM invites WHERE expires>? AND revoked=0 AND used_by IS NULL',at)),
@@ -124,6 +131,8 @@ function reportFindings(identity,counts,links){
   add('account-membership-differences','账号、家庭成员或角色有差异。先核对当前权限，不把候选中的旧权限带回。');
  if(counts.currentRecordsMissingInCandidate||counts.candidateRecordsAbsentFromCurrent||counts.sharedRecordsChanged)
   add('record-differences','记录有增减或内容差异。保留当前保护快照，逐项核对不能丢失或恢复的记录。');
+ if(counts.candidateCouldReviveMarkedDeletedRecords)
+  add('candidate-revives-marked-deleted-records','候选把当前已标记删除的记录视为未删除。先核对并保留删除标记，不能直接启用这份候选。');
  if(counts.candidateMediaAbsentFromCurrent)
   add('candidate-only-media','候选含当前不在库的照片，可能包括已清理的内容。先核对清理清单，不要直接恢复这些原图。');
  if(counts.currentMediaMissingInCandidate||counts.sharedMediaBytesDiffer)
@@ -158,6 +167,7 @@ export async function preflightSnapshot(current,candidate,{at=Date.now()}={}){
    memberRolesDifferent:changed(before.memberships,old.memberships),
    currentRecordsMissingInCandidate:only(before.records,old.records),candidateRecordsAbsentFromCurrent:only(old.records,before.records),
    sharedRecordsChanged:changed(before.records,old.records),
+   candidateCouldReviveMarkedDeletedRecords:[...before.deletedRecords].filter(key=>old.records.has(key)&&!old.deletedRecords.has(key)).length,
    currentMediaMissingInCandidate:only(before.assets,old.assets),candidateMediaAbsentFromCurrent:only(old.assets,before.assets),
    sharedMediaBytesDiffer:changed(before.assets,old.assets),
    activeCandidateSessionsAbsentFromCurrent:only(old.sessions,before.sessions),

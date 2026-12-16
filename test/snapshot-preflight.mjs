@@ -36,6 +36,10 @@ try{
    add(db,'memberships',['fixture-member',baseline,isOlder?'editor':'viewer']);
    add(db,'memberships',[isOlder?'fixture-removed-user':'fixture-new-user',baseline,'viewer']);
    add(db,'records',[photoScope+'reading','retained',JSON.stringify({notes:isOlder?'older':changed}),now]);
+   add(db,'records',[photoScope+'garments','do-not-export-reappearing-garment',JSON.stringify({name:'synthetic garment',deleted:!isOlder,archived:isOlder}),now]);
+   add(db,'records',[photoScope+'observations','do-not-export-already-deleted',JSON.stringify({deleted:1}),now]);
+   add(db,'records',[photoScope+'books','archived-is-not-deleted',JSON.stringify({archived:!isOlder}),now]);
+   add(db,'records',[(isOlder?'fixture removed family:':photoScope)+'reading','same-id-other-household',JSON.stringify({deleted:!isOlder}),now]);
    const crossScopeUUID='77c00000-0000-4000-8000-000000000001';
    add(db,'records',[photoScope+'reading',isOlder?'candidate-only':'current-only',JSON.stringify({name:'fixture',...(isOlder?{covers:[{photo:'/api/media/'+crossScopeUUID+'/preview'}],source:'/api/media/'+crossScopeUUID+'/source'}:{})}),now]);
    if(isOlder){
@@ -58,14 +62,15 @@ try{
  const report=await preflightSnapshot(active,old,{at});
  assert.equal(report.familyIDs,'different-family-id-sets');
  assert.equal(report.reviewRequired,true);assert.equal(report.readOnly,true);
- assert.deepEqual(report.findings.map(x=>x.code),['family-identity-mismatch','account-membership-differences','record-differences','candidate-only-media','media-differences','candidate-links-incomplete','candidate-only-access','candidate-jobs']);
+ assert.deepEqual(report.findings.map(x=>x.code),['family-identity-mismatch','account-membership-differences','record-differences','candidate-revives-marked-deleted-records','candidate-only-media','media-differences','candidate-links-incomplete','candidate-only-access','candidate-jobs']);
  assert.match(report.findings.find(x=>x.code==='candidate-only-media').message,/可能包括已清理/);
 
  assert.deepEqual(report.counts,{
-  currentRecords:2,candidateRecords:2,currentMedia:2,candidateMedia:3,
+  currentRecords:6,candidateRecords:6,currentMedia:2,candidateMedia:3,
   familyOnlyCurrent:1,familyOnlyCandidate:1,accountOnlyCurrent:1,accountOnlyCandidate:1,
   memberOnlyCurrent:1,memberOnlyCandidate:1,memberRolesDifferent:1,
-  currentRecordsMissingInCandidate:1,candidateRecordsAbsentFromCurrent:1,sharedRecordsChanged:1,
+  currentRecordsMissingInCandidate:2,candidateRecordsAbsentFromCurrent:2,sharedRecordsChanged:3,
+  candidateCouldReviveMarkedDeletedRecords:1,
   currentMediaMissingInCandidate:1,candidateMediaAbsentFromCurrent:2,sharedMediaBytesDiffer:1,
   activeCandidateSessionsAbsentFromCurrent:1,pendingCandidateInvitesAbsentFromCurrent:1,candidateJobsNeedingReview:1
  });
@@ -78,6 +83,7 @@ try{
  const command=spawnSync(process.execPath,[cli,'preflight',active,old],{encoding:'utf8'});
  assert.equal(command.status,0,command.stderr);
  assert.equal(JSON.parse(command.stdout).reviewRequired,true);
+ assert.equal(JSON.parse(command.stdout).counts.candidateCouldReviveMarkedDeletedRecords,1);
  assert(!command.stdout.includes('候选备份')&&!command.stdout.includes('example.test'));
  assert.notEqual(spawnSync(process.execPath,[cli,'restore',active,old],{encoding:'utf8'}).status,0);
  assert.equal(sha(await readFile(old)),oldBytes);assert.equal(sha(await readFile(active)),currentBytes);
