@@ -2511,7 +2511,23 @@ async function click(e){
      value=editionPatch(d,latest.book,q.isbn,latest.source);
     }
     if(!active())return;
-    if(a==='select-edition'||d.chosenFrom||d.editionSelection)value=await save('drafts',value,{optimistic:true});
+    if(a==='select-edition'||d.chosenFrom||d.editionSelection){
+     const submitted=value;
+     try{value=await save('drafts',submitted,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+     catch(error){
+      if(!active())return;
+      if(error.status&&error.status<500)throw error;
+      const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+      pop('未收到确认，正在核对原草稿，不会重复提交。');
+      const actual=await refreshDraftReturn(d.id,captureScope,active,'books').catch(()=>null);
+      if(!active())return;
+      const stable=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='_rev').sort().map(k=>[k,row[k]]));
+      if(!actual||actual._rev!==baseRev(d)+1||stable(actual)!==stable(submitted)){
+       pop('暂时无法确认这次书目选择。请到草稿箱核对，不会再次提交。');return;
+      }
+      value=actual;
+     }
+    }
     if(active())go(bookDraftContinuationLink('/books/drafts/'+encodeURIComponent(d.id)+'/review',page.url.searchParams,value));
    }catch(x){if(active())pop(x.status===409||x.status===412?'草稿有更新，请重新打开并核对后再选。':x.message);}
    finally{for(const c of controls)c.disabled=false;}
