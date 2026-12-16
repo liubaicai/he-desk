@@ -79,6 +79,17 @@ export function wishlistCheckContext(params){
  if(!/^[A-Za-z0-9_-]{1,160}$/.test(id)||status&&!['想读','已购买'].includes(status)||term!==term.trim().slice(0,100))return null;
  return {id,status,term};
 }
+function wishlistCatalogParams(params,entry){
+ const once=k=>params.getAll(k).length===1?params.get(k):'';
+ const origin=once('wishCatalog'),result=new URLSearchParams();
+ if(once('wishEntry')!==entry||!/^[A-Za-z0-9_-]{1,160}$/.test(origin||''))return result;
+ result.set('wishCatalog',origin);result.set('wishEntry',entry);
+ const lookup=once('wishCatalogLookup');
+ if(lookup&&isbnKey(lookup)===lookup)result.set('wishCatalogLookup',lookup);
+ const discover=recommendationReturnParams(params.getAll('wishCatalogRecommendation'),'discover');
+ if(discover)result.set('wishCatalogRecommendation',discover);
+ return result;
+}
 const recommendationFilters=mode=>({tag:60,language:40,months:3,...(mode==='discover'?{budget:16}:{})});
 export function recommendationParams(query,mode){
  const result=new URLSearchParams({mode});
@@ -197,7 +208,7 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
   const v=params.get(k);if(v)query.set(k,v.slice(0,lim));
  }
  const wish=!draftId&&['/books/check','/books/compare'].includes(path)?wishlistCheckContext(params):null;
- if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);if(params.getAll('showCopies').length===1&&params.get('showCopies')==='1')query.set('showCopies','1');}
+ if(wish){query.set('fromWishlist',wish.id);if(wish.status)query.set('wishStatus',wish.status);if(wish.term)query.set('wishQ',wish.term);if(params.getAll('showCopies').length===1&&params.get('showCopies')==='1')query.set('showCopies','1');for(const [k,v] of wishlistCatalogParams(params,wish.id))query.set(k,v);}
  const catalog=!draftId&&!wish&&['/books/check','/books/compare'].includes(path)?catalogEvidenceContext(params):null;
  if(catalog){
   query.set('fromCatalogEvidence',catalog.id);query.set('catalogStep',catalog.step);
