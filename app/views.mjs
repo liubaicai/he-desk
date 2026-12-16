@@ -1890,12 +1890,13 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const dateText=month?month.slice(0,4)+'年'+Number(month.slice(5))+'月':f.from&&f.to?f.from+' 至 '+f.to:f.from?'自 '+f.from:f.to?'至 '+f.to:'全部日期';
  const dow=d=>isoDate(d)?'周'+'日一二三四五六'[new Date(d+'T00:00:00Z').getUTCDay()]:'';
  const tab=(label,p,on)=>`<a class="${on?'on':''}" href="${tx(set(p))}"${on?' aria-current="true"':''}>${label}</a>`;
+ const spansYears=new Set(stats.rows.filter(e=>e.date).map(e=>e.date.slice(0,4))).size>1;
  const row=e=>{
   const {x,date,kind,amount}=e,p=new URLSearchParams(q);if(kind==='refund')p.set('refundId',e.id);
   const href=queryPath(purchaseUrl(x),p),fallback=icon(x.category==='图书'?'book-set':'wallet');
   const photo=purchaseThumb(x)||(x.garmentId?list('garments',{archive:true}).find(g=>g.id===x.garmentId)?.photo:x.bookId?historicalBook(x.bookId)?.photo:'');
   return `<a class="m34-row m34-${kind}" href="${tx(href)}" data-m34-event="${tx(e.id)}" data-m34-amount="${amount??''}">
-   <div class="m34-day"><b>${md(date)}</b><small>${dow(date)}</small></div>
+   ${date?`<time class="m34-day" datetime="${tx(date)}">${spansYears?`<small class="m34-year">${tx(date.slice(0,4))}年</small>`:''}<b>${md(date)}</b><small>${dow(date)}</small></time>`:'<div class="m34-day"><b>日期待补</b></div>'}
    ${img(photo,'','m34-thumb')||`<span class="m34-thumb m34-placeholder">${fallback}</span>`}
    <div class="m34-item"><h3>${tx(x.name||'未命名物品')}</h3><span>${kind==='unknown'?'价格未知，不计入合计':m34Labels[kind]}</span>${x.channel?`<small>${tx(x.channel)}</small>`:''}</div>
    ${amount===null?'':`<b class="m34-money">${shownYuan(amount)}</b>`}${arrow}</a>`;
