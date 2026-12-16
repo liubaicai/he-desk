@@ -16,7 +16,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved,demoCoverShowsTitl
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,outfitGarmentReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,garmentDetailOriginReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export function childMeasurementDateField(value){
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
@@ -538,7 +538,7 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  <section class="m12-care"><span class="m12-washer" aria-hidden="true"></span><div><small>洗护状态</small><strong class="${g.care==='可穿'?'clean':''}">${tx(g.care||'待确认')}</strong></div>${canEdit?control('改为'+nextCare+' '+arrow,'set-care',id+':'+nextCare,'m12-care-change'):''}</section>
  <a class="m12-model" href="${tx(modelLink.pathname+modelLink.search)}">${glyph('cube')}<span><b>${ready?'3D衣物已就绪':model?'3D模板可预览':'3D衣物验收'}</b><small>${ready?'已启用 · '+tx(g.modelVersion.tag):model?'模板示意，不是照片建模':'当前可用二维预览'}</small></span>${media('decorations/prop-wood-pedestal.webp','m12-podium')}${arrow}</a>
  ${purchaseRow}<section class="m12-relations">
- ${row(glyph('info'),'穿着记录','/wear-logs?garmentId='+encoded,logs.length+'次')}
+ ${row(glyph('info'),'穿着记录',wearPath({garment:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})}),logs.length+'次')}
  ${row(captureIcon('shirt'),'所属搭配','/outfits?'+new URLSearchParams({garmentId:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})}),outfits.length+'套')}
  <details class="m12-more"><summary class="m12-row">${icon('settings')}<b>更多管理</b><span class="grow"></span>${arrow}</summary><div class="m12-management">
  <p>${tx([g.category||'类别待确认',g.fitCheckedAt&&'上次核实 '+g.fitCheckedAt,g.notes].filter(Boolean).join(' · '))}</p>
@@ -2424,7 +2424,7 @@ function outfitCollection({url:u,canEdit=true}){
  const all=list('outfits'),archived=new Map(list('garments',{archive:true}).map(x=>[x.id,x]));
  const live=new Map(list('garments').map(x=>[x.id,x]));
  const filtered=all.filter(x=>outfitMatchesCollection(x,filters));
- const returnGarment=live.has(g)?outfitGarmentReturn(u.searchParams):'';
+ const returnGarment=live.has(g)?garmentDetailOriginReturn(u.searchParams):'';
  const base=new URL('/outfits',u);for(const [key,val] of Object.entries({q,season,garmentId:g,garmentFrom:returnGarment}))if(val)base.searchParams.set(key,val);
  const tab=(label,kind,on)=>{const next=new URL(base);if(kind==='favorite')next.searchParams.set('favorite','1');else if(kind)next.searchParams.set('source',kind);
   return `<a class="m14-tab${on?' on':''}" ${on?'aria-current="true"':''} href="${tx(next.pathname+next.search)}">${label}</a>`;};

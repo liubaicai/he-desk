@@ -17,7 +17,7 @@ import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineRe
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
@@ -3959,7 +3959,7 @@ async function checkPurchaseDelete(page,attempt){
 
 function finishWearDeletion(page,verified=false){
  const q=page.url.searchParams;
- go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q).token,outfitList:outfitListOrigin(page.url)}));
+ go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q).token,outfitList:outfitListOrigin(page.url),garmentFrom:garmentDetailOriginReturn(q)}));
  pop(verified?'已核对：原穿着记录已不在，衣物状态未改':'穿着记录已删除，衣物状态不变');
 }
 async function checkWearDeletion(page,attempt){
@@ -5404,7 +5404,7 @@ async function submitted(e){
     let ready=true;
     if(laundry.length&&!recovered)try{await refreshGarments(active,deadlineSignal(8000));}catch{ready=false;}
     if(!active())return;
-    go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token,outfitList:outfitListOrigin(scope.url)}));
+    go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token,outfitList:outfitListOrigin(scope.url),garmentFrom:garmentDetailOriginReturn(q)}));
     if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
    }finally{resume();}
   }

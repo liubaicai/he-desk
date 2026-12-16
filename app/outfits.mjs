@@ -1,4 +1,4 @@
-import {canWear,wearReason,ownedSlots,seasons,fitSnapshot,outfitListOrigin} from './wardrobe.mjs';
+import {canWear,wearReason,ownedSlots,seasons,fitSnapshot,outfitListOrigin,garmentDetailOriginReturn} from './wardrobe.mjs';
 
 export const editorSlots=[['top','上装'],['bottom','下装'],['shoes','鞋袜'],['onepiece','连体衣'],['outer','外套'],['headwear','帽子']];
 const keyOf=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
@@ -72,7 +72,7 @@ export function tryOnOrigin(params,get){
  if(key==='fromOutfit'?params.getAll('ids').length!==1||params.has('garmentId'):params.has('ids')||params.has('garmentId'))return '';
  return keyOf(id)&&get(id)?id:'';
 }
-export function wearPath({ids,source,garment,create=false,today=false,archiveScope,outfitList}={}){
+export function wearPath({ids,source,garment,garmentFrom,create=false,today=false,archiveScope,outfitList}={}){
  const q=new URLSearchParams();
  if(source){
   q.set('outfitId',source);
@@ -81,6 +81,10 @@ export function wearPath({ids,source,garment,create=false,today=false,archiveSco
  }
  if(garment)q.set('garmentId',garment);
  if(garment&&archiveScope)q.set('archiveScope',archiveScope);
+ if(garment&&!source&&!archiveScope&&garmentFrom){
+  const back=garmentDetailOriginReturn(new URLSearchParams({garmentId:garment,garmentFrom}));
+  if(back)q.set('garmentFrom',back);
+ }
  if(ids?.length)q.set('ids',ids.join(','));
  if(today)q.set('today','1');
  return '/wear-logs'+(create?'/new':'')+(q.size?'?'+q:'');

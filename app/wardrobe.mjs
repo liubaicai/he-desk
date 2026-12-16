@@ -73,7 +73,7 @@ export function wardrobeURL(path,input,overrides={}){
  const q=p.toString();return path+(q?'?'+q:'');
 }
 const wardrobeEntity=/^[A-Za-z0-9_-]{1,100}$/;
-export function outfitGarmentReturn(params){
+export function garmentDetailOriginReturn(params){
  const refs=params.getAll('garmentId'),tokens=params.getAll('garmentFrom');
  if(refs.length!==1||!wardrobeEntity.test(refs[0])||tokens.length!==1||tokens[0].length>900)return '';
  const path='/wardrobe/items/'+encodeURIComponent(refs[0]),raw=tokens[0];
@@ -93,7 +93,7 @@ export function outfitListOrigin(u){
  if(['manual','weather'].includes(source))safe.set('source',source);
  if(p.get('favorite')==='1')safe.set('favorite','1');
  if(wardrobeEntity.test(garment||''))safe.set('garmentId',garment);
- const garmentFrom=outfitGarmentReturn(p);if(garmentFrom)safe.set('garmentFrom',garmentFrom);
+ const garmentFrom=garmentDetailOriginReturn(p);if(garmentFrom)safe.set('garmentFrom',garmentFrom);
  return '/outfits'+(safe.size?'?'+safe:'');
 }
 function tryDetailFields(input){
