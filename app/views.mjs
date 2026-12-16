@@ -1912,6 +1912,22 @@ function spending({url:u,canEdit,canExport=canEdit}){
  (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。',toTransactions()):'')+
  (canEdit&&recent.length?btn('记一笔购买',newPurchase,'primary m05-add'):'');
 }
+function purchaseLinePresentation(links){
+ const lineMeta=links.map((l,index)=>{
+  const obj=l.kind==='books'?historicalBook(l.id):one('garments',l.id);
+  const name=l.name||obj?.name||(l.kind==='books'?'原图书':'原衣物');
+  const place=!obj?.archived&&!obj?.deleted&&typeof obj?.position==='string'?obj.position.trim():'';
+  return {l,obj,name,place,index,key:purchaseLineKey(l)};
+ });
+ const lineLabels=new Map(lineMeta.map(row=>{
+  const group=lineMeta.filter(other=>normText(other.name)===normText(row.name));
+  const suffix=group.length<2?'':row.place&&group.filter(other=>normText(other.place)===normText(row.place)).length===1?
+   ' · 现位置：'+row.place:' · 购买项 '+(row.index+1);
+  const label=row.l.kind==='books'?'《'+row.name+'》'+(row.obj?.setCount?'（'+row.obj.setCount+' 册）':''):row.name;
+  return [row.key,{name:row.name+suffix,label:label+suffix}];
+ }));
+ return {lineMeta,lineLabels};
+}
 const m34Labels={payment:'付款',refund:'退款',gift:'礼物',unknown:'价格待补'};
 function purchaseLedger({url:u,canEdit,canExport}){
  const f=transactionQuery(u.searchParams),stats=purchaseTransactions(list('purchases'),f);
@@ -1923,15 +1939,20 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const dateText=month?month.slice(0,4)+'年'+Number(month.slice(5))+'月':f.from&&f.to?f.from+' 至 '+f.to:f.from?'自 '+f.from:f.to?'至 '+f.to:'全部日期';
  const dow=d=>isoDate(d)?'周'+'日一二三四五六'[new Date(d+'T00:00:00Z').getUTCDay()]:'';
  const tab=(label,p,on)=>`<a class="${on?'on':''}" href="${tx(set(p))}"${on?' aria-current="true"':''}>${label}</a>`;
- const spansYears=new Set(stats.rows.filter(e=>e.date).map(e=>e.date.slice(0,4))).size>1;
+ const spansYears=new Set(stats.rows.filter(e=>e.date).map(e=>e.date.slice(0,4))).size>1,refundLineCache=new Map();
  const row=e=>{
   const {x,date,kind,amount}=e,p=new URLSearchParams(q);if(kind==='refund')p.set('refundId',e.id);
   const href=queryPath(purchaseUrl(x),p),fallback=icon(x.category==='图书'?'book-set':'wallet');
+  let refundLine='';
+  if(kind==='refund'&&e.refund?.lineId){
+   if(!refundLineCache.has(x))refundLineCache.set(x,purchaseLinePresentation(purchaseLines(x)).lineLabels);
+   refundLine=refundLineCache.get(x).get(e.refund.lineId)?.name||'';
+  }
   const photo=purchaseThumb(x)||(x.garmentId?list('garments',{archive:true}).find(g=>g.id===x.garmentId)?.photo:x.bookId?historicalBook(x.bookId)?.photo:'');
   return `<a class="m34-row m34-${kind}" href="${tx(href)}" data-m34-event="${tx(e.id)}" data-m34-amount="${amount??''}">
    ${date?`<time class="m34-day" datetime="${tx(date)}">${spansYears?`<small class="m34-year">${tx(date.slice(0,4))}年</small>`:''}<b>${md(date)}</b><small>${dow(date)}</small></time>`:'<div class="m34-day"><b>日期待补</b></div>'}
    ${img(photo,'','m34-thumb')||`<span class="m34-thumb m34-placeholder">${fallback}</span>`}
-   <div class="m34-item"><h3>${tx(x.name||'未命名物品')}</h3><span>${kind==='unknown'?'价格未知，不计入合计':m34Labels[kind]}</span>${x.channel?`<small>${tx(x.channel)}</small>`:''}</div>
+   <div class="m34-item"><h3>${tx(x.name||'未命名物品')}</h3><span>${kind==='unknown'?'价格未知，不计入合计':m34Labels[kind]}</span>${refundLine?`<small class="m34-refund-line">${tx(refundLine)}</small>`:''}${x.channel?`<small>${tx(x.channel)}</small>`:''}</div>
    ${amount===null?'':`<b class="m34-money">${shownYuan(amount)}</b>`}${arrow}</a>`;
  };
  const index=stats.rows.filter(r=>r.kind!=='unknown'),missing=stats.rows.filter(r=>r.kind==='unknown');
@@ -2104,19 +2125,7 @@ function purchaseDetail({id,url:u,canEdit}){
  const fval=n=>n==null?'—':shownYuan(n);
  const title=x.category==='图书'?'《'+x.name+'》':x.name;
  const links=purchaseLines(x),primary=links[0],set=primary?.kind==='books'&&historicalBook(primary.id);
- const lineMeta=links.map((l,index)=>{
-  const obj=l.kind==='books'?historicalBook(l.id):one('garments',l.id);
-  const name=l.name||obj?.name||(l.kind==='books'?'原图书':'原衣物');
-  const place=!obj?.archived&&!obj?.deleted&&typeof obj?.position==='string'?obj.position.trim():'';
-  return {l,obj,name,place,index,key:purchaseLineKey(l)};
- });
- const lineLabels=new Map(lineMeta.map(row=>{
-  const group=lineMeta.filter(other=>normText(other.name)===normText(row.name));
-  const suffix=group.length<2?'':row.place&&group.filter(other=>normText(other.place)===normText(row.place)).length===1?
-   ' · 现位置：'+row.place:' · 购买项 '+(row.index+1);
-  const label=row.l.kind==='books'?'《'+row.name+'》'+(row.obj?.setCount?'（'+row.obj.setCount+' 册）':''):row.name;
-  return [row.key,{name:row.name+suffix,label:label+suffix}];
- }));
+ const {lineMeta,lineLabels}=purchaseLinePresentation(links);
  const pic0=purchaseThumb(x)||set?.photo;
  const hero=`<section class="m36-hero">${img(pic0,'','m36-cover')||'<span class="m36-cover m36-cover-empty">'+icon(x.category==='图书'?'book-set':'wallet')+'</span>'}<div><h2>${tx(title)}</h2>
  ${set?.format==='set'&&set.setCount?'<b>'+tx(set.setCount)+' 册</b>':''}
