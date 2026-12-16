@@ -1861,9 +1861,10 @@ function spending({url:u,canEdit,canExport=canEdit}){
  `<div class="m05-section"><h2>${icon('wallet')} 最近购买</h2><a href="${tx(toTransactions())}">全部流水 ›</a></div>`+
  (recent.length?`<div class="m05-recent">${recent.map(x=>{
    const title=x.gift?'礼物':yuan(x.amount);
+   const date=isoDate(x.date)?`<time datetime="${tx(x.date)}" title="${tx(readingDateText(x.date))}">${tx(period==='month'?x.date.slice(5):x.date)}</time>`:'日期待补';
    return `<a class="m05-row" href="${tx(overviewPurchaseDetailURL(x.id,overview))}">
    ${img(purchaseThumb(x),'','m05-thumb')||icon(x.category==='图书'?'book-closed':'wallet')}
-   <div class="grow"><h3>${tx(x.name)}</h3><small>${tx(x.date||'日期待补')}</small></div><div class="m05-row-money"><b>${title}</b>
+   <div class="grow"><h3>${tx(x.name)}</h3><small>${date}</small></div><div class="m05-row-money"><b>${title}</b>
    ${validRefund(x)?`<small class="m05-refund">已退款 ${yuan(refundedTotal(x))}</small>`:''}</div></a>`;
  }).join('')}</div>`:noRecent)+
  `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(toTransactions(new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
