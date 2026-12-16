@@ -1,4 +1,4 @@
-import {assetBack,recordPhotoAssetBack} from './asset-origin.mjs';
+import {assetBack,recordPhotoAssetBack,avatarAssetBack} from './asset-origin.mjs';
 import {taskIntakeReturn,homePendingBack} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
 import {displaySetupMonth,setupNativeMonth,setupNativeDate} from './family-ui.mjs';
@@ -2742,18 +2742,21 @@ function childSettings({id,url,canEdit}){
  '<a class="m39-model" href="/avatar">'+icon('stage')+'<span>宝宝形象与 3D 模型<small>测量更新不会覆盖旧模型</small></span>'+icon('chevron-right')+'</a>'+
  (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit"><span aria-hidden="true">✓</span> 保存资料</button>':'');
 }
-function avatarSettings({url,canEdit}){
+function avatarSettings({url,canEdit,canExport=false}){
  const q=url.searchParams,id=childProfile(one('settings','home')).id,wanted=q.get('versionId');
+ const fromAssets=canExport?avatarAssetBack(q):'';
+ const back=fromAssets||'/settings';
+ const versionHref='/avatar?'+new URLSearchParams({mode:'view',versionId:baseRevision,...(fromAssets?{assetFrom:fromAssets}:{})});
  const mismatchChild=q.has('childId')&&q.get('childId')!==id;
  const mismatchVersion=wanted&&wanted!==baseRevision;
- const header='<header class="m40-head">'+media('brand/wordmark-zh-light.svg','m40-brand')+media('decorations/m40-avatar-shelf-original.webp','m40-shelf-original')+'<a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝形象</h1></header>';
+ const header='<header class="m40-head">'+media('brand/wordmark-zh-light.svg','m40-brand')+media('decorations/m40-avatar-shelf-original.webp','m40-shelf-original')+'<a href="'+tx(back)+'" aria-label="'+(fromAssets?'返回照片与模型资产':'返回设置')+'">'+icon('back')+'</a><h1>宝宝形象</h1></header>';
  if(mismatchChild)return header+note('找不到当前小屋的这个孩子。');
  const samples=['cardigan','floral-skirt','mary-jane'].map(template=>({base:baseRevision,template}));
  const status=mismatchVersion?'找不到此版本，当前默认模型没有变化。':'适配检查使用项目内置版型，仅作示意。';
  return header+
  '<section class="m40-hero"><div class="m40-hero-title"><h2>通用卡通角色</h2><span>当前使用</span></div>'+
  (mismatchVersion?note(status):stageControls(samples,{mode:'avatar',illustration:true}))+'</section>'+
- '<section class="m40-versions"><h2>版本选择</h2><a href="/avatar?mode=view&amp;versionId='+encodeURIComponent(baseRevision)+'"><strong>当前通用角色</strong><small>'+tx(baseRevision)+'</small><span>当前</span></a><p>暂无可切换的宝宝历史模型。</p></section>'+
+ '<section class="m40-versions"><h2>版本选择</h2><a href="'+tx(versionHref)+'"><strong>当前通用角色</strong><small>'+tx(baseRevision)+'</small><span>当前</span></a><p>暂无可切换的宝宝历史模型。</p></section>'+
  '<details class="m40-fold"><summary>'+icon('settings')+'<span>发型与肤色<small>当前内置角色的外观固定</small></span>'+icon('chevron-down')+'</summary><p>暂不提供发型和肤色修改，不会影响现有衣物的模型版本。</p></details>'+
  '<details class="m40-fold"><summary>'+icon('stage')+'<span>导入预制模型<small>已有衣物继续使用原骨架</small></span>'+icon('chevron-down')+'</summary><p>暂无可导入的兼容宝宝模型，独立候选不进入版本列表。</p></details>'+
  '<details class="m40-fold"><summary>'+icon('camera')+'<span>参考照片个性化<small>需单独授权</small></span>'+icon('chevron-down')+'</summary><p>这项功能尚未开放，不会读取或上传孩子的照片。</p></details>'+

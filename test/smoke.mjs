@@ -1,6 +1,6 @@
 import {makeWeatherForecast,forecastCities} from '../app/weather-hourly.mjs';
 import {garmentSizeChoices} from '../app/cover-ocr.mjs';
-import {assetRecordSource,recordPhotoAssetBack} from '../app/asset-origin.mjs';
+import {assetRecordSource,recordPhotoAssetBack,avatarAssetOrigin,avatarAssetBack} from '../app/asset-origin.mjs';
 import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL,garmentSearchMatcher} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
@@ -1193,4 +1193,15 @@ test('optional weather requests use only rounded public centers for the preferen
  }
  await assert.rejects(forecast('另一个城市',day),{status:400});
  assert.equal(sent.length,2);
+});
+
+
+test('avatar version preserves only its applicable assets origin',()=>{
+ const path='/settings/assets?type=avatar&fromPrivacy=1';
+ const origin=avatarAssetOrigin(new URL(path+'&manage=1#asset-photo-demo','https://fixture.test'));
+ assert.equal(origin,path);
+ const back=value=>avatarAssetBack(new URLSearchParams({assetFrom:value}));
+ assert.equal(back(origin),path);
+ assert.equal(back('/settings/assets?fromPrivacy=1'),'/settings/assets?fromPrivacy=1');
+ for(const invalid of ['//fixture.test/settings/assets','/settings/assets?type=photo','/settings/assets?type=garment3d','/settings/assets?type=avatar&ownerId=other'])assert.equal(back(invalid),'');
 });

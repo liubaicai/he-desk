@@ -1,4 +1,4 @@
-import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack} from './asset-origin.mjs';
+import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack,avatarAssetOrigin} from './asset-origin.mjs';
 import {privacyOriginPath} from './settings-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
 import {tx,pic,one,list as records,deadlineSignal} from './store.mjs';
@@ -104,7 +104,7 @@ function assets(list,u){
   link('显示全部物品',scopedURL('',false),'tiny')+'</div>':'')+
  (!type||type==='photo'?'<section class="m46-card"><h2>'+mark('camera')+'照片 · '+view.length+' 张</h2><p>原图与预览分开保存。旧录入只有缩略图，不会被当作原图。</p>'+
  (view.length?(manage?'<form data-form="media-cleanup-review">':'')+'<div class="m46-photos">'+view.map(photoRow).join('')+'</div>'+(manage?'<aside class="m46-cleanup"><p>删除前先查看清理范围。所选照片的原图和预览会一起清理，关联记录会保留。</p><small data-m46-count role="status">已选 0 / 12 张</small><div>'+link('取消',filterURL(u,'manage',''),'tiny')+'<button class="btn primary" type="submit" disabled>查看清理范围</button></div></aside></form>':''):'<p>还没有保存独立原图。</p>')+'</section>':'')+
- (!owner&&(!type||type==='avatar')?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><div class="m46-model"><div><strong>通用宝宝底模</strong><small>'+baseRevision+' · 内置资源</small></div>'+link('查看版本','/avatar','tiny')+'</div><p>内置底模仅供查看，不参与照片清理。</p></section>':'')+
+ (!owner&&(!type||type==='avatar')?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><div class="m46-model"><div><strong>通用宝宝底模</strong><small>'+baseRevision+' · 内置资源</small></div>'+link('查看版本','/avatar?'+new URLSearchParams({assetFrom:avatarAssetOrigin(u)}),'tiny')+'</div><p>内置底模仅供查看，不参与照片清理。</p></section>':'')+
  (owner&&type==='avatar'?'<p class="m46-card">宝宝模型不按衣物或图书筛选。点「宝宝模型」查看当前宝宝底模。</p>':'')+
  (!type||type==='garment3d'?'<section class="m46-card"><h2>'+mark('nav-wardrobe-outline')+'衣物模型</h2>'+
  (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?mode=view','tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+

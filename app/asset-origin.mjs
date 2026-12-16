@@ -24,6 +24,18 @@ export function assetBack(params){
  if(!/^\/settings\/assets(?:\?[^#]*)?(?:#asset-photo-[-A-Za-z0-9_]{1,100})?$/.test(from))return '';
  return assetOrigin(new URL(from,'http://localhost'));
 }
+export function avatarAssetOrigin(url){
+ const source=assetOrigin(url);
+ if(!source)return '';
+ const canonical=new URL(source,'http://localhost'),type=canonical.searchParams.get('type');
+ if(canonical.searchParams.has('ownerId')||(type&&type!=='avatar'))return '';
+ canonical.hash='';
+ return canonical.pathname+canonical.search;
+}
+export function avatarAssetBack(params){
+ const source=assetBack(params);
+ return source?avatarAssetOrigin(new URL(source,'http://localhost')):'';
+}
 export function photoAssetBack(params,previews){
  const from=assetBack(params),id=/#asset-photo-([-A-Za-z0-9_]{1,100})$/.exec(from)?.[1];
  if(!id||!previews.includes('/api/media/'+id+'/preview'))return '';
