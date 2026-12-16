@@ -1371,14 +1371,27 @@ async function familyAction(a,b,v){
     (change?'修改后，其他设备会退出。请验证当前与新邮箱。':'只注销本人账号并退出会话。家庭共享数据不会被删除。唯一管理员需先转交管理权。')+'</p>'+
     '<label class="field">当前邮箱验证码<input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>'+control('发到当前邮箱','family-security-code','confirm','tiny')+
     (change?'<label class="field">新邮箱<input type="email" name="email" required maxlength="254"></label><label class="field">新邮箱验证码<input name="newCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>'+control('发到新邮箱','family-security-code','change','tiny'):'')+
+    '<p data-m49-code-feedback role="status" hidden></p>'+
     (change?'<p data-m49-email-status role="status" hidden></p><span data-m49-email-reload hidden><a class="btn tiny" data-native href="/settings/account">重新读取账号</a></span>':'')+
     '<button class="btn '+(change?'primary':'danger')+'" type="submit">'+(change?'确认更换':'确认注销本人账号')+'</button></form>');return;
  }
  case 'family-security-code':{
-  const form=b.closest('form'),email=v==='change'?form?.elements.email:null;
-  if(!form?.dataset.account||email&&!email.reportValidity())return;
-  b.disabled=true;try{await familyRequest('code',{purpose:v,email:email?.value},undefined,accountContextHeaders(form.dataset.account));pop('验证码已发送');}
-  finally{b.disabled=false;}return;
+  const page=context,session=userFlow.session,form=b.closest('form'),email=v==='change'?form?.elements.email:null;
+  if(page.page?.id!=='M49'||session.mode!=='mail'||!['confirm','change'].includes(v)||!form?.dataset.account||
+     form.dataset.account!==session.account?.id||b.disabled||v==='change'&&(!email||!email.reportValidity()))return;
+  const address=email?loginAddress(email.value):'';
+  const status=form.querySelector('[data-m49-code-feedback]'),attempt=Symbol();
+  form.codeFeedbackAttempt=attempt;
+  const active=()=>page===context&&session===userFlow.session&&sheet.open&&form.isConnected&&
+   form.codeFeedbackAttempt===attempt&&(!email||address===loginAddress(email.value));
+  const report=message=>{if(active()){status.dataset.purpose=v;status.hidden=false;status.textContent=message;}};
+  b.disabled=true;b.setAttribute('aria-busy','true');report('正在发送验证码…');
+  try{
+   await familyRequest('code',{purpose:v,...(email?{email:address}:{})},deadlineSignal(8000),accountContextHeaders(form.dataset.account));
+   report('验证码已发送，请查收对应邮箱。');
+  }catch(error){report(error.status?error.message:'没收到发送确认。如果已收到验证码，可以直接填写；未收到请稍后重试。');}
+  finally{b.disabled=false;b.removeAttribute('aria-busy');}
+  return;
  }
  case 'family-recheck-invite':
   if(context.page?.id==='M42'&&context.id===v&&b.closest('[data-m42-recheck]')?.hidden===false)render(false);
@@ -3165,6 +3178,12 @@ async function click(e){
  }
 }
 document.addEventListener('click',e=>click(e).catch(x=>pop(x.message)));
+document.addEventListener('input',e=>{
+ const field=e.target;
+ if(!field.matches?.('form[data-form=family-security] input[name=email]'))return;
+ const status=field.form.querySelector('[data-m49-code-feedback][data-purpose=change]');
+ if(status){status.hidden=true;status.textContent='';}
+});
 async function draft(kind,extra={},step='review'){
  const c=camera,current=context;
  if(c.kind!==kind||c.busy||!c.target||userFlow.session.account?.role==='viewer')return;
