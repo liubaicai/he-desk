@@ -2364,6 +2364,8 @@ const settingsMarks={
  next:'<path d="m9 4 8 8-8 8"/>',down:'<path d="m4 9 8 8 8-8"/>'
 };
 const settingsMark=name=>'<svg class="icon m38-mark m38-mark-'+name+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+settingsMarks[name]+'</svg>';
+const childAvatarArtwork=preset=>preset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':
+ preset==='whale'?'decorations/prop-whale-plush.webp':'decorations/decoration-whale.svg';
 function settings({settingsIdentity:identity,canEdit,canExport}){
  const local=identity?.mode==='local',account=identity?.account,profile=state.settings;
  const localName=String(profile.household||'').trim();
@@ -2372,7 +2374,7 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  const demoMode=profile.demo!==false;
  const role=({admin:'管理员',editor:'编辑成员',viewer:'查看成员'})[account?.role];
  const parent=local?'独立模式 · 本机资料':[account?.nickname||account?.email||'当前家长',role].filter(Boolean).join(' · ');
- const avatar=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':profile.avatarPreset==='whale'?'decorations/prop-whale-plush.webp':'brand/mark-light.svg','m38-avatar');
+ const avatar=media(childAvatarArtwork(profile.avatarPreset),'m38-avatar');
  const row=([name,href,symbol])=>'<a href="'+href+'">'+settingsMark(symbol)+'<span>'+name+'</span>'+settingsMark('next')+'</a>';
  const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+settingsMark(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
  return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+'<span class="m38-brand">'+media('decorations/decoration-whale.svg')+'<span>小鲸成长屋</span>'+(demoMode?'<small>M38</small>':'')+'</span></header>'+
@@ -2395,7 +2397,7 @@ function childSettings({id,url,canEdit}){
   btn('了解多宝宝支持状态','/help?article=children#children','tiny')+'</div>');
  if(id!=='home'&&id!==profile.id)return back+note('没有找到这个孩子。');
  const editable=canEdit?'':' disabled';
- const photo=media(profile.avatarPreset==='toddler'?'samples/avatars/sample-avatar-toddler-thumb.webp':profile.avatarPreset==='whale'?'decorations/prop-whale-plush.webp':'decorations/decoration-whale.svg','m39-avatar');
+ const photo=media(childAvatarArtwork(profile.avatarPreset),'m39-avatar');
  const sorted=[...profile.history].sort((a,b)=>b.date.localeCompare(a.date));
  const last=sorted[0]||profile,head=last.date?'最近测量 · '+last.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
  const dimensions=(row,mode)=>measurementKeys.map((k,i)=>{
