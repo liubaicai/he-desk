@@ -1925,6 +1925,7 @@ async function click(e){
   if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
   if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
    const f=app.querySelector('form[data-form=reading]');
+   if(f?.getAttribute('aria-busy')==='true'){pop('正在保存共读记录，请等结果。');return;}
    if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
   }
   if(context.page?.id==='M49'&&link.matches('.m49-devices-retry'))return refreshFamilyDevices(context);
