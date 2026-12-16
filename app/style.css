@@ -916,12 +916,13 @@ main.m16-main{width:min(100%,540px);max-width:none;margin-inline:auto;padding:0 
 .m16-options h2:after{content:"";display:block;width:49%;height:5px;border-top:3px solid #eab97e;border-radius:50%;margin-top:6px;transform:rotate(-7deg)}
 .m16-options a .m16-original-brand{width:clamp(84px,24vw,113px);height:auto;object-fit:contain}
 .m16-live-brand{display:none}
-.m16-options .m16-original-name{position:relative}
-.m16-original-name>img{width:100%;height:auto;object-fit:contain}
+.m16-options .m16-original-name{position:relative;margin-top:0}
+.m16-original-name>img{display:block;width:min(100%,34vw);max-width:144px;height:auto;object-fit:contain}
 .m16-options .m16-original-name::after{display:none}
 .m16-original-name>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [data-scale="large"] .m16-options .m16-original-brand,[data-scale="large"] .m16-park-wordmark{display:none}
 [data-scale="large"] .m16-live-brand{display:inline}
+[data-scale="large"] .m16-options .m16-original-name{margin-top:13px}
 [data-scale="large"] .m16-original-name>span{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
 [data-scale="large"] .m16-options .m16-original-name::after{display:block}
 
