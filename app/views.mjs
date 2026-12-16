@@ -647,6 +647,11 @@ function bookList({url:u,canEdit=true}){
  const results=managedBookQuery(all,q),{rows,members,singles}=groupBookRows(results.matches,all);
  const {items,page,pages}=bookPage(rows,q),multi=canEdit&&q.get('batch')==='1';
  const href=(o={})=>booksURL('/books',q,o),detail=(b,managedSet='')=>booksURL(bookURL(b),q,{from:true,batch:'',page:page===1?'':page,managedSet});
+ const managementForCheck=new URLSearchParams();
+ for(const [key,value] of Object.entries({q:results.q.slice(0,140),theme:results.theme.slice(0,60),
+  format:['single','set'].includes(results.format)?results.format:'',readingStatus:results.reading,inventoryStatus:results.inventory,
+  sort:['name','author'].includes(results.sort)?results.sort:'',page:page>1?String(page):''}))if(value)managementForCheck.set(key,value);
+ const archivedLink=b=>archiveBack(new URLSearchParams({type:'books',bookManagementArchive:new URLSearchParams({bookId:b.id,filters:managementForCheck.toString()}).toString()}),b,'books');
  const tabs=[['全部',{}],['未读',{readingStatus:'未读'}],['常读',{readingStatus:'常读'}],['借出',{inventoryStatus:'借出'}],['暂收起',{inventoryStatus:'暂收起'}]];
  const selected=results.reading||results.inventory||'全部';
  const hiddenStock=results.inventory&&(results.reading||!tabs.some(([label])=>label===results.inventory));
@@ -664,7 +669,7 @@ function bookList({url:u,canEdit=true}){
   const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
   return `<article id="${tx(bookRowId(b.id))}" class="m20-card${set?' is-set':''}${inlineSet?' m20-set-inline':''}" data-book-row="${tx(b.id)}">${multi?
   `<label class="m20-check"><input type="checkbox" name="selectedBook" data-rev="${b._rev??(b.demo?0:1)}" value="${tx(b.id)}" ${b.archived?' disabled':''} aria-label="选择 ${tx(b.name)}">${cover}${info}</label>`:
-  b.archived?`<div class="m20-row">${cover}${info}${btn('收藏箱','/archive','tiny')}</div>`:
+  b.archived?`<div class="m20-row">${cover}${info}${btn('收藏箱',archivedLink(b),'tiny')}</div>`:
   `<a class="m20-row" href="${tx(detail(b))}" aria-label="${tx(b.name+' · '+label)}">${cover}${info}${arrow}</a>`}
   ${set&&children.length?`<details class="m20-members"><summary><span aria-hidden="true">☰</span><span>展开册目 ${children.length} 项</span>${inlineSet?arrow:''}</summary><ul>${memberRows(b)}</ul></details>`:''}</article>`;
  }).join('');
@@ -673,10 +678,6 @@ function bookList({url:u,canEdit=true}){
  ${select('主题','theme',[['','全部'],...themes],results.theme)}${select('类型','format',[['','全部'],['single','单册'],['set','套装']],results.format)}
  ${select('库存','inventoryStatus',[['','全部'],...bookInventoryStates,'曾经持有'],results.inventory)}${select('排序','sort',[['latest','最近更新'],['name','书名'],['author','作者']],results.sort)}
  <button type="submit" class="btn tiny primary">应用筛选</button></form></details>`;
- const managementForCheck=new URLSearchParams();
- for(const [key,value] of Object.entries({q:results.q.slice(0,140),theme:results.theme.slice(0,60),
-  format:['single','set'].includes(results.format)?results.format:'',readingStatus:results.reading,inventoryStatus:results.inventory,
-  sort:['name','author'].includes(results.sort)?results.sort:'',page:page>1?String(page):''}))if(value)managementForCheck.set(key,value);
  const checkPath='/books/check?'+new URLSearchParams({fromBookManagement:String(managementForCheck)});
  const batchBar=`<div class="m20-batchbar">${select('批量操作','bookOperation',[['read','设为常读'],['unread','设为未读'],['store','移到暂收起'],['home','放回在家'],['archive','归档']],'read')}<output data-book-selection aria-live="polite">已选 0 项 · 本页</output><button class="btn primary" type="submit" disabled>应用于已选</button></div>`;
  const searchBox=touchSearch(u,'书名、作者或 ISBN','搜索图书','m20-search',!multi&&q.get('q')?href({q:'',page:''}):'');
@@ -2759,12 +2760,29 @@ function archiveWardrobeScope(p){
  const input=new URLSearchParams(token);
  return packArchiveWardrobe(input)===token?token:'';
 }
+function archiveBookManagementScope(params){
+ const tokens=params.getAll('bookManagementArchive');
+ if(params.has('wardrobeScope')||tokens.length!==1||tokens[0].length>3000)return null;
+ const raw=new URLSearchParams(tokens[0]),bookId=raw.get('bookId'),values=raw.get('filters');
+ if(!/^[-A-Za-z0-9_]{1,100}$/.test(bookId||'')||values===null||
+    new URLSearchParams({bookId,filters:values}).toString()!==tokens[0])return null;
+ const filters=bookManagementCheckParams(new URLSearchParams({fromBookManagement:values}));
+ return filters&&filters.toString()===values?{token:tokens[0],filters,bookId}:null;
+}
+function archiveBackToBookManagement(scope){
+ const all=[...list('books'),...list('books',{archive:true})];
+ const {rows}=groupBookRows(managedBookQuery(all,scope.filters).matches,all);
+ const index=rows.findIndex(book=>book.id===scope.bookId&&book.archived),target=rows[index];
+ const page=target?Math.floor(index/6)+1:bookPage(rows,scope.filters).page;
+ return booksURL('/books',scope.filters,{page:page>1?page:''})+(target?'#'+bookRowId(target.id):'');
+}
 function archiveFilters(p){
  const q=new URLSearchParams(),type=p.get('type'),reason=p.get('reason');
  if(archiveTypes.some(([k])=>k&&k===type))q.set('type',type);
  if(archiveReasons.some(([k])=>k&&k===reason))q.set('reason',reason);
  const term=(p.get('q')||'').trim().slice(0,60);if(term)q.set('q',term);
  const origin=archiveWardrobeScope(p);if(origin)q.set('wardrobeScope',origin);
+ const books=archiveBookManagementScope(p);if(books)q.set('bookManagementArchive',books.token);
  return q;
 }
 function archiveBack(p,row,kind){
@@ -2818,9 +2836,11 @@ function archive({canEdit,url}){
  const available=all.filter(({kind,row})=>archiveMatches(row,kind,type,reason,term,textileMatch));
  const retainedPurchases=new Set((canEdit?list('purchases'):[]).flatMap(p=>purchaseLines(p).filter(line=>line?.kind&&line.id).map(line=>line.kind+':'+line.id)));
  const filter=(key,value)=>{const q=new URLSearchParams(p);value?q.set(key,value):q.delete(key);return archiveBack(q);};
- const wardrobeScope=archiveWardrobeScope(p);
- const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);if(wardrobeScope&&kind==='garments')q.set('wardrobeScope',wardrobeScope);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
- const head='<header class="m48-head"><a href="'+tx(wardrobeScope?wardrobeURL('/wardrobe',new URLSearchParams(wardrobeScope)):'/settings')+'" aria-label="'+(wardrobeScope?'返回衣柜':'返回设置')+'">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+
+ const wardrobeScope=archiveWardrobeScope(p),bookManagement=archiveBookManagementScope(p);
+ const headerBack=wardrobeScope?wardrobeURL('/wardrobe',new URLSearchParams(wardrobeScope)):bookManagement?archiveBackToBookManagement(bookManagement):'/settings';
+ const backLabel=wardrobeScope?'返回衣柜':bookManagement?'返回图书管理':'返回设置';
+ const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);if(wardrobeScope&&kind==='garments')q.set('wardrobeScope',wardrobeScope);if(bookManagement&&kind==='books')q.set('bookManagementArchive',bookManagement.token);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
+ const head='<header class="m48-head"><a href="'+tx(headerBack)+'" aria-label="'+backLabel+'">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+
   '<button type="button" class="m48-search-toggle" data-action="m48-search-toggle" aria-label="搜索收藏箱" aria-controls="m48-search" aria-expanded="'+Boolean(term)+'">'+icon('search')+'</button></header>';
  const items=available.map(({kind,row:r})=>{
   const cloth=kind==='garments',count=cloth?list('wear').filter(w=>(w.garmentIds||[]).includes(r.id)).length:list('reading').filter(w=>w.bookId===r.id).length;
@@ -2844,7 +2864,7 @@ function archive({canEdit,url}){
  return head+'<section class="m48-hero">'+media('decorations/m48-archive-chest-original.webp','m48-chest')+
  (type==='garments'?'<h2 class="m48-wardrobe-title">小小衣服，<br>装着长大的回忆。</h2>':'<h2>把用过的好物留在回忆里</h2>')+
  '<p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
- '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
+ '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+(bookManagement?'<input type="hidden" name="bookManagementArchive" value="'+tx(bookManagement.token)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+
  (items||blank('这个筛选下还没有归档物品'))+
