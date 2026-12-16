@@ -90,7 +90,7 @@ function assets(list,u){
    (manage?'<label class="m46-select"><input type="checkbox" name="asset" aria-label="选择 '+name+'" value="'+tx(x.id)+'"></label>':'')+
    '<h3>'+role+'</h3><small>'+name+'</small><div class="m46-photo-tags"><span class="'+(used?'m46-photo-used':'')+'">'+(used?'已关联':'未关联')+'</span></div></div></article>';
  };
- return '<header class="m46-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>照片与模型资产</h1>' +(canManage?link(manage?'结束':'管理',filterURL(u,'manage',manage?'':'1'),'tiny m46-manage'):'')+'<img class="m46-brand" src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header>'+
+ return '<header class="m46-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1 aria-label="照片与模型资产">照片与模型</h1>' +(canManage?link(manage?'结束':'管理',filterURL(u,'manage',manage?'':'1'),'tiny m46-manage'):'')+'<img class="m46-brand" src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header>'+
  '<section class="m46-hero">'+art('m46-hero-whale-original')+art('m46-hero-cottage-original')+'<h2>本小屋的珍贵资料</h2><p>'+list.length+' 张照片 / '+(records('garments').filter(g=>g.modelVersion?.available).length+1)+' 个模型</p></section>'+
  '<div class="m46-tabs" aria-label="资产类型">'+[['','全部'],['photo','照片'],['avatar','宝宝模型'],['garment3d','衣物模型']].map(([k,l])=>tab(k,l)).join('')+'</div>'+
  (owner?'<div class="m46-owners"><p>'+ (ambiguous?'有多种记录使用了同一个编号，请先选择物品。':ownerOptions.has(ownerKind)?'正在查看 '+tx(assetKinds[ownerKind]+' · '+ownerOptions.get(ownerKind)):'当前范围没有找到该物品的资产。')+'</p>'+

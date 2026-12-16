@@ -51,7 +51,7 @@
 | M43 偏好与提醒设置 | [原稿](../assets/design/mobile/pages/m43-preferences.png) | [原稿装饰与输入触区](mobile-preferences-controls-preview.jpg)；[家庭偏好保存与本机显示](mobile-preferences-pending-preview.jpg)。 |
 | M44 隐私与AI授权 | [原稿](../assets/design/mobile/pages/m44-privacy.png) | [服务状态提示与隐私触区](mobile-privacy-controls-preview.jpg)。 |
 | M45 数据导出与备份 | [原稿](../assets/design/mobile/pages/m45-data.png) | [M45 · 导出卡片右侧恢复原稿的云朵](mobile-export-original-clouds-preview.jpg) |
-| M46 照片与模型资产管理 | [原稿](../assets/design/mobile/pages/m46-assets.png) | [合成照片清理确认面板](mobile-asset-single-cleanup-preview.jpg)；[清理前列示影响范围](mobile-asset-cleanup-impact-preview.jpg)。 |
+| M46 照片与模型资产管理 | [原稿](../assets/design/mobile/pages/m46-assets.png) | [页眉原稿双宽对照](mobile-assets-heading-original-preview.jpg)；[合成照片清理确认面板](mobile-asset-single-cleanup-preview.jpg)；[清理前列示影响范围](mobile-asset-cleanup-impact-preview.jpg)。 |
 | M47 后台任务中心 | [原稿](../assets/design/mobile/pages/m47-tasks.png) | [状态图标双宽对照](mobile-task-status-marks-preview.jpg)；[原稿海浪小鲸双宽对照](mobile-task-footer-original-preview.jpg)；[早期任务中心对照](mobile-task-center-preview.jpg)。 |
 | M48 成长收藏箱与归档 | [原稿](../assets/design/mobile/pages/m48-archive.png) | [M48：长名称不会把恢复物品确认表单挤出画面](mobile-archive-long-review-preview.jpg) |
 | M49 家长账号与安全 | [原稿](../assets/design/mobile/pages/m49-account.png) | [M49 · 账号页返回按钮按原稿用左尖角并扩大点击范围](mobile-account-back-target-preview.jpg) |
