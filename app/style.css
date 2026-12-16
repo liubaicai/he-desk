@@ -1931,6 +1931,19 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m36-refund-row>div:nth-child(2){font-size:clamp(11px,3.45vw,15px);overflow-wrap:anywhere;color:#372b25}.m36-refund-row b{color:#b44944;white-space:nowrap}.m36-refund-row small{display:block;color:#735d52;font-size:11px}
 .m36-refund-row.m34-refund-focus{border-color:#edb9a5;outline:1px solid #f1d0c0;background:#fff5ee}
 .m36-actions{display:flex;gap:4px;white-space:nowrap}.m36-actions .btn{padding:2px 5px;min-height:44px;min-width:44px;border-radius:16px;font-size:11px}
+[data-scale=large] .m36-history h2{font-size:19px}
+[data-scale=large] .m36-refund-row>div:nth-child(2){font-size:16px}
+[data-scale=large] .m36-refund-row small,[data-scale=large] .m36-refund-row .m36-actions .btn{font-size:14px}
+@media(max-width:420px){
+ [data-scale=large] .m36-cost-grid{grid-template-columns:minmax(0,1fr);gap:4px}
+ [data-scale=large] .m36-cost-grid>div{grid-template-columns:minmax(0,1fr) minmax(0,2fr);justify-items:stretch;text-align:start;padding:5px 9px}
+ [data-scale=large] .m36-cost-grid strong{font-size:clamp(22px,6.5vw,28px);text-align:end;white-space:nowrap}
+ [data-scale=large] .m36-math-row{grid-template-columns:minmax(0,1fr)}
+ [data-scale=large] .m36-math-row img,[data-scale=large] .m36-math::before,[data-scale=large] .m36-math::after{display:none}
+ [data-scale=large] .m36-refund-row{grid-template-columns:25px minmax(0,1fr);row-gap:5px}
+ [data-scale=large] .m36-refund-mark{align-self:start}
+ [data-scale=large] .m36-refund-row .m36-actions{grid-column:2;justify-self:end;flex-wrap:wrap}
+}
 .m36-actions svg,.m36-order-delete svg{width:15px;height:15px}.m36-actions .m36-correct{border-color:#87aebb;color:#326582;background:#f9f9f6}.m36-actions .m36-void{border-color:#e29b8b;color:#a63830;background:#fff1eb}
 .m36-add{display:flex;flex-wrap:wrap;align-content:center;gap:1px 5px;min-height:49px;font-size:19px;font-weight:890;background:linear-gradient(110deg,#4c839a,#3d687a);border-radius:16px;color:white}
 .m36-add small{display:block;flex-basis:100%;color:#fdf2e9;font-size:12px;line-height:1.2;text-align:center}
