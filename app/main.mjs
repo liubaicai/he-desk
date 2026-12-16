@@ -592,6 +592,7 @@ window.addEventListener('popstate',event=>{
  const childProfileForm=context?.page?.id==='M39'&&app.querySelector('#m39-profile');
  const readingForm=context?.page?.id==='M30'&&app.querySelector('form[data-form=reading]');
  const wearForm=context?.page?.id==='M17'&&app.querySelector('form[data-form=wear]');
+ const weatherForm=context?.page?.id==='M18'&&app.querySelector('form[data-form=weather]');
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
@@ -622,9 +623,12 @@ window.addEventListener('popstate',event=>{
  }else if(wearForm&&next.url.href!==context.url.href){
   const snapshot=!explicit&&!context.wearDeleting&&keepWearHistory(wearForm);
   historyEditorMemory=snapshot?historyValues('wear',snapshot):null;
+ }else if(weatherForm&&next.url.href!==context.url.href){
+  const snapshot=!explicit&&keepWeatherHistory(weatherForm);
+  historyEditorMemory=snapshot?historyValues('weather',snapshot):null;
  }
  const held=historyEditorMemory;
- let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn;
+ let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,weatherReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -636,6 +640,7 @@ window.addEventListener('popstate',event=>{
   if(held.kind==='child-profile'&&next.page?.id==='M39')childProfileReturn=held.values;
   if(held.kind==='reading'&&next.page?.id==='M30')readingReturn=held.values;
   if(held.kind==='wear'&&next.page?.id==='M17')wearReturn=held.values;
+  if(held.kind==='weather'&&next.page?.id==='M18')weatherReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
    if(!next.id||latest){
@@ -659,6 +664,8 @@ window.addEventListener('popstate',event=>{
   restoreReadingHistory(readingReturn);
  if(wearReturn&&context?.page?.id==='M17'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreWearHistory(wearReturn);
+ if(weatherReturn&&context?.page?.id==='M18'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreWeatherHistory(weatherReturn);
 });
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -2492,6 +2499,7 @@ async function click(e){
     const weather=app.querySelector('form[data-form=weather]');
     if(weather?.dataset.saving){pop('正在保存手填天气，请稍等。');break;}
     if(hasM18Edits(weather)&&!confirm('当前天气条件还没保存，要放弃本次修改吗？'))break;
+    if(history.state?.internal)discardHistoryEditor=context;
    }
    if(context.page?.id==='M16'&&/^\/outfits(?:\?[^#\\]*)?$/.test(v||''))go(v);
    else if(history.state?.internal)history.back();
@@ -5643,6 +5651,7 @@ async function submitted(e){
      resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存手填天气并更新穿搭，请稍等。';
      rev=Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev);
+     f.m18SaveAttempted=true;
      await save('weather',{...w,id:kind,manualEntry:1,_rev:rev},{optimistic:true,signal:deadlineSignal(10000)});
     }catch(x){
      if(Number.isInteger(rev)&&(!x.status||x.status>=500)&&active()){
@@ -5737,6 +5746,33 @@ function syncM18Date(f){
  if(label)label.textContent=f.elements.date.value?readingDateText(f.elements.date.value):'请选择日期';
 }
 function hasM18Edits(f){return !!f?.dataset.m18Initial&&f.dataset.m18Initial!==JSON.stringify([...new FormData(f)]);}
+const weatherHistoryFields=['date','period','minutes','activity','space','temp','rain'];
+function keepWeatherHistory(form){
+ const line=form.querySelector('[data-m18-status]');
+ if(!hasM18Edits(form)||form.dataset.saving||form.m18SaveAttempted||form.m18CityBefore||
+    form.querySelector('.m18-fields')?.disabled||form.m18ForecastSnapshot||line?.dataset.m18ForecastApplied)return null;
+ const initial=Object.fromEntries(JSON.parse(form.dataset.m18Initial)),current=Object.fromEntries(editorSnapshot(form));
+ if(current.city!==initial.city)return null;
+ const edits=weatherHistoryFields.filter(key=>current[key]!==initial[key]).map(key=>[key,current[key]??'']);
+ return edits.length?{id:form.dataset.id,homeRev:form.dataset.homeRev,planRev:form.dataset.planRev,initial:form.dataset.m18Initial,edits,
+  manualOpen:!!form.querySelector('.m18-manual[open]')}:null;
+}
+function restoreWeatherHistory(held){
+ const form=app.querySelector('form[data-form=weather]');
+ if(!form||form.dataset.id!==held.id||form.querySelector('.m18-fields')?.disabled)return;
+ const status=form.querySelector('[data-m18-status]');
+ if(form.dataset.homeRev!==held.homeRev||form.dataset.planRev!==held.planRev||form.dataset.m18Initial!==held.initial){
+  status.hidden=false;status.textContent='天气条件已在别处更新，未恢复旧的未保存修改。';return;
+ }
+ for(const [key,value] of held.edits){
+  const field=form.elements.namedItem(key);if(field&&!field.disabled)field.value=value;
+ }
+ form.dataset.date=form.elements.date.value;
+ form.dataset.period=form.elements.period.value;
+ form.querySelector('.m18-manual').open=held.manualOpen;
+ syncM18Date(form);syncM18Suggestion(form);
+ status.hidden=false;status.textContent='已恢复手填条件，尚未保存；请核对后再生成建议。';
+}
 function syncM18Suggestion(f){
  if(!f||f.dataset.saving)return;
  const suggestion=app.querySelector('.weather-suggestion'),status=f.querySelector('[data-m18-status]');
