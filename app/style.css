@@ -2115,6 +2115,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m41-home-right{right:0;bottom:0;width:clamp(63px,23vw,87px);mask-image:linear-gradient(to left,#000 75%,transparent),linear-gradient(to top,#000 80%,transparent);mask-composite:intersect}
 .m41-home h1{margin:0;font-size:24px;overflow-wrap:anywhere}.m41-home-name{margin:0 clamp(68px,24vw,90px)}
 .m41-home summary,.m41-invite-extra summary{cursor:pointer;font-size:13px;font-weight:750;color:#3e6477}
+.m41-invite-extra summary{min-height:44px;align-content:center}
 .m41-rename .family-form{background:#fff8f2;border:1px solid #ead9cc;border-radius:10px;padding:6px;margin-top:4px}
 .m41-rename input{min-width:0}
 .m41-box{padding:6px 9px 7px;border:1px solid #efddd0;border-radius:14px;background:#fff9f3;box-shadow:0 2px 9px #97623a18}
