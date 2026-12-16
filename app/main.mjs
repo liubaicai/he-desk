@@ -4302,7 +4302,7 @@ function restorePriceForm(now,snapshot){
    const amount=el.querySelector('[data-m37-amount]'),date=el.querySelector('[data-m37-date]'),gift=el.querySelector('[data-action=m37-gift]');
    pick.checked=!!previous.picked;
    if(amount){amount.value=previous.amount||'';amount.disabled=previous.gift;}
-   if(date)date.value=previous.date||'';
+   if(date){date.value=previous.date||'';syncNativePeriod(date);}
    if(gift)gift.setAttribute('aria-pressed',String(previous.gift));
    if(previous.picked||previous.amount||previous.date||previous.gift)retained++;
   }

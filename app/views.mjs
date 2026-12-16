@@ -22,7 +22,8 @@ export function childMeasurementDateField(value){
   '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
 }
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
-const nativeDateField=(label,name,value,{required=false}={})=>`<label class="field">${tx(label)}<span class="native-date-picker"><span data-native-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" name="${tx(name)}" value="${tx(value)}"${required?' required':''}></span></label>`;
+const nativeDatePicker=(value,{name='',required=false,backfillLabel=''}={})=>`<span class="native-date-picker"><span data-native-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" value="${tx(value)}"${name?' name="'+tx(name)+'"':''}${required?' required':''}${backfillLabel?' data-m37-date aria-label="'+tx(backfillLabel)+'"':''}></span>`;
+const nativeDateField=(label,name,value,options)=>`<label class="field">${tx(label)}${nativeDatePicker(value,{name,...options})}</label>`;
 const nativeMonthField=(label,accessible,value)=>`<label class="field">${tx(label)}<span class="native-month-picker"><span data-native-month aria-hidden="true">${value?tx(displaySetupMonth(value)):'请选择月份'}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="${tx(accessible)}" value="${tx(value)}"></span></label>`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -2761,7 +2762,7 @@ function missingPrices({url:u,canEdit}){
     '<div class="m37-choices"><button class="btn" type="button" data-action="m37-gift" aria-pressed="false">'+m35Glyph('gift')+'标记礼物</button>'+
     '<button type="button" class="btn" data-action="m37-skip">'+m35Glyph('pause')+'暂不填写</button></div>':'';
   const stats=!isPrice?'<small>'+(p.gift?'礼物':'已实付 '+yuan(p.amount))+' · 只补日期</small>':'';
-  const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+'<input data-m37-date type="date" aria-label="'+tx(title+' 购买日期')+'"></label>':'';
+  const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+nativeDatePicker('',{backfillLabel:title+' 购买日期'})+'</label>':'';
   const setEdit=set&&p&&!dateOnly?backfillPurchaseURL(p.id,q).replace(/(\?|$)/,'/edit$1')+'&backfillDirectEdit=1':'';
   const action=setEdit?'<a class="m37-set" href="'+tx(setEdit)+'">'+m35Glyph('box')+'整套购买，进入主记录补充。</a><small class="m37-set-msg">ⓘ 不对套装子册重复收费。</small>':
    !p?'<small class="m37-new-note">尚无购买记录，保存前会确认新建。</small>':'';
