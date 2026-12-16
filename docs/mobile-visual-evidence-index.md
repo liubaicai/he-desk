@@ -22,7 +22,7 @@
 | M14 搭配收藏列表 | [原稿](../assets/design/mobile/pages/m14-outfits.png) | [标题三道光线双宽对照](mobile-outfit-title-original-rays-preview.jpg)；[M14 搭配收藏：首轮已核对，未判 1:1](mobile-outfits-preview.jpg) |
 | M15 搭配编辑器 | [原稿](../assets/design/mobile/pages/m15-outfit-editor.png) | [M15 · 恢复名称右侧的铅笔和选衣标题两侧的装饰](mobile-outfit-editor-design-cues.jpg)；[M15 · 上衣、长裤和鞋的三件搭配使用原稿的预览比例](mobile-outfit-tray-three-items-review.jpg) |
 | M16 搭配详情 | [原稿](../assets/design/mobile/pages/m16-outfit-detail.png) | [M16 · 公园搭配恢复原设计的书架和小灯](mobile-outfit-park-decor-review.jpg)；[M16 搭配详情：首轮已核对，未判 1:1](mobile-outfit-detail-preview.jpg) |
-| M17 穿着记录与反馈 | [原稿](../assets/design/mobile/pages/m17-wear-log.png) | [M17 穿着记录：首轮已核对，未判 1:1](mobile-wear-log-preview.jpg) |
+| M17 穿着记录与反馈 | [原稿](../assets/design/mobile/pages/m17-wear-log.png) | [日期中文显示双宽对照](mobile-wear-date-chinese-preview.jpg)；[M17 穿着记录：首轮已核对，未判 1:1](mobile-wear-log-preview.jpg) |
 | M18 天气与出行条件 | [原稿](../assets/design/mobile/pages/m18-weather.png) | [M18 · 天气演示恢复原稿的云与太阳](mobile-weather-demo-original-sky-preview.jpg)；[M18 · 长城市名也保留「更换」入口](mobile-weather-city-affordance.jpg) |
 | M19 提醒中心 | [原稿](../assets/design/mobile/pages/m19-reminders.png) | [M19 · 提醒卡片恢复原稿的小图标](mobile-reminder-original-status-icons-preview.jpg) |
 | M20 图书管理列表 | [原稿](../assets/design/mobile/pages/m20-book-list.png) | [三本演示封面改前改后](mobile-book-demo-original-covers-preview.jpg)；[套装册目入口](mobile-book-list-set-inline-preview.jpg)；[阅读与库存状态图标](mobile-book-list-status-original-preview.jpg)。 |

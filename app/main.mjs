@@ -3914,7 +3914,13 @@ function reportReading(form,message,conflict=false){
  if(status){status.hidden=false;status.textContent=message;}
  if(conflict&&refresh){refresh.hidden=false;form.dataset.conflict='yes';form.querySelector('button[type=submit]').disabled=true;}
 }
+function syncM17Date(input){
+ if(input.name!=='date'||input.form?.dataset.form!=='wear')return;
+ const label=input.form.querySelector('[data-m17-date]');
+ if(label)label.textContent=readingDateText(input.value);
+}
 document.addEventListener('change',e=>{
+ syncM17Date(e.target);
  const f=e.target.closest('[data-form=reading]');
  if(f&&e.target.name==='date'){const display=f.querySelector('[data-m30-date]');if(display)display.textContent=readingDateText(e.target.value);return;}
  if(!f||!['sourceKey','bookId','editionId'].includes(e.target.name))return;
@@ -5513,6 +5519,7 @@ document.addEventListener('focusin',e=>{
 });
 document.addEventListener('input',e=>{
  const input=e.target;
+ syncM17Date(input);
  if(input.form?.id==='m11-editor'&&input.name==='color'){
   const marker=input.form.querySelector('[data-m11-color]'),swatch=garmentColorSwatch(input.value);
   if(marker){marker.hidden=!swatch;if(swatch)marker.style.setProperty('--m11-color',swatch);else marker.style.removeProperty('--m11-color');}

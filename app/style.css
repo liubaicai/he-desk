@@ -980,6 +980,12 @@ main.m17-main{width:min(100%,540px);max-width:none;min-height:100svh;margin-inli
 .m17-hint{display:flex;align-items:center;gap:5px;line-height:1.2;margin:6px 0 2px;color:#765e50;font-size:clamp(10px,3.1vw,13px)}.m17-hint svg{width:14px;height:14px}
 .m17-meta{margin:0 4px;font-size:12px;color:#765b47}.m17-meta summary{padding:4px 1px;cursor:pointer}.m17-meta[data-m17-picker]>summary{min-height:44px;padding-block:11px}
 .m17-meta-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px 2px;font-size:12px}.m17-meta-fields label{display:grid;gap:2px}.m17-meta-fields input,.m17-meta-fields textarea{min-width:0;width:100%;font-size:14px;padding:5px 7px}.m17-meta-fields label:last-child{grid-column:1/3}
+.m17-datebox{position:relative;display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:46px;padding:3px 7px;background:#fff9f1;border:1px solid #ecd9c7;border-radius:12px;color:#523e35;font-size:14px;overflow-wrap:anywhere}
+.m17-datebox>svg{width:13px;height:13px;flex:none;transform:rotate(90deg);pointer-events:none}
+.m17-datebox:focus-within{outline:2px solid #3a7b91;outline-offset:1px}
+.m17-meta-fields .m17-datebox input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:16px}
+.m17-datebox input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
+
 .m17-pick-list{display:grid;gap:3px;max-height:170px;overflow:auto}.m17-pick-list label{display:flex;align-items:center;gap:7px;padding:5px;background:#fffaf2;border-radius:5px}
 .m17-pick-list input{width:18px;height:18px;margin:0;accent-color:#437f97}
 .m17-save{width:100%;border-radius:27px;min-height:41px;padding:5px;font-size:clamp(15px,4.65vw,20px);background:linear-gradient(111deg,#5a98ac,#36748a);box-shadow:0 2px 3px #956f4d38}
