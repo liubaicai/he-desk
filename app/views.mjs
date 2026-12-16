@@ -2,7 +2,7 @@ import {assetBack} from './asset-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
-import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
+import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
 import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
@@ -804,7 +804,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  <div class="m24-meta"><h2>${tx(b.name)}</h2><p>${tx([b.edition||b.medium,b.author].filter(Boolean).join(' · ')||'版本与作者待补')}</p>
  ${growth.length?`<div class="m24-tags">${growth.map(tag=>{const chosen=observationTheme(tag);return '<a href="'+tx(growthNode(chosen.tag,chosen.observationFocus))+'">'+growthIcon(chosen.tag)+tx(tag)+'</a>';}).join('')}</div>`:''}
  <div class="m24-stock"><p><span class="m24-stock-mark" aria-hidden="true"></span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
- ${purchase?`<a href="${tx(purchaseHref)}" aria-label="查看这册的购买详情，${tx(price)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span><strong>${tx(price)}</strong></a>`:set.length?`<a href="/book-sets/${encodeURIComponent(set[0].id)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span>整套购买 · 到套装主记录补充</a>`:`<p><span class="m24-stock-mark is-price" aria-hidden="true"></span>${price}</p>`}</div></div></section>
+ ${purchase?`<a href="${tx(purchaseHref)}" aria-label="${setPurchase?'查看套装的购买详情':'查看这册的购买详情'}，${tx(price)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span><strong>${tx(price)}</strong></a>`:set.length?`<a href="/book-sets/${encodeURIComponent(set[0].id)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span>整套购买 · 到套装主记录补充</a>`:`<p><span class="m24-stock-mark is-price" aria-hidden="true"></span>${price}</p>`}</div></div></section>
  <section class="m24-reading"><h2>${media('decorations/m24-reading-book-original.webp')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
  ${readingScope?`<p class="m24-reading-scope" data-m24-reading-scope>同版共读汇总 · 含${tx(readingScope)}。</p>`:''}
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
@@ -1980,8 +1980,9 @@ function purchaseInventoryContext(u,kind,id){
  return {id:p.id,href:purchaseDetailURL(p.id,q,{refundId})};
 }
 function purchaseBookBack(q,purchase){
- const origin=purchaseBookOrigin(q),b=origin&&one('books',origin.id);
- return b&&!b.archived&&!b.deleted&&b.format!=='set'&&purchaseHas(purchase,'books',b.id)?origin.href:'';
+ const origin=purchaseBookOrigin(q);
+ if(!origin||!purchase)return '';
+ return bookPurchaseCanReturn(purchase,list('purchases'),[...list('books'),...list('books',{archive:true})],origin.id)?origin.href:'';
 }
 function purchaseDetail({id,url:u,canEdit}){
  const x=one('purchases',id),ledgerBack=transactionReturn(u),overviewBack=overviewPurchaseBack(u,x),q=u.searchParams;

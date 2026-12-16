@@ -5,7 +5,7 @@ import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalP
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
-import {priceBatchLimit,directBackfillEditReturn} from './price-backfill.mjs';
+import {priceBatchLimit,directBackfillEditReturn,bookPurchaseCanReturn} from './price-backfill.mjs';
 import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn,bookSetReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
@@ -3931,7 +3931,7 @@ async function savePurchaseEditor(f,o,id){
   const g=before.url.searchParams.get('garmentId');
   const back=g&&before.url.searchParams.get('editorReturn')==='1'&&purchaseHas(saved,'garments',g)?garmentEditorURL(true,g,before.url.searchParams):'';
   const originBook=id&&purchaseBookOrigin(before.url.searchParams);
-  go(back||(overviewPurchaseBack(before.url)||originBook&&purchaseHas(saved,'books',originBook.id)?purchaseDetailURL(saved.id,before.url):target));
+  go(back||(overviewPurchaseBack(before.url)||originBook&&bookPurchaseCanReturn(saved,list('purchases'),[...list('books'),...list('books',{archive:true})],originBook.id)?purchaseDetailURL(saved.id,before.url):target));
  }catch(err){
   if(context!==before)return;
   report(attempted&&!err.status?'没收到保存确认。当前内容仍保留，重试不会重复新增。':err.message);

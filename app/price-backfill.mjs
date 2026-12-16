@@ -42,6 +42,14 @@ export function linkedBookPurchase(purchases,books,id){
  const parent=purchases.find(p=>purchaseLines(p).some(l=>l.kind==='books'&&sets.has(l.id)));
  return {purchase:parent,parent:!!parent};
 }
+// A member may return from the chosen whole-set order, never from a title match.
+export function bookPurchaseCanReturn(purchase,purchases,books,id){
+ const copy=books.find(b=>b.id===id);
+ if(!active(purchase)||!active(copy)||copy.format==='set')return false;
+ if(purchaseHas(purchase,'books',id))return true;
+ const linked=linkedBookPurchase(purchases,books,id);
+ return !!linked.parent&&linked.purchase.id===purchase.id;
+}
 export const backfillId=x=>typeof x==='string'&&/^[-\w]{1,100}$/.test(x);
 export function backfillInput(row){
  if(!row||!backfillId(row.id)||!Number.isSafeInteger(row.rev)||row.rev<0||
