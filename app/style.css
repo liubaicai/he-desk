@@ -3280,3 +3280,11 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 
 /* Growth uses the original illustrated mark without the design-only status bar. */
 .m04-head .m04-brand-reference img{width:clamp(130px,36vw,157px);height:auto;aspect-ratio:188 / 47;object-fit:contain}
+
+
+/* M31: align the visible back circle with the artwork while retaining its full hit area. */
+.m31-head{gap:2px}
+.m31-head a{position:relative;isolation:isolate;margin-inline-start:-6px;border-radius:0;background:transparent}
+.m31-head a::before{content:"";position:absolute;z-index:-1;inset:8px;border-radius:50%;background:#f2dfd0;pointer-events:none}
+.m31-head a:focus-visible{outline:2px solid #315e6f;outline-offset:-3px}
+.m31-hero{margin-top:-35px}
