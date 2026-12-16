@@ -211,8 +211,11 @@ function task(j,role,u){
  const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(book?'继续确认书目':j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
- const returnPath=taskReturn(u,j)||taskDraftBack(u,j);
- return taskHeader(returnPath||target||'/tasks')+
+ const listBack=taskReturn(u,j),returnPath=listBack||taskDraftBack(u,j);
+ const captureOrigin=u.searchParams.getAll('fromBookCapture');
+ const draft=book&&j.type==='photo-check'&&j.targetAvailable&&captureOrigin.length===1&&captureOrigin[0]==='1'&&one('drafts',j.target);
+ const captureBack=draft?.kind==='books'?bookDraftContinuationLink('/books/new?draftId='+id,u.searchParams,draft):'';
+ return taskHeader(listBack||captureBack||returnPath||target||'/tasks')+
  `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
  <div class="m13-source-body"><h3 class="m13-tag">${taskGlyph('image')}原素材</h3>

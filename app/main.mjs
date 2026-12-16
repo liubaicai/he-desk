@@ -3519,7 +3519,7 @@ async function draft(kind,extra={},step='review'){
      const j=await info('jobs',{type:'photo-check',kind:'drafts',target:d.id});
      if(current===context){
       const href='/tasks/'+encodeURIComponent(j.id);
-      go(kind==='books'?bookDraftContinuationLink(href,origin,d):wardrobeOriginURL(href,current.url.searchParams));
+      go(kind==='books'?bookDraftContinuationLink(href+'?fromBookCapture=1',origin,d):wardrobeOriginURL(href,current.url.searchParams));
      }
     }catch(e){if(current===context){go(to);pop('草稿已保存。'+e.message);}}
     return;
