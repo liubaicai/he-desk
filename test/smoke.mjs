@@ -26,9 +26,11 @@ test('wardrobe centimetre searches match the primary garment size without matchi
  assert(garmentSearchMatcher('棉 外套')({name:'小熊外套',material:'棉'}));
 });
 
-test('label size candidates normalize explicit height units but ignore unrelated measurements',()=>{
+test('label size candidates normalize height units and Chinese size suffixes but ignore unrelated measurements',()=>{
  assert.deepEqual(garmentSizeChoices(['90 CM','尺碼：９０厘米','ＳＩＺＥ：１００ ＣＭ','号型 110 / 56 A']),['90','100','110/56A']);
  assert.deepEqual(garmentSizeChoices(['８０ＣＭ','95厘米','尺码 12 M','SIZE XS']),['12M','XS','80','95']);
+ assert.deepEqual(garmentSizeChoices(['码数：90码','碼數：１００','１１０碼','85 CM']),['90','100','110','85']);
+ assert.deepEqual(garmentSizeChoices(['参考 95码','衣长 90码','码数 21码','90码 100码','洗涤 90码']),[]);
  assert.deepEqual(garmentSizeChoices(['胸围 90 CM','衣长 85厘米','建议身高 110厘米','90 CM × 50 CM','洗涤 60℃','成分 100%','编号 100','SIZE 45 CM']),[]);
 });
 
