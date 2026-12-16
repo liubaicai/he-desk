@@ -497,8 +497,19 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  assert.equal((await send(record,{name:'过时链接',photo:p.preview},'PUT')).status,409);
  const first46=await (await upload()).json(), second46=await (await upload(Buffer.concat([source,Buffer.from([0])]))).json();
  assert.notEqual(first46.id,second46.id);
- assert.equal((await send(record,{name:'批量清理',photo:first46.preview,back:second46.preview,notes:'保留备注'},'PUT')).status,200);
- const media46=(await (await request('/api/media')).json()).map(({id,version})=>({id,version}));
+ assert.equal((await send(record,{name:'批量清理',photo:first46.preview,back:second46.preview,notes:first46.preview},'PUT')).status,200);
+ const noteOnly={name:'只含链接文字的观察',date:'2026-12-08',tag:'感官',evidence:'observed',notes:first46.preview};
+ assert.equal((await send('/api/records/observations/note-only-photo',noteOnly,'PUT')).status,200);
+ const noteBefore46=(await (await request('/api/records')).json()).observations.find(x=>x.id==='note-only-photo');
+ const wearSnapshot={name:'旧穿着照片',date:'2026-12-08',garmentIds:['fixture'],items:[{id:'fixture',name:'旧衣物',photo:first46.preview,notes:second46.preview}]};
+ assert.equal((await send('/api/records/wear/snapshot-photo',wearSnapshot,'PUT')).status,200);
+ const coverDraft={kind:'books',name:'旧版本封面',editionSelection:{id:'catalog-fixture',cover:second46.preview},notes:first46.preview};
+ assert.equal((await send('/api/records/drafts/edition-photo',coverDraft,'PUT')).status,200);
+ const assets46=await (await request('/api/media')).json();
+ assert(!assets46.some(({owners})=>owners.some(owner=>owner.id==='note-only-photo')));
+ assert(assets46.find(x=>x.id===first46.id).owners.some(owner=>owner.id==='snapshot-photo'));
+ assert(assets46.find(x=>x.id===second46.id).owners.some(owner=>owner.id==='edition-photo'));
+ const media46=assets46.map(({id,version})=>({id,version}));
  assert.equal(media46.length,2);
  const stale46=[media46[0],{...media46[1],version:'older'}];
  assert.equal((await send('/api/media/batch-remove',{photos:stale46})).status,409);
@@ -513,8 +524,12 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  const cleared46=await send('/api/media/batch-remove',{photos:reviewed.map(({id,version})=>({id,version}))});
  assert.equal(cleared46.status,200);assert.equal((await cleared46.json()).removed,2);
  assert.equal(await inspect('/api/jobs/'+affected.id),'cancelled');
- const record46=(await (await request('/api/records')).json()).garments[0];
- assert.deepEqual([record46.photo,record46.back,record46.notes],[null,null,'保留备注']);
+ const detached46=await (await request('/api/records')).json(),record46=detached46.garments[0];
+ assert.deepEqual([record46.photo,record46.back,record46.notes],[null,null,first46.preview]);
+ assert.deepEqual(detached46.observations.find(x=>x.id==='note-only-photo'),noteBefore46);
+ assert.deepEqual(detached46.wear.find(x=>x.id==='snapshot-photo').items,[{...wearSnapshot.items[0],photo:null}]);
+ const draft46=detached46.drafts.find(x=>x.id==='edition-photo');
+ assert.deepEqual([draft46.editionSelection.cover,draft46.notes],[null,first46.preview]);
  assert.deepEqual([record46._alertInventoryRevision,record46._alertFitRevision],[all.garments[0]._alertInventoryRevision,all.garments[0]._alertFitRevision]);
  assert.equal((await request(first46.preview)).status,404);assert.equal((await request(second46.preview)).status,404);
 

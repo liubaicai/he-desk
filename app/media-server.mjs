@@ -30,11 +30,27 @@ async function packageBytes(req){
  if(!mime||mimeOf(preview)!=='image/jpeg')throw error(415,'支持 JPEG、PNG、WebP 或 HEIC 原图，以及 JPEG 预览');
  return {preview,source,mime};
 }
-function transform(value,url,clear,state){
- if(value===url){state.count++;return clear?null:value;}
- if(Array.isArray(value))return value.map(x=>transform(x,url,clear,state));
- if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,x])=>[k,transform(x,url,clear,state)]));
- return value;
+const mediaFields=Object.keys(slots);
+// Only documented photo fields are references. Literal text, including a
+// pasted preview URL in a note, is content and must survive photo cleanup.
+function photoReferences(kind,row,url,clear){
+ let count=0;
+ const matching=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)?keys.filter(key=>value[key]===url):[];
+ const detach=(value,keys)=>{
+  const matches=matching(value,keys);count+=matches.length;
+  return clear&&matches.length?{...value,...Object.fromEntries(matches.map(key=>[key,null]))}:value;
+ };
+ const fields=matching(row,mediaFields);
+ let next=detach(row,mediaFields);
+ if(['outfits','wear'].includes(kind)&&Array.isArray(row?.items)){
+  const before=count,items=row.items.map(item=>detach(item,mediaFields));
+  if(clear&&count!==before)next={...next,items};
+ }
+ if(kind==='drafts'&&row?.kind==='books'){
+  const before=count,editionSelection=detach(row.editionSelection,['cover']);
+  if(clear&&count!==before)next={...next,editionSelection};
+ }
+ return {count,fields,next};
 }
 export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  db.exec(`PRAGMA secure_delete=ON;
@@ -70,8 +86,8 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  }
  function references(scope,url,clear=false){
   return all.all(scope+'%',scope).filter(x=>x.kind!==scope+'settings').flatMap(row=>{
-   const r=JSON.parse(row.data),state={count:0},next=transform(r,url,clear,state);
-   return state.count?[{kind:row.kind.slice(scope.length),id:row.id,revision:r._rev||1,name:r.name||r.title||'',fields:Object.keys(slots).filter(slot=>r[slot]===url),next}]:[];
+   const r=JSON.parse(row.data),kind=row.kind.slice(scope.length),{count,fields,next}=photoReferences(kind,r,url,clear);
+   return count?[{kind,id:row.id,revision:r._rev||1,name:r.name||r.title||'',fields,next}]:[];
   });
  }
  const activeCleanupJobs=scope=>q("SELECT id,type,kind,target,pins FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested') ORDER BY id").all(scope).map(j=>({...j,pins:JSON.parse(j.pins)}));
