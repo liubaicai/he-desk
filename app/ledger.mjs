@@ -300,6 +300,11 @@ export function purchasedInventoryOriginParams(q){
 export function backfillPurchaseURL(id,source){
  return purchaseDetailURL(id,backfillOriginParams(source));
 }
+// Only carry the selected refund of this exact order through editing.
+export function purchaseEditorRefund(purchase,params){
+ const focus=oneValue(params,'refundId');
+ return focus&&purchase?.id&&refundHistory(purchase).some(r=>refundKey(r?.key)&&refundEventId(purchase.id,r.key)===focus)?focus:'';
+}
 export function purchaseDetailURL(id,returnParams={},patch={}){
  const q=new URLSearchParams();
  const u=returnParams instanceof URL?returnParams.searchParams:returnParams;

@@ -8,7 +8,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -1190,7 +1190,7 @@ function compare({url:u,canEdit=true}){
  const draft=one('drafts',p.get('draftId')),catalogSource=!p.has('draftId')&&catalogEvidenceReturn(p);
  const direct=catalogSource?.step==='compare',back=direct?catalogSource.href:bookDraftEvidenceURL('/books/check',p,draft);
  const label=x=>x.source==='catalog'?'馆外候选':x.source==='archive'?'曾经拥有':x.book.demo?'演示藏书':'本机藏书 · '+bookInventory(x.book);
- const header=`<header class="m27-head"><a href="${tx(back)}" aria-label="${direct?'返回馆外书目':'返回查重'}">${icon('back')}</a><h1>图书内容比较</h1><a class="m27-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a></header>`;
+ const header=`<header class="m27-head"><a href="${tx(back)}" aria-label="${direct?'返回馆外书目':'返回查重'}">${icon('back')}</a><h1>图书内容比较</h1><a class="m27-brand" href="/today" aria-label="小鲸成长屋，返回首页">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a></header>`;
  const titleCounts=new Map(),sameEditionLabels=new Map(),samePlacementLabels=new Map(),sameSuffixLabels=new Map();
  const bump=(counts,key)=>counts.set(key,(counts.get(key)||0)+1);
  const editionIdentity=x=>[x.book.author,x.book.edition,isbnKey(x.book.isbn)].map(v=>String(v||'').trim()).filter(Boolean).join(' · ');
@@ -1873,11 +1873,12 @@ const m35Glyph=k=>'<svg class="m35-glyph" viewBox="0 0 24 24" fill="none" stroke
 function purchaseEdit({id,url:u,canEdit}){
  const ledgerBack=transactionReturn(u),fromBackfill=id&&backfillPurchaseBack(u,id),e=id?one('purchases',id):null,q=u.searchParams;
  const directBackfill=id&&directBackfillEditReturn(u,e);
- const back=directBackfill||(fromBackfill?purchaseDetailURL(id,u):ledgerBack||overviewPurchaseBack(u));
+ const focusedRefund=purchaseEditorRefund(e,q);
+ const back=directBackfill||(focusedRefund||fromBackfill?purchaseDetailURL(id,u,{refundId:focusedRefund}):ledgerBack||overviewPurchaseBack(u));
  const routeG=one('garments',q.get('garmentId')),routeB=one('books',q.get('bookId'));
  const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?'/book-sets/'+encodeURIComponent(routeB.id):'';
  const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/m35-purchase-shelf-original.webp')+'</div>';
- const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="'+(directBackfill?'返回待补记录':'返回')+'">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
+ const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="'+(directBackfill?'返回待补记录':focusedRefund?'返回购买详情':'返回')+'">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
  const ledgerFilter=ledgerBack?transactionQuery(q):null;
  const scopedCategory=ledgerFilter?(ledgerFilter.invalid?'':ledgerFilter.category):overviewPurchaseOrigin(q)?.category;
