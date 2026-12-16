@@ -1,7 +1,7 @@
 import {assetBack} from './asset-origin.mjs';
 import {taskIntakeReturn} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
-import {displaySetupMonth} from './family-ui.mjs';
+import {displaySetupMonth,setupNativeMonth} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
@@ -2610,7 +2610,7 @@ function childSettings({id,url,canEdit}){
   '<div class="m39-limited-actions">'+btn('返回当前宝宝资料','/settings/children/home','primary')+
   btn('了解多宝宝支持状态','/help?article=children#children','tiny')+'</div>');
  if(id!=='home'&&id!==profile.id)return back+note('没有找到这个孩子。');
- const editable=canEdit?'':' disabled';
+ const editable=canEdit?'':' disabled',nativeMonth=canEdit&&setupNativeMonth();
  const photo=media(childAvatarArtwork(profile.avatarPreset),'m39-avatar');
  const sorted=[...profile.history].sort((a,b)=>b.date.localeCompare(a.date));
  const last=sorted[0]||profile,head=isoDate(last.date)?'最近测量 · '+readingDateText(last.date):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
@@ -2627,7 +2627,10 @@ function childSettings({id,url,canEdit}){
  '<div class="m39-art">'+media('decorations/prop-oak-plank-thumb.webp','m39-board')+media('decorations/prop-pothos-thumb.webp','m39-plant')+media('decorations/m40-avatar-shelf-original.webp','m39-shelf')+media('decorations/m34-whale-frame-original.webp','m39-book')+media('decorations/m33-timeline-books-original.webp','m39-left-books')+media('decorations/m33-timeline-whale-original.webp','m39-left-whale')+photo+
  (canEdit?'<details class="m39-avatar-edit"><summary>更换头像 '+icon('chevron-right')+'</summary><label>预设头像 <select name="avatarPreset">'+[['','默认小鲸'],['whale','小鲸玩偶'],['toddler','卡通宝宝']].map(([value,label])=>'<option value="'+value+'"'+(profile.avatarPreset===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label></details>':'')+'</div>'+
  '<div class="m39-fields"><label><span class="m39-field-label">'+settingsMark('identity')+'昵称</span><input required name="nickname" maxlength="24" value="'+tx(profile.nickname)+'"'+editable+'></label>'+
- (canEdit?'<label><span class="m39-field-label">'+detailMark('calendar')+'出生月份</span><span class="m39-period-picker"><span data-m39-birth aria-hidden="true">'+tx(displaySetupMonth(profile.birth))+'</span>'+icon('chevron-down')+'<input required type="month" name="birth" aria-label="出生月份" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></span></label><small>无需精确生日</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
+ (canEdit?'<label><span class="m39-field-label">'+detailMark('calendar')+'出生月份</span>'+
+  (nativeMonth?'<span class="m39-period-picker"><span data-m39-birth aria-hidden="true">'+tx(displaySetupMonth(profile.birth))+'</span>'+icon('chevron-down')+'<input required type="month" name="birth" aria-label="出生月份" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></span>':
+   '<input required type="text" name="birth" pattern="(?:19|20|21)[0-9]{2}-(0[1-9]|1[0-2])" maxlength="7" placeholder="YYYY-MM" aria-describedby="m39-birth-format" value="'+tx(profile.birth)+'">')+
+  '</label><small id="m39-birth-format"'+(nativeMonth?'':' role="status" data-m39-birth-help="无需精确生日。格式：年-月，例如 2024-06"')+'>无需精确生日'+(nativeMonth?'':'。格式：年-月，例如 2024-06')+'</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
  (canEdit?'<section class="m39-measure"><h2>'+tx(head)+'</h2><div class="m39-values">'+(dimensions(last,'top')||'<p>还没有身高、体重数据。</p>')+'</div><p class="m39-optional">测量自愿填写，不会覆盖已启用的模型。</p>'+
  '<details id="m39-add"><summary>'+icon('add')+'新增测量</summary><form data-form="m39-measure"'+host+'><label>测量日期'+childMeasurementDateField(day())+'</label>'+
  measurementKeys.map((k,i)=>'<label>'+childDimensions[i].join('（')+'）<input name="'+k+'" inputmode="decimal" placeholder="选填"></label>').join('')+

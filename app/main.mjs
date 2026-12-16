@@ -4022,6 +4022,10 @@ function syncM39TemporalField(input){
  if(input.name==='birth'&&f?.id==='m39-profile'){
   const label=f.querySelector('[data-m39-birth]');
   if(label)label.textContent=displaySetupMonth(input.value);
+  const help=f.querySelector('[data-m39-birth-help]');
+  if(help&&input.hasAttribute('aria-invalid')&&setupBirthIsValid(input.value)){
+   input.removeAttribute('aria-invalid');help.textContent=help.dataset.m39BirthHelp;
+  }
  }else if(input.name==='date'&&['m39-measure','m39-measure-revise'].includes(f?.dataset.form)){
   const label=f.querySelector('[data-m39-measure-date]');
   if(label)label.textContent=readingDateText(input.value);
@@ -4620,6 +4624,12 @@ async function submitted(e){
  }
  if(['m39-profile','m39-measure','m39-measure-revise'].includes(m)){
   if(f.dataset.saving)return;
+  const birth=f.elements.birth;
+  if(m==='m39-profile'&&birth?.type==='text'&&!setupBirthIsValid(birth.value)){
+   birth.setAttribute('aria-invalid','true');
+   f.querySelector('[data-m39-birth-help]').textContent='请输入有效的出生月份，不能晚于当前月份。';
+   birth.focus();return;
+  }
   const target=context,correction=m==='m39-measure-revise',measurement=m!=='m39-profile',locked=[];
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');
   const pending=document.createElement('p');pending.className='m39-save-state';pending.setAttribute('role','status');pending.textContent=measurement?'正在保存测量，请稍等。':'正在保存资料，请稍等。';f.append(pending);
