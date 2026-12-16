@@ -282,11 +282,11 @@ function garmentList({url:u,canEdit}){
  <div class="actions">${btn('清空筛选',clear,'tiny')}<button class="btn primary tiny" type="submit">应用筛选</button></div>
  </form></details></div>`;
  const pager=last>1?`<div class="m08-pager" aria-label="衣物列表分页">${page>1?btn('上一页',wardrobeURL(path,p,{page:page-1}),'tiny'):'<span></span>'}<span>第 ${page} / ${last} 页</span>${page<last?btn('下一页',wardrobeURL(path,p,{page:page+1}),'tiny'):'<span></span>'}</div>`:'';
- const toolbar=`<div class="m09-dock">
+ const toolbar=`<section class="m09-batch-inline" aria-label="批量辅助操作">
  <div class="m09-more"><button class="btn tiny" type="submit" data-batch-quick value="fit" disabled>${mark('ruler')} 复查尺码</button>${control(mark('sliders')+' 更多筛选','m09-filters','','tiny')}</div>
  <details id="m09-batch-more"><summary>其他批量操作</summary><div class="m09-batch-options">${control('全选本页','batch-select','','tiny')}
  ${select('操作','operation',[['可穿','设为可穿'],['待洗','设为待洗'],['晾晒','设为晾晒'],['收纳','设为收纳'],['fit','复查尺码'],['archive','归档']])}<button class="btn tiny" type="submit" data-batch-quick disabled>应用</button></div></details>
- <div class="m09-quick"><button class="btn primary" type="submit" data-batch-quick value="可穿" disabled>${mark('check')} 设为可穿</button><button class="btn danger" type="submit" data-batch-quick value="待洗" disabled>${mark('laundry')} 设为待洗</button><button class="btn" type="submit" data-batch-quick value="收纳" disabled>${mark('archive')} 收纳</button></div>
+ </section><div class="m09-dock"><div class="m09-quick"><button class="btn primary" type="submit" data-batch-quick value="可穿" disabled>${mark('check')} 设为可穿</button><button class="btn danger" type="submit" data-batch-quick value="待洗" disabled>${mark('laundry')} 设为待洗</button><button class="btn" type="submit" data-batch-quick value="收纳" disabled>${mark('archive')} 收纳</button></div>
  ${state.settings.demo!==false?'<small class="m09-demo">M09 · 演示数据</small>':''}</div>`;
  return `<div class="m09-title"><a class="btn tiny" href="${tx(back)}" aria-label="${alertId?'返回提醒中心':'返回衣柜'}">‹</a><h1>衣物管理</h1>${canEdit?btn(multi?'完成':'多选',wardrobeURL(path,p,{batch:multi?'':'1'}),'primary tiny'):'<span></span>'}</div>`+filters+
  (alertId?`<div class="notice m19-scope" data-alert-scope><span>${scoped?'提醒范围：'+tx(scoped.title):'这个提醒已解决或不再适用。'}</span>${btn('看全部衣物',clear,'tiny')}</div>`:'')+
