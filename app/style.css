@@ -2669,8 +2669,10 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 /* M55 · review surface, shared WebGL stage unchanged */
 #app:has(.m55-main){background:linear-gradient(#f8f5ef,#f4faff 72%,#fff7ed)}
 .m55-main{padding:4px 12px 16px}
-.m55-head{display:grid;grid-template-columns:31px minmax(0,1fr) 81px;align-items:center;gap:6px;margin:0 0 8px;color:#23516a;min-height:36px}
-.m55-head>a{border:1px solid #e2e6dd;background:white;display:grid;place-items:center;border-radius:11px;height:31px;font-size:22px;text-decoration:none}
+.m55-head{display:grid;grid-template-columns:44px minmax(0,1fr) 81px;align-items:center;gap:6px;margin:0 0 8px;color:#23516a;min-height:44px}
+.m55-head>a{display:grid;place-items:center;width:44px;height:44px;font-size:22px;text-decoration:none;position:relative;isolation:isolate}
+.m55-head>a::before{content:"";position:absolute;inset:6px;z-index:-1;pointer-events:none;border:1px solid #e2e6dd;background:white;border-radius:11px}
+.m55-modes>.btn,.m55-content>section.card .chips>.btn,.m55-content>section.card>a.btn{min-width:44px;min-height:44px}
 .m55-head h1{font-size:clamp(16px,5vw,21px);margin:0}.m55-head img{width:100%}
 .m55-content .model-hero,.m55-content .model-version-card{border-radius:12px;background:#e9f3f7}
 .m55-modes{margin:7px 0}.m55-content .model-version-card{padding:7px;margin:6px 0}
