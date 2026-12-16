@@ -399,7 +399,10 @@ function paintMedia(current,x){
     history.replaceState(history.state,'',current.url.pathname+current.url.search);
    }
   }
-  if(action||href){
+  if(focus?.matches('.m13-events>summary')){
+   const next=events?.querySelector(':scope > summary')||main.querySelector('.m13-sync [data-action=media-refresh]');
+   next?.focus({preventScroll:true});
+  }else if(action||href){
    const replacement=[...main.querySelectorAll('[data-action],a[href]')].find(b=>action?b.dataset.action===action&&b.dataset.value===value:b.getAttribute('href')===href);
    if(replacement)replacement.focus({preventScroll:true});
    else if(current.page.id==='M47'&&focus?.matches('.m47-task')){
