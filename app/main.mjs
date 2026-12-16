@@ -452,6 +452,15 @@ window.addEventListener('popstate',()=>publicHelpOnly?location.reload():render(t
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 function mayCloseSheet(){
+ const correction=sheet.querySelector('form[data-form=m39-measure-revise]');
+ if(correction){
+  if(correction.dataset.saving){
+   correction.querySelector('[data-m39-revise-status]').textContent='正在保存更正，请等结果。';
+   return false;
+  }
+  return ![...correction.querySelectorAll('input')].some(input=>input.value!==input.defaultValue)||
+   confirm('测量更正还有未保存的内容，要关闭吗？');
+ }
  const form=sheet.querySelector('form[data-form=m53-notes],form[data-form=m27-toc]');
  if(!form)return true;
  const toc=form.dataset.form==='m27-toc',name=toc?'图书目录':'想读备注';
@@ -4273,7 +4282,7 @@ async function submitted(e){
      ?['date',...measurementKeys].map(key=>newMeasurement.elements[key]).filter(field=>field&&field.value!==field.defaultValue).map(field=>[field.name,field.value]):[];
     const wasExpanded=measurementDraft.length&&newMeasurement.closest('details').open;
     const focusName=focused?.name,start=focused?.selectionStart,end=focused?.selectionEnd;
-    render(!focusName);
+    render(!focusName&&!(correction&&sameScope));
     if(measurementDraft.length){
      const nextMeasurement=document.querySelector('#m39-add form[data-form=m39-measure]');
      if(nextMeasurement?.dataset.child===before.id){
@@ -4287,7 +4296,14 @@ async function submitted(e){
      const focus=focusName&&newForm.elements[focusName];
      if(focus){focus.focus({preventScroll:true});if(typeof start==='number')focus.setSelectionRange(start,end);}
     }
-    document.getElementById('m39-history').open=true;
+    const history=document.getElementById('m39-history');
+    if(history){
+     history.open=true;
+     if(correction&&sameScope&&!focusName){
+      const edited=[...history.querySelectorAll('[data-action=m39-revise]')].find(button=>button.dataset.value===payload.measurementId);
+      if(edited){edited.focus({preventScroll:true});edited.scrollIntoView({block:'nearest'});}
+     }
+    }
    }
    pop(correction?'测量已更正':measurement?'测量已保存':recovered?'已核对宝宝资料':'资料已保存');
   }catch(error){report((error.status?error.message+'。本页输入保留。':error.message)||'未能保存，当前输入仍保留。');}
