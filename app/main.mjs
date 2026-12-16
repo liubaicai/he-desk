@@ -467,6 +467,7 @@ window.addEventListener('popstate',()=>{
  const outfit=context?.page?.id==='M15'?context.outfitEditor:null;
  const outfitForm=outfit&&app.querySelector('#m15-editor');
  const observationForm=context?.page?.id==='M32'&&app.querySelector('form[data-form=observation]');
+ const bookForm=context?.page?.id==='M23'&&app.querySelector('#m23-editor');
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
@@ -482,15 +483,19 @@ window.addEventListener('popstate',()=>{
  }else if(observationForm&&next.url.href!==context.url.href){
   const snapshot=!camera.busy&&!observationForm.m32Uncertain&&!observationForm.dataset.conflict&&keepObservationHistory(observationForm);
   historyEditorMemory=snapshot?historyValues('observation',snapshot):null;
+ }else if(bookForm&&next.url.href!==context.url.href){
+  const snapshot=bookForm.getAttribute('aria-busy')!=='true'&&!bookForm.dataset.refreshing&&keepBookHistory(bookForm);
+  historyEditorMemory=snapshot?historyValues('book',snapshot):null;
  }
  const held=historyEditorMemory;
- let observationReturn;
+ let observationReturn,bookReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
   if(held.kind==='garment'&&next.page?.id==='M11'&&held.values.key===editKey(next.url.pathname.startsWith('/wardrobe/items/'),next.id))
    editorMemory={...held.values,resumedHistory:true};
   if(held.kind==='observation'&&next.page?.id==='M32'&&held.values.id===(next.id||''))observationReturn=held.values;
+  if(held.kind==='book'&&next.page?.id==='M23'&&held.values.id===next.id)bookReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
    if(!next.id||latest){
@@ -503,6 +508,8 @@ window.addEventListener('popstate',()=>{
  render(true);
  if(observationReturn&&context?.page?.id==='M32'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreObservationHistory(observationReturn);
+ if(bookReturn&&context?.page?.id==='M23'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreBookHistory(bookReturn);
 });
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -3579,7 +3586,64 @@ function restoreBookEditorView(form,viewState){
  group.open=viewState.copies;
  if(field){field.value=viewState.query;applyBookCopyQuery(group);}
 }
+function keepBookHistory(f){
+ const initial=JSON.parse(f.dataset.initial||'[]'),now=editorSnapshot(f);
+ if(!initial.length||now.some(([,value])=>typeof value!=='string'))return null;
+ const names=[...new Set([...initial,...now].map(([k])=>k))].filter(k=>editorTouched(initial,now,k));
+ return names.length?{id:f.dataset.id,draft:f.dataset.draft,revision:f.dataset.rev,initial,
+  changes:Object.fromEntries(names.map(k=>[k,editValues(now,k)])),view:bookEditorViewState(f)}:null;
+}
+function applyBookEditorChanges(f,changes){
+ for(const [key,values] of Object.entries(changes)){
+  for(const el of f.querySelectorAll('[name="'+CSS.escape(key)+'"]')){
+   if(['checkbox','radio'].includes(el.type))el.checked=values.includes(el.value);
+   else if(values.length)el.value=values[0];
+  }
+ }
+ updateBookEditor(f);applyBookCopyQuery(f.querySelector('.m23-link-copies'));
+}
+function restoreBookHistory(held){
+ const f=app.querySelector('#m23-editor');
+ if(!f||f.dataset.id!==held.id||f.dataset.draft!==held.draft)return;
+ const initial=JSON.parse(f.dataset.initial||'[]'),stale=f.dataset.rev!==held.revision;
+ restoreBookEditorView(f,held.view);applyBookEditorChanges(f,held.changes);
+ const panel=f.querySelector('.m23-status');panel.hidden=false;
+ panel.firstElementChild.textContent=stale?'已恢复本页未保存的资料。图书有新版本，请先载入核对。':'已恢复本页未保存的资料，尚未改动藏书。';
+ if(stale){
+  f.dataset.historyReview='yes';
+  [...f.elements].filter(x=>x.type==='submit').forEach(x=>x.disabled=true);
+  installBookEditorReview(f,{scope:context,session:userFlow.session,id:f.dataset.id,fresh:f.dataset.draft==='yes',initial,conflictBaseline:held.initial});
+ }
+}
+function installBookEditorReview(f,{scope,session,id,fresh,initial,conflictBaseline=initial}){
+ const box=f.querySelector('.m23-status'),status=box.firstElementChild,reload=box.querySelector('[data-m23-refresh]');
+ const report=text=>{box.hidden=false;status.textContent=text;};
+ reload.hidden=false;
+ reload.onclick=async()=>{
+    const active=()=>context===scope&&session===userFlow.session&&f.isConnected;
+    if(!active()||reload.disabled||f.dataset.refreshing)return;
+    const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+    f.dataset.refreshing='yes';reload.disabled=true;
+    try{
+     await refreshExactBooks([id],active,captureScope);
+     if(fresh&&!one('books',id))await refreshDraftReturn(id,captureScope,active,'books');
+     if(!active())return;
+     if(fresh&&one('books',id)){report('这份草稿已入库。当前填写仍保留，请回书架核对原书。');reload.hidden=true;return;}
+     if(!one(fresh?'drafts':'books',id)){report('这条记录已不在当前列表，当前填写仍保留。请回书架核对。');reload.hidden=true;return;}
+     const pending=editorSnapshot(f),names=[...new Set([...initial,...pending].map(([k])=>k))].filter(k=>editorTouched(initial,pending,k));
+     const editorView=bookEditorViewState(f);render(false);
+     const next=document.querySelector('#m23-editor');if(!next)return;
+     restoreBookEditorView(next,editorView);
+     const latest=editorSnapshot(next);
+     const conflicts=names.filter(k=>editorTouched(conflictBaseline,latest,k)&&editorTouched(latest,pending,k));
+     applyBookEditorChanges(next,Object.fromEntries(names.map(k=>[k,editValues(pending,k)])));
+     const panel=next.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent=conflicts.length?'已读回最新版本和照片。你改过的字段仍显示你的输入；部分字段也被他人修改，请核对后再保存。':'已读回最新版本和照片，并保留你改过的字段。请核对后重新提交。';
+    }catch{if(active())report('暂时未能核对原记录，本页填写仍保留。');}
+    finally{delete f.dataset.refreshing;if(reload.isConnected)reload.disabled=false;}
+   };
+}
 async function saveBookEditor(f,data,mode){
+ if(f.dataset.historyReview==='yes'){pop('请先载入最新图书资料核对，再保存。');return;}
  if(f.dataset.refreshing){pop('正在核对原书，核对后可再保存。');return;}
  const scope=context,session=userFlow.session,id=f.dataset.id,fresh=f.dataset.draft==='yes',rev=Number(f.dataset.rev),subject=one(fresh?'drafts':'books',id);
  const box=f.querySelector('.m23-status'),status=box.firstElementChild,reload=box.querySelector('[data-m23-refresh]');
@@ -3656,35 +3720,7 @@ async function saveBookEditor(f,data,mode){
   report(e.message+'。本页填写仍保留。');
   if(e.status===409&&(!e.bookData?.reason||e.bookData.reason==='revision')){
    reload.hidden=false;
-   reload.onclick=async()=>{
-    const active=()=>context===scope&&session===userFlow.session&&f.isConnected;
-    if(!active()||reload.disabled||f.dataset.refreshing)return;
-    const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
-    f.dataset.refreshing='yes';reload.disabled=true;
-    try{
-     await refreshExactBooks([id],active,captureScope);
-     if(fresh&&!one('books',id))await refreshDraftReturn(id,captureScope,active,'books');
-     if(!active())return;
-     if(fresh&&one('books',id)){report('这份草稿已入库。当前填写仍保留，请回书架核对原书。');reload.hidden=true;return;}
-     if(!one(fresh?'drafts':'books',id)){report('这条记录已不在当前列表，当前填写仍保留。请回书架核对。');reload.hidden=true;return;}
-     const pending=editorSnapshot(f),names=[...new Set([...initial,...pending].map(([k])=>k))].filter(k=>editorTouched(initial,pending,k));
-     const editorView=bookEditorViewState(f);render(false);
-     const next=document.querySelector('#m23-editor');if(!next)return;
-     restoreBookEditorView(next,editorView);
-     const latest=editorSnapshot(next);
-     const conflicts=names.filter(k=>editorTouched(initial,latest,k)&&editorTouched(latest,pending,k));
-     for(const key of names){
-      const values=editValues(pending,key);
-      for(const el of next.querySelectorAll('[name="'+key+'"]')){
-       if(['checkbox','radio'].includes(el.type))el.checked=values.includes(el.value);
-       else if(values.length)el.value=values[0];
-      }
-     }
-     updateBookEditor(next);applyBookCopyQuery(next.querySelector('.m23-link-copies'));
-     const panel=next.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent=conflicts.length?'已读回最新版本和照片。你改过的字段仍显示你的输入；部分字段也被他人修改，请核对后再保存。':'已读回最新版本和照片，并保留你改过的字段。请核对后重新提交。';
-    }catch{if(active())report('暂时未能核对原记录，本页填写仍保留。');}
-    finally{delete f.dataset.refreshing;if(reload.isConnected)reload.disabled=false;}
-   };
+   installBookEditorReview(f,{scope,session,id,fresh,initial});
   }
  }finally{resume();}
 }
