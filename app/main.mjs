@@ -1923,6 +1923,11 @@ async function click(e){
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
   if(!mayLeaveWearPage()||!mayLeaveObservationPage()||!mayLeaveRefundPage(link)||!mayLeaveChildProfile()||!mayLeaveCustodyPage()||!mayLeaveBackfillPage(link))return;
+  if(context.page?.id==='M49'){
+   const form=app.querySelector('form[data-form=family-nickname]'),name=form?.elements.nickname;
+   if(form?.dataset.saving){pop('正在保存家长昵称，请等结果。');return;}
+   if(name&&name.value.trim()!==name.defaultValue.trim()&&!confirm('家长昵称还有未保存的修改，要离开吗？'))return;
+  }
   const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
   if(photoBack&&camera.busy){pop('正在保存录入资料，请等结果。');return;}
@@ -4604,7 +4609,33 @@ async function submitted(e){
    await familyRequest('delete-account',o,undefined,accountContextHeaders(f.dataset.account));await reloadFamily();
    go('/auth/login',{replace:true});pop('本人账号已注销');return;
   }
-  if(m==='family-nickname'){await familyRequest('nickname',o,undefined,accountContextHeaders(f.dataset.account));if(await refreshUser()){render();pop('昵称已保存');}return;}
+  if(m==='family-nickname'){
+   const page=context,session=userFlow.session,old=session.account,target=String(o.nickname||'').trim();
+   if(page.page?.id!=='M49'||session.mode!=='mail'||!old?.id||old.id!==f.dataset.account||f.dataset.saving)return;
+   if(!target)throw Error('请填写家长昵称');
+   const status=f.querySelector('[data-m49-nickname-status]');
+   const active=()=>page===context&&session===userFlow.session&&f.isConnected;
+   const report=message=>{if(active()&&status){status.hidden=false;status.textContent=message;}};
+   f.dataset.saving='yes';
+   const resume=pauseSubmittedInputs(f);
+   try{
+    report('正在保存家长昵称，请稍等。');
+    let written=false;
+    try{
+     await familyRequest('nickname',{nickname:target},deadlineSignal(9000),accountContextHeaders(old.id));
+     written=true;
+    }catch(error){if(error.status&&error.status<500)throw error;}
+    if(!active())return;
+    const next=await familyRequest('session',undefined,deadlineSignal(5500)).catch(()=>null);
+    if(!active())return;
+    if(next?.mode===session.mode&&next.account?.id===old.id&&next.account.home===old.home&&next.account.nickname===target){
+     userFlow.session=next;render();pop('昵称已保存');return;
+    }
+    report(written?'昵称已提交，暂时无法核对当前显示。输入仍保留，请先重新打开账号页核对。':'没收到保存确认。输入仍保留，不会自动再保存。');
+   }catch(error){report(error.message);}
+   finally{resume();delete f.dataset.saving;}
+   return;
+  }
   if(m==='book-filters'){
   go(booksURL('/books',context.url.searchParams,{theme:o.theme,format:o.format,inventoryStatus:o.inventoryStatus,sort:o.sort==='latest'?'':o.sort,page:''}));return;
  }
