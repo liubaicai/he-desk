@@ -2647,6 +2647,13 @@ try{
  assert.equal(await js('document.querySelector(".m33-related-book").getAttribute("href")'),'/catalog/books/'+edId);
  const observationAnchor33=await js('document.querySelector(".m33-observed").id');
  await click('.m33-observed .m33-badge');await wait('!!document.querySelector(".m32-read")');
+ const observationViewPath=await js('location.pathname');
+ const observationViewQuery=await js('Object.fromEntries([...new URLSearchParams(location.search)].filter(([key])=>key!=="mode"))');
+ await click('.m32-read-meta a');
+ await wait('location.pathname.startsWith("/growth/nodes/")&&!!document.querySelector(".m31-head a[aria-label=返回家长观察]")');
+ await click('.m31-head a[aria-label=返回家长观察]');
+ await wait('location.pathname==='+JSON.stringify(observationViewPath)+'&&!!document.querySelector(".m32-read")');
+ assert.deepEqual(await js('Object.fromEntries(new URLSearchParams(location.search))'),observationViewQuery);
  await click('.m32-head a');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"&&location.hash==="#'+observationAnchor33+'"');
  assert(await js('document.querySelector(".m33-returned").id==='+JSON.stringify(observationAnchor33)+'&&document.querySelector(".m33-returned").getBoundingClientRect().top<innerHeight'));
  await click('[data-m33-id="growth-reading-1"] .m33-detail');await wait('location.pathname==="/reading-logs/growth-reading-1"');

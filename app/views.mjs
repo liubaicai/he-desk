@@ -1746,13 +1746,31 @@ function growth({canEdit}){
  `<a href="/growth/timeline" class="m04-recent">${media('decorations/decoration-leaf.svg')}<b>最近的成长瞬间</b><small>${last?tx([last.date,last.name].filter(Boolean).join(' · ')):'还没有可显示的记录'}</small>${arrow}</a>
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }
+function observationGrowthOrigin(u){
+ const q=timelineFilters(u.searchParams);
+ if(growthNodeReturn(u))for(const [k,v] of growthNodeParams(u,u.searchParams.get('nodeId')))q.set(k,v);
+ else if(growthTimelineReturn(u)){q.set('fromGrowth','timeline');for(const [k,v] of timelineEvidenceParams(u.searchParams))q.set(k,v);}
+ else if(growthTreeReturn(u))q.set('fromGrowth','tree');
+ return q;
+}
+function growthObservationReturn(u,theme,focus){
+ const markers=u.searchParams.getAll('fromObservation'),origins=u.searchParams.getAll('observationSource');
+ if(markers.length!==1||!/^[A-Za-z0-9_-]{1,160}$/.test(markers[0])||origins.length!==1||origins[0].length>1000)return '';
+ const observation=one('observations',markers[0]);
+ if(!observation||observation.tag!==theme||observationThemeChoice(observation)!==(focus||theme))return '';
+ const source=new URL(observedLink(observation),u.origin);source.search=origins[0];
+ const clean=observationGrowthOrigin(source);
+ if(String(clean)!==String(new URLSearchParams(origins[0])))return '';
+ return observedLink(observation,clean);
+}
 function growthDetail({id,url:u,canEdit}){
  const focus=observationNodeFocus(u.searchParams,id);
  const parentQ=growthNodeParams(u,id);parentQ.delete('focus');parentQ.delete('nodeId');
- const back=focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):growthTimelineReturn(u)||'/growth';
+ const fromObservation=canEdit?growthObservationReturn(u,id,focus):'';
+ const back=fromObservation||(focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):growthTimelineReturn(u)||'/growth');
  const focusQ=new URLSearchParams(parentQ);focusQ.set('focus','自然观察');
  const focusHref=growthNode(id)+'?'+focusQ;
- const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="返回成长来源">${icon('back')}</a><b>${tx(title)}</b></header>`;
+ const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="${fromObservation?'返回家长观察':'返回成长来源'}">${icon('back')}</a><b>${tx(title)}</b></header>`;
  if(!hasGrowthTheme(id))return mast('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
  const node=growthData().nodes.find(n=>n.tag===id),[,,,parentMeaning]=growthItems[growthThemes.indexOf(id)];
  const title=focus||id,meaning=focus==='自然观察'?'留意身边植物与季节的变化。':parentMeaning;
@@ -1807,10 +1825,7 @@ function growthDetail({id,url:u,canEdit}){
  <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
 function growthObservation({id,url:u,canEdit}){
- const o=one('observations',id),back=(!id&&growthTreeReturn(u))||growthBack(u),q=timelineFilters(u.searchParams);
- if(growthNodeReturn(u))for(const [k,v] of growthNodeParams(u,u.searchParams.get('nodeId')))q.set(k,v);
- else if(growthTimelineReturn(u)){q.set('fromGrowth','timeline');for(const [k,v] of timelineEvidenceParams(u.searchParams))q.set(k,v);}
- else if(growthTreeReturn(u))q.set('fromGrowth','tree');
+ const o=one('observations',id),back=(!id&&growthTreeReturn(u))||growthBack(u),q=observationGrowthOrigin(u);
  const editing=canEdit&&(!o||u.searchParams.get('mode')==='edit');
  const title=editing?'记下一点小成长':'家长观察';
  const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="返回来源">${icon('back')}</a><h1>${title}</h1><span aria-hidden="true">${media('decorations/m32-observation-wordmark-original.webp')}</span></header>
@@ -1822,9 +1837,12 @@ function growthObservation({id,url:u,canEdit}){
  const del=o?control(m30Symbol('trash')+' 删除','m32-delete',o.id,'m32-delete'):'';
  if(!editing){
   const editQ=new URLSearchParams(q);editQ.set('mode','edit');
+  const nodeHref=hasGrowthTheme(o.tag)?new URL(growthNode(o.tag,observationThemeChoice(o)),u.origin):null;
+  if(nodeHref){nodeHref.searchParams.set('fromObservation',o.id);nodeHref.searchParams.set('observationSource',q);}
+  const observationTopic=nodeHref?btn(growthIcon(o.tag)+tx(observationThemeChoice(o)),nodeHref.pathname+nodeHref.search,'tiny'):'<span>未分类</span>';
   const outside=growthTimelineReturn(u)&&observationOutsideTimeline(o,q);
   return header+(outside?'<p class="m32-tip" data-m32-filtered-return>这条观察不在刚才的时间线筛选中；返回会保留原筛选。</p>':'')+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
-   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(observationThemeChoice(o)),growthNode(o.tag,o.observationFocus),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
+   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${observationTopic}<b>${tx(observationLabel(o.evidence))}</b></div>
    ${o.notes&&o.notes!==o.name?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}
    ${pic(o.photo)?control(img(o.photo,'','m04-observation-photo')+'<span class="visuallyhidden">放大查看观察照片</span>','m32-zoom','read','m32-photo-zoom'):''}</section>`+warning+err+
    btn(m30Symbol('pencil')+' 编辑观察',observedLink(o,editQ),'primary m32-save')+del;
