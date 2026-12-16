@@ -1,5 +1,5 @@
 import {assetBack,recordPhotoAssetBack} from './asset-origin.mjs';
-import {taskIntakeReturn} from './task-origin.mjs';
+import {taskIntakeReturn,homePendingBack} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
 import {displaySetupMonth,setupNativeMonth,setupNativeDate} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
@@ -191,7 +191,7 @@ function today({url:u,canEdit=true}){
  <small>${reads?`已共读 <b>${reads}</b> 次`:book?'还没有这本书的共读记录':books.length?'可去书架查看现有藏书':'放进第一本想共读的书'}</small></div>
  ${canEdit&&book?btn('记录共读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromToday:'1'}),'tiny today-read-btn'):
    canEdit&&!books.length?btn('录入一本书','/books/new','tiny today-read-btn'):btn('去书架','/bookshelf','tiny today-read-btn')}</div>`,'today-card');
- return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="${reminders.length?'/reminders?status=open':'/reminders'}" aria-label="${tx('查看衣柜提醒：'+reminderText)}">${todayIcon('bell')} <span class="today-reminder-copy">${reminderCopy}</span> <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details id="today-pending" data-home-pending ${drafts?'':'hidden'}${u.hash==='#today-pending'?' open':''}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks?fromToday=pending">查看素材任务</a></details></section>`:''}</div>`;
+ return header+hero+`<div class="today-below">${styleBlock}${reading}<a class="today-remind" href="${reminders.length?'/reminders?status=open':'/reminders'}" aria-label="${tx('查看衣柜提醒：'+reminderText)}">${todayIcon('bell')} <span class="today-reminder-copy">${reminderCopy}</span> <b aria-hidden="true">›</b></a>${canEdit?`<section class="today-secondary"><a class="today-spend" href="/spending">本月净投入 <strong>${yuan(summary.net)}</strong> <b aria-hidden="true">›</b></a><details id="today-pending" data-home-pending ${drafts?'':'hidden'}${u.hash==='#today-pending'?' open':''}><summary data-home-count>${drafts?'录入待办 '+drafts+' 项':''}</summary><a data-home-drafts href="/drafts?fromToday=pending">草稿 ${drafts} 份</a><a data-home-jobs href="/tasks?fromToday=pending">查看素材任务</a></details></section>`:''}</div>`;
 }
 const wardrobeGlyph=(name)=>{
  const strokes={
@@ -454,7 +454,12 @@ function garmentEdit({id,url:u,canEdit,editor}){
 }
 export const m52DraftSource=wardrobeDraftSource;
 const m52DraftAnchor=id=>'draft-row-'+encodeURIComponent(id);
-export const m52DraftBack=(scope,id='')=>'/drafts'+(scope==='garment'?'?type=garment':'')+(id?'#'+m52DraftAnchor(id):'');
+export const m52DraftBack=(scope,id='')=>{
+ const p=new URLSearchParams();
+ if(scope==='garment'||scope==='today-garment')p.set('type','garment');
+ if(scope==='today-garment'||scope==='today-all')p.set('fromToday','pending');
+ return '/drafts'+(p.size?'?'+p:'')+(id?'#'+m52DraftAnchor(id):'');
+};
 function garmentReminderReturn(u){
  const origin=reminderGarmentBack(u.searchParams);
  if(!origin)return '';
@@ -2997,12 +3002,14 @@ function helpPage({url,settingsIdentity,appVersion}){
 function draftBox({url,canEdit,settingsIdentity}){
  const selected=url.searchParams.get('type'),type=['garment','book'].includes(selected)?selected:'';
  const manage=canEdit!==false&&url.searchParams.getAll('manage').length===1&&url.searchParams.get('manage')==='1';
- const draftList=(key,editing)=>{const q=new URLSearchParams();if(key)q.set('type',key);if(editing)q.set('manage','1');return '/drafts'+(q.size?'?'+q:'');};
+ const fromToday=homePendingBack(url.searchParams),originPrefix=fromToday?'today-':'';
+ const garmentScope=originPrefix+(type==='garment'?'garment':'all'),bookScope=originPrefix+(type==='book'?'book':'all');
+ const draftList=(key,editing)=>{const q=new URLSearchParams();if(key)q.set('type',key);if(editing)q.set('manage','1');if(fromToday)q.set('fromToday','pending');return '/drafts'+(q.size?'?'+q:'');};
  const all=list('drafts').filter(x=>['garments','garmentedit','books'].includes(x.kind));
  const stamp=d=>draftLastSaved(d.id)||d.updated||d.created||'';
  const visible=all.filter(x=>!type||(type==='book')===(x.kind==='books')).sort((a,b)=>String(stamp(b)).localeCompare(String(stamp(a))));
- const newGarment=captureURL(new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}));
- const newBook=bookDraftShelfLink('/books/new',type==='book'?'book':'all');
+ const newGarment=captureURL(new URLSearchParams({from:'drafts',draftType:garmentScope}));
+ const newBook=bookDraftShelfLink('/books/new',bookScope);
  const entryChoices=(empty=false)=>[
   ...(!empty||type!=='book'?[btn('录入衣物',newGarment,empty?'primary':'')]:[]),
   ...(!empty||type!=='garment'?[btn('录入图书',newBook,empty&&type==='book'?'primary':'')]:[])
@@ -3018,7 +3025,7 @@ function draftBox({url,canEdit,settingsIdentity}){
   return known?'<time datetime="'+tx(known)+'">'+tx(known)+'</time>':'更新时间未记录';
  };
  const tab=(key,word)=>'<a href="'+draftList(key,manage)+'" '+(key===type?'aria-current="page" class="on"':'')+'>'+(key?icon(key==='book'?'book-open':'nav-wardrobe-outline'):'')+word+'</a>';
- const head='<header class="m52-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>录入草稿箱</h1>'+media('brand/wordmark-zh-light.svg','m52-brand')+media('decorations/m52-drafts-branch-original.webp','m52-branch')+media('decorations/m52-drafts-shelf-original.webp','m52-shelf')+(canEdit!==false&&(all.length||manage)?
+ const head='<header class="m52-head"><a href="'+(fromToday||'/settings')+'" aria-label="'+(fromToday?'返回今日待办':'返回设置')+'">'+icon('back')+'</a><h1>录入草稿箱</h1>'+img(A+'decorations/m52-wordmark-original.webp','小鲸成长屋','m52-brand')+media('decorations/m52-drafts-branch-original.webp','m52-branch')+media('decorations/m52-drafts-shelf-original.webp','m52-shelf')+(canEdit!==false&&(all.length||manage)?
   '<a class="m52-manage" href="'+draftList(type,!manage)+'" aria-label="'+(manage?'完成管理草稿':'管理草稿')+'">'+(manage?'完成':'管理')+'</a>':'')+'</header>';
  if(canEdit===false)return head+blank('当前角色不能查看录入草稿',btn('查看已入库衣物','/wardrobe','tiny'));
  const canClean=settingsIdentity?.mode==='local'||settingsIdentity?.account?.role==='admin';
@@ -3030,10 +3037,10 @@ function draftBox({url,canEdit,settingsIdentity}){
   const book=d.kind==='books',edit=d.kind==='garmentedit',id=encodeURIComponent(d.id),saved=confirmed(d);
   const steps=book?bookSlots:garmentSlots,ready=steps.filter(([key])=>!!d[key]),first=ready.find(([key])=>key==='photo')||ready[0];
   const match=book&&(d.editionNeedsReview||d.isbn&&!d.editionId),missingBack=!book&&!edit&&d.photo&&!d.back;
-  const origin=new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'});
+  const origin=new URLSearchParams({from:'drafts',draftType:garmentScope});
   const editOrigin=edit&&isGarmentEditDraft(d,d.garmentId)?new URLSearchParams({...Object.fromEntries(origin),draftEdit:d.id}):new URLSearchParams();
-  const details=edit?garmentEditorURL(true,d.garmentId,editOrigin):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),type==='book'?'book':'all'):garmentEditorURL(false,d.id,origin);
-  const capture=edit?captureURL(editOrigin,{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,type==='book'?'book':'all'):captureURL(origin,{draftId:d.id});
+  const details=edit?garmentEditorURL(true,d.garmentId,editOrigin):book?bookDraftShelfLink(pathForDraft(d.id,match?'matches':'review'),bookScope):garmentEditorURL(false,d.id,origin);
+  const capture=edit?captureURL(editOrigin,{update:d.garmentId,slot:'photo',editor:true}):book?bookDraftShelfLink('/books/new?draftId='+id,bookScope):captureURL(origin,{draftId:d.id});
   const front=img(first?d[first[0]]:'','','m52-shot')||icon(book?'book-open':'nav-wardrobe-outline');
   const name=d.name||'未命名草稿';
   const status=saved?['saved','nav-wardrobe-outline','已入库 · 保留草稿']:match?['action','book-open','待选择版本']:
@@ -3048,7 +3055,7 @@ function draftBox({url,canEdit,settingsIdentity}){
    '<span data-m52-draft="'+tx(d.id)+'" data-m52-state="'+status[0]+'">'+icon(status[1])+status[2]+'</span>'+
    '<small>'+(edit?'已有衣物的编辑草稿':book?'图书':'衣物')+' · '+dateLabel(d)+'</small>'+
    '<small><span data-m52-storage>'+storedLabel+'</span> · '+(ready.length?ready.length+' 张照片（'+ready.map(([,label])=>tx(label)).join('、')+'）':'还未添加照片')+'</small>'+
-   '<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:type==='garment'?'garment':'all'}),'tiny primary'):
+   '<div class="m52-actions">'+(saved?btn('查看原衣物','/wardrobe/items/'+id+'?'+new URLSearchParams({from:'drafts',draftType:garmentScope}),'tiny primary'):
     btn(match?'查看候选':missingBack?'继续拍照':book?'继续录入':'继续确认',missingBack?capture+'&slot=back':details,'tiny primary'))+'</div>'+actions+'</div></article>';
  };
  return head+'<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+

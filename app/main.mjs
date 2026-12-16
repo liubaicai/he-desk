@@ -1,4 +1,4 @@
-import {taskIntakeReturn} from './task-origin.mjs';
+import {taskIntakeReturn,homePendingBack} from './task-origin.mjs';
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
 import {assetOrigin,assetBack,recordPhotoAssetBack} from './asset-origin.mjs';
@@ -333,11 +333,13 @@ function renderPage(scroll=false,m46Selection){
    for(const el of app.querySelectorAll('[data-m52-draft]:not([data-m52-state="saved"])')){
     const job=active.find(j=>j.target===el.dataset.m52Draft);if(!job)continue;
     const type=current.url.searchParams.get('type'),source=['book','garment'].includes(type)?type:'all';
-    const q=new URLSearchParams({fromDraftShelf:source});
+    const q=new URLSearchParams({fromDraftShelf:source}),fromToday=homePendingBack(current.url.searchParams);
+    const scopePrefix=fromToday?'today-':'';
+    if(fromToday)q.set('fromToday','pending');
     if(current.url.searchParams.get('manage')==='1')q.set('draftManage','1');
     const draft=one('drafts',job.target);
-    if(draft?.kind==='books')q.set('draftShelf',source==='book'?'book':'all');
-    if(draft?.kind==='garments'){q.set('from','drafts');q.set('draftType',source==='garment'?'garment':'all');}
+    if(draft?.kind==='books')q.set('draftShelf',scopePrefix+(source==='book'?'book':'all'));
+    if(draft?.kind==='garments'){q.set('from','drafts');q.set('draftType',scopePrefix+(source==='garment'?'garment':'all'));}
     const a=document.createElement('a');a.href='/tasks/'+encodeURIComponent(job.id)+'?'+q;a.innerHTML=icon('observation');
     a.append(document.createTextNode(job.status==='needs_review'?'素材待确认':'查看素材任务'));
     el.dataset.m52State='task';el.replaceChildren(a);
@@ -2270,7 +2272,7 @@ async function click(e){
    const capture=['M10','M21'].includes(current.page.id);
    const id=editDraft||(capture?captureTarget(current.url.searchParams,kind,one).row?.id:current.id);
    if(!shelf||!id||link.getAttribute('aria-busy')==='true')return;
-   const f=garmentDraftReturn&&app.querySelector('#m11-editor'),editor=current.editor;
+   const f=garmentDraftReturn?app.querySelector('#m11-editor'):null,editor=current.editor;
    if(camera.busy||f?.dataset.saving||app.querySelector('#m23-editor[aria-busy="true"]')){pop('正在保存录入资料，请稍等。');return;}
    if(f&&editor){
     const prior=editDraft&&one('drafts',editDraft),saved=isGarmentEditDraft(prior,current.id)?prior:null;

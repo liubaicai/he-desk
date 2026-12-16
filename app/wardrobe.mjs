@@ -127,7 +127,7 @@ export function tryOnDetailLink(path,items,avatar,live,origin,list,detail){
 
 export function wardrobeDraftSource(q){
  const from=q.getAll('from'),scope=q.getAll('draftType');
- return from.length===1&&from[0]==='drafts'&&scope.length===1&&['all','garment'].includes(scope[0])?scope[0]:'';
+ return from.length===1&&from[0]==='drafts'&&scope.length===1&&['all','garment','today-all','today-garment'].includes(scope[0])?scope[0]:'';
 }
 export function wardrobeOriginURL(path,input,overrides={}){
  const href=wardrobeURL(path,input,{batch:'',...overrides});

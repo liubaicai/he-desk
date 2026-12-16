@@ -144,10 +144,13 @@ export function catalogEvidenceContext(params){
 }
 export function bookDraftShelf(params){
  const values=params.getAll('draftShelf');
- return values.length===1&&['book','all'].includes(values[0])?values[0]:'';
+ return values.length===1&&['book','all','today-book','today-all'].includes(values[0])?values[0]:'';
 }
 export function bookDraftShelfBack(shelf,id=''){
- return '/drafts'+(shelf==='book'?'?type=book':'')+(/^[A-Za-z0-9_-]{1,100}$/.test(id)?'#draft-row-'+encodeURIComponent(id):'');
+ const p=new URLSearchParams();
+ if(shelf==='book'||shelf==='today-book')p.set('type','book');
+ if(shelf==='today-book'||shelf==='today-all')p.set('fromToday','pending');
+ return '/drafts'+(p.size?'?'+p:'')+(/^[A-Za-z0-9_-]{1,100}$/.test(id)?'#draft-row-'+encodeURIComponent(id):'');
 }
 export function bookDraftShelfLink(path,shelf){
  return shelf?path+(path.includes('?')?'&':'?')+new URLSearchParams({draftShelf:shelf}):path;

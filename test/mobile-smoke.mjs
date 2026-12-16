@@ -3611,6 +3611,13 @@ try{
  assert(await js('document.querySelector(".m52-count").textContent.startsWith("图书 ")'));
  assert(await js('[...document.querySelectorAll(".m52-row time")].every(e=>Number.isFinite(Date.parse(e.dateTime))&&e.title==="北京时间")'));
  assert(await js('!document.querySelector("main").textContent.includes("蓝色开衫")&&[...document.querySelectorAll(".m52-row a")].some(a=>a.pathname.endsWith("/matches"))'));
+ await open('/drafts?type=book&fromToday=pending','动物朋友');
+ const beforeBookDraftReturn52=(await fetch(origin+'/api/records').then(r=>r.json())).drafts.find(x=>x.id==='m52-book');
+ await click('#draft-row-m52-book .m52-actions a.primary');
+ await wait('location.pathname==="/books/drafts/m52-book/matches"&&!!document.querySelector(".m22-back")');
+ await click('.m22-back');
+ await wait('location.pathname==="/drafts"&&new URLSearchParams(location.search).get("fromToday")==="pending"&&location.hash==="#draft-row-m52-book"');
+ assert.deepEqual((await fetch(origin+'/api/records').then(r=>r.json())).drafts.find(x=>x.id==='m52-book'),beforeBookDraftReturn52);
  await open('/drafts?type=garment','蓝色开衫');
  await putHome('drafts','m52-shirt',{...d52,name:'另一页刚改的蓝色开衫'});
  await js('window.confirm=()=>true');await click('#draft-row-m52-shirt .m52-row-menu summary');await click('[data-action=delete-draft][data-value=m52-shirt]');

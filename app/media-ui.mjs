@@ -128,6 +128,7 @@ function taskDraftBack(u,j){
  const query=new URLSearchParams();
  if(mode!=='all')query.set('type',mode);
  if(u.searchParams.getAll('draftManage').length===1&&u.searchParams.get('draftManage')==='1')query.set('manage','1');
+ if(homePendingBack(u.searchParams))query.set('fromToday','pending');
  const matches=j.targetAvailable&&(mode==='all'||j.draftKind===(mode==='book'?'books':'garments'));
  const anchor=matches&&/^[A-Za-z0-9_-]{1,100}$/.test(j.target)?'#draft-row-'+encodeURIComponent(j.target):'';
  return '/drafts'+(query.size?'?'+query:'')+anchor;
