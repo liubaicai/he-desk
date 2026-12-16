@@ -141,6 +141,11 @@ export function shelfCheckContext(params){
  if(source.size)q.set('shelfIntake',source);
  return q;
 }
+export function bookIntakeReturn(params){
+ const managed=bookManagementCheckParams(params);
+ if(managed)return '/books'+(managed.size?'?'+managed:'');
+ return shelfEntryReturn(params);
+}
 export function bookDraftContinuationLink(path,params,draft){
  const shelf=bookDraftShelf(params);
  if(shelf){
@@ -151,6 +156,11 @@ export function bookDraftContinuationLink(path,params,draft){
  if(wish&&draft?.wishlistId===wish.id){
   const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})});
   return path+(path.includes('?')?'&':'?')+query;
+ }
+ const managed=draft?.kind==='books'&&bookManagementCheckParams(params);
+ if(managed){
+  const to=new URL(path,'https://local.invalid');to.searchParams.set('fromBookManagement',managed);
+  return to.pathname+to.search+to.hash;
  }
  const shelfReturn=draft?.kind==='books'&&shelfEntryReturn(params);
  if(!shelfReturn)return path;
