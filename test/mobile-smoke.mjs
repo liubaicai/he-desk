@@ -3030,6 +3030,15 @@ try{
  let signedCSV='';
  for(let i=0;i<36&&!signedCSV;i++){try{signedCSV=await readFile(join(downloads,'小鲸成长屋-流水-'+beijingDay+'.csv'),'utf8');}catch{await nap(80);}}
  assert(signedCSV.includes('"m34-old:refund","m34-old","2026-12-08","退款","图书","小熊绘本套装","淘宝","-2500"')&&!signedCSV.includes('m34-new:payment'),'m34 CSV must follow the active signed filter');
+ const beforeM34Clear=await js('Object.fromEntries([...new URLSearchParams(location.search)].filter(([k])=>k!=="q"))');
+ const beforeM34ClearData=await fetch(growthOrigin+'/api/records').then(r=>r.json());
+ await click('.m34-clear-search');
+ await wait('!!document.querySelector("#m34-q")&&!document.querySelector("#m34-q").value');
+ assert.deepEqual(await js('Object.fromEntries(new URLSearchParams(location.search))'),beforeM34Clear);
+ assert.deepEqual(await js(amounts34),[['m34-old:refund','-2500']]);
+ assert.deepEqual(await fetch(growthOrigin+'/api/records').then(r=>r.json()),beforeM34ClearData);
+ await fill('#m34-q','淘宝');await js('document.querySelector(".m34-search").requestSubmit()');
+ await wait('new URLSearchParams(location.search).get("q")==="淘宝"');
  await click('.m34-range summary');await fill('input[name=month]','2026-11');
  await click('.m34-date-form button[value=month]');await wait('new URL(location.href).searchParams.get("from")==="2026-11-01" && document.querySelector(".m34-empty")');
  await click('.m34-types a[href*="type=payment"]');await wait('location.search.includes("type=payment")');

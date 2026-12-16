@@ -2052,8 +2052,9 @@ function purchaseLedger({url:u,canEdit,canExport}){
   ${media('decorations/m34-shelf-original.webp','m34-art')}${media('decorations/m34-whale-frame-original.webp','m34-whale-frame')}</header>`;
  const total=(label,score,k)=>`<div><b>${label}</b><strong data-m34-${k}="${f.invalid?'':score}">${f.invalid?'·':shownYuan(score)}</strong></div>`;
  const counts=`<section class="m34-total" aria-label="筛选结果合计">${total('实付',stats.paid,'paid')}${total('退款',stats.refund,'refund')}${total('净投入',stats.net,'net')}</section>`;
+ const clearSearch=new URL(u);clearSearch.searchParams.delete('q');
  const controls=`<section class="m34-filter" aria-label="筛选流水">
-  <form data-form="m34-search" role="search" class="m34-search"><label class="visuallyhidden" for="m34-q">搜索物品或渠道</label><input id="m34-q" name="q" type="search" maxlength="140" value="${tx(f.q)}" placeholder="搜索物品或渠道（如：绘本、淘宝）"><button type="submit" aria-label="搜索">${icon('search')}</button></form>
+  <form data-form="m34-search" role="search" class="m34-search"><label class="visuallyhidden" for="m34-q">搜索物品或渠道</label>${f.q?`<a class="m34-clear-search" href="${tx(clearSearch.pathname+clearSearch.search)}" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>`:''}<input id="m34-q" name="q" type="search" maxlength="140" value="${tx(f.q)}" placeholder="搜索物品或渠道（如：绘本、淘宝）"><button type="submit" aria-label="搜索">${icon('search')}</button></form>
   <div class="m34-cats" aria-label="分类">${tab('全部',{category:'',...(f.type==='gift'?{type:'all'}:{})},!f.category&&f.type!=='gift')}
    ${ledgerCategories.map(c=>tab(c,{category:c},f.category===c)).join('')}${tab('礼物',{type:f.type==='gift'?'all':'gift'},f.type==='gift')}</div>
   <div class="m34-types">${['all','payment','refund'].map(k=>tab({all:'全部流水',payment:'只看付款',refund:'只看退款'}[k],{type:k},f.type===k)).join('')}</div>

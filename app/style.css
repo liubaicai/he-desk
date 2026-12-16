@@ -2888,6 +2888,8 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m34-search button,.m34-search input{min-height:44px}
 .m34-search button{min-width:44px}
 .m34-search input{font-size:16px}
+.m34-clear-search{height:44px;min-width:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;color:#694c3c;text-decoration:none;font-size:21px;line-height:1}
+.m34-search:has(.m34-clear-search) input::-webkit-search-cancel-button{display:none}
 :is(.m34-cats,.m34-types) a{position:relative;min-height:44px;border-radius:6px;isolation:isolate}
 .m34-types a{min-width:44px}
 :is(.m34-cats,.m34-types) a:is(a,.on){background:none}
