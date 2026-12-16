@@ -1,6 +1,6 @@
 import {garmentSizeChoices} from '../app/cover-ocr.mjs';
 import {assetRecordSource,recordPhotoAssetBack} from '../app/asset-origin.mjs';
-import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL} from '../app/wardrobe.mjs';
+import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL,garmentSearchMatcher} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resume.mjs';
@@ -12,6 +12,18 @@ import {createApp} from '../app/server.mjs';
 import {assetDir,baseRevision,baseHash,templateSpec,resolveModel} from '../app/model-spec.mjs';
 import {transactionQuery,transactionReturn,purchaseTransactions} from '../app/ledger.mjs';
 import {spend} from '../app/store.mjs';
+
+test('wardrobe centimetre searches match the primary garment size without matching 190',()=>{
+ const basic={name:'小熊外套',size:'90'},compound={name:'小熊外套',size:'90/52 A'},other={name:'小熊外套',size:'190cm'};
+ for(const q of ['90cm','９０ ＣＭ','90 厘米','小熊 90cm']){
+  const match=garmentSearchMatcher(q);
+  assert(match(basic));assert(match(compound));assert(!match(other));
+ }
+ assert(!garmentSearchMatcher('外套 90 厘米')({name:'休闲裤',size:'90'}));
+ assert(garmentSearchMatcher('90cm')({name:'90cm围巾'}));
+ assert(!garmentSearchMatcher('90cm')({name:'190cm围巾'}));
+ assert(garmentSearchMatcher('棉 外套')({name:'小熊外套',material:'棉'}));
+});
 
 test('label size candidates normalize explicit height units but ignore unrelated measurements',()=>{
  assert.deepEqual(garmentSizeChoices(['90 CM','尺碼：９０厘米','ＳＩＺＥ：１００ ＣＭ','号型 110 / 56 A']),['90','100','110/56A']);
