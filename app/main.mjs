@@ -5625,7 +5625,9 @@ document.addEventListener('toggle',e=>{
  // Maintain one current reminder even if the browser does not group details by name.
  if(e.target.open)for(const other of main.querySelectorAll('[data-alert-card][open]'))if(other!==e.target)other.open=false;
  const selected=main.querySelector('[data-alert-card][open]'),button=main.querySelector('.m19-done');
- if(button){button.hidden=selected?.dataset.alertState!=='pending';button.dataset.value=selected?.dataset.alertId||'';}
+ const current=main.querySelector('[data-m19-current]'),pending=selected?.dataset.alertState==='pending',title=selected?.dataset.alertTitle||'';
+ if(button){button.hidden=!pending;button.dataset.value=selected?.dataset.alertId||'';button.setAttribute('aria-label',pending&&title?'标记「'+title+'」已处理':'标记当前提醒已处理');}
+ if(current){current.hidden=!button||!pending||!title;current.textContent=current.hidden?'':'只处理「'+title+'」。 ';}
 },true);
 document.addEventListener('change',e=>{
  const forecast=e.target.form;

@@ -2382,7 +2382,7 @@ function remindersPage({url:u,canEdit=true}){
   const s=x.stats,tag=x.kind==='size'?'尺码':x.kind==='laundry'?'洗护影响':x.type==='temporary'?'暂不可穿':'库存短缺';
   const title=x.kind==='laundry'?'暂时不够穿':x.title;
   const summary=x.kind==='laundry'?x.category+' · 待洗或晾晒 '+s.dirty+' 件':x.kind==='size'?x.summary:'可穿 '+s.ready+' 件 · 最低 '+s.target+' 件';
-  return `<details name="m19-cards" class="m19-card kind-${x.kind}" data-alert-card data-alert-id="${x.id}" data-alert-state="${x.state}" data-alert-fp="${tx(x.fingerprint)}" ${x===first?'open':''}>
+  return `<details name="m19-cards" class="m19-card kind-${x.kind}" data-alert-card data-alert-id="${x.id}" data-alert-title="${tx(x.title)}" data-alert-state="${x.state}" data-alert-fp="${tx(x.fingerprint)}" ${x===first?'open':''}>
    <summary>${art(x)}<span class="m19-summary"><span class="m19-title"><b>${tx(title)}</b><small>${tag}</small></span><span class="m19-sub">${tx(summary)}</span></span>${icon('chevron-down')}</summary>
    <div class="m19-card-body">
     <div class="m19-evidence">${art(x,true)}<div>
@@ -2397,8 +2397,8 @@ function remindersPage({url:u,canEdit=true}){
  }).join('');
  return head+`<div class="m19-tabs" aria-label="提醒状态">${tabs(states,'status',status)}</div>`+
  (rows.length?'<div class="m19-cards">'+cards+'</div>':blank('当前没有这类提醒',btn('查看全部提醒','/reminders','tiny')))+
- (rows.length&&canEdit?`<button class="btn primary m19-done" type="button" data-action="alert-handled" data-value="${first.id}"${first.state==='pending'?'':' hidden'}>✓ 标记当前提醒已处理</button>`:'')+
- '<p class="m19-recalc">ⓘ 处理后重新计算库存</p>'+
+ (rows.length&&canEdit?`<button class="btn primary m19-done" type="button" data-action="alert-handled" data-value="${first.id}" aria-label="标记「${tx(first.title)}」已处理"${first.state==='pending'?'':' hidden'}>✓ 标记当前提醒已处理</button>`:'')+
+ `<p class="m19-recalc"><span data-m19-current role="status"${rows.length&&canEdit&&first.state==='pending'?'':' hidden'}>${rows.length&&canEdit&&first.state==='pending'?'只处理「'+tx(first.title)+'」。 ':''}</span>ⓘ 处理后重新计算库存</p>`+
  `<details class="m19-types"${type!=='all'?' open':''}><summary>按类型筛选 · ${typeLabel}</summary><div class="chips">${tabs(types,'type',type)}</div></details>`+
  (demo()?'<p class="m19-demo">M19 · 演示数据</p>':'');
 }
