@@ -2322,8 +2322,9 @@ async function click(e){
    return;
   }
   const weatherHelp=link.hasAttribute('data-m18-weather-help');
-  if((weatherHelp||link.hasAttribute('data-m18-mode'))&&context.page?.id==='M18'){
-   if(!weatherHelp&&new URL(link.href).searchParams.get('plan')===context.url.searchParams.get('plan'))return;
+  const weatherMode=link.hasAttribute('data-m18-mode');
+  if((weatherHelp||weatherMode||link.hasAttribute('data-m18-preview'))&&context.page?.id==='M18'){
+   if(weatherMode&&new URL(link.href).searchParams.get('plan')===context.url.searchParams.get('plan'))return;
    const weather=app.querySelector('form[data-form=weather]');
    if(weather?.dataset.saving){pop('正在保存手填天气，请稍等。');return;}
    if(hasM18Edits(weather)){
@@ -2345,7 +2346,17 @@ async function click(e){
  if(a.startsWith('family-'))return familyAction(a,b,v);
  if(a.startsWith('media-'))return mediaAction(a,v,b);
  switch(a){
-  case 'back':if(context.page?.id==='M16'&&/^\/outfits(?:\?[^#\\]*)?$/.test(v||''))go(v);else if(history.state?.internal)history.back();else go(context.page?.id==='M16'?'/outfits':'/today');break;
+  case 'back':{
+   if(context.page?.id==='M18'){
+    const weather=app.querySelector('form[data-form=weather]');
+    if(weather?.dataset.saving){pop('正在保存手填天气，请稍等。');break;}
+    if(hasM18Edits(weather)&&!confirm('当前天气条件还没保存，要放弃本次修改吗？'))break;
+   }
+   if(context.page?.id==='M16'&&/^\/outfits(?:\?[^#\\]*)?$/.test(v||''))go(v);
+   else if(history.state?.internal)history.back();
+   else go(context.page?.id==='M16'?'/outfits':'/today');
+   break;
+  }
   case 'm48-search-toggle':{
    const form=app.querySelector('#m48-search');
    if(context.page?.id!=='M48'||!form)break;

@@ -2278,7 +2278,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
  `<div class="m18-mode-block"><div class="m18-modes" role="navigation" aria-label="天气查看范围"><a href="/weather" data-m18-mode="today" ${plan?'':'aria-current="page"'}>今天的条件</a><a href="/weather?plan=1" data-m18-mode="plan" ${plan?'aria-current="page"':''}>未来出行计划</a></div>
  ${weatherForecastEnabled?`<section class="m18-forecast"><div class="m18-no-hours">${control('查看逐时预报','weather-forecast','','tiny m18-forecast-query')}<span>需要时再查询</span></div>
   <small>只发送所选城市的粗略中心坐标和日期，不读取定位。</small><p class="m18-forecast-status" data-m18-forecast-status aria-live="polite" hidden></p>
-  <div data-m18-forecast-result></div></section>`:'<div class="m18-no-hours"><span>逐时预报未接通</span><a href="/weather?example=1" aria-label="看预报演示（非实况）">看演示 ›</a></div>'}</div>`}
+  <div data-m18-forecast-result></div></section>`:'<div class="m18-no-hours"><span>逐时预报未接通</span><a href="/weather?example=1" data-m18-preview aria-label="看预报演示（非实况）">看演示 ›</a></div>'}</div>`}
  <form class="m18-form" data-form="weather" data-id="${plan?'plan':'home'}" data-home-rev="${state.weather?state.weather._rev??1:0}" data-plan-rev="${state.weatherPlan?state.weatherPlan._rev??1:0}" data-date="${tx(initially)}" data-period="${tx(w?.period||'all')}" data-city="${tx(String(city).trim())}">
   <fieldset class="m18-fields"${edit?'':' disabled'}>
    <section class="m18-outing">
@@ -2297,7 +2297,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
   </fieldset>
  </form>
  ${example?'<p class="m18-caption">M18 · 演示数据，不会用于实际穿搭 · <a href="/weather">返回手填</a></p>':
-    `<p class="m18-caption">${place==='缓存'&&!w?'手动天气':place+'条件'} · ${plan?'<a href="/weather">查看今天</a>':'<a href="/weather?plan=1">查看出行计划</a>'} · <a data-m18-weather-help href="/help?article=weather&from=weather${plan?'&plan=1':''}#weather">天气说明</a></p>`}
+    `<p class="m18-caption">${place==='缓存'&&!w?'手动天气':place+'条件'} · ${plan?'<a href="/weather" data-m18-mode="today">查看今天</a>':'<a href="/weather?plan=1" data-m18-mode="plan">查看出行计划</a>'} · <a data-m18-weather-help href="/help?article=weather&from=weather${plan?'&plan=1':''}#weather">天气说明</a></p>`}
  ${!edit&&!example?note('仅可查看。家庭编辑成员可以生成建议。'):''}`+
  (current?card(`<p class="m18-status" data-m18-saved-advice hidden>旧建议 · ${tx(w.city)} · ${tx(storedPeriod)} · ${tx(w.temp)}℃ · ${tx(w.space||'室外')} · ${tx(w.minutes||60)}分钟。条件已改，重新生成后可操作。</p><h2 id="m18-suggestion-title" tabindex="-1">从衣柜选这套</h2><div class="stack">${current.rows.map(({item:g,category,alternatives})=>`<div class="item">${img(g.photo,'','cover')||'<span class="cover no-photo">衣物</span>'}<div class="grow"><b>${tx(g.name)}</b><p class="muted">${tx(category)} · ${tx(g.weight||'厚薄待核实')}</p></div>${alternatives.length?control('换一件','weather-pick',category,'tiny m18-advice-action'):''}</div>`).join('')}${current.missing.length?note('缺少可穿单品：'+tx(current.missing.join('、')),'/wardrobe/items'):''}</div>
  <details class="manual-weather" open><summary>为什么这样搭</summary><ul>${current.reasons.map(x=>'<li>'+tx(x)+'</li>').join('')}</ul></details>
