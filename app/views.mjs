@@ -1117,7 +1117,12 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  };
  const unknown=missing==null||pendingNames>0||pendingLinks>0;
  const incomplete=total!=null&&!pendingNames&&pendingLinks?'有册目尚未关联在册藏书，查重结果可能不完整':gapNote;
- const gaps=Array.from({length:Math.min(missing||0,3)},(_,i)=>`<div class="m25-member m25-gap"><div class="m25-row">${art('', '')}<span><b>第${members.length+i+1}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>${canEdit?`<a class="arrow" href="${tx(href('edit')+'#m25-manage')}" aria-label="补充册目">›</a>`:''}</div></div>`).join('');
+ const gaps=Array.from({length:Math.min(missing||0,3)},(_,i)=>{
+  const index=members.length+i+1;
+  const body=`${art('', '')}<span><b>第${index}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>`;
+  const row=canEdit?`<a class="m25-row" href="${tx(href('edit')+'#m25-manage')}" aria-label="第${index}册待补充，打开册目管理">${body}<span class="arrow" aria-hidden="true">›</span></a>`:`<div class="m25-row">${body}</div>`;
+  return `<div class="m25-member m25-gap">${row}</div>`;
+ }).join('');
  const titleEdit=booksURL('/books/'+encodeURIComponent(id)+'/edit',q,{from:bookListOrigin(q),batch:''});
  const editionOption=x=>[x.name,x.edition||x.isbn||'编号 '+x.id.slice(-6)].filter(Boolean).join(' · ');
  const placement=x=>String(x.position||'').trim();
