@@ -2,7 +2,7 @@ import {injectCover} from './cover-image.mjs';
 import {injectBarcode} from './isbn-image.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtemp,readFile,rm,writeFile,mkdir} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,rm,writeFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createApp} from '../app/server.mjs';
@@ -3026,9 +3026,15 @@ try{
  await click('.m34-cats a[href*="category=%E5%9B%BE"]');
  await wait('new URL(location.href).searchParams.get("q")==="淘宝" && new URL(location.href).searchParams.get("category")==="图书"');
  assert.deepEqual(await js(amounts34),[['m34-old:refund','-2500']]);
+ const ledgerFilesBefore=new Set(await readdir(downloads));
  await click('[data-action=m34-export]');
  let signedCSV='';
- for(let i=0;i<36&&!signedCSV;i++){try{signedCSV=await readFile(join(downloads,'小鲸成长屋-流水-'+beijingDay+'.csv'),'utf8');}catch{await nap(80);}}
+ for(let i=0;i<36&&!signedCSV;i++){
+  const fresh=(await readdir(downloads)).find(name=>!ledgerFilesBefore.has(name)&&/^小鲸成长屋-流水-\d{4}-\d{2}-\d{2}\.csv$/.test(name));
+  if(fresh)try{signedCSV=await readFile(join(downloads,fresh),'utf8');}catch{}
+  if(!signedCSV)await nap(80);
+ }
+ assert(signedCSV,'m34 must download a new dated CSV even when the suite crosses midnight');
  assert(signedCSV.includes('"m34-old:refund","m34-old","2026-12-08","退款","图书","小熊绘本套装","淘宝","-2500"')&&!signedCSV.includes('m34-new:payment'),'m34 CSV must follow the active signed filter');
  const beforeM34Clear=await js('Object.fromEntries([...new URLSearchParams(location.search)].filter(([k])=>k!=="q"))');
  const beforeM34ClearData=await fetch(growthOrigin+'/api/records').then(r=>r.json());
