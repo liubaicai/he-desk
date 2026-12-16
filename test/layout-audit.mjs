@@ -1,4 +1,5 @@
-import {readFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
 
 // Opt-in read-only check on the synthetic browser smoke path. Do not treat a
 // first rendered state as phone, design, keyboard, modal, or flow acceptance.
@@ -7,6 +8,21 @@ export async function createLayoutAudit({command,evaluate}){
  const routes=specs.flatMap(page=>page.routes.map(path=>({id:page.id,path,parts:path.split('/')})))
   .sort((a,b)=>a.path.includes(':')-b.path.includes(':'));
  const seen=new Map();
+ const picturePath=process.env.HE_LAYOUT_AUDIT_SCREENSHOTS;
+ const pictureDir=picturePath?resolve(picturePath):'';
+ if(pictureDir)await mkdir(pictureDir,{recursive:true});
+ const captures=new Set();
+ async function capture(id,width){
+  if(!pictureDir||width!==390||captures.has(id))return;
+  await evaluate(`(async()=>{
+   const visible=[...document.images].filter(img=>{const r=img.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;});
+   await Promise.race([Promise.allSettled([document.fonts?.ready,...visible.map(img=>img.decode())]),new Promise(done=>setTimeout(done,220))]);
+   return true;
+  })()`);
+  const picture=await command('Page.captureScreenshot',{format:'jpeg',quality:81});
+  await writeFile(join(pictureDir,id+'-390.jpg'),Buffer.from(picture.data,'base64'));
+  captures.add(id);
+ }
  const measure=()=>evaluate(`(()=>{
   const main=document.querySelector('main');
   const scroller=e=>{for(let p=e.parentElement;p&&p!==main;p=p.parentElement){
@@ -42,9 +58,10 @@ export async function createLayoutAudit({command,evaluate}){
    const [width,height,y]=await evaluate('[innerWidth,innerHeight,scrollY]');
    if(width!==320&&width!==390)return;
    const next=width===320?390:320,results=[await measure()];
+   await capture(page.id,width);
    try{
     await command('Emulation.setDeviceMetricsOverride',{width:next,height:next===320?720:844,deviceScaleFactor:1,mobile:true});
-    results.push(await measure());
+    results.push(await measure());await capture(page.id,next);
     await command('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:true});
     results.push(await measure());
    }finally{
@@ -55,7 +72,7 @@ export async function createLayoutAudit({command,evaluate}){
   },
   report(){
    const measured=[...seen.values()].filter(p=>new Set(p.results.map(x=>x.viewport)).size===3);
-   return {widths:[320,360,390],measuredPages:measured.length,registeredPages:specs.length,
+   return {widths:[320,360,390],measuredPages:measured.length,registeredPages:specs.length,...(pictureDir?{captureWidth:390,capturedPages:[...captures].sort()}:{}),
     notMeasured:specs.map(p=>p.id).filter(id=>!measured.some(m=>m.id===id)),
     overflow:measured.filter(p=>p.results.some(r=>r.document>r.viewport+1||r.spillingControls>0))
      .map(p=>({id:p.id,route:p.route,results:p.results.map(({touch,...r})=>r)})),
