@@ -1775,10 +1775,10 @@ function growthTimeline({url:u,canEdit}){
  const mast=`<header class="m33-head"><a href="/growth" aria-label="返回成长树">${icon('back')}</a>
  <div><p>${media('decorations/decoration-whale.svg')}小鲸成长屋</p><h1>成长回忆</h1></div>${bookArt}</header>`;
  const choices=`<div class="m33-tools">
- <details class="m33-month"><summary>${m29Glyph('date')}<span>${monthLabel(month)}</span>${icon('chevron-down')}</summary>
+ <details class="m33-month" name="m33-timeline-filter"><summary>${m29Glyph('date')}<span>${monthLabel(month)}</span>${icon('chevron-down')}</summary>
  <form data-form="growth-month" class="m33-time-pick">${nativeMonthField('选择月份','成长回忆月份',month)}<button class="btn" type="submit">查看</button>
  ${month?btn('所有月份',refine('month',''),'m33-clear-month'):''}</form></details>
- <details class="m33-topics"><summary>${media('decorations/decoration-leaf.svg')}${tx(tag||'主题筛选')}${icon('chevron-down')}</summary>
+ <details class="m33-topics" name="m33-timeline-filter"><summary>${media('decorations/decoration-leaf.svg')}${tx(tag||'主题筛选')}${icon('chevron-down')}</summary>
  <div class="m33-topic-options">${['',...growthThemes].map(t=>`<a href="${tx(refine('tag',t))}"${t===tag?' aria-current="true"':''}>${tx(t||'全部主题')}</a>`).join('')}</div></details></div>
  <div class="m33-types" aria-label="记录类型">${pick('all','全部')}${pick('reading','共读')}${canEdit?pick('observation','生活观察'):''}</div>`;
  const row=e=>{

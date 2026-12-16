@@ -38,7 +38,7 @@
 | M30 共读记录详情与编辑 | [原稿](../assets/design/mobile/pages/m30-reading-entry.png) | [M30 · 共读页首恢复原稿的叶片](mobile-reading-header-original-leaves-preview.jpg) |
 | M31 成长节点详情 | [原稿](../assets/design/mobile/pages/m31-growth-node.png) | [自然观察状态叶片](mobile-growth-status-leaves-original-preview.jpg)；[成长节点页首原稿对照](mobile-growth-header-matched-preview.jpg)；[页脚原稿对照](mobile-growth-footer-preview.jpg)。 |
 | M32 家长观察详情与编辑 | [原稿](../assets/design/mobile/pages/m32-observation.png) | [记录状态图标改前改后](mobile-observation-status-marks-original-preview.jpg)；[自然观察进入原记录的跨页验证](mobile-natural-observation-preview.jpg)；[早期观察编辑对照](mobile-observation-preview.jpg)。 |
-| M33 成长回忆时间线 | [原稿](../assets/design/mobile/pages/m33-growth-timeline.png) | [时间线页首原稿对照](mobile-growth-drafts-help-matched-preview.jpg)。 [月份选择改前改后](mobile-growth-month-picker-zh-preview.jpg)。 |
+| M33 成长回忆时间线 | [原稿](../assets/design/mobile/pages/m33-growth-timeline.png) | [时间线页首原稿对照](mobile-growth-drafts-help-matched-preview.jpg)。 [月份选择改前改后](mobile-growth-month-picker-zh-preview.jpg)。 [筛选弹层改前改后](mobile-growth-filter-panels-preview.jpg)。 |
 | M34 购买与退款流水 | [原稿](../assets/design/mobile/pages/m34-transactions.png) | [流水页首与筛选触区原稿对照](mobile-ledger-touch-matched-preview.jpg)。 [月份选择改前改后](mobile-transactions-month-picker-zh-preview.jpg)。 [起止日改前改后](mobile-transactions-date-range-zh-preview.jpg)。 [跨年同日明细改前改后](mobile-transactions-cross-year-preview.jpg)。 |
 | M35 购买记录新增与编辑 | [原稿](../assets/design/mobile/pages/m35-purchase-editor.png) | [M35：购买保存等回执时不再接受会被丢掉的编辑](mobile-purchase-pending-save-preview.jpg) |
 | M36 购买详情与退款 | [原稿](../assets/design/mobile/pages/m36-purchase-detail.png) | [M36：退款等待保存时保留实际提交金额](mobile-refund-pending-save-preview.jpg) [退款日期改前改后](mobile-refund-date-picker-zh-preview.jpg)。 |
