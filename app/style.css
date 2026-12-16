@@ -1564,7 +1564,11 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m30-end-art img{display:block;width:clamp(72px,22vw,96px);height:auto;object-fit:contain}
 .m30-readout{margin:0;display:grid;gap:5px;background:#fff8ee;border:1px solid #eddfce;border-radius:12px;padding:8px 11px}.m30-readout>div{display:grid;grid-template-columns:7em 1fr;border-bottom:1px solid #eee0d0;padding:4px 0}.m30-readout>div:last-child{border-bottom:0}.m30-readout dt{font-weight:700}.m30-readout dd{margin:0;overflow-wrap:anywhere;color:#624e44}
 .m30-note p{white-space:pre-wrap;overflow-wrap:anywhere}
-.m30-brand{display:flex;align-items:center;gap:2px}.m30-brand img:first-child{width:22px;height:23px;object-fit:contain}.m30-brand img:last-child{flex:1;min-width:0}
+.m30-brand{display:flex;align-items:center;justify-content:flex-end;min-width:0}
+.m30-brand .m30-original-wordmark{width:100%;height:auto;max-height:34px;object-fit:contain}
+.m30-live-wordmark{display:none;color:#234f60;line-height:1.15;text-align:right}
+[data-scale="large"] .m30-brand .m30-original-wordmark{display:none}
+[data-scale="large"] .m30-live-wordmark{display:block;overflow-wrap:anywhere}
 .m30-book [data-action=m30-source]{border:0;background:transparent;padding:1px 0;color:#655544;font-size:10px;border-bottom:1px dotted #a88a72;text-align:left}
 .m30-datebox{min-height:33px;position:relative;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid #e5d6c7;border-radius:16px;background:#fffaf2;padding:2px 10px;color:#3b3c36}
 .m30-datebox:focus-within{outline:2px solid #317c93;outline-offset:1px}

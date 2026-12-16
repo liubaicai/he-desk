@@ -1688,7 +1688,7 @@ function reading({id,url:u,canEdit=true,canExport=false}){
  const fromSet=originBook&&bookSetReadingReturn(q,originBook,key=>one('books',key));
  const fromShelf=!id&&u.pathname==='/reading-logs/new'?shelfEntryReturn(q):'';
  const back=fromAssets||growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromSet||fromCatalog||fromToday||fromRecommendation||fromShelf||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
- const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':'返回'}">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
+ const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':'返回'}">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${img(A+'decorations/m30-reading-wordmark-original.webp','小鲸成长屋','m30-original-wordmark')}<b class="m30-live-wordmark">小鲸成长屋</b></span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
  const source=known||(r?.editionId?'borrowed':r?'owned':requested&&Object.hasOwn(readingSources,requested)?requested:externalRoute?'':'owned');
