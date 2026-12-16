@@ -1724,14 +1724,27 @@ function showOutfitPicker(e,slot){
  sheet.querySelector('[data-m15-search]')?.focus({preventScroll:true});
 }
 async function openOutfitPicker(b,slot){
- const current=context,e=current.outfitEditor;
- if(!e||e.busy||b.disabled||userFlow.session.account?.role==='viewer')return;
- readOutfitFields(e);b.disabled=true;
+ const current=context,e=current.outfitEditor,session=userFlow.session;
+ if(!e||e.busy||b.disabled||session.account?.role==='viewer')return;
+ e.pickRequest?.abort();
+ const request=new AbortController();e.pickRequest=request;
+ const timer=setTimeout(()=>request.abort(),8000);
+ const active=()=>context===current&&userFlow.session===session&&e.pickRequest===request&&!e.busy;
+ readOutfitFields(e);b.disabled=true;b.setAttribute('aria-busy','true');
  try{
-  await refreshOutfits();if(context!==current||e.busy)return;
+  await refreshOutfits(active,request.signal);if(!active())return;
+  readOutfitFields(e);
   showOutfitPicker(e,slot);
- }catch(x){if(context===current){e.issue='没能核对当前衣柜，请重试。';placeOutfitNotice(e);}}
- finally{b.disabled=false;}
+ }catch{
+  if(active()){
+   const message='暂时读不到衣柜，当前搭配和输入仍保留。请重新选择。';
+   if(e.stale)pop(message);
+   else{e.issue=message;placeOutfitNotice(e);}
+  }
+ }finally{
+  clearTimeout(timer);if(e.pickRequest===request)delete e.pickRequest;
+  b.disabled=false;b.removeAttribute('aria-busy');
+ }
 }
 function pickOutfitPiece(id,confirmed=false){
  const e=context.outfitEditor;
