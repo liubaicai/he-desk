@@ -701,6 +701,26 @@ let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 app.addEventListener('error',e=>{
  const failed=e.target;
+ const observationPhoto=failed.matches?.('img')&&failed.closest('.m32-photo-zoom');
+ if(observationPhoto){
+  const status=document.createElement('span'),focused=document.activeElement===observationPhoto;
+  status.className='m32-preview-unavailable';
+  status.textContent='观察照片暂不可用';
+  observationPhoto.replaceWith(status);
+  if(focused)app.querySelector('.m32-head>a')?.focus({preventScroll:true});
+  return;
+ }
+ if(failed.matches?.('img.m33-thumb')){
+  const failedThumb=document.createElement('span'),label=document.createElement('small');
+  const observation=!!failed.closest('.m33-observed');
+  failedThumb.className='m33-thumb m33-thumb-unavailable';
+  failedThumb.innerHTML=icon(observation?'camera':'book-open');
+  label.textContent=observation?'观察照片暂不可用':'封面暂不可用';
+  failedThumb.append(label);
+  const link=failed.closest('.m33-image');
+  if(link)link.setAttribute('aria-label',(link.getAttribute('aria-label')||'查看成长记录')+'，'+label.textContent);
+  failed.replaceWith(failedThumb);return;
+ }
  if(!failed.matches?.('img.m53-cover,img.m54-cover'))return;
  const cover=document.createElement('span'),label=document.createElement('small');
  cover.className=failed.className+' catalog-cover-placeholder';

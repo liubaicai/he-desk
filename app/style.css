@@ -1737,6 +1737,10 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m33-badge img{width:16px;height:16px;object-fit:contain}.m33-badge .arrow{font-size:15px;line-height:1}
 .m33-entry-body{display:grid;grid-template-columns:minmax(72px,34%) minmax(0,1fr);gap:9px;min-height:88px}.m33-entry-body.no-photo{grid-template-columns:minmax(0,1fr);min-height:62px}
 .m33-image{min-width:0;aspect-ratio:1.13;align-self:start;background:#f6e8d9;border-radius:11px;overflow:hidden;box-shadow:0 2px 5px #8b5d4930}.m33-thumb{width:100%;height:100%;object-fit:cover}.m33-reading .m33-thumb{object-fit:contain}
+.m33-thumb-unavailable{display:grid;place-content:center;justify-items:center;gap:4px;padding:5px;color:#6a5144;text-align:center}
+.m33-thumb-unavailable>small{font-size:clamp(11px,3.05vw,14px);line-height:1.2;overflow-wrap:anywhere}
+.m33-thumb-unavailable>.icon{width:19px;height:19px}
+
 .m33-copy{min-width:0}.m33-detail{display:flex;gap:3px;justify-content:space-between;align-items:center;min-height:29px}.m33-detail h3{font-size:clamp(14px,4.1vw,19px);font-weight:900;overflow-wrap:anywhere;line-height:1.24;color:#5a392c}
 .m33-copy p{font-size:clamp(11px,3.25vw,14px);line-height:1.32;color:#735846;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:1px 0 3px}
 .m33-count{display:inline-block;background:#fae8d9;color:#a36146;border-radius:12px;padding:1px 6px;font-size:11px;font-weight:760}
@@ -2797,6 +2801,9 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m32-photo-zoom,.m32-read .m32-photo-zoom.btn{display:block;width:100%;min-height:0;padding:0;background:transparent;border:0;border-radius:9px;cursor:zoom-in}
 .m32-photo-frame>.m32-photo-zoom{height:100%}
 .m32-photo-zoom:focus-visible{outline:2px solid #32768b;outline-offset:-3px}
+.m32-preview-unavailable{display:grid;place-items:center;min-height:44px;padding:5px;background:#f1e7d9;color:#654f42;border-radius:9px;text-align:center;font-size:13px}
+.m32-photo-frame .m32-preview-unavailable{width:100%;height:100%;font-size:11px}
+
 
 .m33-entry[id]{scroll-margin-top:12px}
 .m33-entry.m33-returned{outline:2px solid #91aea3;outline-offset:2px;border-radius:14px}
