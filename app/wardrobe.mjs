@@ -132,15 +132,20 @@ export function wardrobePage(rows,input,size=16){
 }
 export const garmentDisposition=g=>g?.lifecycle==='已送人'?'gifted':g?.lifecycle==='已出售'?'sold':g?.lifecycle==='已退货'?'returned':'';
 const wardrobeSearchKey=value=>String(value??'').normalize('NFKC').toLowerCase().trim();
-export function wardrobeQuery(rows,input) {
- const f=Object.fromEntries(garmentFilters.map(k=>[k,String(input.get(k)??'').trim()]));
- const terms=wardrobeSearchKey(f.q.slice(0,140)).split(/\s+/u).filter(Boolean),bay=wardrobeBays.find(b=>b.id===input.get('bay'))?.id||'';
+// The active wardrobe and archived garments intentionally share the same text search,
+ // while each keeps its own visibility, archive-reason and category filters.
+export function garmentSearchMatcher(text){
+ const terms=wardrobeSearchKey(String(text??'').slice(0,140)).split(/\s+/u).filter(Boolean);
  const matchers=terms.map(term=>terms.length>1&&/^\d+$/.test(term)?new RegExp('(?:^|[^0-9])'+term+'(?:$|[^0-9])'):term);
- const matchTerms=g=>{
+ return garment=>{
   if(!terms.length)return true;
-  const fields=[g.name,g.size,g.category,g.pattern,g.material,g.color].map(wardrobeSearchKey);
+  const fields=[garment.name,garment.size,garment.category,garment.pattern,garment.material,garment.color].map(wardrobeSearchKey);
   return matchers.every(term=>fields.some(value=>typeof term==='string'?value.includes(term):term.test(value)));
  };
+}
+export function wardrobeQuery(rows,input) {
+ const f=Object.fromEntries(garmentFilters.map(k=>[k,String(input.get(k)??'').trim()]));
+ const matchTerms=garmentSearchMatcher(f.q),bay=wardrobeBays.find(b=>b.id===input.get('bay'))?.id||'';
  const matches=rows.filter(g=>!g.archived&&!g.deleted&&!garmentDisposition(g)&&(!bay||garmentBay(g).id===bay)&&(input.get('wearable')!=='1'||canWear(g))&&['category','season','fit','care','size'].every(k=>!f[k]||String(g[k]??'')===f[k])&&matchTerms(g));
  if(f.sort==='name'||f.sort==='size'){
   const k=f.sort;matches.sort((a,b)=>String(a[k]??'').localeCompare(String(b[k]??''),'zh-CN',{numeric:true}));

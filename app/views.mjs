@@ -14,7 +14,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
@@ -2368,7 +2368,7 @@ const archiveReasons=[['','全部原因'],['small','偏小归档'],['gifted','�
 const archiveValue=(row,kind)=>kind==='garments'&&garmentDisposition(row)||(['gifted','已送出','已送人','送出'].includes(row.archiveReason)?'gifted':['sold','已出售','出售'].includes(row.archiveReason)?'sold':row.fit==='偏小'?'small':'ordinary');
 const archiveReason=(row,kind)=>archiveReasons.find(([key])=>key===archiveValue(row,kind))[1];
 const archiveRowId=(kind,id)=>'archive-'+kind+'-'+encodeURIComponent(id);
-const archiveMatches=(row,kind,type,reason,term)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase())));
+const archiveMatches=(row,kind,type,reason,term,textileMatch)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||(kind==='garments'?(textileMatch||garmentSearchMatcher(term))(row):[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase()))));
 const archiveWardrobeOptions={
  category:categories,season:seasons,fit:fitStates,care:careStates,sort:garmentSort.map(([key])=>key),
  bay:wardrobeBays.map(row=>row.id),wearable:['1']
@@ -2446,7 +2446,8 @@ function archive({canEdit,url}){
  const all=['garments','books'].flatMap(kind=>[
   ...list(kind,{archive:true}),...(kind==='garments'?list(kind).filter(garmentDisposition):[])
  ].map(row=>({kind,row})));
- const available=all.filter(({kind,row})=>archiveMatches(row,kind,type,reason,term));
+ const textileMatch=garmentSearchMatcher(term);
+ const available=all.filter(({kind,row})=>archiveMatches(row,kind,type,reason,term,textileMatch));
  const retainedPurchases=new Set((canEdit?list('purchases'):[]).flatMap(p=>purchaseLines(p).filter(line=>line?.kind&&line.id).map(line=>line.kind+':'+line.id)));
  const filter=(key,value)=>{const q=new URLSearchParams(p);value?q.set(key,value):q.delete(key);return archiveBack(q);};
  const wardrobeScope=archiveWardrobeScope(p);
