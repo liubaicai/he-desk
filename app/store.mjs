@@ -132,6 +132,16 @@ export async function loadEditorChildProfile(scope,id,active,signal){
  editorChildProfiles.set(current,{scope,settings:current.settings});
  return true;
 }
+// A successful scoped save already returns the full canonical child profile.
+export function applyChildSaveReceipt({records,prior,scope,result}){
+ if(live!==records||live.settings!==prior)return false;
+ const home=prior?.find(row=>row.id==='home')??{id:'home'};
+ live.settings=[{...home,nickname:result.nickname,birth:result.birth,avatarPreset:result.avatarPreset,
+  height:result.height,weight:result.weight,measurements:result.history,_rev:result.revision,childProfileManaged:true},
+  ...(prior||[]).filter(row=>row.id!=='home')];
+ editorChildProfiles.set(live,{scope,settings:live.settings});
+ return true;
+}
 export async function profileReadback({scope,before,fields},active){
  const current=live,settings=current.settings;
  const message='暂未核对到宝宝资料。输入仍保留，没有再次提交。';
