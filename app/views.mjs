@@ -16,7 +16,7 @@ import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved,demoCoverShowsTitl
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
-import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
+import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,outfitGarmentReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export function childMeasurementDateField(value){
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
@@ -539,7 +539,7 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  <a class="m12-model" href="${tx(modelLink.pathname+modelLink.search)}">${glyph('cube')}<span><b>${ready?'3D衣物已就绪':model?'3D模板可预览':'3D衣物验收'}</b><small>${ready?'已启用 · '+tx(g.modelVersion.tag):model?'模板示意，不是照片建模':'当前可用二维预览'}</small></span>${media('decorations/prop-wood-pedestal.webp','m12-podium')}${arrow}</a>
  ${purchaseRow}<section class="m12-relations">
  ${row(glyph('info'),'穿着记录','/wear-logs?garmentId='+encoded,logs.length+'次')}
- ${row(captureIcon('shirt'),'所属搭配','/outfits?garmentId='+encoded,outfits.length+'套')}
+ ${row(captureIcon('shirt'),'所属搭配','/outfits?'+new URLSearchParams({garmentId:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})}),outfits.length+'套')}
  <details class="m12-more"><summary class="m12-row">${icon('settings')}<b>更多管理</b><span class="grow"></span>${arrow}</summary><div class="m12-management">
  <p>${tx([g.category||'类别待确认',g.fitCheckedAt&&'上次核实 '+g.fitCheckedAt,g.notes].filter(Boolean).join(' · '))}</p>
  ${canEdit?`<div class="actions">${control('修改洗护','care',id,'tiny')}${control('变更去向','m12-status',id,'tiny')}${control('归档衣物','archive','garments:'+id,'tiny')}${(!g.lifecycle||g.lifecycle==='在用')?control('复制资料录入下一件','m12-copy-garment',id,'tiny'):''}${control('删除衣物','delete','garments:'+id,'danger tiny')}${g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',id,'tiny'):btn('补拍'+(g.photo?'背面':'正面'),captureURL(p,{update:id,slot:g.photo?'back':'photo'}),'tiny')}</div>`:''}
@@ -2424,10 +2424,12 @@ function outfitCollection({url:u,canEdit=true}){
  const all=list('outfits'),archived=new Map(list('garments',{archive:true}).map(x=>[x.id,x]));
  const live=new Map(list('garments').map(x=>[x.id,x]));
  const filtered=all.filter(x=>outfitMatchesCollection(x,filters));
- const base=new URL('/outfits',u);for(const [key,val] of Object.entries({q,season,garmentId:g}))if(val)base.searchParams.set(key,val);
+ const returnGarment=live.has(g)?outfitGarmentReturn(u.searchParams):'';
+ const base=new URL('/outfits',u);for(const [key,val] of Object.entries({q,season,garmentId:g,garmentFrom:returnGarment}))if(val)base.searchParams.set(key,val);
  const tab=(label,kind,on)=>{const next=new URL(base);if(kind==='favorite')next.searchParams.set('favorite','1');else if(kind)next.searchParams.set('source',kind);
   return `<a class="m14-tab${on?' on':''}" ${on?'aria-current="true"':''} href="${tx(next.pathname+next.search)}">${label}</a>`;};
- const reset=g?'/outfits?garmentId='+encodeURIComponent(g):'/outfits';
+ const reset=g?'/outfits?'+new URLSearchParams({garmentId:g,...(returnGarment?{garmentFrom:returnGarment}:{})}):'/outfits';
+ const cleared=new URL(u);cleared.searchParams.delete('garmentId');cleared.searchParams.delete('garmentFrom');
  const original=new URL(base);
  if(source)original.searchParams.set('source',source);
  if(favorite)original.searchParams.set('favorite','1');
@@ -2482,7 +2484,7 @@ function outfitCollection({url:u,canEdit=true}){
   <form class="search m14-search" data-form="search" role="search">${icon('search')}<input type="search" aria-label="搜索搭配" name="q" placeholder="搜索搭配" value="${tx(q)}" maxlength="80"><button type="submit" class="m14-search-button">搜索</button></form>
   <div class="m14-filters"><div class="m14-tabs" role="group" aria-label="搭配来源">${modes}</div>
    <label class="m14-season">${media('decorations/decoration-leaf.svg')}<span class="visuallyhidden">筛选季节</span><select data-m14-season>${[['','季节'],...seasons.map(s=>[s,s])].map(([v,l])=>`<option value="${v}"${v===season?' selected':''}>${l}</option>`).join('')}</select></label></div>
-  ${g?`<p class="m14-scope">只显示包含「${tx(live.get(g)?.name||archived.get(g)?.name||'指定衣物')}」的搭配 <a href="${tx(withQ(u,'garmentId',''))}">清除</a></p>`:''}
+  ${g?`<p class="m14-scope">只显示包含「${tx(live.get(g)?.name||archived.get(g)?.name||'指定衣物')}」的搭配 <a href="${tx(cleared.pathname+cleared.search)}">清除</a>${returnGarment?` <a class="m14-garment-return" href="${tx(returnGarment)}">返回衣物详情</a>`:''}</p>`:''}
   <div class="m14-list" aria-label="保存的搭配">${filtered.length?filtered.map(tile).join(''):
    blank(all.length?'没有符合条件的搭配':'还没有保存的搭配',all.length&&u.pathname+u.search!==reset?btn('清除筛选',reset,'tiny'):!all.length&&canEdit?btn('新建搭配',create,'tiny primary'):'')}</div>`;
 }

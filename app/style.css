@@ -781,6 +781,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m14-season:before{content:"";position:absolute;left:-7px;top:12px;bottom:12px;width:1px;background:#d7ccc3}
 .m14-season img{position:absolute;left:5px;width:14px;height:17px;object-fit:contain;pointer-events:none}
 .m14-season select{background:transparent;color:#21394c;border:0;min-height:40px;border-radius:22px;min-width:60px;font-weight:760;font-size:clamp(12px,3.6vw,15px);padding:0 3px}
+.m14-garment-return{display:inline-flex;align-items:center;min-height:44px;padding-inline:7px;white-space:nowrap}
 .m14-scope{font-size:12px;padding:0 7px;color:#765f51;overflow-wrap:anywhere}.m14-scope a{padding:6px;color:#246883;text-decoration:underline}
 .m14-list{display:grid;gap:10px;min-width:0}
 .m14-card{display:grid;grid-template-columns:minmax(0,52.5%) minmax(0,1fr);min-height:clamp(178px,50vw,236px);min-width:0;overflow:hidden;border-radius:17px;border:1px solid #efe3dc;background:linear-gradient(125deg,#fff5e8,#fffaf2 46%,#fdf2e9);box-shadow:0 2px 4px #68483412}

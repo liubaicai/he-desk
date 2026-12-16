@@ -73,6 +73,16 @@ export function wardrobeURL(path,input,overrides={}){
  const q=p.toString();return path+(q?'?'+q:'');
 }
 const wardrobeEntity=/^[A-Za-z0-9_-]{1,100}$/;
+export function outfitGarmentReturn(params){
+ const refs=params.getAll('garmentId'),tokens=params.getAll('garmentFrom');
+ if(refs.length!==1||!wardrobeEntity.test(refs[0])||tokens.length!==1||tokens[0].length>900)return '';
+ const path='/wardrobe/items/'+encodeURIComponent(refs[0]),raw=tokens[0];
+ if(raw!==path&&!raw.startsWith(path+'?'))return '';
+ const u=new URL(raw,'https://local.invalid');
+ if(u.pathname!==path)return '';
+ const q=u.searchParams,from=q.get('from');
+ return wardrobeOriginURL(path,q,{from:['cabinet','list'].includes(from)?from:'',side:q.get('side')==='back'?'back':''});
+}
 export function outfitListOrigin(u){
  const values=u?.searchParams.getAll('outfitList')||[],raw=values.length===1?values[0]:'';
  if(raw.length>1200||!/^\/outfits(?:\?[^#\\]*)?$/.test(raw))return '';
@@ -83,6 +93,7 @@ export function outfitListOrigin(u){
  if(['manual','weather'].includes(source))safe.set('source',source);
  if(p.get('favorite')==='1')safe.set('favorite','1');
  if(wardrobeEntity.test(garment||''))safe.set('garmentId',garment);
+ const garmentFrom=outfitGarmentReturn(p);if(garmentFrom)safe.set('garmentFrom',garmentFrom);
  return '/outfits'+(safe.size?'?'+safe:'');
 }
 function tryDetailFields(input){
