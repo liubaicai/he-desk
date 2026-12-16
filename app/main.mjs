@@ -775,9 +775,10 @@ function showPhoto(){
    canRevertCapturePhoto(c,key)?(c.source[key]?'撤回后仍显示已保存的照片。':'不会保存这次选中的照片。'):'');
   frame.setAttribute('aria-busy',String(!!c.uploads[key]));
   for(const b of document.querySelectorAll('.m21-main [data-action=capture-slot]:not([data-value=isbn])')){
-   const item=b.dataset.value,done=!!(c.source[item]||c.pending[item]);
-   b.classList.toggle('on',key===item);b.classList.toggle('filled',done);b.setAttribute('aria-pressed',String(key===item));
-   b.querySelector('[data-book-dot]').textContent=done?' ✓':'';
+   const item=b.dataset.value,pending=!!(c.pending[item]||c.uploads[item]),saved=!!c.source[item]&&!pending;
+   b.classList.toggle('on',key===item);b.classList.toggle('filled',saved);b.setAttribute('aria-pressed',String(key===item));
+   b.setAttribute('aria-label',b.dataset.slotLabel+'，'+(saved?'照片已保存':pending?'照片未保存':'未选照片'));
+   b.querySelector('[data-book-dot]').textContent=saved?' ✓':pending?' …':'';
   }
   updateBookPhotoJob(c);
   const extra=app.querySelector('[data-m21-extra-status]'),summary=bookExtrasStatus(c.source,c.pending);

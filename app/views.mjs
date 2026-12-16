@@ -342,13 +342,13 @@ function bookCapture({url:u,canEdit}){
  if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架','/bookshelf','tiny'));
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
  const extrasStatus=bookExtrasStatus(row||{});
- const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
+ const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" data-slot-label="${l}" aria-label="${l}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
  return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):'/drafts':'/bookshelf'}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
  <div class="m21-tabs" aria-label="选择录入方式">
- <button type="button" class="btn${slot==='photo'?' on':''}" data-action="capture-slot" data-value="photo" aria-pressed="${slot==='photo'}">${captureIcon('camera')} 拍封面<span data-book-dot aria-hidden="true">${row?.photo?' ✓':''}</span></button>
+ <button type="button" class="btn${slot==='photo'?' on':''}${row?.photo?' filled':''}" data-action="capture-slot" data-value="photo" data-slot-label="拍封面" aria-label="拍封面，${row?.photo?'照片已保存':'未选照片'}" aria-pressed="${slot==='photo'}">${captureIcon('camera')} 拍封面<span data-book-dot aria-hidden="true">${row?.photo?' ✓':''}</span></button>
  ${control(captureIcon('barcode')+' 扫ISBN','capture-slot','isbn')}
  ${control(captureIcon('pencil')+' 手动输入','capture-manual','books')}</div>
  <div id="photo-frame" class="m21-frame" data-capture="books" data-book-demo="${demo()}">${bookCaptureFrame(slot,row?.[slot],row?.[slot]?'已保存':'',false,demo())}</div>
