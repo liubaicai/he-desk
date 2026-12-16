@@ -384,8 +384,8 @@ function garmentEdit({id,url:u,canEdit,editor}){
   inventory?wardrobeOriginURL(garmentURL(e),p,{side}):'/drafts';
  const cameraURL=slot=>captureURL(p,{[inventory?'update':'draftId']:e.id,slot,editor:true});
  const photo=(k,n)=>{
-  const src=img(e[k],n),capture=tx(cameraURL(k)),retake=`<a class="m11-retake" data-editor-retake href="${capture}" aria-label="补拍${n}">补拍${n}</a>`;
-  return src?`<div class="m11-shot"><button class="m11-photo" type="button" data-action="m11-zoom" data-value="${k}" aria-label="查看${n}">${src}</button><div class="m11-shot-actions"><small>${n}</small>${retake}</div></div>`:
+  const src=img(e[k],n),stock=typeof e[k]==='string'&&e[k].startsWith(A+'samples/garments/'),capture=tx(cameraURL(k)),retake=`<a class="m11-retake" data-editor-retake href="${capture}" aria-label="补拍${n}">补拍${n}</a>`;
+  return src?`<div class="m11-shot"><button class="m11-photo${stock?' m11-stock-photo':''}" type="button" data-action="m11-zoom" data-value="${k}" aria-label="查看${n}">${src}</button><div class="m11-shot-actions"><small>${n}</small>${retake}</div></div>`:
    `<div class="m11-shot"><a class="m11-photo" data-editor-retake href="${capture}" aria-label="补拍${n}"><span>${captureIcon('camera')}补拍${n}</span><small>${n}</small></a></div>`;
  };
  const neutral=(label,name,options,value,empty='待确认')=>select(label,name,[['',empty],...options,...(value&&!options.includes(value)?[[value,value+'（原值）']]:[])],value||'');
