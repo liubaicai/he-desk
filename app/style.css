@@ -2003,6 +2003,12 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m37-choices .btn:first-child{background:#fae1d1;color:#793823}
 .m37-choices .btn[aria-pressed=true]{outline:2px solid #b7654a;background:#f5cbb5}
 .m37-choices svg,.m37-set svg{width:17px;height:17px;flex:none}
+[data-scale=large] .m37-row h2{font-size:18px}
+[data-scale=large] .m37-row small,[data-scale=large] .m37-name-hint{font-size:14px}
+[data-scale=large] .m37-choices .btn{font-size:17px;white-space:normal;text-align:center}
+@media(max-width:420px){
+ [data-scale=large] .m37-choices{grid-template-columns:minmax(0,1fr)}
+}
 .m37-date{display:flex;align-items:center;gap:4px;font-size:11px;color:#475a65;flex-wrap:wrap}
 .m37-date .native-date-picker{flex:1;min-width:min(120px,100%);max-width:100%;font-size:13px;padding-inline:6px;border-color:#d2dce1}
 .m37-set{display:flex;align-items:center;gap:4px;min-height:44px;border-radius:8px;padding:5px 6px;background:#faeed7;color:#633f26;font-size:12px;text-decoration:none}
