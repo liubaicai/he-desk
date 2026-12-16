@@ -370,8 +370,10 @@ function loadHomePending(current,node){
    if(j.kind==='drafts'&&drafts.has(j.target)){covered.add(j.target);continue;}
    unlinked.add(j.id);
   }
-  const total=drafts.size+unlinked.size;
+  const total=drafts.size+unlinked.size,wasHidden=node.hidden;
   node.hidden=!total;
+  if(total&&wasHidden&&current.url.hash==='#today-pending'&&window.scrollY===0)
+   requestAnimationFrame(()=>{if(active()&&node.isConnected&&!node.hidden&&window.scrollY===0)node.scrollIntoView({block:'nearest'});});
   node.querySelector('[data-home-count]').textContent=total?'录入待办 '+total+' 项':'';
   node.querySelector('[data-home-drafts]').textContent='草稿 '+drafts.size+' 份';
   node.querySelector('[data-home-jobs]').textContent='素材任务 '+(unlinked.size+covered.size)+' 项';
