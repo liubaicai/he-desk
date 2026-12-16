@@ -2167,8 +2167,8 @@ async function click(e){
    if(form?.dataset.saving){pop('正在保存小屋名称，请等结果。');return;}
    if(name&&name.value.trim()!==name.defaultValue.trim()&&!confirm('小屋名称还有未保存的修改，要离开吗？'))return;
   }
-  const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
-    (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
+  const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-head a,.m10-main a.m10-manual'))||
+    (context.page?.id==='M21'&&link.matches('.m21-title .m21-back,.m21-title .m21-brand'));
   if(photoBack&&camera.busy){pop('正在保存录入资料，请等结果。');return;}
   if(photoBack&&
      (Object.keys(camera.pending).length||Object.keys(camera.uploads).length)&&
