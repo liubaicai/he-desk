@@ -37,7 +37,7 @@ const manifest=await manifestRead;
 let startupBlocked=false,publicHelpOnly=false;
 let setupBusy=false,setupFinishing=false,familyLoad,codeTimer,mediaTimer,mediaLoad,weatherForecastLoad,mediaRows,mediaLastSync,homeJobsLoad,mediaBusy=false;
 let context,stage,stageToken=0,noticeTimer,childProfilePageLoad;
-let camera={pending:{}},editorMemory,outfitMemory;
+let camera={pending:{}},editorMemory,outfitMemory,historyEditorMemory;
 const baseRev=row=>row?row._rev??(row.demo?0:1):0;
 const editKey=(inventory,id)=>[userFlow.session.account?.home||'local',userFlow.session.account?.id||'',inventory?'item':'draft',id].join('\u001f');
 function editorView(scope){
@@ -50,7 +50,7 @@ function editorView(scope){
  const old=editorMemory?.key===key?editorMemory:null;
  const revision=old?.revision??persisted?.baseRev??current;
  return {key,inventory,id,row,childId,revision,values:old?.values??persisted?.fields,configure:old?.configure??persisted?.configure??row.editorConfigure,
-  stale:!!old?.review||revision!==current,review:!!old?.review,saved:!!persisted};
+  stale:!!old?.review||revision!==current,review:!!old?.review,saved:!!persisted,resumedHistory:!!old?.resumedHistory};
 }
 function setEditorStatus(f,text,review=false){
  const line=f.querySelector('.m11-editor-status');line.hidden=false;line.textContent=text;
@@ -93,6 +93,7 @@ function clearInviteShare(){userFlow.inviteId=null;userFlow.inviteLink=null;user
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
 function go(href,{replace=false,m46Selection}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
+ historyEditorMemory=null;
  history[replace?'replaceState':'pushState']({internal:true},'',to.pathname+to.search+to.hash);
  render(true,m46Selection);
 }
@@ -458,7 +459,27 @@ async function fetchMedia(){
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&['M13','M47'].includes(context?.page?.id))void fetchMedia();
 });
-window.addEventListener('popstate',()=>publicHelpOnly?location.reload():render(true));
+window.addEventListener('popstate',()=>{
+ if(publicHelpOnly){location.reload();return;}
+ const next=match(new URL(location.href));
+ const editor=context?.page?.id==='M11'?context.editor:null;
+ const f=editor&&app.querySelector('#m11-editor');
+ // An in-document browser Back/Forward is not an explicit decision to discard text.
+ // Keep one tab-memory snapshot only, scoped to this exact edit URL and family.
+ if(f&&next.url.href!==context.url.href){
+  const saved=editor.inventory?one('drafts',garmentEditDraftId(editor.id)):null;
+  historyEditorMemory=!f.dataset.saving&&hasUnsavedGarmentEditor(f,editor,saved)?
+   {scope:tabScope(),session:userFlow.session,href:context.url.href,values:keepEditor(f,editor)}:null;
+ }
+ const held=historyEditorMemory;
+ if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
+ else if(held&&next.page?.id==='M11'&&next.url.href===held.href){
+  historyEditorMemory=null;
+  if(held.values.key===editKey(next.url.pathname.startsWith('/wardrobe/items/'),next.id))
+   editorMemory={...held.values,resumedHistory:true};
+ }
+ render(true);
+});
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 function mayCloseSheet(){
