@@ -1,4 +1,4 @@
-import {assetRecordSource,readingAssetBack} from '../app/asset-origin.mjs';
+import {assetRecordSource,recordPhotoAssetBack} from '../app/asset-origin.mjs';
 import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
@@ -997,12 +997,14 @@ test('a reading asset return keeps the exact current photo and the visible photo
  const correct='/settings/assets?type=photo&ownerId=reading-id&ownerKind=reading#asset-photo-synthetic-photo';
  const record=new URL(assetRecordSource('/reading-logs/reading-id?mode=view',assets,'synthetic-photo'),'https://synthetic.invalid');
  assert.equal(record.searchParams.get('mode'),'view');
- assert.equal(readingAssetBack(record.searchParams,{photo:'/api/media/synthetic-photo/preview'}),correct);
- assert.equal(readingAssetBack(record.searchParams,{photo:'/api/media/different-photo/preview'}),'');
- assert.equal(readingAssetBack(record.searchParams,{photo:'/api/media/synthetic-photo/source'}),'');
- assert.equal(readingAssetBack(record.searchParams,null),'');
+ assert.equal(recordPhotoAssetBack(record.searchParams,{photo:'/api/media/synthetic-photo/preview'}),correct);
+ assert.equal(recordPhotoAssetBack(record.searchParams,{photo:'/api/media/different-photo/preview'}),'');
+ assert.equal(recordPhotoAssetBack(record.searchParams,{photo:'/api/media/synthetic-photo/source'}),'');
+ assert.equal(recordPhotoAssetBack(record.searchParams,null),'');
  const wrongTab=new URLSearchParams(record.searchParams);wrongTab.set('assetFrom',correct.replace('type=photo','type=avatar'));
- assert.equal(readingAssetBack(wrongTab,{photo:'/api/media/synthetic-photo/preview'}),'');
+ assert.equal(recordPhotoAssetBack(wrongTab,{photo:'/api/media/synthetic-photo/preview'}),'');
+ const observed=assetRecordSource('/growth/observations/observation-id',assets,'synthetic-photo');
+ assert.equal(recordPhotoAssetBack(new URL(observed,assets).searchParams,{photo:'/api/media/synthetic-photo/preview'}),correct);
 });
 
 test('explicit shelf return keeps allowed filters and uses no nested redirect or private action parameters',()=>{

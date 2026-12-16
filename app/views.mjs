@@ -1,4 +1,4 @@
-import {assetBack,readingAssetBack} from './asset-origin.mjs';
+import {assetBack,recordPhotoAssetBack} from './asset-origin.mjs';
 import {taskIntakeReturn} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
 import {displaySetupMonth,setupNativeMonth,setupNativeDate} from './family-ui.mjs';
@@ -1574,7 +1574,7 @@ const m30Symbol=(name)=>{
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
 };
 function reading({id,url:u,canEdit=true,canExport=false}){
- const r=one('reading',id),q=u.searchParams,fromAssets=canExport?readingAssetBack(q,r):'';
+ const r=one('reading',id),q=u.searchParams,fromAssets=canExport?recordPhotoAssetBack(q,r):'';
  const books=list('books').filter(b=>b.format!=='set'),editions=list('editions');
  const selected=readingSelection(q,[...books,...list('books',{archive:true})],[...editions,...list('editions',{archive:true})]);
  const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
@@ -1824,11 +1824,12 @@ function growthDetail({id,url:u,canEdit}){
  <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+growthNodeParams(u,id),'primary m31-add'):''}${bookAction}${!focus&&id==='感官'&&(canEdit||node.read.some(e=>e.growthFocus==='自然观察'))?btn('自然观察',focusHref,'m31-books'):''}</div>
  <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
-function growthObservation({id,url:u,canEdit}){
- const o=one('observations',id),back=(!id&&growthTreeReturn(u))||growthBack(u),q=observationGrowthOrigin(u);
+function growthObservation({id,url:u,canEdit,canExport=false}){
+ const o=one('observations',id),fromAssets=canExport?recordPhotoAssetBack(u.searchParams,o):'';
+ const back=fromAssets||(!id&&growthTreeReturn(u))||growthBack(u),q=observationGrowthOrigin(u);
  const editing=canEdit&&(!o||u.searchParams.get('mode')==='edit');
  const title=editing?'记下一点小成长':'家长观察';
- const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="返回来源">${icon('back')}</a><h1>${title}</h1><span aria-hidden="true">${media('decorations/m32-observation-wordmark-original.webp')}</span></header>
+ const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':'返回来源'}">${icon('back')}</a><h1>${title}</h1><span aria-hidden="true">${media('decorations/m32-observation-wordmark-original.webp')}</span></header>
  <div class="m32-shelf" aria-hidden="true">${media('decorations/m32-observation-vine-original.webp','m32-shelf-vine')}${media('decorations/m32-observation-shelf-original.webp','m32-shelf-books')}</div>`;
  if(!canEdit)return header+blank('这条观察不可查看或修改',btn('返回成长','/growth'));
  if(id&&!o)return header+blank('未找到这条观察',btn('返回来源',back,'primary'));
@@ -1836,7 +1837,7 @@ function growthObservation({id,url:u,canEdit}){
  const err=`<p class="m32-status" role="status" aria-live="polite" data-m32-status hidden></p><button type="button" class="btn tiny" data-action="m32-refresh" hidden>载入最新记录</button>`;
  const del=o?control(m30Symbol('trash')+' 删除','m32-delete',o.id,'m32-delete'):'';
  if(!editing){
-  const editQ=new URLSearchParams(q);editQ.set('mode','edit');
+  const editQ=new URLSearchParams(q);editQ.set('mode','edit');if(fromAssets)editQ.set('assetFrom',fromAssets);
   const nodeHref=hasGrowthTheme(o.tag)?new URL(growthNode(o.tag,observationThemeChoice(o)),u.origin):null;
   if(nodeHref){nodeHref.searchParams.set('fromObservation',o.id);nodeHref.searchParams.set('observationSource',q);}
   const observationTopic=nodeHref?btn(growthIcon(o.tag)+tx(observationThemeChoice(o)),nodeHref.pathname+nodeHref.search,'tiny'):'<span>未分类</span>';

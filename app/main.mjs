@@ -1,7 +1,7 @@
 import {taskIntakeReturn} from './task-origin.mjs';
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
-import {assetOrigin,assetBack} from './asset-origin.mjs';
+import {assetOrigin,assetBack,recordPhotoAssetBack} from './asset-origin.mjs';
 import {childProfile,childDimensions,measurementKeys,measurementInput,profilePatch} from './child-profile.mjs';
 import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto,rawHEICError} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
@@ -1082,8 +1082,10 @@ function observationFormDisplay(f){
 
 }
 function showSavedObservation(before,row){
- const source=before.url;
- if(source.pathname==='/growth/observations/new'&&growthTimelineReturn(source)&&observationOutsideTimeline(row,source.searchParams)){
+ const source=before.url,caps=userFlow.session;
+ const fromAssets=caps.mode==='local'||caps.account?.role==='admin'?recordPhotoAssetBack(source.searchParams,row):'';
+ if(fromAssets)go(fromAssets);
+ else if(source.pathname==='/growth/observations/new'&&growthTimelineReturn(source)&&observationOutsideTimeline(row,source.searchParams)){
   const q=timelineFilters(source.searchParams);
   q.set('fromGrowth','timeline');q.set('mode','view');
   go('/growth/observations/'+encodeURIComponent(row.id)+'?'+q);

@@ -21,7 +21,7 @@ export function assetBack(params){
  if(!/^\/settings\/assets(?:\?[^#]*)?(?:#asset-photo-[-A-Za-z0-9_]{1,100})?$/.test(from))return '';
  return assetOrigin(new URL(from,'http://localhost'));
 }
-export function readingAssetBack(params,record){
+export function recordPhotoAssetBack(params,record){
  const from=assetBack(params),id=/^\/api\/media\/([-A-Za-z0-9_]{1,100})\/preview$/.exec(record?.photo||'')?.[1];
  if(!id||!from.endsWith('#'+assetPhotoAnchor(id)))return '';
  const type=new URL(from,'http://localhost').searchParams.get('type');
@@ -33,7 +33,7 @@ export function assetRecordSource(recordPath,url,assetId){
  const from=assetOrigin(source);
  if(!from)return recordPath;
  const record=new URL(recordPath,'http://localhost');
- if(!/^\/(?:books|book-sets|wardrobe\/items|reading-logs)\/[^/]+$/.test(record.pathname))return recordPath;
+ if(!/^\/(?:books|book-sets|wardrobe\/items|reading-logs|growth\/observations)\/[^/]+$/.test(record.pathname))return recordPath;
  record.searchParams.set('assetFrom',from);
  return record.pathname+record.search;
 }

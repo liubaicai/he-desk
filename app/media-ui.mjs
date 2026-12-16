@@ -50,7 +50,8 @@ function assetLink(o){
   return active||archived?'/wardrobe/items/'+id+(archived?'?from=archive':''):null;
  }
  if(o.kind==='reading')return one('reading',o.id)?'/reading-logs/'+id+'?mode=view':null;
- return Object.hasOwn(assetKindsURL,o.kind)?assetKindsURL[o.kind]+id:o.kind==='observations'?'/growth/observations/'+id:null;
+ if(o.kind==='observations')return one('observations',o.id)?'/growth/observations/'+id:null;
+ return Object.hasOwn(assetKindsURL,o.kind)?assetKindsURL[o.kind]+id:null;
 }
 function assets(list,u){
  const requested=u.searchParams.get('type'),type=['photo','avatar','garment3d'].includes(requested)?requested:'',owner=u.searchParams.get('ownerId')||'';
