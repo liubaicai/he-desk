@@ -2686,7 +2686,12 @@ function missingPrices({url:u,canEdit}){
  const contextQ=new URLSearchParams(q);
  for(const k of ['fromLedger','from','to','q','type','queue'])contextQ.delete(k);
  const ledgerBack=transactionReturn(u),ledgerFilter=ledgerBack?transactionQuery(q):null;
- const widerQueue=ledgerFilter&&!ledgerFilter.invalid&&!!(ledgerFilter.from||ledgerFilter.to||ledgerFilter.q);
+ const ledgerLimits=ledgerFilter?[
+  ledgerFilter.invalid||ledgerFilter.from||ledgerFilter.to?'日期':'',
+  ledgerFilter.q?'搜索词':'',
+  ledgerFilter.type!=='all'?'流水类型':''
+ ].filter(Boolean):[];
+ const widerQueue=ledgerLimits.length>0;
  const back=ledgerBack||'/spending'+(contextQ.size?'?'+contextQ:'');
  const head='<header class="m37-head"><a class="btn m37-back" aria-label="返回账本" href="'+tx(back)+'">'+icon('back')+'</a>'+
   media('brand/wordmark-zh-light.svg','m37-brand')+'<h1>'+(dateOnly?'补购买日期':'补充价格')+'</h1><div class="m37-shelf" aria-hidden="true">'+
@@ -2715,7 +2720,7 @@ function missingPrices({url:u,canEdit}){
  };
  const group=(title,rows,start)=>rows.length?'<section class="m37-group">'+(title?'<h2 class="m37-group-title">'+title+' <span>'+rows.length+'</span></h2>':'')+rows.map((r,i)=>row(r,i+start)).join('')+'</section>':'';
  const anything=price.length||date.length||missing.length;
- const scopeNote=dateOnly?'<br><small data-m37-scope>只显示已有实付金额但没有购买日期的'+(cat?cat:'衣物和图书')+'。保存只补日期，不改金额或新建账目。</small>':widerQueue?'<br><small data-m37-scope>这里列出'+(cat?'该分类':'全部分类')+'的待补记录，不沿用流水的日期或搜索条件。'+(canEdit?'请勾选要补充的记录。':'')+'</small>':'';
+ const scopeNote=dateOnly?'<br><small data-m37-scope>只显示已有实付金额但没有购买日期的'+(cat?cat:'衣物和图书')+'。保存只补日期，不改金额或新建账目。</small>':widerQueue?'<br><small data-m37-scope>这里列出'+(cat?'该分类':'全部分类')+'的待补记录，不沿用流水的'+ledgerLimits.join('、')+'筛选。'+(canEdit?'请勾选要补充的记录。':'')+'</small>':'';
  return head+'<p class="m37-info"><b aria-hidden="true">i</b>'+(scopeNote?'<span>'+(dateOnly?'日期待补的实付只计入累计。':'未知价格不会按 0 元计算。')+scopeNote+'</span>':'未知价格不会按 0 元计算。')+'</p>'+
   '<form data-form="m37" class="m37-form"'+(dateOnly?' data-m37-date-only':'')+' novalidate>'+group('',price,0)+group('购买日期待补',date,price.length)+group('没有购买记录',missing,1)+
   (!anything?blank(dateOnly?'没有待补日期的实付款':'没有待补的价格或购买日期',btn('返回花费账本',back,'tiny')):'')+
