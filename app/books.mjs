@@ -1,4 +1,4 @@
-import {isoDate} from './ledger.mjs';
+import {isoDate,backfillInventoryOriginParams,purchasedInventoryOriginParams} from './ledger.mjs';
 // Evidence comes only from the local holdings and fields entered by the user.
 export const normText = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,'');
 export function isbnKey(s) {
@@ -341,6 +341,10 @@ export function booksURL(path,p,opts={}){
  const managed=Object.hasOwn(opts,'managedSet')?opts.managedSet:p.getAll('managedSet').length===1?p.get('managedSet'):'';
  if(from==='books'&&/^\/books\/[-A-Za-z0-9_]{1,100}(?:\/edit)?$/.test(path)&&/^[-A-Za-z0-9_]{1,100}$/.test(managed||''))
   out.set('managedSet',managed);
+ if(path!=='/books/new'&&/^\/(?:books|book-sets)\/[-A-Za-z0-9_]{1,100}(?:\/edit)?$/.test(path)){
+  const ledger=purchasedInventoryOriginParams(p)||backfillInventoryOriginParams(p);
+  if(ledger)for(const [key,value] of ledger)out.set(key,value);
+ }
  return path+(out.size?'?'+out.toString():'');
 }
 export function bookShelfReturn(p,id,{anchor=true}={}){

@@ -1938,6 +1938,7 @@ async function click(e){
   }
   if(context.page?.id==='M23'){
    const f=app.querySelector('#m23-editor');
+   if(f?.getAttribute('aria-busy')==='true'){pop('正在保存图书资料，请等结果。');return;}
    if(f?.dataset.initial&&f.dataset.initial!==JSON.stringify(editorSnapshot(f))&&!confirm('图书有未保存的资料，要离开这页吗？'))return;
   }
   if(context.page?.id==='M01'&&link.classList.contains('today-variant-option')){
@@ -3500,9 +3501,10 @@ async function saveBookEditor(f,data,mode){
    const path=(row.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(id);
    const wish=fresh&&!bookDraftShelf(scope.url.searchParams)&&wishlistCheckContext(scope.url.searchParams);
    const linked=wish&&wish.id===subject.wishlistId&&one('wishlist',wish.id)?.ownedId===row.id;
-   const from=bookListOrigin(scope.url.searchParams);
+   const origins=scope.url.searchParams,from=bookListOrigin(origins);
+   const ledger=(!fresh&&(origins.has('fromPurchaseItem')||origins.has('fromBackfill')));
    go(linked?path+'?'+new URLSearchParams({from:'wishlist',wishId:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})}):
-    from?booksURL(path,scope.url.searchParams,{from}):path);
+    from||ledger?booksURL(path,origins,{from}):path);
   }
  }catch(e){
   if(context!==scope)return;
