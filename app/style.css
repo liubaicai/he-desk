@@ -2047,7 +2047,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m40-shelf-original{position:absolute;pointer-events:none;right:0;top:0;width:clamp(66px,23vw,102px);height:auto}
 [data-scale=large] .m40-head{padding-right:0}
 [data-scale=large] .m40-shelf-original{display:none}
-.m40-head a{display:grid;place-items:center;width:40px;height:36px;border-radius:50%;background:#fff8f0;box-shadow:0 2px 5px #8867541f}
+.m40-head a{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%}.m40-head a::before{content:"";position:absolute;z-index:-1;inset:4px 2px;border-radius:50%;background:#fff8f0;box-shadow:0 2px 5px #8867541f;pointer-events:none}
 .m40-head h1,.m40-hero h2,.m40-versions h2{margin:0;line-height:1.2;font-size:19px}
 .m40-hero{position:relative;padding:6px;border:1px solid #ebd6c8;border-radius:15px;background:#fff8f1;box-shadow:0 3px 10px #7a4a2b1a}
 .m40-hero-title{display:flex;align-items:center;gap:8px;padding:2px 5px 5px}
@@ -2062,7 +2062,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m40-versions a span{position:absolute;right:8px;top:8px}.m40-versions small{display:block;font-size:11px}
 .m40-versions p,.m40-fold p{margin:4px 0;color:#526670;font-size:12px}
 .m40-fold{border:1px solid #ead7ca;border-radius:12px;background:#fff8f1;box-shadow:0 2px 7px #94674718;padding:0 9px}
-.m40-fold summary{display:flex;gap:8px;align-items:center;min-height:40px;list-style:none;cursor:pointer;font-size:14px;font-weight:750}
+.m40-fold summary{display:flex;gap:8px;align-items:center;min-height:44px;list-style:none;cursor:pointer;font-size:14px;font-weight:750}
 .m40-fold summary::-webkit-details-marker{display:none}.m40-fold small{display:block;font-size:11px;font-weight:500;color:#596775}
 .m40-fold summary .icon:last-child{width:15px;margin-left:auto}.m40-fold[open] summary .icon:last-child{transform:rotate(180deg)}
 .m40-status,.m40-warning{padding:4px 8px;border-radius:14px;background:#e4efdf;color:#356a31;font-size:12px}
