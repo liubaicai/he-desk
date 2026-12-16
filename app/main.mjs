@@ -230,6 +230,7 @@ function renderPage(scroll=false,m46Selection){
   if(f)f.dataset.m18Initial=JSON.stringify([...new FormData(f)]);
  }
  if(m17){const f=app.querySelector('form[data-form=wear]');if(f)f.dataset.m17Initial=JSON.stringify(editorSnapshot(f));}
+ if(m32){const f=app.querySelector('form[data-form=observation]');if(f)f.m32Initial=observationDraft(f);}
  if(m43){const f=app.querySelector('form[data-form=preferences]');if(f){f.dataset.m43Initial=JSON.stringify(editorSnapshot(f));f.dataset.m43Shared=JSON.stringify(sharedPreferenceFields(new FormData(f)));}}
  if(m30){
   const f=app.querySelector('form[data-form=reading]');
@@ -985,6 +986,7 @@ async function loadObservation(button){
   f.elements.notes.maxLength=Math.max(200,f.elements.notes.value.length);
   c.source.photo=fresh.photo||'';
   if((c.pending.photo||snap.removePhoto==='yes')&&(prev?.photo||'')!==c.source.photo)changed.push('photo');
+  f.m32Initial={...now,removePhoto:''};
   f.dataset.revision=fresh._rev||1;delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;
   const deleteButton=app.querySelector('[data-action=m32-delete]');
   if(deleteButton)deleteButton.disabled=false;
@@ -1809,6 +1811,15 @@ function mayLeaveWearPage(){
  return !form.dataset.m17Initial||form.dataset.m17Initial===JSON.stringify(editorSnapshot(form))||
   confirm('穿着记录还有未保存的改动，要离开这页吗？');
 }
+function mayLeaveObservationPage(){
+ if(context.page?.id!=='M32')return true;
+ const form=app.querySelector('form[data-form=observation]');
+ if(!form)return true;
+ if(camera.busy||form.getAttribute('aria-busy')==='true'){pop('正在处理这条观察，请等结果。');return false;}
+ const saved=form.m32Initial,values=observationDraft(form);
+ const dirty=Object.keys(values).some(k=>saved&&values[k]!==saved[k])||!!camera.pending.photo||!!camera.uploads.photo;
+ return !dirty||confirm('观察还有未保存的内容或照片，要离开这页吗？');
+}
 async function click(e){
  const link=e.target.closest('a[href]');
  if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
@@ -1817,7 +1828,7 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
-  if(!mayLeaveWearPage())return;
+  if(!mayLeaveWearPage()||!mayLeaveObservationPage())return;
   const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
   if(photoBack&&!camera.busy&&
