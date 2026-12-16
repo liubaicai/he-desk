@@ -338,7 +338,7 @@ function garmentCapture({url:u,canEdit}){
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
  <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'',false,'',!!row?.[slot])}</div>
  <div class="m10-shortcuts">${shortcut('back','补拍背面 · 可稍后','shirt')}${shortcut('label','拍摄标签','tag')}</div>
- <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span>✓ 平铺拍摄，整件入镜</span><span>✓ 三张照片请保持同一件衣服</span></div></div>
+ <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span class="m10-tip"><i aria-hidden="true">✓</i><span>平铺拍摄，整件入镜</span></span><span class="m10-tip"><i aria-hidden="true">✓</i><span>三张照片请保持同一件衣服</span></span></div></div>
  <div class="m10-sources"><label class="btn primary">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
  <label class="btn">${captureIcon('album')} 从相册选择<input class="visuallyhidden" type="file" aria-label="从相册选择" accept="${localPhotoAccept}" data-photo></label></div>
  ${control(captureIcon('scan')+(scope.mode==='edit'||p.get('editor')==='1'?' 保存补拍':' 开始核对照片'),'capture-review','garments','primary m10-next')}
