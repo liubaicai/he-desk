@@ -590,6 +590,7 @@ window.addEventListener('popstate',event=>{
  const bookForm=context?.page?.id==='M23'&&app.querySelector('#m23-editor');
  const preferencesForm=context?.page?.id==='M43'&&app.querySelector('form[data-form=preferences]');
  const childProfileForm=context?.page?.id==='M39'&&app.querySelector('#m39-profile');
+ const readingForm=context?.page?.id==='M30'&&app.querySelector('form[data-form=reading]');
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
@@ -614,9 +615,12 @@ window.addEventListener('popstate',event=>{
  }else if(childProfileForm&&next.url.href!==context.url.href){
   const snapshot=!context.m39Saving&&keepChildProfileHistory(childProfileForm);
   historyEditorMemory=snapshot?historyValues('child-profile',snapshot):null;
+ }else if(readingForm&&next.url.href!==context.url.href){
+  const snapshot=keepReadingHistory(readingForm);
+  historyEditorMemory=snapshot?historyValues('reading',snapshot):null;
  }
  const held=historyEditorMemory;
- let observationReturn,bookReturn,preferencesReturn,childProfileReturn;
+ let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -626,6 +630,7 @@ window.addEventListener('popstate',event=>{
   if(held.kind==='book'&&next.page?.id==='M23'&&held.values.id===next.id)bookReturn=held.values;
   if(held.kind==='preferences'&&next.page?.id==='M43')preferencesReturn=held.values;
   if(held.kind==='child-profile'&&next.page?.id==='M39')childProfileReturn=held.values;
+  if(held.kind==='reading'&&next.page?.id==='M30')readingReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
    if(!next.id||latest){
@@ -645,6 +650,8 @@ window.addEventListener('popstate',event=>{
   restorePreferenceHistory(preferencesReturn);
  if(childProfileReturn&&context?.page?.id==='M39'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreChildProfileHistory(childProfileReturn);
+ if(readingReturn&&context?.page?.id==='M30'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreReadingHistory(readingReturn);
 });
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -682,6 +689,7 @@ function showPreferenceCity(form,city){
  trigger.setAttribute('aria-label',city?'选择天气城市，当前 '+city:'选择天气城市');
 }
 function keepPreferenceHistory(form){
+ if(form.m43SaveAttempted)return null;
  const initial=Object.fromEntries(JSON.parse(form.dataset.m43Initial||'[]'));
  const edited=editorSnapshot(form).filter(([name,value])=>Object.hasOwn(initial,name)&&typeof value==='string'&&initial[name]!==value);
  return edited.length?{initial,edited,childId:form.dataset.child,revision:form.dataset.revision,panels:[...form.querySelectorAll('.m43-section[open]')].map(x=>x.id)}:null;
@@ -4099,6 +4107,39 @@ async function checkReadingDeletion(form,before,attempt){
  }}
  finally{if(check.isConnected)check.disabled=false;}
 }
+const readingHistoryFields=['date','progress','mood','minutes','caregiver','parentReview','pages','characters','notes','growthTheme'];
+function readingHistoryEdition(form){
+ const {sourceKey,bookId,editionId}=form.elements,source=sourceKey?.value;
+ const selected=(source==='owned'?bookId:editionId)?.selectedOptions[0];
+ return JSON.stringify([source,selected?.value,selected?.dataset.editionKey]);
+}
+function keepReadingHistory(form){
+ if(form.dataset.saving||form.getAttribute('aria-busy')==='true'||form.dataset.conflict||form.m30SaveAttempted||form.pendingEdition||form.m30Deleting||form.m30DeleteCheck||form.m30Reloading)return null;
+ const initial=JSON.parse(form.dataset.m30Initial||'[]'),current=editorSnapshot(form);
+ const a=Object.fromEntries(initial),b=Object.fromEntries(current);
+ if(!initial.length||Object.keys({...a,...b}).some(k=>!readingHistoryFields.includes(k)&&a[k]!==b[k]))return null;
+ const edited=readingHistoryFields.filter(k=>a[k]!==b[k]).map(k=>[k,b[k]??'']);
+ return edited.length?{id:form.dataset.id,revision:form.dataset.rev,initial,edition:readingHistoryEdition(form),edited,
+  panels:[...form.querySelectorAll('.m30-fold')].map(p=>p.open)}:null;
+}
+function restoreReadingHistory(held){
+ const form=app.querySelector('form[data-form=reading]');
+ if(!form||form.dataset.id!==held.id)return;
+ if(form.dataset.rev!==held.revision||form.dataset.m30Initial!==JSON.stringify(held.initial)||readingHistoryEdition(form)!==held.edition){
+  reportReading(form,'共读记录或书目已在别处更新，未恢复旧的未保存修改。');return;
+ }
+ for(const [name,value] of held.edited){
+  const field=form.elements.namedItem(name);
+  if(!field||field.disabled)continue;
+  if(name==='progress'||name==='mood')for(const input of field)input.checked=input.value===value;
+  else field.value=value;
+  if(name==='date'){
+   const date=form.querySelector('[data-m30-date]');if(date)date.textContent=readingDateText(field.value);
+  }
+ }
+ [...form.querySelectorAll('.m30-fold')].forEach((section,index)=>{section.open=!!held.panels[index];});
+ reportReading(form,'已恢复共读输入，尚未保存。');
+}
 function reportReading(form,message,conflict=false){
  const status=form.querySelector('[data-m30-status]'),refresh=form.querySelector('[data-action=m30-refresh]');
  if(status){status.hidden=false;status.textContent=message;}
@@ -5441,7 +5482,7 @@ async function submitted(e){
      knownTarget&&knownTarget.format!=='set'?{...attempt,...readingSnapshot(knownTarget),...(outside?{editionId:knownEditionId}:{}),_rev:0}:
      manualOutside?{...attempt,_rev:0}:null;
     let r;
-    try{r=await save('reading',attempt,{optimistic:true,signal:deadlineSignal(10000)});}
+    try{f.m30SaveAttempted=true;r=await save('reading',attempt,{optimistic:true,signal:deadlineSignal(10000)});}
     catch(e){
      if(!receipt||!active()||!(e instanceof TypeError||e.name==='TimeoutError'||e.status>=500))throw e;
      reportReading(f,'未收到回执，正在核对这次共读记录…');
@@ -5589,6 +5630,7 @@ async function submitted(e){
      const childId=f.dataset.child,revision=Number(f.dataset.revision),values=childPreferences(shared,{local:mode==='local'});
      const url='/api/records/child/preferences';
      try{
+      f.m43SaveAttempted=true;
       const r=await fetch(url,{method:'POST',signal:deadlineSignal(10000),headers:{'content-type':'application/json',...scopeHeaders},body:JSON.stringify({...shared,childId,revision})});
       const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error||'未能保存偏好'),{status:r.status});
      }catch(error){
