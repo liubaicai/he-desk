@@ -1028,7 +1028,8 @@ function matches({id,url:u,canEdit=true}){
  ${demo()?'<p class="m22-demo">M22 · 演示数据</p>':''}`;
 }
 function duplicates({url:u,canEdit=true}){
- const p=u.searchParams,x=one('drafts',p.get('draftId')),draft=x?.kind==='books'?x:null;
+ const p=u.searchParams,draftIds=p.getAll('draftId'),x=draftIds.length===1?one('drafts',draftIds[0]):null,draft=x?.kind==='books'?x:null;
+ if(draftIds.length&&(!draft||!canEdit))return heading('买前查重')+blank(canEdit?'无法核实这份图书草稿':'只读成员不能查看录入草稿',canEdit?btn('回草稿箱',bookDraftShelfBack(bookDraftShelf(p)),'tiny capture-return'):btn('回书架','/bookshelf','tiny capture-return'));
  const catalog=list('editions'),active=list('books'),archive=list('books',{archive:true});
  const candidate=draft?null:catalog.find(b=>b.id===p.get('candidateId'));
  const q=bookCheckQuery(p,draft,candidate),results=checkBookGroups(active,archive,catalog,q);

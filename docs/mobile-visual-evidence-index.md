@@ -31,7 +31,7 @@
 | M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) |
 | M24 图书详情 | [原稿](../assets/design/mobile/pages/m24-book-detail.png) | [M24 · 图书位置和价格标签改回原稿图标](mobile-book-stock-icons-preview.jpg) |
 | M25 套装详情与册目管理 | [原稿](../assets/design/mobile/pages/m25-book-set.png) | [M25 · 书架按实际册数分配封面位置](mobile-book-set-two-volumes-review.jpg) |
-| M26 买前查重与重复结果 | [原稿](../assets/design/mobile/pages/m26-duplicate-check.png) | [套装内查重并返回原册目](mobile-set-check-return-preview.jpg)；[离线封面文字样例](mobile-offline-cover-text-preview.jpg)。 |
+| M26 买前查重与重复结果 | [原稿](../assets/design/mobile/pages/m26-duplicate-check.png) | [套装内查重并返回原册目](mobile-set-check-return-preview.jpg)；[离线封面文字样例](mobile-offline-cover-text-preview.jpg)。 [失效查重草稿的返回](mobile-book-duplicate-stale-draft-preview.jpg)。 |
 | M27 图书内容比较 | [原稿](../assets/design/mobile/pages/m27-book-compare.png) | [两枚折叠图标及实触](mobile-book-compare-fold-original-preview.jpg)。 |
 | M28 图书推荐 | [原稿](../assets/design/mobile/pages/m28-book-recommendations.png) | [M28 · 《种子去旅行》馆外卡片恢复原稿种子插画](mobile-book-recommendation-original-seeds-preview.jpg) |
 | M29 共读记录列表 | [原稿](../assets/design/mobile/pages/m29-reading-history.png) | [M29 · 已读完和很喜欢的共读标签恢复原稿小光线](mobile-reading-history-original-marks-preview.jpg) [共读时光「大字」改前改后](mobile-reading-history-large-text-preview.jpg)。 [日期筛选改前改后](mobile-reading-filter-date-zh-preview.jpg)。 |
