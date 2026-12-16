@@ -973,10 +973,20 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       // have already been handled, and compressed/binary assets stay unchanged.
       const compressible=st.size>=1024&&st.size<=2*1024*1024&&staticText.has(extname(target));
       const compress=compressible&&acceptsGzip(req.headers['accept-encoding']);
-      let staticBody=req.method==='HEAD'&&!compress?null:await readFile(target);
+      const validate=code===200&&(pre==='/app/'||pre==='/vendor/three/')&&staticText.has(extname(target));
+      let staticBody=req.method==='HEAD'&&!compress&&!validate?null:await readFile(target);
+      const stamp=validate?'"'+createHash('sha256').update(staticBody).digest('base64url')+(compress?'-gzip':'-identity')+'"':'';
+      const headers={'Cache-Control':cache,...(compressible?{Vary:'Accept-Encoding'}:{}),...(stamp?{ETag:'W/'+stamp}:{})};
+      if(stamp&&String(req.headers['if-none-match']||'').split(',').some(part=>{
+        const tag=part.trim();
+        return tag==='*'||tag.replace(/^W\//,'')===stamp;
+      })){
+        res.writeHead(304,headers);
+        return res.end();
+      }
       if(compress)staticBody=await gzipStatic(staticBody,{level:4});
-      res.writeHead(code,{'Content-Type':mime,'Content-Length':staticBody?.length??st.size,'Cache-Control':cache,
-        ...(compressible?{Vary:'Accept-Encoding'}:{}),...(compress?{'Content-Encoding':'gzip'}:{})});
+      res.writeHead(code,{...headers,'Content-Type':mime,'Content-Length':staticBody?.length??st.size,
+        ...(compress?{'Content-Encoding':'gzip'}:{})});
       res.end(req.method==='HEAD'?undefined:staticBody);
     } catch(e){if(!res.headersSent)json(res,typeof e.code==='number'?e.code:e.code==='ENOENT'?404:500,{error:typeof e.code==='number'?e.message:'未能加载内容'});else res.destroy();}
   });
