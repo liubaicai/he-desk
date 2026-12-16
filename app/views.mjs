@@ -1175,14 +1175,15 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  };
  const detailLink=i=>href('edit',String(i))+'#m25-manage';
  const art=(photo,name,cls='')=>img(photo,name,'m25-cover '+cls)||`<span class="m25-cover m25-fallback" role="img" aria-label="暂无封面">${icon('book-closed')}</span>`;
- const countReads=x=>versionReads(x).length;
+ const setReadings=list('reading'),childId=state.settings.childId;
  const gapNote='册目未齐，查重结果可能不完整';
  const info=(m,i)=>{
   const x=m?.bookId?historicalBook(m.bookId):null;
   const named=typeof m?.name==='string'&&m.name.trim()?m.name:x?.name||'未命名册目';
   const historical=!!m?.bookId&&(!x||x.archived);
-  const readCount=x&&!historical?countReads(x):0;
-  const state=historical?(x?'关联副本已归档':'原关联副本已移除'):x?(bookReading(x)==='常读'?'常读':readCount?'读过':'未读'):'已登记册名 · 未关联';
+  const readCount=x&&!historical?physicalCopyReading(x,setReadings,childId).length:0;
+  const reading=x?bookReading(x):'';
+  const state=historical?(x?'关联副本已归档':'原关联副本已移除'):x?(reading==='常读'?'常读':readCount?'读过':reading||'未标记'):'已登记册名 · 未关联';
   const hits=related(x||{name:named}).filter(h=>h.rank>=2&&h.book.id!==id&&h.book.id!==x?.id);
   const duplicateQuery=new URLSearchParams({q:x?.isbn||named});
   if(!b.archived){
@@ -1194,7 +1195,7 @@ function bookSet({id,url:u,canEdit=true,canExport}){
   const ops=edit?`<div class="m25-row-tools">${m?.bookId?control('解除关联','m25-detach',i,'tiny'):btn('关联到该册',detailLink(i),'tiny')}${control('删除册目','m25-remove',i,'tiny danger')}</div>`:'';
   const readFrom=edit&&x&&!historical?booksURL('/reading-logs/new',q,{batch:'',from:bookListOrigin(q)}):'';
   const source=readFrom?btn('补录共读',readFrom+(readFrom.includes('?')?'&':'?')+new URLSearchParams({bookId:x.id,fromSet:id,setMode:'edit'}),'tiny'):'';
-  const cardTop=`${art(x?.photo,named)}<span><b>${tx(named)}</b><span class="m25-badges"><small class="${state==='常读'||state==='读过'?'is-read':''}">${tx(state)}</small>${hits.length?'<small class="is-dup">重复候选</small>':''}${x&&!historical?`<small>${readCount} 次共读</small>`:''}</span></span>${arrow}`;
+  const cardTop=`${art(x?.photo,named)}<span><b>${tx(named)}</b><span class="m25-badges"><small class="${state==='常读'||state==='读过'?'is-read':''}">${tx(state)}</small>${hits.length?'<small class="is-dup">重复候选</small>':''}${readCount?`<small>本册共读 ${readCount} 次</small>`:''}</span></span>${arrow}`;
   const supporting=[m?.summary,x&&x.name!==named?'关联藏书：'+x.name:null].filter(Boolean);
   const rowId=x&&members.findIndex(r=>r?.bookId===x.id)===i?setMemberRowId(x.id):namedSetMemberRowId(i);
   const returned=!!rowId&&u.hash==='#'+rowId;
@@ -1207,7 +1208,7 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  const incomplete=total!=null&&!pendingNames&&pendingLinks?'有册目尚未关联在册藏书，查重结果可能不完整':gapNote;
  const gaps=Array.from({length:Math.min(missing||0,3)},(_,i)=>{
   const index=members.length+i+1;
-  const body=`${art('', '')}<span><b>第${index}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>`;
+  const body=`<span class="m25-cover m25-gap-cover" aria-hidden="true"><span>?</span></span><span><b>第${index}册 待补充</b><span class="m25-badges"><small class="is-dup">${gapNote}</small></span></span>`;
   const row=canEdit?`<a class="m25-row" href="${tx(href('edit')+'#m25-manage')}" aria-label="第${index}册待补充，打开册目管理">${body}<span class="arrow" aria-hidden="true">›</span></a>`:`<div class="m25-row">${body}</div>`;
   return `<div class="m25-member m25-gap">${row}</div>`;
  }).join('');
@@ -1234,13 +1235,13 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  <div class="m25-feedback" role="status" aria-live="polite" hidden><span></span>${control('读取最新册目','m25-refresh','','tiny')}</div>
  ${selected?form('set-member',id,`<h2>关联第${slot+1}册：${tx(selected.name||'未命名册目')}</h2><input type="hidden" name="op" value="link"><input type="hidden" name="index" value="${slot}">${selector}<p>保留原册目名称、简介与顺序，不增加库存或支出。</p>`,'确认关联'):addAllowed?form('set-member',id,`<h2>补充一个册目</h2><input type="hidden" name="op" value="add">${selector}${field('册目书名','name','','text','maxlength="160"')}${area('简介（选填）','summary')}<p>只登记册目或关联已有单册，不会新增支出。</p>`,'保存册目'):'<p>套装册目已满。可在已有册目位置点「关联到该册」，或先调整总册数。</p>'}
  ${btn('编辑套装信息',titleEdit,'tiny')}${selected?btn('取消本次关联',href('edit'),'tiny'):''}</section>`:'';
- return mast(canEdit?btn(icon('book-set')+(edit?'完成':'管理册目'),href(edit?'':'edit'),'m25-manage-link'):'')+
+ return mast(canEdit?btn(icon('layers')+(edit?'完成':'管理册目'),href(edit?'':'edit'),'m25-manage-link'):'')+
  `<section class="m25-hero"><div class="m25-rail" data-m25-covers="${Math.min(3,members.length)}" data-m25-missing="${!!missing}" style="--m25-covers:${Math.min(3,members.length)}">${media('decorations/prop-pothos-thumb.webp','m25-pothos')}${art(b.photo,b.name,'m25-pack')}${members.slice(0,3).map(m=>{const x=m?.bookId?one('books',m.bookId):null;return art(x?.photo,m?.name);}).join('')}${missing?'<span class="m25-cover m25-question">?</span>':''}</div>
  <div class="m25-caption"><h2>${tx(b.name)}</h2><p>${total==null?'':'共 '+total+' 册 · '}登记册名 ${namedCount} 册 · 已关联藏书 ${linkedCount} 册</p>${summaryIssues.length?'<p><strong>'+tx(summaryIssues.join(' · '))+'</strong></p>':''}</div></section>
- <section class="m25-price">${icon('wallet')}<b>整套${purchase?.gift?'来源':hasPrice?'实付':'费用'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
+ <section class="m25-price">${editorGlyph('cart')}<b>整套${purchase?.gift?'来源':hasPrice?'实付':'费用'} <strong>${price}</strong></b><small>拆册不新增支出</small></section>
  <section class="m25-members" aria-label="套装册目" data-set-rev="${rev}">${members.map(info).join('')}${gaps}${missing>3?`<p>另有 ${missing-3} 册待补充。</p>`:''}${unknown&&!missing?`<p class="m25-incomplete">${incomplete}。</p>`:''}</section>`+
  manage+`<div class="m25-actions">${!edit&&canEdit?btn('⊕ 补充或关联单册',href('edit')+'#m25-manage','primary'):''}
- ${purchase||canEdit?btn(icon('wallet')+(purchase?'查看整套购买':'登记整套购买'),purchaseHref,'m25-buy'):''}</div>
+ ${purchase||canEdit?btn(editorGlyph('cart')+(purchase?'查看整套购买':'登记整套购买'),purchaseHref,'m25-buy'):''}</div>
  <details class="m25-allocation"><summary>◷ 金额分析分摊 · 可选${icon('chevron-down')}</summary>
  <p>${hasPrice&&total!=null?`按 ${total} 册均分，平均约 ${currency(Math.round(paidForSet/total))} / 册。这只是实付金额估算，不会写入单册、账本或退款。`:'需要填写总册数和实付金额后才能估算。不产生新的账目。'}</p></details>
  ${b.demo?'<small class="m25-demo">M25 · 演示数据</small>':''}`;
