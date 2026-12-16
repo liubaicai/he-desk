@@ -1389,7 +1389,7 @@ function wishlist({url:u,canEdit}){
  (rows.length?rows.map(row).join(''):blank('还没有符合条件的收藏'))+
  (canEdit?'<details class="m53-add" '+(u.searchParams.has('title')||u.searchParams.has('isbn')?'open':'')+'><summary>手动加入想读</summary>'+
  form('wishlist-new',null,field('要加入的书名','name',(u.searchParams.get('title')||'').slice(0,140),'text','required maxlength="160"')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn',isbnKey(u.searchParams.get('isbn')))+area('想读理由','notes'),'＋ 手动加入想读')+'</details>':'')+
- '<p class="m53-foot">收藏不会计入藏书或花费。'+btn('看看家中推荐','/books/recommendations','tiny')+'</p>';
+ '<p class="m53-foot"><span class="m53-foot-label">'+editorGlyph('info')+'<span>收藏不会计入藏书或花费。</span></span>'+btn('看看家中推荐','/books/recommendations','tiny')+'</p>';
 }
 export function catalogForm(x={},value=''){
  return form('catalog-add',null,(x.evidenceToken?`<input name="evidenceToken" type="hidden" value="${tx(x.evidenceToken)}"><p data-catalog-proof role="status">Open Library 已匹配 ISBN。修改书名等字段会标为手动。</p><label class="m28-manual-choice"><input type="checkbox" name="manualCatalog"> 不使用查询凭据，手动登记</label>`:'')+field('书名','name',x.name,'text','required maxlength="160"')+field('ISBN（选填）','isbn',x.isbn||value,'text','maxlength="25"')+
