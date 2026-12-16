@@ -1437,7 +1437,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 /* M30: common date and progress up front; keep optional notes folded. */
 .m30-main{display:grid;gap:8px;padding:0 12px 12px;min-height:100dvh;align-content:start;color:#244354;background:radial-gradient(ellipse at 54% 17%,#fffcf7 44%,transparent 89%),linear-gradient(145deg,#f5e7d5,#faf0e4)}
 .m30-head{margin-inline:-12px;min-height:51px;padding:4px 12px;display:grid;grid-template-columns:57px minmax(0,1fr) 76px;gap:5px;background:transparent}
-.m30-head:before{content:"";position:absolute;inset:0 auto auto 0;width:92px;height:35px;background:url('/assets/decorations/decoration-branch.svg') 6px -21px/76px no-repeat;opacity:.65;pointer-events:none}
+.m30-head:before{content:"";position:absolute;inset:0 auto auto 35px;width:37px;height:18px;background:url('/assets/decorations/m30-reading-leaves-original.webp') center/contain no-repeat;mask-image:linear-gradient(to bottom,#000 0 83%,transparent);mix-blend-mode:multiply;pointer-events:none}
 .m30-head>a{display:grid;place-items:center;width:40px;height:43px;border-radius:50%;background:#fff9f0d9;position:relative}
 .m30-head h1{font-size:clamp(18px,5.1vw,24px);color:#234f60;text-align:center;letter-spacing:.03em;font-weight:900}
 .m30-brand{width:100%;max-height:43px;object-fit:contain}
