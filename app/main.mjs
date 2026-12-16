@@ -18,7 +18,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,childMeasurementDateField} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -2807,7 +2807,7 @@ async function click(e){
    if(!row)return;
    const fields=measurementKeys.map((key,i)=>'<label class="field">'+childDimensions[i].join('（')+'）<input name="'+key+'" inputmode="decimal" value="'+tx(row[key]??'')+'" placeholder="留空则移除本次该数值"></label>').join('');
    modal('更正这条测量','<form class="m39-revision-panel" data-form="m39-measure-revise" data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'" data-intent="'+tx(row.id)+'">'+
-    '<p>只更正这一条，不会改其他记录或宝宝模型。</p><label class="field">测量日期<input type="date" name="date" required max="'+day()+'" value="'+tx(row.date)+'"></label>'+
+    '<p>只更正这一条，不会改其他记录或宝宝模型。</p><label class="field">测量日期'+childMeasurementDateField(row.date)+'</label>'+
     fields+'<p data-m39-revise-status role="status"></p><button type="submit" class="btn primary">保存更正</button></form>');return;
   }
   case 'book-check-scan':openISBN('check');break;
@@ -3914,10 +3914,15 @@ function reportReading(form,message,conflict=false){
  if(status){status.hidden=false;status.textContent=message;}
  if(conflict&&refresh){refresh.hidden=false;form.dataset.conflict='yes';form.querySelector('button[type=submit]').disabled=true;}
 }
-function syncM39Birth(input){
- if(input.name!=='birth'||input.form?.id!=='m39-profile')return;
- const label=input.form.querySelector('[data-m39-birth]');
- if(label)label.textContent=displaySetupMonth(input.value);
+function syncM39TemporalField(input){
+ const f=input.form;
+ if(input.name==='birth'&&f?.id==='m39-profile'){
+  const label=f.querySelector('[data-m39-birth]');
+  if(label)label.textContent=displaySetupMonth(input.value);
+ }else if(input.name==='date'&&['m39-measure','m39-measure-revise'].includes(f?.dataset.form)){
+  const label=f.querySelector('[data-m39-measure-date]');
+  if(label)label.textContent=readingDateText(input.value);
+ }
 }
 function syncM17Date(input){
  if(input.name!=='date'||input.form?.dataset.form!=='wear')return;
@@ -3926,7 +3931,7 @@ function syncM17Date(input){
 }
 document.addEventListener('change',e=>{
  syncM17Date(e.target);
- syncM39Birth(e.target);
+ syncM39TemporalField(e.target);
  const f=e.target.closest('[data-form=reading]');
  if(f&&e.target.name==='date'){const display=f.querySelector('[data-m30-date]');if(display)display.textContent=readingDateText(e.target.value);return;}
  if(!f||!['sourceKey','bookId','editionId'].includes(e.target.name))return;
@@ -4580,7 +4585,10 @@ async function submitted(e){
     if(measurementDraft.length){
      const nextMeasurement=document.querySelector('#m39-add form[data-form=m39-measure]');
      if(nextMeasurement?.dataset.child===before.id){
-      for(const [key,value] of measurementDraft)nextMeasurement.elements[key].value=value;
+      for(const [key,value] of measurementDraft){
+       nextMeasurement.elements[key].value=value;
+       syncM39TemporalField(nextMeasurement.elements[key]);
+      }
       nextMeasurement.closest('details').open=wasExpanded;
      }
     }
@@ -4588,7 +4596,7 @@ async function submitted(e){
     if(newForm&&sibling&&newForm.dataset.child===sibling.dataset.child){
      for(const [key,value] of dirty)if(newForm.elements[key]){
       newForm.elements[key].value=value;
-      syncM39Birth(newForm.elements[key]);
+      syncM39TemporalField(newForm.elements[key]);
      }
      const focus=focusName&&newForm.elements[focusName];
      if(focus){focus.focus({preventScroll:true});if(typeof start==='number')focus.setSelectionRange(start,end);}
@@ -5529,7 +5537,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
  const input=e.target;
  syncM17Date(input);
- syncM39Birth(input);
+ syncM39TemporalField(input);
  if(input.form?.id==='m11-editor'&&input.name==='color'){
   const marker=input.form.querySelector('[data-m11-color]'),swatch=garmentColorSwatch(input.value);
   if(marker){marker.hidden=!swatch;if(swatch)marker.style.setProperty('--m11-color',swatch);else marker.style.removeProperty('--m11-color');}

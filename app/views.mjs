@@ -17,6 +17,10 @@ import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+export function childMeasurementDateField(value){
+ return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
+  '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
+}
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -2512,12 +2516,12 @@ function childSettings({id,url,canEdit}){
  const editable=canEdit?'':' disabled';
  const photo=media(childAvatarArtwork(profile.avatarPreset),'m39-avatar');
  const sorted=[...profile.history].sort((a,b)=>b.date.localeCompare(a.date));
- const last=sorted[0]||profile,head=last.date?'最近测量 · '+last.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/,'$1年$2月$3日'):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
+ const last=sorted[0]||profile,head=isoDate(last.date)?'最近测量 · '+readingDateText(last.date):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
  const dimensions=(row,mode)=>measurementKeys.map((k,i)=>{
   if(mode==='top'&&i>=2||mode==='more'&&i<2)return '';
   const entry=mode?(sorted.find(m=>m[k]!=null&&m[k]!=='')||profile):row;
   if(entry?.[k]==null||entry[k]==='')return '';
-  const stamp=mode&&last.date&&entry.date!==last.date?(entry.date?'<time datetime="'+tx(entry.date)+'">'+tx(entry.date)+'</time>':'<small>日期未知</small>'):'';
+  const stamp=mode&&last.date&&entry.date!==last.date?(isoDate(entry.date)?'<time datetime="'+tx(entry.date)+'">'+tx(readingDateText(entry.date))+'</time>':'<small>日期未知</small>'):'';
   const artwork=mode==='top'?media('decorations/m39-measure-'+k+'-original.webp','m39-stat-art'):'';
   return '<span class="measure-'+k+'">'+artwork+'<span class="m39-value-copy"><small>'+childDimensions[i][0]+'</small><strong>'+tx(entry[k])+'</strong> '+childDimensions[i][1]+stamp+'</span></span>';
  }).join('');
@@ -2526,14 +2530,14 @@ function childSettings({id,url,canEdit}){
  '<div class="m39-art">'+media('decorations/prop-oak-plank-thumb.webp','m39-board')+media('decorations/prop-pothos-thumb.webp','m39-plant')+media('decorations/m40-avatar-shelf-original.webp','m39-shelf')+media('decorations/m34-whale-frame-original.webp','m39-book')+media('decorations/m33-timeline-books-original.webp','m39-left-books')+media('decorations/m33-timeline-whale-original.webp','m39-left-whale')+photo+
  (canEdit?'<details class="m39-avatar-edit"><summary>更换头像 '+icon('chevron-right')+'</summary><label>预设头像 <select name="avatarPreset">'+[['','默认小鲸'],['whale','小鲸玩偶'],['toddler','卡通宝宝']].map(([value,label])=>'<option value="'+value+'"'+(profile.avatarPreset===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label></details>':'')+'</div>'+
  '<div class="m39-fields"><label><span class="m39-field-label">'+settingsMark('identity')+'昵称</span><input required name="nickname" maxlength="24" value="'+tx(profile.nickname)+'"'+editable+'></label>'+
- (canEdit?'<label><span class="m39-field-label">'+detailMark('calendar')+'出生月份</span><span class="m39-birth-picker"><span data-m39-birth aria-hidden="true">'+tx(displaySetupMonth(profile.birth))+'</span>'+icon('chevron-down')+'<input required type="month" name="birth" aria-label="出生月份" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></span></label><small>无需精确生日</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
+ (canEdit?'<label><span class="m39-field-label">'+detailMark('calendar')+'出生月份</span><span class="m39-period-picker"><span data-m39-birth aria-hidden="true">'+tx(displaySetupMonth(profile.birth))+'</span>'+icon('chevron-down')+'<input required type="month" name="birth" aria-label="出生月份" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></span></label><small>无需精确生日</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
  (canEdit?'<section class="m39-measure"><h2>'+tx(head)+'</h2><div class="m39-values">'+(dimensions(last,'top')||'<p>还没有身高、体重数据。</p>')+'</div><p class="m39-optional">测量自愿填写，不会覆盖已启用的模型。</p>'+
- '<details id="m39-add"><summary>'+icon('add')+'新增测量</summary><form data-form="m39-measure"'+host+'><label>测量日期<input name="date" required type="date" value="'+day()+'" max="'+day()+'"></label>'+
+ '<details id="m39-add"><summary>'+icon('add')+'新增测量</summary><form data-form="m39-measure"'+host+'><label>测量日期'+childMeasurementDateField(day())+'</label>'+
  measurementKeys.map((k,i)=>'<label>'+childDimensions[i].join('（')+'）<input name="'+k+'" inputmode="decimal" placeholder="选填"></label>').join('')+
  '<button class="btn primary" type="submit">保存测量</button></form></details></section>'+
  '<details class="m39-fold"><summary>'+icon('compare')+'肩宽等更多尺寸'+icon('chevron-down')+'</summary><div class="m39-values">'+(dimensions(last,'more')||'<p>暂未填写，可在新增测量中补充。</p>')+'</div></details>'+
  '<details id="m39-history" class="m39-fold"><summary>'+icon('book-open')+'查看测量历史（'+sorted.length+'）'+icon('chevron-down')+'</summary>'+
- (sorted.map(row=>'<div class="m39-history-row"><div class="m39-history-head"><time datetime="'+tx(row.date)+'">'+tx(row.date)+'</time><button type="button" class="btn tiny m39-revise" data-action="m39-revise" data-value="'+tx(row.id)+'" aria-label="'+tx('更正 '+row.date+' 的测量')+'">更正</button></div><div class="m39-values">'+dimensions(row)+'</div></div>').join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
+ (sorted.map(row=>'<div class="m39-history-row"><div class="m39-history-head">'+(isoDate(row.date)?'<time datetime="'+tx(row.date)+'">'+tx(readingDateText(row.date))+'</time>':'<span>日期未知</span>')+'<button type="button" class="btn tiny m39-revise" data-action="m39-revise" data-value="'+tx(row.id)+'" aria-label="'+tx('更正 '+row.date+' 的测量')+'">更正</button></div><div class="m39-values">'+dimensions(row)+'</div></div>').join('')||'<p>还没有带日期的测量记录。</p>')+'</details>':'')+
  '<a class="m39-model" href="/avatar">'+icon('stage')+'<span>宝宝形象与 3D 模型<small>测量更新不会覆盖旧模型</small></span>'+icon('chevron-right')+'</a>'+
  (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit"><span aria-hidden="true">✓</span> 保存资料</button>':'');
 }

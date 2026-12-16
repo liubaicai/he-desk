@@ -1906,11 +1906,11 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m39-fields label,.m39-measure form label{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:center;gap:5px;font-weight:700;min-height:44px;color:#273e4a}
 .m39-fields input,.m39-measure input,.m39-avatar-edit select{min-width:0;max-width:100%;min-height:34px;border:1px solid #dcc6b7;border-radius:10px;background:#fcf7f2;padding:3px 8px;color:#273e4a;font:inherit;font-size:14px}
 .m39-fields small{display:block;margin-left:110px;color:#647483}
-.m39-birth-picker{position:relative;display:flex;align-items:center;justify-content:space-between;min-width:0;min-height:46px;gap:3px;padding:3px 8px;border:1px solid #dcc6b7;border-radius:10px;background:#fcf7f2;color:#273e4a;font-size:16px;overflow-wrap:anywhere}
-.m39-birth-picker:focus-within{outline:2px solid #317c93;outline-offset:1px}
-.m39-birth-picker .icon{width:13px;height:13px;flex:none;pointer-events:none}
-.m39-fields .m39-birth-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.m39-birth-picker input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
+.m39-period-picker{position:relative;display:flex;align-items:center;justify-content:space-between;min-width:0;min-height:46px;gap:3px;padding:3px 8px;border:1px solid #dcc6b7;border-radius:10px;background:#fcf7f2;color:#273e4a;font-size:16px;overflow-wrap:anywhere}
+.m39-period-picker:focus-within{outline:2px solid #317c93;outline-offset:1px}
+.m39-period-picker .icon{width:13px;height:13px;flex:none;pointer-events:none}
+.m39-period-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.m39-period-picker input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
 
 .m39-measure{overflow:hidden}
 .m39-measure h2{background:#4f879c;color:white;font-size:16px;margin:0;padding:8px 12px}
