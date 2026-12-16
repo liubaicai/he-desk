@@ -1666,6 +1666,10 @@ try{
  assert(zip45?.readUInt32LE(0)===0x04034b50);
  assert(await js('!document.querySelector("[data-action=m45-repeat]").hidden&&document.querySelector("[data-action=m45-repeat]").textContent.includes("ZIP")'));
  const priorExport45=requests.filter(x=>new URL(x).pathname==='/api/export').length;
+ await click('.m45-head a[aria-label="返回设置"]');await wait(`location.pathname==="/settings"&&!!document.querySelector('a[href="/settings/data"]')`);
+ await click('a[href="/settings/data"]');await wait('location.pathname==="/settings/data"&&document.querySelector("[data-export-status]").textContent.includes("本次会话中曾发起 ZIP 下载")');
+ assert(await js('!document.querySelector("[data-m45-recent]").hidden&&!document.querySelector("[data-action=m45-repeat]").hidden'));
+ assert.equal(requests.filter(x=>new URL(x).pathname==='/api/export').length,priorExport45);
  await click('[name=format][value=csv]');await fill('[name=from]','2026-01-02');
  await js('document.querySelector("[name=from]").dispatchEvent(new Event("change",{bubbles:true}));void 0');
  assert(await js('document.querySelector("[data-m45-scope]").textContent.includes("2026-01-02")&&document.querySelector("[data-m45-scope]").textContent.includes("CSV 报表，不含照片")'));

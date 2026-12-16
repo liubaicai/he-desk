@@ -75,6 +75,7 @@ function updateEditorPhotoRevision(mode,before,after){
 const tabs=[['today','今日','/today'],['wardrobe','衣柜','/wardrobe'],['bookshelf','书架','/bookshelf'],['growth','成长','/growth'],['spending','花费','/spending']];
 const draftDiscardPending=new WeakMap();
 const mainTabResume=createMainTabResume(),tabScope=()=>mainTabScope(userFlow.session,state.settings.childId||'home');
+const recentReportBySession=new WeakMap();
 // Match a same-tab navigation to the old row after async lists reload.
 // History entries carry only an opaque marker, never record data or identities.
 const mediaScrollMemory=new Map();
@@ -287,6 +288,10 @@ function renderPage(scroll=false,m46Selection){
  }
  if(m17){const f=app.querySelector('form[data-form=wear]');if(f)f.dataset.m17Initial=JSON.stringify(editorSnapshot(f));}
  if(m32){const f=app.querySelector('form[data-form=observation]');if(f)f.m32Initial=observationDraft(f);}
+ if(context.page?.id==='M45'){
+  const receipt=recentReportBySession.get(userFlow.session),f=app.querySelector('form[data-form=export-records]');
+  if(receipt?.scope===exportScope(userFlow.session)&&f)paintRecentExport(f,receipt,true);
+ }
  if(m43){const f=app.querySelector('form[data-form=preferences]');if(f){f.dataset.m43Initial=JSON.stringify(editorSnapshot(f));f.dataset.m43Shared=JSON.stringify(sharedPreferenceFields(new FormData(f)));}}
  if(m30){
   const f=app.querySelector('form[data-form=reading]');
@@ -4455,6 +4460,21 @@ function reportDateError(f,invalid=false){
   to.removeAttribute('aria-invalid');to.removeAttribute('aria-describedby');
  }
 }
+function paintRecentExport(form,{options,format,detailCount},restored=false){
+ const last=app.querySelector('[data-m45-recent]'),repeat=app.querySelector('[data-action=m45-repeat]'),status=app.querySelector('[data-export-status]');
+ if(last){
+  last.querySelector('[data-m45-report-kind]').textContent=format==='zip'?'照片与记录 · ZIP':'家庭记录 · '+format.toUpperCase();
+  last.querySelector('[data-m45-report-scope]').textContent=reportDates(options)+' · '+detailCount;
+  last.hidden=false;
+ }
+ form.dataset.lastExport=JSON.stringify(options);
+ if(repeat){
+  repeat.hidden=false;
+  repeat.textContent='按上次范围生成 '+format.toUpperCase()+' · '+reportDates(options);
+  repeat.setAttribute('aria-label','使用当前记录按上次选项重新生成：'+reportScope(options));
+ }
+ if(restored&&status)status.textContent='本次会话中曾发起 '+format.toUpperCase()+' 下载。原文件请在浏览器下载记录中查看；重新生成使用当前记录。';
+}
 async function downloadReport(f,o){
  const status=document.querySelector('[data-export-status]'),repeat=document.querySelector('[data-action=m45-repeat]'),cancel=document.querySelector('[data-action=m45-cancel]');
  if(!f||!status||f.dataset.exportBusy)return;
@@ -4479,13 +4499,9 @@ async function downloadReport(f,o){
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   const rawCount=r.headers.get('X-He-Desk-Records')||'',detailCount=/^\d+$/.test(rawCount)?rawCount+' 条记录':'未返回记录数';
   status.classList.add('ready');status.textContent='已发起 '+format.toUpperCase()+' 下载 · '+detailCount+'。请在浏览器的下载中查看。';
-  const last=document.querySelector('[data-m45-recent]');
-  if(last){
-   last.querySelector('[data-m45-report-kind]').textContent=format==='zip'?'照片与记录 · ZIP':'家庭记录 · '+format.toUpperCase();
-   last.querySelector('[data-m45-report-scope]').textContent=reportDates(o)+' · '+detailCount;
-   last.hidden=false;
-  }
-  f.dataset.lastExport=JSON.stringify(o);if(repeat){repeat.hidden=false;repeat.textContent='按上次范围生成 '+format.toUpperCase()+' · '+reportDates(o);repeat.setAttribute('aria-label','使用当前记录按上次选项重新生成：'+reportScope(o));}
+  const receipt={scope:exportScope(session),options:{...o},format,detailCount};
+  recentReportBySession.set(session,receipt);
+  paintRecentExport(f,receipt);
  }catch(e){if(active())status.textContent=timedOut?'生成超时，尚未发起下载，保留所选范围。':signal.aborted?'已取消本次下载，保留所选范围。':e.message+'。';}
  finally{
   clearTimeout(clock);delete f.dataset.exportBusy;delete f.reportLoad;f.removeAttribute('aria-busy');if(repeat)repeat.disabled=false;
