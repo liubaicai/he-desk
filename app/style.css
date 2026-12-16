@@ -475,6 +475,9 @@ nav a.on{background:#dfedf2;color:#346f88}
 /* M06: original illustration with independently rendered, editable login UI. */
 .m06-header{min-height:49px;display:grid;grid-template-columns:minmax(58px,1fr) auto minmax(58px,1fr);padding:5px 14px;background:linear-gradient(100deg,#fff8ee,#f7e9d9);box-shadow:0 2px 7px #745c4020}
 .m06-header a{min-height:39px;font-weight:750;justify-self:start;padding:0 5px}.m06-header>b{letter-spacing:.025em;white-space:nowrap;font-size:14px}
+.m06-header{isolation:isolate}
+.m06-header::after{content:"";position:absolute;inset:0 0 auto auto;width:16.6%;max-height:100%;aspect-ratio:156/132;background:url('/assets/backgrounds/bg-login-original-top-leaves.webp') top right/100% auto no-repeat;mask-image:linear-gradient(to right,transparent,#000 20%);z-index:-1;pointer-events:none}
+[data-scale=large] .m06-header::after{display:none}
 .family-M06{gap:8px;padding:0 clamp(14px,5.6vw,28px) max(40px,env(safe-area-inset-bottom));background:#fcf4ec url('/assets/backgrounds/bg-login-original-footer.webp') center bottom/100% auto no-repeat;grid-template-columns:minmax(0,1fr)}
 .m06-art{margin-inline:calc(-1 * clamp(14px,5.6vw,28px));background:#fcf4ec}.m06-art img{width:100%;height:auto;aspect-ratio:19/7}
 .m06-welcome{padding:11px 0 10px}.m06-welcome h1{font-family:inherit;font-size:clamp(22px,7.4vw,37px);line-height:1.21;font-weight:900;color:#4d2c20}.m06-welcome p{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:750;letter-spacing:.03em;font-size:clamp(12px,3.8vw,17px);color:#644931;margin-top:10px}.m06-welcome p::before,.m06-welcome p::after{content:"";width:17px;height:16px;background:url('/assets/decorations/decoration-sprout.svg') center/contain no-repeat;flex:none}
