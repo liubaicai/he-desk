@@ -5,7 +5,7 @@ import {displaySetupMonth,setupNativeMonth,setupNativeDate} from './family-ui.mj
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,todayReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,todayReadingReturn,readingEditionKey,readingEditionLabel,childReading,sameDayReadingOrdinals} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -1069,15 +1069,7 @@ function bookReadingHistory({url:u,canEdit=true}){
  const dateLabel=key=>{const date=new Date(key+'T00:00:00Z');return (key.slice(0,4)===local.slice(0,4)?stamp:fullStamp).format(date)+'（'+weekday.format(date).replace('星期','周')+'）';};
  const groups=new Map();
  for(const row of rows){const date=isoDate(row.date)?row.date:'';if(!groups.has(date))groups.set(date,[]);groups.get(date).push(row);}
- const sameDayCopy=row=>isoDate(row.date)&&(row.editionId||row.bookId)?JSON.stringify([
-  row.date,row.editionId?'edition':'book',row.editionId||row.bookId,isbnKey(row.isbn)
- ]):'';
- const sameDayCounts=new Map(),sameDaySeen=new Map(),sameDayOrder=new Map();
- for(const row of base){const key=sameDayCopy(row);if(key)sameDayCounts.set(key,(sameDayCounts.get(key)||0)+1);}
- for(const row of base){
-  const key=sameDayCopy(row);if(!key||sameDayCounts.get(key)<2)continue;
-  const n=(sameDaySeen.get(key)||0)+1;sameDaySeen.set(key,n);sameDayOrder.set(row.id,n);
- }
+ const sameDayOrder=sameDayReadingOrdinals(base);
  const copyById=new Map(books.map(b=>[b.id,b])),editionById=new Map(editions.map(b=>[b.id,b]));
  const details=(r)=>{
   const physical=copyById.get(r.bookId),outside=editionById.get(r.editionId);
@@ -1781,8 +1773,11 @@ function reading({id,url:u,canEdit=true,canExport=false}){
  const previewArt=media('decorations/m30-reading-shelf-original.webp');
  const openSource=(!target&&!r)||!source,editing=canEdit&&(!r||q.get('mode')!=='view');
  const changeSource=editing&&!openSource?'<button type="button" data-action="m30-source" aria-expanded="false" aria-controls="m30-source-panel">更换图书或来源</button>':'';
+ const ordinal=r?sameDayReadingOrdinals(childReading(list('reading'),state.settings.childId)).get(r.id):null;
+ const sameDay=ordinal?'<small class="m30-same-day" data-m30-same-day>同日记录 '+ordinal+'</small>':'';
 
- const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
+
+ const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${sameDay}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
  const theme=r?readingGrowthTheme(r,r.bookId&&target&&!target.archived?target:null):target?.tag;
  const growthTarget=observationTheme(theme);
  const themeLink=growthTarget?btn(growthIcon(growthTarget.tag)+tx(theme),growthNode(growthTarget.tag,growthTarget.observationFocus),'tiny m30-theme-link'):'<span>未关联成长主题</span>';

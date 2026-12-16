@@ -1568,6 +1568,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m30-brand{width:100%;max-height:43px;object-fit:contain}
 .m30-book{display:grid;grid-template-columns:clamp(58px,23vw,90px) minmax(0,1fr) 62px;gap:9px;align-items:center;padding:0 10px;background:linear-gradient(98deg,#f2d9ba,#faecd7);border-radius:17px;min-height:64px}
 .m30-book h2{color:#30291f;overflow-wrap:anywhere;font-size:clamp(15px,4.45vw,21px);position:relative;z-index:1}
+.m30-book .m30-same-day{display:table;margin:2px 0 0;padding:2px 6px;border-radius:12px;background:#fff1db;color:#624532;font-size:13px}
 .m30-cover{width:100%;height:66px;object-fit:contain;border-radius:7px;padding:0 2px;filter:drop-shadow(0px 2px 3px #8d66352e)}
 .m30-placeholder{display:grid;place-items:center;background:#f5e3ca;color:#785f49;font-size:11px}
 .m30-book-art{align-self:end;min-width:0;height:46px;display:grid;align-items:end;pointer-events:none}

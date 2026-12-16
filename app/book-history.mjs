@@ -106,6 +106,19 @@ export function filterReading(logs,q,{books=[],editions=[],childId}={}){
  return {...scope,invalid,base,rows};
 }
 
+export function sameDayReadingOrdinals(rows){
+ const sameDayCopy=row=>isoDate(row.date)&&(row.editionId||row.bookId)?JSON.stringify([
+  row.date,row.editionId?'edition':'book',row.editionId||row.bookId,isbnKey(row.isbn)
+ ]):'';
+ const sameDayCounts=new Map(),sameDaySeen=new Map(),sameDayOrder=new Map();
+ for(const row of rows){const key=sameDayCopy(row);if(key)sameDayCounts.set(key,(sameDayCounts.get(key)||0)+1);}
+ for(const row of rows){
+  const key=sameDayCopy(row);if(!key||sameDayCounts.get(key)<2)continue;
+  const n=(sameDaySeen.get(key)||0)+1;sameDaySeen.set(key,n);sameDayOrder.set(row.id,n);
+ }
+ return sameDayOrder;
+}
+
 export function readingListReturn(value){
  if(typeof value!=='string'||!(value==='/reading-logs'||value.startsWith('/reading-logs?')))return '';
  return value;
