@@ -1813,7 +1813,7 @@ function growthObservation({id,url:u,canEdit}){
  else if(growthTreeReturn(u))q.set('fromGrowth','tree');
  const editing=canEdit&&(!o||u.searchParams.get('mode')==='edit');
  const title=editing?'记下一点小成长':'家长观察';
- const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="返回来源">${icon('back')}</a><h1>${title}</h1><span>${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>
+ const header=`<header class="m32-head"><a href="${tx(back)}" aria-label="返回来源">${icon('back')}</a><h1>${title}</h1><span aria-hidden="true">${media('decorations/m32-observation-wordmark-original.webp')}</span></header>
  <div class="m32-shelf" aria-hidden="true">${media('decorations/m32-observation-vine-original.webp','m32-shelf-vine')}${media('decorations/m32-observation-shelf-original.webp','m32-shelf-books')}</div>`;
  if(!canEdit)return header+blank('这条观察不可查看或修改',btn('返回成长','/growth'));
  if(id&&!o)return header+blank('未找到这条观察',btn('返回来源',back,'primary'));

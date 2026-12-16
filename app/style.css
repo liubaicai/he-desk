@@ -1621,8 +1621,8 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m32-head>a{position:relative;z-index:1;isolation:isolate;transform:translateX(clamp(17px,7.25vw,29px));height:44px;min-width:44px;width:44px;display:grid;place-items:center;background:transparent;border-radius:0}
 .m32-head>a::before{content:"";position:absolute;inset:0;z-index:-1;background:#f9ead7;border-radius:50%;pointer-events:none}
 .m32-head h1{font-weight:900;font-size:clamp(18px,5.55vw,26px);line-height:1.2;letter-spacing:.02em;text-align:center}
-.m32-head h1:after{display:block;content:"";width:47px;height:4px;border-radius:65%;background:#e9a580;margin:4px auto 0;transform:rotate(-5deg)}
-.m32-head>span{display:flex;align-items:center;gap:2px}.m32-head>span img:first-child{width:18px}.m32-head>span img:last-child{min-width:0;flex:1}
+.m32-head h1:after{display:block;content:"";width:clamp(50px,16.4vw,66px);height:7px;margin:1px auto 0;background:url("/assets/decorations/m32-observation-stroke-original.webp") center/100% 100% no-repeat;pointer-events:none}
+.m32-head>span{display:flex;align-items:center;pointer-events:none}.m32-head>span img{display:block;width:100%;height:auto}
 .m32-shelf{position:relative;height:25px;margin:0 -12px -2px;background:radial-gradient(ellipse at 29% 130%,#f4ddc4 0 51%,transparent 53%),radial-gradient(ellipse at 85% 150%,#f6dfc7 0 53%,transparent 54%)}
 .m32-shelf img{position:absolute;height:auto;pointer-events:none}
 .m32-shelf-vine{top:-58px;left:0;width:clamp(39px,12.79vw,56px)}
