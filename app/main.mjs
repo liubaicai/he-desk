@@ -3918,7 +3918,13 @@ function purchaseEditorSync(f){
  const key=new Set(selected.map(l=>l.dataset.key));
  const current=selected[0];
  f.querySelector('[data-m35-linked]').textContent=current?current.dataset.cat==='图书'?'已关联图书':'已关联衣物':'未关联库存';
- f.querySelector('[data-m35-title]').textContent=current?current.dataset.title+(selected.length>1?' 等 '+selected.length+' 件':''):'选择一件或多件物品';
+ const title=f.querySelector('[data-m35-title]');
+ title.textContent=current?current.dataset.name:'选择一件或多件物品';
+ const setCount=Number(current?.dataset.setCount);
+ const count=selected.length>1?'等 '+selected.length+' 件':Number.isSafeInteger(setCount)&&setCount>0?'· 共'+setCount+'册':'';
+ if(count){
+  const mark=document.createElement('span');mark.className='m35-title-meta';mark.textContent=count;title.append(' ',mark);
+ }
  const cover=f.querySelector('[data-m35-cover]'),src=current?.dataset.thumb;
  if(src&&cover.dataset.pic!==src){const im=new Image();im.src=src;im.alt='';im.className='m35-cover';cover.replaceChildren(im);cover.dataset.pic=src;}
  if(!src&&(!cover.dataset.ready||cover.dataset.pic)){const fallback=document.createElement('span');fallback.className='m35-cover m35-cover-icon';fallback.innerHTML=icon(current?.dataset.kind==='garments'?'wallet':'book-set');cover.replaceChildren(fallback);cover.dataset.pic='';}

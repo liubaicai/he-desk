@@ -1968,14 +1968,18 @@ function purchaseEdit({id,url:u,canEdit}){
  const typeButtons=[['购买','实付','paid'],['礼物','礼物','gift'],['价格未知','价格未知','unknown']].map(([key,label,g])=>'<button type="button" data-m35-type="'+key+'" aria-pressed="'+(key===source)+'">'+m35Glyph(g)+label+'</button>').join('');
  const primary=links[0],item0=primary&&resolved(primary.kind,primary.id);
  const stateText=!primary?'未关联库存':primary.kind==='books'?'已关联图书':'已关联衣物';
- const heroName=primary?(primary.name||item0?.name||'原物品')+(links.length===1&&item0?.format==='set'&&item0.setCount?' · 共'+item0.setCount+'册':links.length>1?' 等 '+links.length+' 件':''):'选择一件或多件物品';
+ const heroName=primary?primary.name||item0?.name||'原物品':'选择一件或多件物品';
+ const rawHeroCount=Number(item0?.setCount);
+ const heroSetCount=item0?.format==='set'&&Number.isSafeInteger(rawHeroCount)&&rawHeroCount>0?rawHeroCount:0;
+ const heroCount=links.length>1?'等 '+links.length+' 件':heroSetCount?'· 共'+heroSetCount+'册':'';
  const photo=img(item0?.photo,'','m35-cover')||'<span class="m35-cover m35-cover-icon">'+icon(primary?.kind==='garments'?'wallet':'book-set')+'</span>';
  const available=choices.map(({kind,x})=>{
   const key=kind+':'+x.id,l=selected.get(key);
   const physical=claims(kind,x.id),busy=!l&&physical.some(id=>claimed.has(id));
   const busyReason=busy?(directClaims.has(key)?'已记账':x.format==='set'?'含已记账的册目':'所属套装已记账'):'';
   const title=x.name+(x.format==='set'&&x.setCount?' · 共'+x.setCount+'册':'');
-  return '<label class="m35-choice" data-m35-choice data-m35-claims="'+tx(physical.join(' '))+'"'+(busy?' data-m35-billed':'')+' data-cat="'+purchaseKinds[kind]+'" data-title="'+tx(title)+'" data-name="'+tx(x.name)+'" data-thumb="'+pic(x.photo)+'" data-kind="'+kind+'" data-key="'+tx(key)+'" data-search="'+tx([x.name,x.isbn,x.size,x.category].filter(Boolean).join(' ').toLocaleLowerCase('zh-CN'))+'"><input type="checkbox" name="linked" value="'+tx(key)+'" '+(l?'checked':'')+(busy?' disabled':'')+'> <span>'+tx(title)+'</span>'+(busy?'<small>'+busyReason+'</small>':x.archived?'<small>已归档</small>':'')+'<small data-m35-duplicate hidden>与已选套装或册目重复</small></label>';
+  const rawCount=Number(x.setCount),setCount=x.format==='set'&&Number.isSafeInteger(rawCount)&&rawCount>0?rawCount:0;
+  return '<label class="m35-choice" data-m35-choice data-m35-claims="'+tx(physical.join(' '))+'"'+(busy?' data-m35-billed':'')+' data-cat="'+purchaseKinds[kind]+'" data-title="'+tx(title)+'" data-name="'+tx(x.name)+'" data-set-count="'+setCount+'" data-thumb="'+pic(x.photo)+'" data-kind="'+kind+'" data-key="'+tx(key)+'" data-search="'+tx([x.name,x.isbn,x.size,x.category].filter(Boolean).join(' ').toLocaleLowerCase('zh-CN'))+'"><input type="checkbox" name="linked" value="'+tx(key)+'" '+(l?'checked':'')+(busy?' disabled':'')+'> <span>'+tx(title)+'</span>'+(busy?'<small>'+busyReason+'</small>':x.archived?'<small>已归档</small>':'')+'<small data-m35-duplicate hidden>与已选套装或册目重复</small></label>';
  }).join('');
  const allocations=choices.map(({kind,x})=>{const key=kind+':'+x.id;return '<label data-m35-allocation="'+tx(key)+'" class="m35-allocation" '+(selected.has(key)?'':'hidden')+'><span>'+tx(x.name)+'</span><input type="text" inputmode="decimal" maxlength="14" name="lineCents" data-key="'+tx(key)+'" aria-label="'+tx(x.name)+' 分摊金额（元）" value="'+moneyInput(selected.get(key)?.amount)+'" placeholder="待分摊"></label>';}).join('');
  const more=(title,ico,body,open=false)=>'<details class="m35-fold" '+(open?'open':'')+'><summary>'+m35Glyph(ico)+'<span>'+title+'</span>'+icon('chevron-down')+'</summary><div class="m35-fold-body">'+body+'</div></details>';
@@ -1984,7 +1988,7 @@ function purchaseEdit({id,url:u,canEdit}){
   select('受益归属','beneficiary',[[e?'':'shared',e?'原记录未填写':'家庭共享'],...(e?[['shared','家庭共享']]:[]),['child',e?.beneficiaryName||state.settings.nickname||'宝贝']],e?.beneficiary??(e?'':'shared'))+
   area('其他备注','notes',e?.notes);
  return mast+`<form id="m35-editor" class="m35-form" data-form="purchase" data-id="${tx(id)}" data-rev="${e?e._rev??(e.demo?0:1):0}">
- <section class="m35-link-card"><div data-m35-cover>${photo}</div><div class="m35-link-copy"><small data-m35-linked>${stateText}</small><strong data-m35-title>${tx(heroName)}</strong></div><button type="button" data-m35-pick aria-expanded="false">${primary?'更换':'选择'} ›</button></section>
+ <section class="m35-link-card"><div data-m35-cover>${photo}</div><div class="m35-link-copy"><small data-m35-linked>${stateText}</small><strong data-m35-title>${tx(heroName)}${heroCount?' <span class="m35-title-meta">'+tx(heroCount)+'</span>':''}</strong></div><button type="button" data-m35-pick aria-expanded="false">${primary?'更换':'选择'} ›</button></section>
  ${blocked?'<p class="m35-status" role="status">这个物品或它的套装已有账目，没有重复选中它。</p>':''}
  <section class="m35-picker" hidden data-m35-picker><div class="m35-picker-bar"><h2>选择关联物品</h2><button type="button" data-m35-close class="btn tiny">完成</button></div>${select('账本类别','category',ledgerCategories,category)}${field('搜索库存','search','', 'search','maxlength="120" placeholder="名称、ISBN 或尺码"')}<div class="m35-choices">${available||'<small>还没有入库物品，可以先记一笔。</small>'}</div></section>
  <section class="m35-types"><h2>${m35Glyph('wallet')} 付款类型</h2><select name="source" hidden>${purchaseTypes.map(x=>'<option '+(x===source?'selected':'')+'>'+x+'</option>').join('')}</select><div>${typeButtons}</div></section>
