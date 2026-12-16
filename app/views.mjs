@@ -1517,6 +1517,17 @@ function wishCatalogReturn(q){
  if(discover){params.set('wishCatalogRecommendation',discover);detail.set('fromRecommendation',discover);}
  return {params,href:'/catalog/books/'+encodeURIComponent(catalog)+(detail.size?'?'+detail:'')};
 }
+const wishlistHasCatalog=(wish,edition)=>!!(wish&&edition&&!edition.archived&&!wish.archived&&
+ wish.editionId===edition.id&&catalogWishlistMatch(edition,[wish]));
+function catalogWishlistDetailBack(q,edition){
+ const values=q.getAll('wishDetail');
+ if(values.length!==1||!values[0]||values[0].length>7000)return '';
+ const source=new URLSearchParams(values[0]),scope=wishlistCheckContext(source),keys=[...source.keys()];
+ const allowed=['fromWishlist','wishStatus','wishQ','wishShelf','wishCatalog','wishEntry','wishCatalogLookup','wishCatalogRecommendation'];
+ if(!scope||keys.length!==new Set(keys).size||keys.some(k=>!allowed.includes(k)))return '';
+ const wish=one('wishlist',scope.id);
+ return wishlistHasCatalog(wish,edition)?wishlistCheckReturn(source):'';
+}
 function wishlist({url:u,canEdit}){
  const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);
  const rows=list('wishlist').filter(x=>wishlistInFilter(x,f)&&(!query||normText(x.name).includes(query))),catalogOrigin=wishCatalogReturn(u.searchParams);
@@ -1539,10 +1550,14 @@ function wishlist({url:u,canEdit}){
   const photo=img(w.photo||edition?.photo,'','m53-cover')||'<span class="m53-cover">'+icon('book-open')+'</span>';
   const anchor=wishlistAnchor(w.id),scope={...(f?{wishStatus:f}:{}),...(typed?{wishQ:typed}:{}),...(shelf===null?{}:{wishShelf:shelf})};
   const rowCatalogOrigin=catalogOrigin?.params.get('wishEntry')===w.id?Object.fromEntries(catalogOrigin.params):{};
+  const catalogLink=anchor&&wishlistHasCatalog(w,edition)?'/catalog/books/'+encodeURIComponent(edition.id)+'?'+
+   new URLSearchParams({wishDetail:new URLSearchParams({fromWishlist:w.id,...scope,...rowCatalogOrigin})}):'';
+  const cover=catalogLink?'<a class="m53-catalog-cover" href="'+tx(catalogLink)+'" aria-label="'+tx('查看馆外书目：'+w.name)+'">'+photo+
+   '<span aria-hidden="true">'+icon('chevron-right')+'</span></a>':photo;
   const ownedOrigin=wishlistOriginBook(owned)&&paid&&anchor?new URLSearchParams({from:'wishlist',wishId:w.id,...scope,...rowCatalogOrigin}):null;
   const check='/books/check?'+new URLSearchParams({q:exactISBN||w.name,...(anchor?{fromWishlist:w.id,...scope,...rowCatalogOrigin,...(copies.length>1?{showCopies:'1'}:{})}:{})});
   const matchOrigin=anchor?'?'+new URLSearchParams({from:'wishlist-match',wishId:w.id,...scope,...rowCatalogOrigin}):'';
-  return '<article class="m53-row"'+(anchor?' id="'+tx(anchor)+'"':'')+'>'+photo+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
+  return '<article class="m53-row"'+(anchor?' id="'+tx(anchor)+'"':'')+'>'+cover+'<div><div class="m53-title"><h2>'+tx(w.name)+'</h2>'+
    (canEdit?control(deferred?'<span aria-hidden="true">♡</span><span class="m53-sr">恢复想读</span>':'<span aria-hidden="true">♥</span><span class="m53-sr">移除收藏</span>',deferred?'wishlist-defer':'wishlist-remove',w.id,'tiny m53-heart'+(deferred?' is-paused':'')):'')+'</div>'+
    '<div class="m53-tags"><small>'+tx(w.tag||edition?.tag||'主题待定')+'</small>'+(paid?'<small class="m53-paid">已购买</small>':deferred?'<small>暂缓</small>':same?'<small class="m53-paid">已有同 ISBN 藏书</small>':'')+'</div>'+
    (w.notes?'<p class="m53-note">'+m53Mark('note')+'<span>'+tx(w.notes)+'</span></p>':'')+
@@ -1582,8 +1597,9 @@ function catalogDetail({id,url,canEdit}){
   ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})};
  if(fromLocal){backParams.set('isbn',isbn);backParams.set('checked','1');}
  const fromGrowthBook=growthLinkedBookReturn(url,e,true);
- const back=fromGrowthBook||'/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
- const head='<div class="m54-mast">'+'<div class="m54-brand">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div><header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?'返回成长主题':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1></header>';
+ const fromWishlist=catalogWishlistDetailBack(url.searchParams,e);
+ const back=fromGrowthBook||fromWishlist||'/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
+ const head='<div class="m54-mast">'+'<div class="m54-brand">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div><header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?'返回成长主题':fromWishlist?'返回想读清单':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const matches=isbn?list('books').filter(x=>isbnKey(x.isbn)===isbn):[];
@@ -1602,9 +1618,9 @@ function catalogDetail({id,url,canEdit}){
  const age=e.minMonths!=null||e.maxMonths!=null?tx(e.minMonths??'未定')+'–'+tx(e.maxMonths??'未定')+' 月':'适龄待核实';
  const wish=catalogWishlistMatch(e,list('wishlist')),anchor=wish&&wishlistAnchor(wish.id);
  const wishFilter=wish?.status==='已购买'?'已购买':wish&&wishDeferred(wish)?'':'想读';
- const wishPath=wish&&anchor?'/books/wishlist?'+new URLSearchParams({wishCatalog:id,wishEntry:wish.id,
+ const wishPath=fromWishlist||(wish&&anchor?'/books/wishlist?'+new URLSearchParams({wishCatalog:id,wishEntry:wish.id,
   ...(wishFilter?{status:wishFilter}:{}),...(fromLocal?{wishCatalogLookup:isbn}:{}),
-  ...(discoveryOrigin?{wishCatalogRecommendation:String(discoveryOrigin)}:{})})+'#'+anchor:'';
+  ...(discoveryOrigin?{wishCatalogRecommendation:String(discoveryOrigin)}:{})})+'#'+anchor:'');
  const wishLabel=wish?.status==='已购买'?'查看已购买的收藏':wishDeferred(wish)?'查看暂缓的收藏':'查看想读收藏';
  const saveWish=wishPath?btn(wishLabel,wishPath,'m54-wishlist-link'):canEdit?control('加入想读','catalog-wish',id,'m54-wishlist-action'):'';
  const evidenceParams=step=>new URLSearchParams({fromCatalogEvidence:id,catalogStep:step,...(fromLocal?{fromLocalISBN:isbn}:{}),

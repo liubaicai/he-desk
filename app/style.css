@@ -2527,6 +2527,9 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m53-tabs a.on{background:#427d94;color:white}
 .m53-row{display:grid;grid-template-columns:91px minmax(0,1fr);gap:8px;align-items:start;min-height:93px;padding:6px;border-radius:13px;background:#fff9f4;border:1px solid #edddcf;box-shadow:0 2px 7px #89573314}
 .m53-cover{display:grid;place-items:center;border-radius:9px;width:91px;height:auto;aspect-ratio:8/9;object-fit:contain;background:#f1e3d8}
+.m53-catalog-cover{display:block;position:relative;border-radius:9px}
+.m53-catalog-cover>span{position:absolute;inset:auto 4px 4px auto;display:grid;place-items:center;width:21px;height:21px;border:1px solid #fffaf0;border-radius:50%;background:#fff4e5;color:#3d5b69;box-shadow:0 1px 3px #3c2a2547;pointer-events:none}
+.m53-catalog-cover>span .icon{width:13px;height:13px}
 .m53-title{display:flex;align-items:flex-start;gap:4px}.m53-title h2{font-size:16px;line-height:1.15;margin:0;overflow-wrap:anywhere}
 .m53-heart{margin-left:auto;min-width:44px;min-height:44px;flex:none;background:none!important;border:none!important;color:#c56e55;padding:0 6px;font-size:15px}
 .m53-heart.is-paused{color:#756b60;font-size:19px}
