@@ -422,7 +422,7 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  const newPhoto=await fetch(base+'/api/media',{method:'POST',headers:{cookie:owner,origin:base,'content-type':'application/octet-stream'},body:Buffer.concat([header,jpg,pngTwo])});
  assert.equal(newPhoto.status,200);const m45ExtraAsset=await newPhoto.json();
  assert.notEqual(m45ExtraAsset.id,asset.id);
- for(const [name,date,id,refs] of [['所选历史照片','2024-05-01','scope-a',{photo:asset.preview,back:asset.preview,notes:m45ExtraAsset.preview}],['范围外照片','2024-05-02','scope-b',{photo:m45ExtraAsset.preview}]]){
+ for(const [name,date,id,refs] of [['所选历史照片','2024-05-01','scope-a',{photo:asset.preview,back:asset.preview,notes:m45ExtraAsset.preview,metadata:{photo:m45ExtraAsset.preview}}],['范围外照片','2024-05-02','scope-b',{photo:m45ExtraAsset.preview}]]){
   assert.equal((await post(record+'/garments/'+id,{...refs,name,date},owner,'PUT')).status,200);
  }
  const ranged=await (await post(exportPath+'?assets=list&from=2024-05-01&to=2024-05-01',{},owner)).json();
@@ -442,6 +442,10 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  assert.equal(zeroZip.status,200);
  const zeroNames=Buffer.from(await zeroZip.arrayBuffer());
  assert(!zeroNames.includes(Buffer.from('photos/')));
+ const snapshot45={name:'日历范围内的旧穿着照片',date:'2024-05-03',garmentIds:['scope-b'],items:[{id:'scope-b',photo:m45ExtraAsset.preview}]};
+ assert.equal((await post(record+'/wear/scope-photo-snapshot',snapshot45,owner,'PUT')).status,200);
+ const snapshotScope=await (await post(exportPath+'?assets=list&from=2024-05-03&to=2024-05-03',{},owner)).json();
+ assert.deepEqual(snapshotScope.assetManifest.map(x=>x.id),[m45ExtraAsset.id]);
 
  assert.equal((await post(api+'logout',{},owner)).status,200);
  assert.equal((await get(record,owner)).status,401);

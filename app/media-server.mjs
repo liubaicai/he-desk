@@ -1,4 +1,5 @@
 import {isHEICContainer,photoExtensions} from './photo-container.mjs';
+import {mapRecordPhotos} from './record-media-fields.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 
 const error=(code,message)=>Object.assign(Error(message),{code});
@@ -30,26 +31,15 @@ async function packageBytes(req){
  if(!mime||mimeOf(preview)!=='image/jpeg')throw error(415,'支持 JPEG、PNG、WebP 或 HEIC 原图，以及 JPEG 预览');
  return {preview,source,mime};
 }
-const mediaFields=Object.keys(slots);
-// Only documented photo fields are references. Literal text, including a
-// pasted preview URL in a note, is content and must survive photo cleanup.
 function photoReferences(kind,row,url,clear){
  let count=0;
- const matching=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)?keys.filter(key=>value[key]===url):[];
- const detach=(value,keys)=>{
-  const matches=matching(value,keys);count+=matches.length;
-  return clear&&matches.length?{...value,...Object.fromEntries(matches.map(key=>[key,null]))}:value;
- };
- const fields=matching(row,mediaFields);
- let next=detach(row,mediaFields);
- if(['outfits','wear'].includes(kind)&&Array.isArray(row?.items)){
-  const before=count,items=row.items.map(item=>detach(item,mediaFields));
-  if(clear&&count!==before)next={...next,items};
- }
- if(kind==='drafts'&&row?.kind==='books'){
-  const before=count,editionSelection=detach(row.editionSelection,['cover']);
-  if(clear&&count!==before)next={...next,editionSelection};
- }
+ const fields=[];
+ const next=mapRecordPhotos(kind,row,(value,key,parent)=>{
+  if(value!==url)return value;
+  count++;
+  if(parent==='record')fields.push(key);
+  return clear?null:value;
+ });
  return {count,fields,next};
 }
 export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){

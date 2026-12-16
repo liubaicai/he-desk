@@ -1,6 +1,6 @@
 import {photoExtensions} from './photo-container.mjs';
 import {reportZip} from './report-zip.mjs';
-import {bookSlots,garmentSlots} from './capture.mjs';
+import {mapRecordPhotos} from './record-media-fields.mjs';
 import {demoPurchaseRows,purchaseTransactions,todayInHouse,transactionQuery} from './ledger.mjs';
 // Portable reports are deliberately not a restorable backup.
 const groups = ['garments','books','editions','reading','wear','outfits','observations','purchases','wishlist','weather','reminders'];
@@ -15,16 +15,12 @@ function clean(x,depth=0){
  if(x&&typeof x==='object')return Object.fromEntries(Object.entries(x).filter(([key])=>!omit.has(key)&&!mediaText.test(key)).map(([key,v])=>[key,clean(v,depth+1)]));
  return x;
 }
-const assetSlots=new Set([...garmentSlots,...bookSlots].map(([key])=>key));
 const mediaRef=/^\/api\/media\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/(?:preview|source)$/;
-function collectPhotoRefs(value,ids,depth=0){
- if(!value||typeof value!=='object'||depth>48)return;
- if(Array.isArray(value)){for(const item of value)collectPhotoRefs(item,ids,depth+1);return;}
- for(const [key,item] of Object.entries(value)){
-  if(assetSlots.has(key)&&typeof item==='string'){
-   const id=mediaRef.exec(item)?.[1];if(id)ids.add(id);
-  }else if(!omit.has(key))collectPhotoRefs(item,ids,depth+1);
- }
+function collectPhotoRefs(kind,value,ids){
+ mapRecordPhotos(kind,value,preview=>{
+  const id=mediaRef.exec(preview)?.[1];if(id)ids.add(id);
+  return preview;
+ });
 }
 const col = x => {
  let s=x==null?'':typeof x==='object'?JSON.stringify(x):String(x);
@@ -78,7 +74,7 @@ export function exportAPI(db,family,all){
    // Portable reports keep the visible history, including archived rows, but
    // do not copy records marked deleted in legacy data.
    if(!x||x.deleted||filtered&&!inRange([x.date,x.created].find(dayKey)))continue;
-   if(photoIds)collectPhotoRefs(x,photoIds);
+   if(photoIds)collectPhotoRefs(kind,x,photoIds);
    records[kind].push(clean(x));
   }
   const exportedAt=new Date().toISOString();
