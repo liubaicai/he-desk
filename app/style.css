@@ -1628,6 +1628,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 /* M33: a warm paper timeline laid out from the mobile design, with real sources. */
 .m33-main{padding:0 13px calc(96px + env(safe-area-inset-bottom));gap:8px;color:#563c2e;background:radial-gradient(ellipse at 98% 0%,#f0e0cb 0%,transparent 33%),radial-gradient(ellipse at 0 17%,#f9e5d9 0%,transparent 29%),#fdf3e9;min-height:100dvh;min-width:0}
 .m33-head{display:grid;grid-template-columns:46px 1fr 46px;min-height:84px;text-align:center;background:none;padding:7px 0 5px;isolation:isolate}
+.m33-head::before{content:'';position:absolute;left:clamp(30px,10vw,54px);top:0;width:clamp(56px,19.5vw,82px);aspect-ratio:200/102;background:url('/assets/decorations/m33-header-cloud-original.webp') center/contain no-repeat;mask-image:linear-gradient(to right,transparent,#000 13%,#000 89%,transparent),linear-gradient(to bottom,transparent,#000 13%,#000 87%,transparent);mask-composite:intersect;z-index:-1;pointer-events:none}
 .m33-head>a{display:grid;place-items:center;width:44px;height:44px;border-radius:17px;background:#fff2e7;border:1px solid #f1dccb;box-shadow:0 2px 5px #ab715e22;z-index:1}
 .m33-head>div{grid-column:2;position:relative;z-index:1}
 .m33-head p{display:flex;align-items:center;justify-content:center;gap:4px;color:#396b7c;font-weight:850;font-size:13px;white-space:nowrap;margin-bottom:3px}
