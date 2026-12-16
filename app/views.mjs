@@ -96,7 +96,7 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
  ];
  const mark=(k)=>icon(k);
  const link=(label,href,key)=>'<a href="'+href+'">'+mark(key)+'<span>'+label+'</span>'+mark('chevron-right')+'</a>';
- return '<header class="m44-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>隐私与 AI 授权</h1>'+media('brand/wordmark-zh-light.svg','m44-brand')+'</header>'+
+ return '<header class="m44-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>隐私与 AI 授权</h1>'+img(A+'decorations/m44-wordmark-original.webp','小鲸成长屋','m44-brand')+'</header>'+
  '<section class="m44-banner">'+media('decorations/m44-privacy-original.webp','m44-original-art')+
  '<span class="m44-banner-mark" aria-hidden="true">!</span><div><h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></div></section>'+
  '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>'+mark('upload')+'发送：无</small><small>'+mark('info')+'用途：'+purpose+'</small></div><span class="m44-grant-state"><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用，当前未接入"><small aria-hidden="true">未接入</small></span></div>'+
@@ -104,7 +104,7 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
  (optionalSources.length?'<section class="m44-withdraw m44-optional-sources"><h2>已启用的外部查询</h2><p>以下不是 AI 照片处理，打开此页不会发起查询。</p>'+
   optionalSources.map(([title,body,label,href])=>'<details><summary>'+title+'</summary><p>'+body+'</p>'+(canRecord?btn(label,href,'tiny m44-alternate'):'')+'</details>').join('')+'</section>':'')+
  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
- '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets','camera')+link('查看任务','/tasks','settings'):'')+
+ '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets?fromPrivacy=1','camera')+link('查看任务','/tasks','settings'):'')+
  link('账号和注销','/settings/account','observation')+'</section>'+btn('查看隐私说明','/help?article=privacy&from=privacy#privacy','primary m44-privacy-link')+
  '<footer class="m44-footer">'+media('decorations/m44-footer-books-original.webp','m44-footer-art')+
  '<p class="m44-foot">'+mark('info')+'<span>原图和缩小预览分别保存在小屋服务中，不是公开链接。'+(manage?'':' 全家素材清理由管理员处理。')+'</span></p></footer>';

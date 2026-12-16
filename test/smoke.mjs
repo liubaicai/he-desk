@@ -1012,8 +1012,8 @@ test('mobile fixed action dock follows visual occlusion without moving for zoom,
 });
 
 test('a reading asset return keeps the exact current photo and the visible photo list',()=>{
- const assets=new URL('https://synthetic.invalid/settings/assets?type=photo&ownerId=reading-id&ownerKind=reading&manage=1');
- const correct='/settings/assets?type=photo&ownerId=reading-id&ownerKind=reading#asset-photo-synthetic-photo';
+ const assets=new URL('https://synthetic.invalid/settings/assets?type=photo&ownerId=reading-id&ownerKind=reading&manage=1&fromPrivacy=1');
+ const correct='/settings/assets?type=photo&ownerId=reading-id&ownerKind=reading&fromPrivacy=1#asset-photo-synthetic-photo';
  const record=new URL(assetRecordSource('/reading-logs/reading-id?mode=view',assets,'synthetic-photo'),'https://synthetic.invalid');
  assert.equal(record.searchParams.get('mode'),'view');
  assert.equal(recordPhotoAssetBack(record.searchParams,{photo:'/api/media/synthetic-photo/preview'}),correct);
