@@ -2181,11 +2181,15 @@ function remindersPage({url:u,canEdit=true}){
   (status==='all'||(x.state==='pending'?'open':x.state)===status)&&(type==='all'||x.kind===type));
  const typeLabel=Object.fromEntries(types)[type];
  const returned=rows.find(x=>x.items.length&&u.hash==='#m19-related-'+x.id),first=returned||rows[0];
- const art=(x,big=false)=>x.kind==='laundry'&&big?
+ const art=(x,big=false)=>{
+  const exact=!big?(x.kind==='laundry'&&x.category==='鞋袜'?'sock':x.kind==='size'&&x.category==='上装'?'shirt':x.kind==='stock'&&x.category==='鞋袜'&&!x.stats?.ready?'boots':''):'';
+  if(exact)return '<span class="m19-thumb m19-thumb-reference" aria-hidden="true">'+media('decorations/m19-reminder-'+exact+'-original.webp')+'</span>';
+  return x.kind==='laundry'&&big?
   (x.category==='鞋袜'&&x.items.some(({id})=>one('garments',id)?.care==='待洗')?
    '<div class="m19-basket m19-basket-reference" aria-hidden="true">'+media('decorations/m19-laundry-basket-original.webp')+'</div>':
    '<div class="m19-basket" aria-hidden="true"><span></span>'+media('samples/garments/sample-garment-socks-cream-thumb.webp')+'</div>'):
   '<span class="m19-thumb" aria-hidden="true">'+media('samples/garments/sample-garment-'+(x.kind==='size'?'cardigan-blue':x.kind==='laundry'?'socks-cream':x.category==='鞋袜'?'shoes-mary-jane':'sweater-oat')+'-thumb.webp')+'</span>';
+ };
  const tabs=(opts,key,val)=>opts.map(([k,label])=>chip(label,withQ(u,key,k==='all'?'':k),k===val)).join('');
  const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
  '<h1>'+media('decorations/m19-reminder-bell-original.webp','m19-bell')+'提醒中心</h1>'+btn('规则',reminderPreferencesLink(status,type),'m19-rules')+'</div>';
