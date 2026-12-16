@@ -2461,7 +2461,7 @@ try{
  };
  await putShelf('settings','home',{demo:false,nickname:'书架测试'});
  await open('/bookshelf','书架现在还空着',shelfOrigin);
- assert(await js('!!document.querySelector(`main a[href="/books/new"]`)'));
+ assert(await js('[...document.querySelectorAll("main a")].some(a=>a.pathname==="/books/new"&&new URL(a.href).searchParams.get("fromShelf")==="1")'));
  const unknownPhoto='/assets/samples/books/m03-smoke-intentionally-missing.webp';
  for(let n=7;n>=1;n--){
   await putShelf('books','shelf-'+n,{name:'书架验收第 '+n+' 本',tag:'认知',status:n===1?'借出':'常读',...(n===2?{photo:unknownPhoto,isbn:'9787533256739'}:{})});

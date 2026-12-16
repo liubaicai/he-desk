@@ -7,7 +7,7 @@ import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
 import {priceBatchLimit,directBackfillEditReturn,bookPurchaseCanReturn} from './price-backfill.mjs';
-import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn,bookSetReadingReturn,bookShelfReadingReturn,todayReadingReturn} from './book-history.mjs';
+import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn,bookSetReadingReturn,shelfEntryReturn,todayReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
@@ -5344,7 +5344,7 @@ async function submitted(e){
      }
     }
     const directNew=!previous&&readingPage.url.pathname==='/reading-logs/new';
-    const fromShelf=directNew?bookShelfReadingReturn(q):'',fromToday=directNew&&r.bookId?todayReadingReturn(q,one('books',r.bookId)):'';
+    const fromShelf=directNew?shelfEntryReturn(q):'',fromToday=directNew&&r.bookId?todayReadingReturn(q,one('books',r.bookId)):'';
     go(originGrowth||readingHistoryReturn(history,r.id)||fromEditor||fromSet||(fromBook?returnTo:fromToday||fromShelf||'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){

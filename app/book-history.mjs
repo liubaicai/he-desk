@@ -38,7 +38,7 @@ export function todayReadingReturn(q,book){
    !book||book.archived||book.deleted||book.format==='set'||bookInventory(book)!=='在家')return '';
  return '/today#today-reading';
 }
-export function bookShelfReadingReturn(q){
+export function shelfEntryReturn(q){
  const marker=q.getAll('fromShelf');
  if(marker.length!==1||marker[0]!=='1')return '';
  return booksURL('/bookshelf',q,{batch:''});
