@@ -1459,6 +1459,9 @@ function wishCatalogReturn(q){
 function wishlist({url:u,canEdit}){
  const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);
  const rows=list('wishlist').filter(x=>wishlistInFilter(x,f)&&(!query||normText(x.name).includes(query))),catalogOrigin=wishCatalogReturn(u.searchParams);
+ const clearParams=new URLSearchParams(catalogOrigin?.params);
+ if(f)clearParams.set('status',f);
+ const clearSearch='/books/wishlist'+(clearParams.size?'?'+clearParams:'');
  const tabs=[['','全部'],['想读','想读'],['已购买','已购买']].map(([k,n])=>{
   const q=new URLSearchParams(catalogOrigin?.params);if(typed)q.set('q',typed);if(k)q.set('status',k);
   return '<a href="/books/wishlist'+(q.size?'?'+q:'')+'" '+(f===k?'class="on" aria-current="page"':'')+'>'+n+'</a>';
@@ -1485,9 +1488,10 @@ function wishlist({url:u,canEdit}){
  };
  return '<header class="m53-head"><a aria-label="'+(catalogOrigin?'返回书目详情':'返回书架')+'" href="'+tx(catalogOrigin?.href||'/bookshelf')+'">'+icon('back')+'</a><h1>想读清单</h1>'+media('brand/wordmark-zh-light.svg','m53-brand')+'</header>'+
  '<section class="m53-hero">'+media('decorations/m53-wishlist-books-original.webp','m53-books')+'<strong>先收藏，买之前再查一查。</strong></section>'+
- '<form class="m53-search" action="/books/wishlist" method="GET">'+icon('search')+(f?'<input type="hidden" name="status" value="'+tx(f)+'">':'')+
+ '<form class="m53-search tap-search'+(typed?' tap-search-has-clear':'')+'" role="search" action="/books/wishlist" method="GET"><button type="submit" aria-label="搜索想读">'+icon('search')+'</button>'+(f?'<input type="hidden" name="status" value="'+tx(f)+'">':'')+
  [...(catalogOrigin?.params||[])].map(([k,v])=>'<input type="hidden" name="'+tx(k)+'" value="'+tx(v)+'">').join('')+
- '<input name="q" aria-label="搜索书名" placeholder="搜索书名" maxlength="100" value="'+tx(typed)+'"><button type="submit" class="btn tiny">搜索</button></form>'+
+ '<input type="search" name="q" aria-label="搜索书名" placeholder="搜索书名" maxlength="100" value="'+tx(typed)+'">'+
+ (typed?'<a href="'+tx(clearSearch)+'" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>':'')+'</form>'+
  '<div class="m53-tabs" aria-label="收藏状态">'+tabs+'</div>'+
  (rows.length?rows.map(row).join(''):blank('还没有符合条件的收藏'))+
  (canEdit?previewCreationNotice('wishlist'):'')+
