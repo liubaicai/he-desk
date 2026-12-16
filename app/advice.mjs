@@ -1,4 +1,4 @@
-import {canWear,categories,reminderConditionRevision} from './wardrobe.mjs';
+import {canWear,categories,reminderConditionRevision,garmentForChild} from './wardrobe.mjs';
 export const defaultThresholds={'上装':2,'下装':2,'鞋袜':2};
 export const times=[['morning','上午'],['afternoon','下午'],['evening','晚上'],['all','任意时段']];
 export const conditions=[['no','无雨'],['light','小雨'],['heavy','明显降雨'],['unknown','不确定']];
@@ -35,7 +35,7 @@ export function outfitAdvice(garments,weather,settings={},replacements={}){
  const base=t<=16?'厚':t>=24?'薄':'适中',feels=settings.layerFeeling||'适中';
  const target=feels==='偏冷'&&base==='薄'?'适中':feels==='偏热'&&base==='厚'?'适中':base;
  const layer=outside&&(rain||t<=17||(weather.minutes>=120&&t<=20));
- const grouped={};
+ const child=settings.childId||'home',grouped={};
  function options(cat){
   if(grouped[cat])return grouped[cat];
   const score=g=>{
@@ -45,7 +45,7 @@ export function outfitAdvice(garments,weather,settings={},replacements={}){
    if(rain&&/雨|防水/.test([g.name,g.material,g.notes].filter(Boolean).join(' ')))s+=cat==='外套'||cat==='鞋袜'?8:1;
    return s;
   };
-  return grouped[cat]=garments.filter(x=>x.category===cat&&canWear(x)).sort((a,b)=>score(b)-score(a)||String(a.name).localeCompare(String(b.name),'zh-CN'));
+  return grouped[cat]=garments.filter(x=>x.category===cat&&canWear(x)&&garmentForChild(x,child)).sort((a,b)=>score(b)-score(a)||String(a.name).localeCompare(String(b.name),'zh-CN'));
  }
  const top=options('上装'),bottom=options('下装'),one=options('连体衣');
  const required=(top.length&&bottom.length)||!one.length?['上装','下装']:['连体衣'];
@@ -90,7 +90,8 @@ function sameReminderCondition(value,fingerprint,shortage){
 }
 export function wardrobeAlerts(garments,prefs={},saved=[],today){
  const thresholds=cleanThresholds(prefs.thresholds??defaultThresholds),reviewDays=Number(prefs.fitReviewDays||0),alerts=[];
- const live=garments.filter(g=>!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用'));
+ const child=prefs.childId||'home';
+ const live=garments.filter(g=>!g.archived&&!g.deleted&&garmentForChild(g,child)&&(!g.lifecycle||g.lifecycle==='在用'));
  const previous=new Map(saved.map(x=>[x.id,x]));
  const affected=(g,care)=>[g.id,g.fit||'',care?g.care||'':'',reminderConditionRevision(g,true)].join(':');
  function add(a,signature){

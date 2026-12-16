@@ -182,6 +182,12 @@ test('manual weather keeps unwearable clothes out; reminder follows the inventor
  assert.equal(wardrobeAlerts([shirt,laundry],p,[held],'2026-12-11')[0].state,'pending');
  assert.deepEqual(wardrobeAlerts([shirt,{...laundry,care:'可穿'}],p,[held],day),[]);
  assert.equal(wardrobeAlerts([shirt],p,[held],day)[0].type,'shortage');
+ const foreign={...shirt,id:'foreign',assignedChildId:'other-child'},current={...p,childId:'current-child'};
+ const childPlan=outfitAdvice([shirt,laundry,pants,shoes,foreign],w,current,{'上装':'foreign'});
+ assert.deepEqual(childPlan.rows.map(x=>x.item.id),['a','b','c']);
+ const childWarning=wardrobeAlerts([shirt,laundry,foreign],current,[held],day)[0];
+ assert.equal(childWarning.state,'snoozed');
+ assert.deepEqual(childWarning.items.map(x=>x.id),['dirty']);
 });
 
 test('M19 preserves shortage acknowledgement for non-fitting care and renews real occurrences',async t=>{
