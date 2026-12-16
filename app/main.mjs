@@ -451,6 +451,17 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('popstate',()=>publicHelpOnly?location.reload():render(true));
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
+function mayCloseSheet(){
+ const form=sheet.querySelector('form[data-form=m53-notes]');
+ if(!form)return true;
+ if(form.dataset.saving){
+  const status=form.querySelector('[data-m53-note-status]');
+  status.hidden=false;status.textContent='正在保存备注，请等结果。';return false;
+ }
+ const input=form.elements.notes;
+ return input.value===input.defaultValue||confirm('想读备注还有未保存的内容，要关闭吗？');
+}
+sheet.addEventListener('cancel',event=>{if(!mayCloseSheet())event.preventDefault();});
 function modal(title,body){
  sheet.innerHTML=`<div class="line between"><h2 id="sheet-heading">${title}</h2>${control('关闭','close','','tiny')}</div><div class="stack">${body}</div>`;
  sheet.setAttribute('aria-labelledby','sheet-heading');
@@ -2080,7 +2091,7 @@ async function click(e){
    await checkWearDeletion(page,attempt);break;
   }
   case 'm41-reload-members':if(context.page?.id==='M41'&&b.closest('[data-form=family-role]'))render();break;
-  case 'close':sheet.close();break;
+  case 'close':if(mayCloseSheet())sheet.close();break;
   case 'outfit-favorite':await favoriteOutfit(b,v);break;
   case 'm15-pick':await openOutfitPicker(b,v);break;
   case 'm15-select':pickOutfitPiece(v);break;
@@ -4079,6 +4090,7 @@ async function submitted(e){
     if(!latest){noLongerAvailable=true;report('这条收藏已不在清单，当前输入仍保留，可先复制备注。');return;}
     if(uncertain&&baseRev(latest)===baseRev(x)+1&&latest.notes===notes&&snapshot(latest)===snapshot(x)){finish();return;}
     f.dataset.revision=baseRev(latest);
+    const retainedNotes=input.value;input.defaultValue=latest.notes||'';input.value=retainedNotes;
     report(baseRev(latest)!==baseRev(x)?'另一页已更新。当前输入仍保留。最新已保存的备注：'+(latest.notes||'无')+'。请核对后再保存。':'没有确认保存成功，当前输入仍保留。可核对后手动重试。');
    }catch{if(active())report('没有读到最新收藏，当前输入仍保留。请稍后核对后再试。');}
   }finally{
