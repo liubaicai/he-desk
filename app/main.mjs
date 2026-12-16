@@ -452,14 +452,15 @@ window.addEventListener('popstate',()=>publicHelpOnly?location.reload():render(t
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
 function mayCloseSheet(){
- const form=sheet.querySelector('form[data-form=m53-notes]');
+ const form=sheet.querySelector('form[data-form=m53-notes],form[data-form=m27-toc]');
  if(!form)return true;
- if(form.dataset.saving){
-  const status=form.querySelector('[data-m53-note-status]');
-  status.hidden=false;status.textContent='正在保存备注，请等结果。';return false;
+ const toc=form.dataset.form==='m27-toc',name=toc?'图书目录':'想读备注';
+ if(form.dataset.saving||form.dataset.tocSaving||form.dataset.tocRefreshing){
+  const status=form.querySelector(toc?'[data-m27-toc-status]':'[data-m53-note-status]');
+  status.hidden=false;status.textContent=toc?'正在处理目录，请等结果。':'正在保存备注，请等结果。';return false;
  }
- const input=form.elements.notes;
- return input.value===input.defaultValue||confirm('想读备注还有未保存的内容，要关闭吗？');
+ const input=form.elements[toc?'toc':'notes'];
+ return input.value===input.defaultValue||confirm(name+'还有未保存的内容，要关闭吗？');
 }
 sheet.addEventListener('cancel',event=>{if(!mayCloseSheet())event.preventDefault();});
 function modal(title,body){
@@ -2733,7 +2734,7 @@ async function click(e){
    const f=b.closest('[data-form=m27-toc]'),scope=context,session=userFlow.session;
    if(!f||scope.page?.id!=='M27'||b.disabled||session.account?.role==='viewer')return;
    const active=()=>context===scope&&userFlow.session===session&&f.isConnected&&sheet.open;
-   const status=f.querySelector('[data-m27-toc-status]');b.disabled=true;
+   const status=f.querySelector('[data-m27-toc-status]');b.disabled=true;f.dataset.tocRefreshing='yes';
    try{
     const source=comparisonChoice(f.dataset.id);
     if(!source||source.source==='archive')throw Error('书目已归档或移除，未写入目录');
@@ -2743,10 +2744,11 @@ async function click(e){
     const latest=comparisonChoice(f.dataset.id);
     if(!latest||latest.source==='archive')throw Error('书目已归档或移除，未写入目录');
     f.elements.revision.value=latest.book._rev??(latest.book.demo?0:1);
+    const input=f.elements.toc,retained=input.value;input.defaultValue=latest.book.toc||'';input.value=retained;
     status.hidden=false;status.textContent='当前已存目录：'+(latest.book.toc||'（空）')+'。保留了你的输入。核对后可再次保存。';
     delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;b.hidden=true;
    }catch(e){if(context===scope&&f.isConnected){status.hidden=false;status.textContent=e.message;}}
-   finally{b.disabled=false;}break;
+   finally{delete f.dataset.tocRefreshing;b.disabled=false;}break;
   }
   case 'm27-archive-wish':{
    const vBook=list('books',{archive:true}).find(r=>r.id===v);
