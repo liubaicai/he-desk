@@ -589,6 +589,7 @@ window.addEventListener('popstate',event=>{
  const observationForm=context?.page?.id==='M32'&&app.querySelector('form[data-form=observation]');
  const bookForm=context?.page?.id==='M23'&&app.querySelector('#m23-editor');
  const preferencesForm=context?.page?.id==='M43'&&app.querySelector('form[data-form=preferences]');
+ const childProfileForm=context?.page?.id==='M39'&&app.querySelector('#m39-profile');
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
@@ -610,9 +611,12 @@ window.addEventListener('popstate',event=>{
  }else if(preferencesForm&&next.url.href!==context.url.href){
   const snapshot=!preferencesForm.dataset.saving&&keepPreferenceHistory(preferencesForm);
   historyEditorMemory=snapshot?historyValues('preferences',snapshot):null;
+ }else if(childProfileForm&&next.url.href!==context.url.href){
+  const snapshot=!context.m39Saving&&keepChildProfileHistory(childProfileForm);
+  historyEditorMemory=snapshot?historyValues('child-profile',snapshot):null;
  }
  const held=historyEditorMemory;
- let observationReturn,bookReturn,preferencesReturn;
+ let observationReturn,bookReturn,preferencesReturn,childProfileReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -621,6 +625,7 @@ window.addEventListener('popstate',event=>{
   if(held.kind==='observation'&&next.page?.id==='M32'&&held.values.id===(next.id||''))observationReturn=held.values;
   if(held.kind==='book'&&next.page?.id==='M23'&&held.values.id===next.id)bookReturn=held.values;
   if(held.kind==='preferences'&&next.page?.id==='M43')preferencesReturn=held.values;
+  if(held.kind==='child-profile'&&next.page?.id==='M39')childProfileReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
    if(!next.id||latest){
@@ -638,6 +643,8 @@ window.addEventListener('popstate',event=>{
   restoreBookHistory(bookReturn);
  if(preferencesReturn&&context?.page?.id==='M43'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restorePreferenceHistory(preferencesReturn);
+ if(childProfileReturn&&context?.page?.id==='M39'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreChildProfileHistory(childProfileReturn);
 });
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -2174,17 +2181,48 @@ function mayLeaveRefundPage(link){
  return !form.dataset.m36Initial||form.dataset.m36Initial===JSON.stringify(editorSnapshot(form))||
   confirm('退款还有未保存的内容，要离开这页吗？');
 }
+function childFormEdits(form,names){
+ return names.map(name=>form?.elements.namedItem(name)).filter(field=>{
+  if(!field||field.disabled)return false;
+  const initial=field.tagName==='SELECT'?(Array.from(field.options).find(option=>option.defaultSelected)?.value??field.options[0]?.value):field.defaultValue;
+  return field.value!==initial;
+ }).map(field=>[field.name,field.value]);
+}
+const childProfileFields=['nickname','birth','avatarPreset'],childMeasurementFields=['date',...measurementKeys];
+function keepChildProfileHistory(profile){
+ const measurement=app.querySelector('#m39-add form');
+ if(!measurement||profile.m39ProfileReceipt||measurement.m39Receipt||measurement.dataset.intent)return null;
+ const edits=childFormEdits(profile,childProfileFields),measure=childFormEdits(measurement,childMeasurementFields);
+ if(!edits.length&&!measure.length)return null;
+ if(measure.length&&!measure.some(([name])=>name==='date'))measure.push(['date',measurement.elements.date.value]);
+ return {childId:profile.dataset.child,revision:profile.dataset.revision,edits,measure,
+  avatarOpen:!!profile.querySelector('.m39-avatar-edit[open]'),measurementOpen:!!measurement.closest('details[open]')};
+}
+function restoreChildProfileHistory(held){
+ const profile=app.querySelector('#m39-profile'),measurement=app.querySelector('#m39-add form');
+ if(!profile||!measurement||profile.dataset.child!==held.childId||measurement.dataset.child!==held.childId)return;
+ const status=document.createElement('p');status.className='notice';status.dataset.m39HistoryState='';status.setAttribute('role','status');
+ profile.prepend(status);
+ if(profile.dataset.revision!==held.revision||measurement.dataset.revision!==held.revision){
+  status.textContent='宝宝资料或测量已在别处更新，未恢复旧的未保存修改。';return;
+ }
+ for(const [form,values] of [[profile,held.edits],[measurement,held.measure]])for(const [name,value] of values){
+  const field=form.elements.namedItem(name);
+  if(!field||field.disabled)continue;
+  field.value=value;syncM39TemporalField(field);
+ }
+ const avatars=profile.querySelector('.m39-avatar-edit');
+ if(avatars)avatars.open=held.avatarOpen;
+ measurement.closest('details').open=held.measurementOpen;
+ status.textContent='已恢复页面输入，资料和测量都未自动保存。';
+}
 function mayLeaveChildProfile(){
  if(context.page?.id!=='M39')return true;
  const profile=app.querySelector('#m39-profile'),measurement=app.querySelector('#m39-add form');
  const forms=[profile,measurement].filter(Boolean);
  if(forms.some(f=>f.dataset.saving)){pop('正在保存宝宝资料或测量，请等结果。');return false;}
- const changed=f=>[...f.elements].some(field=>{
-  if(!field.name||!('value'in field)||field.disabled)return false;
-  const initial=field.tagName==='SELECT'?(Array.from(field.options).find(o=>o.defaultSelected)?.value??field.options[0]?.value):field.defaultValue;
-  return field.value!==initial;
- });
- return !forms.some(changed)||confirm('宝宝资料或测量还有未保存的改动，要离开吗？');
+ return !(childFormEdits(profile,childProfileFields).length||childFormEdits(measurement,childMeasurementFields).length)||
+  confirm('宝宝资料或测量还有未保存的改动，要离开吗？');
 }
 function mayLeaveCustodyPage(){
  if(context.page?.id!=='M24')return true;
