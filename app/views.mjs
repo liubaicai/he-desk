@@ -16,7 +16,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export function childMeasurementDateField(value){
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
   '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
@@ -577,7 +577,7 @@ function bookshelf({url:u,canEdit}){
  const urlPage=p=>withQ(clean,'page',p>1?String(p):'');
  const shelfSource=new URL(booksURL('/bookshelf',q,{batch:'',page:page>1?page:''}),u.origin).searchParams;
  shelfSource.set('fromShelf','1');
- const capturePath='/books/new?'+shelfSource,readSource=new URLSearchParams(shelfSource);
+ const capturePath='/books/new?'+shelfSource,readSource=new URLSearchParams(shelfSource),checkPath='/books/check?'+shelfCheckContext(shelfSource);
  if(top)readSource.set('bookId',top.id);
  const cta=canEdit&&ready.size?btn(icon('book-open')+' 记录共读','/reading-logs/new?'+readSource,'primary') : btn('查看共读','/reading-logs?'+readSource);
  return `<div class="m03-title"><h1>宝贝书架</h1>${canEdit?btn(icon('camera')+' 录入',capturePath,'tiny'):''}</div>
@@ -597,7 +597,7 @@ function bookshelf({url:u,canEdit}){
  (top?card(`${shelfCover(top)}<div class="m03-read-info"><h2>继续一起读</h2>
  <small>${tx(top.name)} · 已共读 <b>${counts.get(top.id)||0}</b> 次</small>${likes(top)?'<span class="m03-reading-like">'+shelfHeart+'喜欢</span>':''}</div>${cta}`,'m03-reading'):
   all.length?card(`<div class="m03-read-info"><h2>一起读一本</h2><small>从现有书目选择，或查看共读记录</small></div>${cta}`,'m03-reading m03-first'):'')+
- `<div class="m03-check"><a href="/books/check" class="m03-check-link">${editorGlyph('cart')}<b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small></a>
+ `<div class="m03-check"><a href="${tx(checkPath)}" class="m03-check-link">${editorGlyph('cart')}<b>买前查一查</b><small>搜书名或 ISBN，看看家里有没有</small></a>
  ${canEdit?control(shelfScan+'<span class="visuallyhidden">拍封面查重</span>','book-shelf-cover','','m03-cover-quick'):''}</div>
  <h2 class="m03-next-title" id="shelf-next">下一本读什么</h2>`+
  (next?`<a class="m03-next" href="${tx(detail(next.book,'shelf-next'))}">${shelfCover(next.book)}<div class="grow"><h3>${tx(next.book.name)}</h3>
@@ -1064,11 +1064,14 @@ function duplicates({url:u,canEdit=true}){
  const toDraft=step=>bookDraftEvidenceURL(pathForDraft(draft.id,step),p,draft);
  const typedBack=draft?p.get('from')==='matches'?toDraft('matches'):toDraft('review'):(!p.has('draftId')&&wishlistCheckReturn(p))||catalogSource?.href||(!p.has('draftId')&&bookSetCheckReturn(p,canEdit));
  const managedBack=!typedBack&&!p.has('draftId')&&bookManagementCheckParams(p);
- const back=typedBack||(managedBack?'/books'+(managedBack.size?'?'+managedBack:''):'/bookshelf');
+ const shelfBack=!typedBack&&!managedBack&&!p.has('draftId')?shelfEntryReturn(p):'';
+ const back=typedBack||(managedBack?'/books'+(managedBack.size?'?'+managedBack:''):shelfBack||'/bookshelf');
  const intake='/books/new'+(draft?'?draftId='+encodeURIComponent(draft.id):'');
  const publicTitle=q.name||exact[0]?.book.name||'';
  const identity=new URLSearchParams({...publicTitle?{title:publicTitle}:{},...q.isbn?{isbn:q.isbn}:{}});
- const hint=draft?bookDraftContinuationLink(intake,p,draft):intake+'?'+new URLSearchParams(valid?{...Object.fromEntries(identity),from:'check'}:{from:'check'});
+ const intakeQuery=valid?new URLSearchParams(identity):new URLSearchParams();intakeQuery.set('from','check');
+ if(shelfBack)for(const [k,v] of shelfCheckContext(new URL(shelfBack,u.origin).searchParams))intakeQuery.set(k,v);
+ const hint=draft?bookDraftContinuationLink(intake,p,draft):intake+'?'+intakeQuery;
  const wishlistPath='/books/wishlist'+(valid&&identity.size?'?'+identity:'');
  const copyLabels=new Map(),copyPlaces=new Map();
  if(exact.length>1){
@@ -1100,14 +1103,14 @@ function duplicates({url:u,canEdit=true}){
  const similar=valid&&!draft&&!candidate&&!q.isbn&&!exact.length&&!other?nearbyBookTitles(active,q.name):[];
  const hintTitles=titleHintPanel(similar,'这不是同版或持有证据。选中只填入搜索框。');
  const feedback=q.conflict?'输入的 ISBN 与当前号码不同，请核对后重新查。':q.invalid?'ISBN 校验不通过，请更正后重新查。':p.has('draftId')&&!draft?'原草稿已不可用，可独立查询，不会更改原记录。':'';
- const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}"${managedBack?' aria-label="返回图书管理"':''}>${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/m26-check-shelf-original.webp','m26-shelf-decor')}<h1>买前查重与重复结果</h1></header>
+ const top=`<header class="m26-head"><a class="m26-back" href="${tx(back)}"${managedBack?' aria-label="返回图书管理"':shelfBack?' aria-label="返回书架"':''}>${icon('back')}返回</a><a class="m26-brand" href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/m26-check-shelf-original.webp','m26-shelf-decor')}<h1>买前查重与重复结果</h1></header>
  <div class="m26-query">
  <form data-form="book-check" role="search">${icon('search')}<input name="q" type="search" maxlength="140" aria-label="搜索书名或 ISBN" placeholder="书名 / ISBN" value="${tx(q.input)}"><button type="submit" class="m26-submit" aria-label="查重">${icon('search')}<span>查重</span></button></form>
  ${control(captureIcon('barcode')+' 扫 ISBN','book-check-scan','','m26-capture')}${canEdit?control(captureIcon('camera')+' 拍封面','book-check-cover',hint,'m26-capture m26-photo-link') :''}</div>`;
  const againSource=new URLSearchParams(p);
  againSource.delete('isbn');againSource.delete('candidateId');againSource.delete('q');
  if(q.name&&q.isbn)againSource.set('q',q.name);
- const again=draft?toDraft('matches'):catalogSource||managedBack?bookEvidenceURL('/books/check',againSource):q.name&&q.isbn?'/books/check?'+new URLSearchParams({q:q.name}):'/books/check';
+ const again=draft?toDraft('matches'):catalogSource||managedBack||shelfBack?bookEvidenceURL('/books/check',againSource):q.name&&q.isbn?'/books/check?'+new URLSearchParams({q:q.name}):'/books/check';
  const actions=`<div class="m26-actions">
  ${canEdit&&!q.invalid&&!q.conflict?(draft?btn(exact.length?'＋ 仍要添加副本':'继续确认草稿',toDraft('review'),'primary m26-primary'):
  exact.length?btn('＋ 仍要添加副本',hint,'primary m26-primary'):btn('＋ 加到想读清单',wishlistPath,'primary m26-primary')):''}

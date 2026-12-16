@@ -135,6 +135,12 @@ export function shelfEntryReturn(q){
  const params=scope.length?new URLSearchParams(scope[0]):q;
  return booksURL('/bookshelf',params,{batch:''});
 }
+export function shelfCheckContext(params){
+ const q=new URLSearchParams({fromShelf:'1'});
+ const source=new URL(booksURL('/bookshelf',params,{batch:''}),'https://local.invalid').searchParams;
+ if(source.size)q.set('shelfIntake',source);
+ return q;
+}
 export function bookDraftContinuationLink(path,params,draft){
  const shelf=bookDraftShelf(params);
  if(shelf){
@@ -187,6 +193,10 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  if(management)query.set('fromBookManagement',String(management));
  const discovery=path==='/books/compare'&&!params.has('draftId')?discoveryCompareParams(params):null;
  if(discovery)query.set('fromDiscoveryCompare',String(discovery));
+ if(!draftId&&!params.has('draftId')&&!wish&&!catalog&&!set&&!management&&!discovery&&['/books/check','/books/compare'].includes(path)){
+  const shelf=shelfEntryReturn(params);
+  if(shelf)for(const [k,v] of shelfCheckContext(new URL(shelf,'https://local.invalid').searchParams))query.set(k,v);
+ }
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
  return path+(query.size?'?'+query:'');
 }
