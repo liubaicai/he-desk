@@ -15,7 +15,7 @@
 | M07 首次建立小屋 | [原稿](../assets/design/mobile/pages/m07-onboarding.png) | [M07 · 宝贝资料一步恢复原稿标题的小光线](mobile-onboarding-title-original-rays-preview.jpg) |
 | M08 实体感衣柜 | [原稿](../assets/design/mobile/pages/m08-wardrobe.png) | [状态与季节图标](mobile-cabinet-status-original-preview.jpg)；[M08：鞋袜层使用原始衣柜抽屉素材](mobile-cabinet-original-drawer-preview.jpg) |
 | M09 衣物管理列表 | [原稿](../assets/design/mobile/pages/m09-garment-list.png) | [M09 · 衣物管理改用仓库里的状态与操作图标](mobile-garment-list-icons-review.jpg)；[M09 衣物管理列表：首轮已核对，未判 1:1](mobile-garment-list-preview.jpg) |
-| M10 衣服拍照录入 | [原稿](../assets/design/mobile/pages/m10-garment-capture.png) | [M10 · 选中新照片不等于已存进草稿](mobile-garment-photo-state-preview.jpg)；[M10 衣服拍照录入：首轮已核对，未判 1:1](mobile-garment-capture-preview.jpg) [拍照步骤改前改后](mobile-garment-capture-steps-preview.jpg)。 |
+| M10 衣服拍照录入 | [原稿](../assets/design/mobile/pages/m10-garment-capture.png) | [M10 · 选中新照片不等于已存进草稿](mobile-garment-photo-state-preview.jpg)；[M10 衣服拍照录入：首轮已核对，未判 1:1](mobile-garment-capture-preview.jpg) [拍照步骤改前改后](mobile-garment-capture-steps-preview.jpg)。 [草稿失效后的返回](mobile-capture-expired-draft-return-preview.jpg)。 |
 | M11 衣物识别确认与编辑 | [原稿](../assets/design/mobile/pages/m11-garment-editor.png) | [合身与洗护摘要对照](mobile-garment-fit-laundry-original-preview.jpg)。 [补拍入口改前改后](mobile-garment-edit-photo-tools-touch-preview.jpg)。 |
 | M12 衣物详情 | [原稿](../assets/design/mobile/pages/m12-garment-detail.png) | [M12 · 长尺码和季节说明不会撑宽手机页面](mobile-garment-readable-metrics.jpg)；[M12 · 衣物详情恢复原设计的木挂杆](mobile-garment-rail-review.jpg) [补拍触区改前改后](mobile-garment-photo-retake-touch-preview.jpg)。 [购买日期改前改后](mobile-garment-purchase-date-zh-preview.jpg)。 [实付金额格式改前改后](mobile-garment-purchase-amount-preview.jpg)。 |
 | M13 生成与处理任务详情 | [原稿](../assets/design/mobile/pages/m13-task-detail.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) |
@@ -26,7 +26,7 @@
 | M18 天气与出行条件 | [原稿](../assets/design/mobile/pages/m18-weather.png) | [M18 · 天气演示恢复原稿的云与太阳](mobile-weather-demo-original-sky-preview.jpg)；[M18 · 长城市名也保留「更换」入口](mobile-weather-city-affordance.jpg) |
 | M19 提醒中心 | [原稿](../assets/design/mobile/pages/m19-reminders.png) | [M19 · 提醒卡片恢复原稿的小图标](mobile-reminder-original-status-icons-preview.jpg) |
 | M20 图书管理列表 | [原稿](../assets/design/mobile/pages/m20-book-list.png) | [三本演示封面改前改后](mobile-book-demo-original-covers-preview.jpg)；[套装册目入口](mobile-book-list-set-inline-preview.jpg)；[阅读与库存状态图标](mobile-book-list-status-original-preview.jpg)。 |
-| M21 图书拍照与扫码录入 | [原稿](../assets/design/mobile/pages/m21-book-capture.png) | [M21 · 图书录入页头按原稿恢复左尖角与粉色波浪](mobile-book-capture-masthead-preview.jpg)；[M21 · 恢复封面选项的强调线与录入提示的粉色波纹](mobile-book-capture-marks-review.jpg) [封面取景框改前改后](mobile-book-cover-viewfinder-preview.jpg)。 |
+| M21 图书拍照与扫码录入 | [原稿](../assets/design/mobile/pages/m21-book-capture.png) | [M21 · 图书录入页头按原稿恢复左尖角与粉色波浪](mobile-book-capture-masthead-preview.jpg)；[M21 · 恢复封面选项的强调线与录入提示的粉色波纹](mobile-book-capture-marks-review.jpg) [封面取景框改前改后](mobile-book-cover-viewfinder-preview.jpg)。 [草稿失效后的返回](mobile-capture-expired-draft-return-preview.jpg)。 |
 | M22 书目候选与版本确认 | [原稿](../assets/design/mobile/pages/m22-book-matches.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) |
 | M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) |
 | M24 图书详情 | [原稿](../assets/design/mobile/pages/m24-book-detail.png) | [M24 · 图书位置和价格标签改回原稿图标](mobile-book-stock-icons-preview.jpg) |

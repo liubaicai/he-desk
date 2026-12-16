@@ -323,8 +323,8 @@ function garmentCapture({url:u,canEdit}){
  const back=scope.mode==='edit'?wardrobeOriginURL(garmentURL(row)+'/edit',p):
   scope.mode==='draft'?(p.get('editor')==='1'?garmentEditorURL(false,row.id,p):m52DraftBack(shelf,row.id&&shelf?row.id:'')):
   shelf?m52DraftBack(shelf):wardrobeURL('/wardrobe/items',p,{batch:''});
- if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn('回衣物列表',back,'tiny'));
- if(!canEdit)return heading('录入一件衣服')+blank('只读成员不能新增或补拍衣物',btn('回衣物列表',back,'tiny'));
+ if(!canEdit)return heading('录入一件衣服')+blank('只读成员不能新增或补拍衣物',btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny capture-return'));
+ if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn(shelf?'回草稿箱':'回衣物列表',back,'tiny capture-return'));
  const steps=garmentSlots.map(([k,n],i)=>`<button type="button" class="chip${slot===k?' on':''}${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-step="${i+1}" data-slot-label="${n}" aria-label="${n}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}"><span data-step-mark aria-hidden="true">${row?.[k]?'✓':i+1}</span>${n}</button>`).join('');
  const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">照片已保存</small></button>`;
  return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
@@ -355,8 +355,8 @@ export function bookCaptureFrame(slot,src,status='',error=false,demoScene=false,
 }
 function bookCapture({url:u,canEdit}){
  const scope=captureTarget(u.searchParams,'books',one),row=scope.row,slot=captureSlot(u.searchParams,'books'),shelf=bookDraftShelf(u.searchParams);
- if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny'));
- if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架','/bookshelf','tiny'));
+ if(!canEdit)return heading('录入一本书')+blank('只读成员不能录入',btn('回书架','/bookshelf','tiny capture-return'));
+ if(scope.mode==='missing')return heading('录入一本书')+blank('这份草稿已不存在',btn('回草稿箱',bookDraftShelfBack(shelf),'tiny capture-return'));
  const wish=wishlistCheckContext(u.searchParams),fromWish=!shelf&&row?.wishlistId&&wish?.id===row.wishlistId;
  const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" data-slot-label="${l}" aria-label="${l}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
