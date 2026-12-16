@@ -105,12 +105,31 @@ function recommendationWishScope(query){
  const values=query.getAll('wishList');
  if(values.length!==1||values[0].length>3000)return null;
  const q=new URLSearchParams(values[0]),keys=[...q.keys()],status=q.get('status')||'',term=q.get('q')||'';
- if(new Set(keys).size!==keys.length||keys.some(key=>!['status','q','shelf'].includes(key))||
+ const originKeys=['wishCatalog','wishEntry','wishCatalogLookup','wishCatalogRecommendation'];
+ if(new Set(keys).size!==keys.length||keys.some(key=>!['status','q','shelf',...originKeys].includes(key))||
   status&&!['想读','已购买'].includes(status)||term!==term.trim().slice(0,100))return null;
  const shelf=wishlistShelfScope(q);
  if(q.has('shelf')&&shelf===null)return null;
  const scope=new URLSearchParams();
  if(status)scope.set('status',status);if(term)scope.set('q',term);if(shelf!==null)scope.set('shelf',shelf);
+ if(originKeys.some(key=>q.has(key))){
+  const catalog=q.get('wishCatalog'),entry=q.get('wishEntry'),valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id);
+  if(shelf!==null||!valid(catalog)||!valid(entry))return null;
+  scope.set('wishCatalog',catalog);scope.set('wishEntry',entry);
+  const lookup=q.get('wishCatalogLookup');
+  if(lookup!==null){if(!lookup||isbnKey(lookup)!==lookup)return null;scope.set('wishCatalogLookup',lookup);}
+  const origin=q.get('wishCatalogRecommendation');
+  if(origin!==null){
+   if(origin.length>3000)return null;
+   const discover=new URLSearchParams(origin);
+   if(discover.getAll('wishList').length>1)return null;
+   // Carry the original discovery filters, never another wishlist round trip.
+   discover.delete('wishList');
+   const clean=recommendationReturnParams([String(discover)],'discover');
+   if(!clean)return null;
+   scope.set('wishCatalogRecommendation',clean);
+  }
+ }
  return scope;
 }
 export function recommendationWishlistBack(query){

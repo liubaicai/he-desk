@@ -207,7 +207,7 @@ const wardrobeGlyph=(name)=>{
 };
 const garmentRowId=id=>'wardrobe-row-'+encodeURIComponent(id);
 export function closetHeader(u){
- return `<header class="apphead m08-head"><a class="m08-logo" href="/today" aria-label="小鲸成长屋，返回今日小屋">${img(A+'decorations/m08-wordmark-original.webp','')}</a><h1>宝贝的衣柜</h1><a href="${tx(wardrobeURL('/wardrobe/items',u.searchParams))}" class="iconbtn" aria-label="衣物列表">${wardrobeGlyph('list')}</a></header>`;
+ return `<header class="apphead m08-head"><a class="m08-logo" href="/today" aria-label="今日小屋">${media('decorations/decoration-whale.svg')}<small>小鲸成长屋</small></a><h1>宝贝的衣柜</h1><a href="${tx(wardrobeURL('/wardrobe/items',u.searchParams))}" class="iconbtn" aria-label="衣物列表">${wardrobeGlyph('list')}</a></header>`;
 }
 const shelfPhoto=g=>{
  const bay=garmentBay(g),src=pic(g.photo),label=tx(g.category||'衣物');
@@ -296,7 +296,7 @@ function garmentList({url:u,canEdit}){
 }
 
 export function garmentCaptureHeader(){
- return `<header class="apphead m10-head"><a href="/today">${img(A+'decorations/m10-wordmark-original.webp','小鲸成长屋')}</a></header>`;
+ return `<header class="apphead m10-head"><a href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a></header>`;
 }
 const captureIcon=n=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${({
  camera:'<rect x="2" y="6" width="20" height="15" rx="3"/><path d="m6 6 2-3h7l2 3"/><circle cx="12" cy="13" r="4"/>',
@@ -373,7 +373,7 @@ function bookCapture({url:u,canEdit}){
  const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" data-slot-label="${l}" aria-label="${l}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
  return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?.startsWith('/bookshelf')?'返回书架':sourceShelf?.startsWith('/tasks')?'返回任务中心':sourceShelf?'返回图书管理':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
- <a class="m21-brand" href="/today">${img(A+'decorations/m21-wordmark-original.webp','小鲸成长屋')}</a>
+ <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  ${scope.mode==='new'?previewCreationNotice('books'):''}
  <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
@@ -628,25 +628,6 @@ function bookshelf({url:u,canEdit}){
  `<div class="actions m03-more">${btn('管理图书',management)}${btn('想读清单','/books/wishlist?'+new URLSearchParams({shelf:sourceRecommendation}))}${btn('发现新书',recommendationLink('discover'))}</div>`;
 }
 
-function archiveBookNames(books){
- const grouped=new Map();
- for(const book of books)if(book.archived){
-  const key=normText(book.name),matches=grouped.get(key)||[];
-  matches.push(book);grouped.set(key,matches);
- }
- return grouped;
-}
-function archiveBookCopyHint(book,grouped){
- if(!book.archived)return '';
- const matches=grouped.get(normText(book.name))||[];
- if(matches.length<2)return '';
- for(const [label,value] of [['归档前位置：',x=>String(x.position||'').trim()],['ISBN ',x=>isbnKey(x.isbn)]]){
-  const text=value(book),key=normText(text);
-  if(key&&matches.filter(x=>normText(value(x))===key).length===1)return label+text;
- }
- const id=String(book.id),suffix=id.slice(-6);
- return '记录 '+(matches.filter(x=>String(x.id).slice(-6)===suffix).length===1?suffix:id);
-}
 const bookRowId=id=>'book-row-'+encodeURIComponent(id);
 const managedMemberId=(set,member)=>'book-managed-member-'+encodeURIComponent(set)+'~'+encodeURIComponent(member);
 function managedMemberReturn(q,member){
@@ -666,11 +647,6 @@ function bookList({url:u,canEdit=true}){
  const results=managedBookQuery(all,q),{rows,members,singles}=groupBookRows(results.matches,all);
  const {items,page,pages}=bookPage(rows,q),multi=canEdit&&q.get('batch')==='1';
  const href=(o={})=>booksURL('/books',q,o),detail=(b,managedSet='')=>booksURL(bookURL(b),q,{from:true,batch:'',page:page===1?'':page,managedSet});
- const managementForCheck=new URLSearchParams();
- for(const [key,value] of Object.entries({q:results.q.slice(0,140),theme:results.theme.slice(0,60),
-  format:['single','set'].includes(results.format)?results.format:'',readingStatus:results.reading,inventoryStatus:results.inventory,
-  sort:['name','author'].includes(results.sort)?results.sort:'',page:page>1?String(page):''}))if(value)managementForCheck.set(key,value);
- const archivedLink=b=>archiveBack(new URLSearchParams({type:'books',bookManagementArchive:new URLSearchParams({bookId:b.id,filters:managementForCheck.toString()}).toString()}),b,'books');
  const tabs=[['全部',{}],['未读',{readingStatus:'未读'}],['常读',{readingStatus:'常读'}],['借出',{inventoryStatus:'借出'}],['暂收起',{inventoryStatus:'暂收起'}]];
  const selected=results.reading||results.inventory||'全部';
  const hiddenStock=results.inventory&&(results.reading||!tabs.some(([label])=>label===results.inventory));
@@ -681,16 +657,14 @@ function bookList({url:u,canEdit=true}){
  const memberRows=b=>(members.get(b.id)||[]).map(x=>x.linked?
    `<li id="${tx(managedMemberId(b.id,x.linked.id))}">${x.linked.archived?`<span>${tx(x.name)}</span>`:`<a href="${tx(detail(x.linked,b.id))}">${tx(x.name)}</a>`}<small>${bookInventory(x.linked)}</small></li>`:
    `<li><span>${tx(x.name)}</span><small>仅册目，未登记副本</small></li>`).join('');
- const archiveNames=archiveBookNames(rows);
  const cards=items.map((b,i)=>{
   const set=b.format==='set',status=bookInventory(b),cover=shelfCover(b,false,i),children=members.get(b.id)||[],sub=`<span class="m20-set-tag">套装${b.setCount?' · '+tx(b.setCount)+' 册':''}</span>`;
   const label=b.archived?'曾经持有':bookReading(b)||'未标记';
   const inlineSet=set&&children.length&&!multi&&!b.archived;
-  const hint=archiveBookCopyHint(b,archiveNames),copyHint=hint?'<small class="m20-copy-hint">'+tx(hint)+'</small>':'';
-  const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${copyHint}${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
+  const info=`<div class="m20-copy"><b>${tx(b.name)}</b>${set?sub:stat(bookReading(b),'read')+stat(status,'stock')}</div>`;
   return `<article id="${tx(bookRowId(b.id))}" class="m20-card${set?' is-set':''}${inlineSet?' m20-set-inline':''}" data-book-row="${tx(b.id)}">${multi?
   `<label class="m20-check"><input type="checkbox" name="selectedBook" data-rev="${b._rev??(b.demo?0:1)}" value="${tx(b.id)}" ${b.archived?' disabled':''} aria-label="选择 ${tx(b.name)}">${cover}${info}</label>`:
-  b.archived?`<div class="m20-row">${cover}${info}<a class="btn tiny" href="${tx(archivedLink(b))}" aria-label="${tx('在收藏箱查看《'+b.name+'》'+(hint?'，'+hint:''))}">收藏箱</a></div>`:
+  b.archived?`<div class="m20-row">${cover}${info}${btn('收藏箱','/archive','tiny')}</div>`:
   `<a class="m20-row" href="${tx(detail(b))}" aria-label="${tx(b.name+' · '+label)}">${cover}${info}${arrow}</a>`}
   ${set&&children.length?`<details class="m20-members"><summary><span aria-hidden="true">☰</span><span>展开册目 ${children.length} 项</span>${inlineSet?arrow:''}</summary><ul>${memberRows(b)}</ul></details>`:''}</article>`;
  }).join('');
@@ -699,6 +673,10 @@ function bookList({url:u,canEdit=true}){
  ${select('主题','theme',[['','全部'],...themes],results.theme)}${select('类型','format',[['','全部'],['single','单册'],['set','套装']],results.format)}
  ${select('库存','inventoryStatus',[['','全部'],...bookInventoryStates,'曾经持有'],results.inventory)}${select('排序','sort',[['latest','最近更新'],['name','书名'],['author','作者']],results.sort)}
  <button type="submit" class="btn tiny primary">应用筛选</button></form></details>`;
+ const managementForCheck=new URLSearchParams();
+ for(const [key,value] of Object.entries({q:results.q.slice(0,140),theme:results.theme.slice(0,60),
+  format:['single','set'].includes(results.format)?results.format:'',readingStatus:results.reading,inventoryStatus:results.inventory,
+  sort:['name','author'].includes(results.sort)?results.sort:'',page:page>1?String(page):''}))if(value)managementForCheck.set(key,value);
  const checkPath='/books/check?'+new URLSearchParams({fromBookManagement:String(managementForCheck)});
  const batchBar=`<div class="m20-batchbar">${select('批量操作','bookOperation',[['read','设为常读'],['unread','设为未读'],['store','移到暂收起'],['home','放回在家'],['archive','归档']],'read')}<output data-book-selection aria-live="polite">已选 0 项 · 本页</output><button class="btn primary" type="submit" disabled>应用于已选</button></div>`;
  const searchBox=touchSearch(u,'书名、作者或 ISBN','搜索图书','m20-search',!multi&&q.get('q')?href({q:'',page:''}):'');
@@ -962,8 +940,7 @@ export function readingHistoryReturn(value,id){
 function bookReadingHistory({url:u,canEdit=true}){
  const q=u.searchParams,sources=readingCollection(),{books,editions}=sources;
  const {id,eid,book,edition,catalog,invalid,base,rows}=filterReading(list('reading'),q,sources);
- const scopes=q.getAll('archiveScope'),scopeToken=scopes.length===1?scopes[0]:'';
- const archiveOrigin=archiveReadingReturn(scopeToken,book),shelfBack=shelfEntryReturn(q);
+ const scopeToken=q.get('archiveScope'),archiveOrigin=archiveReadingReturn(scopeToken,book),shelfBack=shelfEntryReturn(q);
  const back=archiveOrigin||shelfBack||(book?localBookReturn(q.get('returnTo'),id)||'/books/'+encodeURIComponent(id):localEditionReturn(q.get('returnTo'),edition,books)||(catalog?'/catalog/books/'+encodeURIComponent(eid):'/bookshelf'));
  const shelfScope=shelfBack?new URL(shelfBack,u.origin).searchParams:null;
  if(shelfScope){
@@ -1419,7 +1396,13 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
  };
  const restoreOwned=hiddenOwned.length?`<details class="card m28-manual" data-m28-owned-hidden><summary>已隐藏的家中藏书（${hiddenOwned.length}）</summary><p>恢复后，这册书会按当前筛选重新参与推荐，不改库存或共读记录。</p><div class="m28-hidden-books">${hiddenOwned.map(hiddenOwnedButton).join('')}</div></details>`:'';
 
- const wishBack=recommendationWishlistBack(q);
+ const wishlistBack=recommendationWishlistBack(q);
+ const wishParams=wishlistBack&&new URL(wishlistBack,'https://local.invalid').searchParams;
+ const wishlistCatalog=wishParams&&wishCatalogReturn(wishParams);
+ const wish=wishlistCatalog&&one('wishlist',wishlistCatalog.params.get('wishEntry'));
+ const term=wishParams&&normText(wishParams.get('q')||'');
+ const wishHash=wish&&wishlistInFilter(wish,wishParams.get('status')||'')&&(!term||normText(wish.name).includes(term))?'#'+wishlistAnchor(wish.id):'';
+ const wishBack=wishlistBack+wishHash;
  const head=`<header class="m28-head"><a href="${tx(wishBack||recommendationShelfBack(q))}" aria-label="${wishBack?'返回想读清单':'返回书架'}">‹</a><h1>为宝宝找本好书</h1><div aria-hidden="true">${media('decorations/m28-recommendation-shelf-original.webp')}</div></header>`;
  const nav=`<div class="m28-tabs" aria-label="推荐来源">${chip('家里选一本',withQ(u,'mode','owned'),!discover)}${chip('发现新书',withQ(u,'mode','discover'),discover)}</div>`;
  const groups=`<form class="m28-filters" data-form="recommend" data-mode="${mode}">
@@ -1465,7 +1448,7 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
     `<section id="m28-lookup" class="card m28-search">${formLookup}${exact}</section>`+
     (canEdit?`<details class="card m28-manual" ${searchISBN&&!results.length?'open':''}><summary>手动登记馆外书目</summary>${catalogForm({},exactISBN)}</details>`:'')+
     (canEdit&&published.some(b=>b.exclude)?`<details class="card m28-manual"><summary>已隐藏的馆外书目</summary>${published.filter(b=>b.exclude).map(b=>control('恢复《'+tx(b.name)+'》','m28-restore','catalog~'+b.id,'tiny')).join('')}</details>`:'')+
-    `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('买前查重','/books/check','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
+    `<div class="m28-links">${btn('查看想读清单',wishBack||'/books/wishlist','tiny')}${btn('买前查重','/books/check','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
  }
  return intro+(picks.length?picks.slice(0,12).map(({book,copies,last})=>
   card(title(book,book.language||'家中藏书')+
@@ -1475,7 +1458,7 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
   `<div class="m28-actions">${canEdit?control('不感兴趣','exclude-pick',book.id,'m28-ignore'):''}${canEdit?btn('一起读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromRecommendation:String(recommendationParams(q,'owned'))}),'primary m28-wish'):btn('阅读记录','/reading-logs?bookId='+encodeURIComponent(book.id),'primary m28-wish')}</div>
    <div class="m28-links">${btn('看图书',bookPath(book)+'?'+new URLSearchParams({fromOwnedRecommendation:String(recommendationParams(q,'owned'))}),'tiny')}${canEdit?control('加入想读','wishlist-book',book.id,'tiny'):''}</div>`,'m28-card')).join(''):
   blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?'+new URLSearchParams({...Object.fromEntries(recommendationParams(q,'owned')),tag:'',language:'',months:''}),'tiny')))+restoreOwned+
-  `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
+  `<div class="m28-links">${btn('查看想读清单',wishBack||'/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
 }
 const m53Mark=key=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${key==='note'?'<path d="M20 11a8 6 0 0 1-8 6l-3-.4L5 19l.9-4A5.4 5.4 0 0 1 4 11a8 6 0 0 1 16 0Z"/><path d="M9 11h.05m2.95 0h.05m2.95 0h.05"/>':'<path d="M4 12 11 5h7v7l-7 7z"/><path d="M15 8h.05"/>'}</svg>`;
 function wishCatalogReturn(q){
@@ -1499,7 +1482,7 @@ function wishlist({url:u,canEdit}){
  const clearParams=new URLSearchParams(originParams);
  if(f)clearParams.set('status',f);
  const clearSearch='/books/wishlist'+(clearParams.size?'?'+clearParams:'');
- const wishList=new URLSearchParams();
+ const wishList=new URLSearchParams(originParams);
  if(f)wishList.set('status',f);if(typed)wishList.set('q',typed);if(shelf!==null)wishList.set('shelf',shelf);
  const readingPicks='/books/recommendations?'+new URLSearchParams({mode:'owned',wishList});
  const tabs=[['','全部'],['想读','想读'],['已购买','已购买']].map(([k,n])=>{
@@ -1996,7 +1979,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  const displayedNet=shownYuan(v.net);
  const hero=`<aside class="m05-hero"><div class="m05-hero-copy"><h2>${headingLabel}净投入</h2><strong data-net="${v.net}"${v.net>0&&displayedNet.length<=8?' class="m05-net-rays"':''}>${displayedNet}</strong><small>实付 ${yuan(v.paid)} <span>−</span> 退款 ${yuan(v.refund)}</small></div>
  ${media('backgrounds/bg-spending-whale-wave.webp','m05-whale')}<svg class="m05-waves" aria-hidden="true" viewBox="0 0 400 44" preserveAspectRatio="none"><path fill="#c6e1e3" d="M0 34q30-22 63-11T133 28Q182 42 223 20T304 19Q360 29 400 6v38H0z"/><path fill="#79bbcb" d="M0 39q44 0 61-5t49 1q34 9 84-5t90 4q34 5 55-7t61-1v18H0z"/></svg></aside>`;
- return `<div class="m05-title">${media('backgrounds/bg-spending-original-masthead.webp','m05-masthead-art')}<a href="/today" class="m05-brand" aria-label="小鲸成长屋，返回今日小屋">${img(A+'decorations/m05-wordmark-original.webp','')}</a><h1>花费账本</h1>${canExport?`<a class="btn tiny m05-export" href="${tx(toTransactions()+'#m34-export')}" aria-label="查看当前范围并导出流水 CSV">${exportMark} 导出</a>`:'<span></span>'}</div>
+ return `<div class="m05-title">${media('backgrounds/bg-spending-original-masthead.webp','m05-masthead-art')}<a href="/today" class="m05-brand" aria-label="回到今日小屋">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a><h1>花费账本</h1>${canExport?`<a class="btn tiny m05-export" href="${tx(toTransactions()+'#m34-export')}" aria-label="查看当前范围并导出流水 CSV">${exportMark} 导出</a>`:'<span></span>'}</div>
  <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${calendarMark}${shortPeriod} ▾</summary>
  <form data-form="spending-period" class="m05-period-fields">
  ${select('查看范围','period',Object.entries(spendPeriods),period)}
@@ -2376,7 +2359,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
  const outingArt=key=>'<span class="m18-outing-art art-'+key+'" aria-hidden="true"></span>';
  const row=(mark,html)=>'<div class="m18-row">'+(mark==='date'?'<span aria-hidden="true">📅</span>':outingArt(mark))+html+'</div>';
  const initially=example?dateKey:plan?(valid?dateKey:tomorrow(today)):today;
- return `<div class="m18-head">${example?btn(icon('back')+'<span class="visuallyhidden">返回天气</span>','/weather','m18-back'):control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m18-back')}<span>${img(A+'decorations/m18-wordmark-original.webp','小鲸成长屋')}<small>M18</small></span></div>
+ return `<div class="m18-head">${example?btn(icon('back')+'<span class="visuallyhidden">返回天气</span>','/weather','m18-back'):control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m18-back')}<span>${media('decorations/decoration-whale.svg')}<b>小鲸成长屋</b><small>M18</small></span></div>
  <section class="m18-hero">
   <h1>天气与出行</h1>
   ${media('decorations/m18-cottage-original.webp','m18-house')}
@@ -2482,7 +2465,7 @@ function preferences({url,canEdit,settingsIdentity,display}){
  const section=(key,mode,title,symbol,body,sub='')=>'<details class="m43-section" id="'+key+'" '+(tab===mode||anchor===key?'open':'')+'><summary>'+groupMark(mode,symbol)+'<strong>'+title+'</strong>'+(sub?'<small>'+tx(sub)+'</small>':'')+icon('chevron-down')+'</summary><div class="m43-fields">'+body+'</div></details>';
  const fitting='<fieldset class="m43-feeling"><legend>'+prefMarker('feel')+'体感</legend><div>'+feelings.map(v=>'<label><input type="radio" name="layerFeeling" value="'+v+'" '+((x.layerFeeling||'适中')===v?'checked':'')+'><span>'+v+'</span></label>').join('')+'</div></fieldset>';
  const remindBack=reminderPreferencesBack(url.searchParams);
- const header='<header class="m43-head"><a href="'+tx(remindBack||'/settings')+'" aria-label="'+(remindBack?'返回提醒中心':'返回设置')+'">'+icon('back')+'</a><h1>偏好与提醒</h1>'+'<span class="m43-brand">'+img(A+'decorations/m43-wordmark-original.webp','小鲸成长屋')+'</span>'+media('backgrounds/bg-preferences-original-header.webp','m43-original-art')+'</header>';
+ const header='<header class="m43-head"><a href="'+tx(remindBack||'/settings')+'" aria-label="'+(remindBack?'返回提醒中心':'返回设置')+'">'+icon('back')+'</a><h1>偏好与提醒</h1>'+'<span class="m43-brand">'+media('decorations/decoration-whale.svg')+'小鲸成长屋</span>'+media('backgrounds/bg-preferences-original-header.webp','m43-original-art')+'</header>';
  return header+'<form data-form="preferences" data-child="'+tx(profile.id)+'" data-revision="'+profile.revision+'">'+
  (canEdit?section('weather-profile','outfit','穿衣与天气','nav-wardrobe-outline',fitting+
  '<div class="field m43-field m43-outfit-field"><span class="m43-field-label">'+prefMarker('city')+'城市</span><input name="city" type="hidden" value="'+tx(x.city||'')+'"><button type="button" class="btn m43-city-trigger" data-action="m43-city" aria-haspopup="dialog" aria-label="'+tx(x.city?'选择天气城市，当前 '+x.city:'选择天气城市')+'"><span data-m43-selected-city>'+tx(x.city?x.city+' · 手动选择':'手动选择或输入')+'</span>'+icon('chevron-right')+'</button></div>'+
@@ -2490,7 +2473,7 @@ function preferences({url,canEdit,settingsIdentity,display}){
  section('reading-profile','reading','阅读偏好','book-open',
  select('阅读语言','readingLanguage',[['','不限'],...languages],x.readingLanguage||'')+select('阅读主题','readingTheme',[['','不限'],...themes],x.readingTheme||'')+field('参考预算（元）','readingBudget',x.readingBudget,'number','min="0" max="1000000" step="0.01"'),[x.readingLanguage,x.readingTheme].filter(Boolean).join(' / '))+
  section('inventory','reminders','库存与尺码提醒','book-set','<p>留空或填 0 不提醒。尺码复查按最后一次手动确认日期计算。</p><div class="two-cols">'+categories.map((g,i)=>field(g+'最低数量','threshold_'+i,t[g]??'','number','min="0" max="99"')).join('')+'</div>'+field('尺码复查天数','fitReviewDays',x.fitReviewDays??'','number','min="0" max="365"')):'<p class="m43-info">当前角色只能在此设备修改字体和动态效果。</p>')+
- section('notice-profile','notice','通知方式','sun','<p>目前只显示应用内提醒，不会请求定位或外部推送。</p>'+btn('查看或暂缓提醒',remindBack||'/reminders','tiny'),'应用内')+
+ section('notice-profile','notice','通知方式','sun','<p>目前只显示应用内提醒，不会请求定位或外部推送。</p>'+btn('查看或暂缓提醒','/reminders','tiny'),'应用内')+
  section('display','display','显示与无障碍','settings',select('字体','displayScale',[['normal','标准'],['large','大字']],display?.displayScale||'normal')+
  select('动态效果','motion',[['normal','标准'],['reduce','减少动态']],display?.motion||'normal')+'<p>即时预览。未手动设置时跟随系统的减少动态偏好；保存只影响当前账号在这台设备的显示。</p>','字体 / 减少动态')+
  (local?section('data-mode','data','演示数据','observation',select('示例衣物与绘本','demo',[['yes','显示示例'],['no','仅显示我录入的数据']],demo()?'yes':'no')):'')+
@@ -2686,7 +2669,7 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  const avatar=media(childAvatarArtwork(profile.avatarPreset),'m38-avatar');
  const row=([name,href,symbol])=>'<a href="'+href+'">'+settingsMark(symbol)+'<span>'+name+'</span>'+settingsMark('next')+'</a>';
  const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+settingsMark(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
- return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+'<span class="m38-brand">'+img(A+'decorations/m38-wordmark-original.webp','小鲸成长屋','m38-original-wordmark')+(demoMode?'<small>M38</small>':'')+'</span></header>'+
+ return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+'<span class="m38-brand">'+media('decorations/decoration-whale.svg')+'<span>小鲸成长屋</span>'+(demoMode?'<small>M38</small>':'')+'</span></header>'+
  '<section class="m38-family" aria-label="当前家庭与孩子">'+media('decorations/m38-family-frame-original.webp','m38-scene-shelf')+media('decorations/m38-family-whale-original.webp','m38-scene-toy')+
  '<a class="m38-house" href="/settings/account">'+media('decorations/prop-whale-plush.webp','m38-avatar m38-house-avatar')+'<span><strong'+(wideHouseName?' class="m38-name-wide"':'')+'><span class="m38-house-name">'+tx(household)+'</span>'+settingsMark('home')+'</strong><small>'+tx(local?parent:'家长：'+parent)+'</small></span></a>'+
  '<a class="m38-child" href="/settings/children/home"><span><small>当前孩子</small><strong>'+avatar+tx(child)+'</strong></span></a></section>'+
@@ -2759,13 +2742,7 @@ const archiveReasons=[['','全部原因'],['small','偏小归档'],['gifted','�
 const archiveValue=(row,kind)=>kind==='garments'&&garmentDisposition(row)||(['gifted','已送出','已送人','送出'].includes(row.archiveReason)?'gifted':['sold','已出售','出售'].includes(row.archiveReason)?'sold':row.fit==='偏小'?'small':'ordinary');
 const archiveReason=(row,kind)=>archiveReasons.find(([key])=>key===archiveValue(row,kind))[1];
 const archiveRowId=(kind,id)=>'archive-'+kind+'-'+encodeURIComponent(id);
-function archiveBookMatches(row,term){
- const code=isbnKey(term);
- if(code)return isbnKey(row.isbn)===code;
- const text=term.toLowerCase();
- return [row.name,row.size,row.category,row.author,row.position].some(value=>String(value||'').toLowerCase().includes(text));
-}
-const archiveMatches=(row,kind,type,reason,term,textileMatch)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||(kind==='garments'?(textileMatch||garmentSearchMatcher(term))(row):archiveBookMatches(row,term)));
+const archiveMatches=(row,kind,type,reason,term,textileMatch)=>row&&(row.archived||kind==='garments'&&garmentDisposition(row))&&(!type||kind===type)&&(!reason||archiveValue(row,kind)===reason)&&(!term||(kind==='garments'?(textileMatch||garmentSearchMatcher(term))(row):[row.name,row.size,row.category].some(x=>String(x||'').toLowerCase().includes(term.toLowerCase()))));
 const archiveWardrobeOptions={
  category:categories,season:seasons,fit:fitStates,care:careStates,sort:garmentSort.map(([key])=>key),
  bay:wardrobeBays.map(row=>row.id),wearable:['1']
@@ -2788,29 +2765,12 @@ function archiveWardrobeScope(p){
  const input=new URLSearchParams(token);
  return packArchiveWardrobe(input)===token?token:'';
 }
-function archiveBookManagementScope(params){
- const tokens=params.getAll('bookManagementArchive');
- if(params.has('wardrobeScope')||tokens.length!==1||tokens[0].length>3000)return null;
- const raw=new URLSearchParams(tokens[0]),bookId=raw.get('bookId'),values=raw.get('filters');
- if(!/^[-A-Za-z0-9_]{1,100}$/.test(bookId||'')||values===null||
-    new URLSearchParams({bookId,filters:values}).toString()!==tokens[0])return null;
- const filters=bookManagementCheckParams(new URLSearchParams({fromBookManagement:values}));
- return filters&&filters.toString()===values?{token:tokens[0],filters,bookId}:null;
-}
-function archiveBackToBookManagement(scope){
- const all=[...list('books'),...list('books',{archive:true})];
- const {rows}=groupBookRows(managedBookQuery(all,scope.filters).matches,all);
- const index=rows.findIndex(book=>book.id===scope.bookId&&book.archived),target=rows[index];
- const page=target?Math.floor(index/6)+1:bookPage(rows,scope.filters).page;
- return booksURL('/books',scope.filters,{page:page>1?page:''})+(target?'#'+bookRowId(target.id):'');
-}
 function archiveFilters(p){
  const q=new URLSearchParams(),type=p.get('type'),reason=p.get('reason');
  if(archiveTypes.some(([k])=>k&&k===type))q.set('type',type);
  if(archiveReasons.some(([k])=>k&&k===reason))q.set('reason',reason);
  const term=(p.get('q')||'').trim().slice(0,60);if(term)q.set('q',term);
  const origin=archiveWardrobeScope(p);if(origin)q.set('wardrobeScope',origin);
- const books=archiveBookManagementScope(p);if(books)q.set('bookManagementArchive',books.token);
  return q;
 }
 function archiveBack(p,row,kind){
@@ -2821,10 +2781,9 @@ function archiveBack(p,row,kind){
 function archiveSetMemberBack(p,book){
  const values=p.getAll('archiveSetScope');
  if(!values.length)return '';
- if(values.length!==1||values[0].length>6500)return '/archive';
+ if(values.length!==1||values[0].length>1024)return '/archive';
  const scope=new URLSearchParams(values[0]),keys=[...scope.keys()];
- if(keys.some(k=>!['setId','type','reason','q','bookManagementArchive'].includes(k))||keys.length!==new Set(keys).size||
-    values[0].length>1024&&!scope.has('bookManagementArchive'))return '/archive';
+ if(keys.some(k=>!['setId','type','reason','q'].includes(k))||keys.length!==new Set(keys).size)return '/archive';
  const filters=archiveFilters(scope),setId=scope.get('setId');
  const set=/^[a-zA-Z0-9_-]{1,100}$/.test(setId||'')?historicalBook(setId):null;
  const matchingFilters=[...scope].every(([k,v])=>k==='setId'||(filters.get(k)||'')===v);
@@ -2834,10 +2793,9 @@ function archiveSetMemberBack(p,book){
  return '/book-sets/'+encodeURIComponent(setId)+'?'+origin+'#'+setMemberRowId(book.id);
 }
 function archiveReadingReturn(value,book){
- if(!value||value.length>6500||!book?.archived||book.format==='set')return '';
+ if(!value||!book?.archived||book.format==='set')return '';
  const q=new URLSearchParams(value),keys=[...q.keys()];
- if(keys.some(k=>!['bookId','type','reason','q','bookManagementArchive'].includes(k))||keys.length!==new Set(keys).size||
-    q.get('bookId')!==book.id||q.has('bookManagementArchive')&&!archiveBookManagementScope(q))return '';
+ if(keys.some(k=>!['bookId','type','reason','q'].includes(k))||keys.length!==new Set(keys).size||q.get('bookId')!==book.id)return '';
  const type=q.get('type'),reason=q.get('reason'),term=q.get('q')||'';
  if(type&&type!=='books'||reason&&!archiveReasons.some(([key])=>key===reason)||term!==term.trim().slice(0,60)||
     !archiveMatches(book,'books',type,reason,term))return '';
@@ -2864,31 +2822,24 @@ function archive({canEdit,url}){
  ].map(row=>({kind,row})));
  const textileMatch=garmentSearchMatcher(term);
  const available=all.filter(({kind,row})=>archiveMatches(row,kind,type,reason,term,textileMatch));
- const archiveNames=archiveBookNames(available.filter(({kind})=>kind==='books').map(({row})=>row));
  const retainedPurchases=new Set((canEdit?list('purchases'):[]).flatMap(p=>purchaseLines(p).filter(line=>line?.kind&&line.id).map(line=>line.kind+':'+line.id)));
  const filter=(key,value)=>{const q=new URLSearchParams(p);value?q.set(key,value):q.delete(key);return archiveBack(q);};
- const wardrobeScope=archiveWardrobeScope(p),bookManagement=archiveBookManagementScope(p);
- const headerBack=wardrobeScope?wardrobeURL('/wardrobe',new URLSearchParams(wardrobeScope)):bookManagement?archiveBackToBookManagement(bookManagement):'/settings';
- const backLabel=wardrobeScope?'返回衣柜':bookManagement?'返回图书管理':'返回设置';
- const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);if(wardrobeScope&&kind==='garments')q.set('wardrobeScope',wardrobeScope);if(bookManagement&&kind==='books')q.set('bookManagementArchive',bookManagement.token);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
- const head='<header class="m48-head"><a href="'+tx(headerBack)+'" aria-label="'+backLabel+'">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+
+ const wardrobeScope=archiveWardrobeScope(p);
+ const rowURL=(kind,r)=>{const q=new URLSearchParams({from:'archive'});if(type)q.set('type',type);if(reason)q.set('reason',reason);if(term)q.set('q',term);if(wardrobeScope&&kind==='garments')q.set('wardrobeScope',wardrobeScope);return (kind==='garments'?'/wardrobe/items/':r.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(r.id)+'?'+q;};
+ const head='<header class="m48-head"><a href="'+tx(wardrobeScope?wardrobeURL('/wardrobe',new URLSearchParams(wardrobeScope)):'/settings')+'" aria-label="'+(wardrobeScope?'返回衣柜':'返回设置')+'">'+icon('back')+'</a><h1>成长收藏箱</h1>'+media('brand/wordmark-zh-light.svg','m48-brand')+
   '<button type="button" class="m48-search-toggle" data-action="m48-search-toggle" aria-label="搜索收藏箱" aria-controls="m48-search" aria-expanded="'+Boolean(term)+'">'+icon('search')+'</button></header>';
  const items=available.map(({kind,row:r})=>{
   const cloth=kind==='garments',count=cloth?list('wear').filter(w=>(w.garmentIds||[]).includes(r.id)).length:list('reading').filter(w=>w.bookId===r.id).length;
-  const bookId=r.id,archiveScope=archiveFilters(p);
-  archiveScope.delete('wardrobeScope');
-  archiveScope.set('bookId',bookId);
+  const bookId=r.id,archiveScope=new URLSearchParams({bookId,...(type?{type}:{}),...(reason?{reason}:{}),...(term?{q:term}:{})});
   const memories=cloth?btn('查看回忆',wearPath({garment:r.id,archiveScope:new URLSearchParams({garmentId:r.id,...Object.fromEntries(archiveFilters(p))}).toString()}),'tiny'):
    r.format==='set'?btn('查看册目',rowURL(kind,r),'tiny'):btn('查看回忆','/reading-logs?'+new URLSearchParams({bookId,archiveScope}),'tiny');
-  const hint=cloth?'':archiveBookCopyHint(r,archiveNames);
   const anchor=archiveRowId(kind,r.id),reviewFit=canEdit&&cloth&&r.archived&&(!r.lifecycle||r.lifecycle==='在用')&&archiveValue(r,kind)==='small';
   const rowMenu=canEdit&&r.archived&&!reviewFit?'<details class="m48-row-menu" name="m48-row-menu"><summary aria-label="'+tx('管理归档：'+r.name)+'"><svg aria-hidden="true" width="20" height="12" viewBox="0 0 20 12" fill="currentColor"><circle cx="3" cy="6" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="17" cy="6" r="1.6"/></svg></summary><div class="m48-row-tools">'+
    btn('查看详情',rowURL(kind,r),'tiny')+control(cloth&&r.lifecycle&&r.lifecycle!=='在用'?'解除归档':'恢复使用','m48-review',kind+':'+r.id,'tiny')+'</div></details>':'';
   const restorePanel=reviewFit?'<aside class="m48-fit-review"><p><span aria-hidden="true">ⓘ</span>恢复前请重新确认尺码和洗护状态。</p><div>'+
    control('恢复使用','m48-review',kind+':'+r.id,'tiny primary')+btn('查看详情',rowURL(kind,r),'tiny m48-fit-detail')+'</div></aside>':'';
   return '<article class="m48-row'+(url.hash==='#'+anchor?' m48-returned':'')+'" id="'+tx(anchor)+'">'+(img(r.photo,'','m48-thumb')||'<span class="m48-thumb">'+icon(cloth?'nav-wardrobe-outline':'book-open')+'</span>')+
-   '<div class="m48-item-body"><a class="m48-item-title" href="'+tx(rowURL(kind,r))+'"'+(hint?' aria-label="'+tx(r.name+'，'+hint)+'"':'')+'>'+tx(r.name)+'</a><span class="m48-tag" data-disposition="'+archiveValue(r,kind)+'">'+archiveReason(r,kind)+'</span>'+rowMenu+
-   (hint?'<small class="m48-copy-hint">'+tx(hint)+'</small>':'')+
+   '<div class="m48-item-body"><a class="m48-item-title" href="'+tx(rowURL(kind,r))+'">'+tx(r.name)+'</a><span class="m48-tag" data-disposition="'+archiveValue(r,kind)+'">'+archiveReason(r,kind)+'</span>'+rowMenu+
    '<small>'+tx([r.category,r.size].filter(Boolean).join(' · '))+'</small>'+
    (r.archived&&isoDate(r.archivedOn)?'<small class="m48-archive-day">归档于 <time datetime="'+tx(r.archivedOn)+'">'+tx(r.archivedOn)+'</time></small>':'')+
    '<small>'+(count?(cloth?'曾穿着 ':'共读 ')+count+' 次':'历史记录继续保留')+'</small>'+
@@ -2899,7 +2850,7 @@ function archive({canEdit,url}){
  return head+'<section class="m48-hero">'+media('decorations/m48-archive-chest-original.webp','m48-chest')+
  (type==='garments'?'<h2 class="m48-wardrobe-title">小小衣服，<br>装着长大的回忆。</h2>':'<h2>把用过的好物留在回忆里</h2>')+
  '<p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
- '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+(bookManagement?'<input type="hidden" name="bookManagementArchive" value="'+tx(bookManagement.token)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="'+(type==='books'?'书名、ISBN 或原位置':'搜索收藏箱')+'" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
+ '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="搜索收藏箱" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+
  (items||blank('这个筛选下还没有归档物品'))+
@@ -3123,9 +3074,7 @@ function draftBox({url,canEdit,settingsIdentity}){
  return head+'<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+
  '<section class="m52-hero">'+icon('observation')+'<div><h2>'+(visible.some(confirmed)?'已入库的衣物可以直接查看。':'未确认的草稿，还不会入库。')+'</h2><p class="m52-count">'+(type?(type==='book'?'图书':'衣物')+' '+visible.length+' 份 · 全部 '+all.length+' 份':all.length+' 份已保存草稿')+'</p></div></section>'+
  (manage?'<p class="m52-manage-note">仅处理当前显示的草稿。丢弃前会单独确认，不会删除衣物或图书。</p>':'')+
- (visible.length?visible.map(row).join(''):type&&all.length?
-  blank('当前类型没有草稿','<div class="m52-empty-actions">'+btn('查看全部草稿',draftList('',manage),'primary m52-clear-empty')+'</div>'):
-  blank('这里还没有可查看的草稿',canEdit?'<div class="m52-empty-actions">'+entryChoices(true)+'</div>':''))+
+ (visible.length?visible.map(row).join(''):blank('这里还没有可查看的草稿',canEdit?'<div class="m52-empty-actions">'+entryChoices(true)+'</div>':''))+
  '<details class="m52-foot"><summary>'+media('decorations/decoration-sprout.svg')+'<span>草稿会保留到你确认或主动清理。</span>'+media('decorations/prop-house-lamp-thumb.webp','m52-foot-house')+icon('chevron-down')+'</summary><p>'+
  (settingsIdentity?.mode==='local'?'草稿保存在本机的小屋数据库。':'草稿保存在当前小屋服务。')+' 未提供离线自动保存或自动到期；丢弃草稿不会删除已入库物品。'+
  (canClean?'未引用的照片可在资产管理核对后清理。':'未引用照片由家庭管理员在资产管理核对后清理。')+'</p></details>'+(canEdit?'<details class="m52-new"><summary>'+icon('camera')+'<span><strong>拍照录入</strong><small>选择衣物或图书</small></span>'+icon('chevron-down')+'</summary><div>'+entryChoices()+'</div></details>':'');
