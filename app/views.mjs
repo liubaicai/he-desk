@@ -428,7 +428,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  const swatch=garmentColorSwatch(row.color);
  return `<header class="m11-title"><a class="m11-back" href="${tx(back)}" ${shelf?'data-garment-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">‹</a><h1>确认这件衣服</h1><button class="btn m11-draft tiny" type="submit" value="draft" form="m11-editor" formnovalidate>存草稿</button></header>
  <form id="m11-editor" class="m11-form" data-form="garment" data-id="${tx(e.id)}" data-rev="${tx(editor?.revision??e._rev??0)}">
- <section class="m11-hero"><div class="m11-pair">${photo('photo','正面')}${photo('back','背面')}</div><label class="m11-name">${media('decorations/decoration-whale.svg')}<input name="name" aria-label="名称" value="${tx(row.name)}" maxlength="120" required placeholder="给衣服起个名字"></label></section>
+ <section class="m11-hero"><div class="m11-pair">${photo('photo','正面')}${photo('back','背面')}</div><label class="m11-name">${media('decorations/m11-name-whale-original.webp')}<input name="name" aria-label="名称" value="${tx(row.name)}" maxlength="120" required placeholder="给衣服起个名字"></label></section>
  <div class="m11-editor-status" role="status" aria-live="polite" ${editor?.stale||editor?.saved||editor?.resumedHistory?'':'hidden'}>
  ${editor?.stale?`<span>${tx(editor.review?'已载入最新记录，保留了你的修改。请核对后再保存。':'这件衣物或草稿有更新。本次输入仍保留，请先核对最新记录。')}</span>${editor.review?'':control('载入最新并保留输入','m11-review','','tiny')}`:editor?.resumedHistory?'<span>已恢复本页未保存的输入，尚未改动衣柜记录。</span>':'<span>已载入暂存的草稿，尚未改动衣柜记录。</span>'}
  </div>

@@ -652,8 +652,9 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m11-photo span{display:grid;gap:3px;justify-items:center;font-size:12px}
 .m11-photo small{position:absolute;bottom:4px;right:5px;padding:1px 5px;border-radius:12px;background:#fff9f1ed;color:#406176;font-size:10px}
 .m11-name{width:100%;min-height:39px;display:flex;align-items:center;justify-content:center;gap:7px}
-.m11-name img{width:30px;height:26px;object-fit:contain}
-.m11-name input{width:min(62%,270px);min-height:32px;margin:0;padding:2px;border:1px solid transparent;border-radius:5px;background:transparent;box-shadow:none;font:800 clamp(15px,5.1vw,23px)/1.1 system-ui;color:#27475c}
+.m11-name img{width:clamp(47px,15.5vw,62px);height:29px;flex:none;object-fit:contain;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 94%,transparent)}
+.m11-name::after{content:"";width:clamp(16px,4.7vw,20px);height:23px;flex:none;background:url('/assets/decorations/m11-name-rays-original.webp') center/contain no-repeat;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);pointer-events:none}
+.m11-name input{width:min(49%,220px);min-height:32px;text-align:center;margin:0;padding:2px;border:1px solid transparent;border-radius:5px;background:transparent;box-shadow:none;font:800 clamp(15px,5.1vw,23px)/1.1 system-ui;color:#27475c}
 .m11-name input:focus{background:#fff;border-color:#81a1b2}
 .m11-glyph{width:21px;height:21px;flex:0 0 21px;color:#4f788c}
 .m11-fold{border:1px solid #ded2c6;border-radius:14px;background:#f9f3ea;box-shadow:0 1px 3px #8c6f5725;min-width:0;overflow:hidden}
