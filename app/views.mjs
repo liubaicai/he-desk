@@ -1486,7 +1486,7 @@ function wishlist({url:u,canEdit}){
    (canEdit&&!paid&&!w.ownedId?(deferred?control('移除收藏','wishlist-remove',w.id,'tiny'):control('暂缓','wishlist-defer',w.id,'tiny')):'')+
    (canEdit?control('编辑备注','m53-notes',w.id,'tiny'):'')+'</div></div></article>';
  };
- return '<header class="m53-head"><a aria-label="'+(catalogOrigin?'返回书目详情':'返回书架')+'" href="'+tx(catalogOrigin?.href||'/bookshelf')+'">'+icon('back')+'</a><h1>想读清单</h1>'+media('brand/wordmark-zh-light.svg','m53-brand')+'</header>'+
+ return '<header class="m53-head"><a aria-label="'+(catalogOrigin?'返回书目详情':'返回书架')+'" href="'+tx(catalogOrigin?.href||'/bookshelf')+'">'+icon('back')+'</a><h1>想读清单</h1>'+media('decorations/m53-brand-original.webp','m53-brand')+'</header>'+
  '<section class="m53-hero">'+media('decorations/m53-wishlist-books-original.webp','m53-books')+'<strong>先收藏，买之前再查一查。</strong></section>'+
  '<form class="m53-search tap-search'+(typed?' tap-search-has-clear':'')+'" role="search" action="/books/wishlist" method="GET"><button type="submit" aria-label="搜索想读">'+icon('search')+'</button>'+(f?'<input type="hidden" name="status" value="'+tx(f)+'">':'')+
  [...(catalogOrigin?.params||[])].map(([k,v])=>'<input type="hidden" name="'+tx(k)+'" value="'+tx(v)+'">').join('')+
