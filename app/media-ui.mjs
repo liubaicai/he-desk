@@ -137,6 +137,11 @@ function tasks(rows,u,role){
  const x=safeChoice(taskStatusFilters,u.searchParams.get('status')),t=safeChoice(taskTypeFilters,u.searchParams.get('type'));
  const source=new URL(taskListURL(u),u.origin),scope=rows.filter(j=>!t||j.type===t);
  const result=scope.filter(j=>taskStatus(j,x));
+ const reset=new URL(source);
+ reset.searchParams.delete('status');
+ if(!scope.length)reset.searchParams.delete('type');
+ const showOther=rows.length>0&&(x||t)&&!result.length;
+
  const changed=u.searchParams.get('changedTask'),moved=changed&&rows.find(j=>j.id===changed&&taskRowId(j.id)&&!result.includes(j));
  const movedStatus=moved?(taskStatus(moved,'active')?'active':taskStatus(moved,'done')?'done':safeChoice(taskStatusFilters,moved.status)):'';
  const fromAssets=role==='admin'?assetBack(source.searchParams):'';
@@ -160,7 +165,9 @@ function tasks(rows,u,role){
   return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p>'+(j.status==='running'?'<span class="m47-task-activity" aria-hidden="true"></span>':'')+
    '<small class="m47-task-moment">'+(source?source+' · ':'')+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j,taskGlyph(taskStatusGlyph[j.status]||'timer'))+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
- '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):'<div class="m47-intake-options">'+link('拍照录入衣物',intake('/wardrobe/items/new'),'tiny')+link('录入图书',intake('/books/new'),'tiny')+'</div>')+'</section>')+
+ '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+
+ (showOther?'<div class="m47-intake-options">'+link(scope.length&&t?'查看该类型的全部任务':'查看全部任务',reset.pathname+reset.search,'tiny m47-clear-empty')+'</div>':
+ role==='viewer'?link('查看衣柜','/wardrobe','tiny'):'<div class="m47-intake-options">'+link('拍照录入衣物',intake('/wardrobe/items/new'),'tiny')+link('录入图书',intake('/books/new'),'tiny')+'</div>')+'</section>')+
  '<footer class="m47-footer"><p class="m47-note">离开页面后，任务仍会继续。</p><div class="m47-footer-privacy">'+art('m47-footer-whale-original')+
   '<span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 20 6v5c0 4-3 7-8 10-5-3-8-6-8-10V6zM9 12l2 2 4-4"/></svg>只显示当前小屋允许查看的任务。</span></div><p class="m47-note">直接下载不进入队列。</p></footer>';
 }
