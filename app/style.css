@@ -1398,7 +1398,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 /* M29: a readable, cover-led reading timeline without the global tab bar. */
 .m29-main{gap:12px;padding:0 10px calc(76px + env(safe-area-inset-bottom));min-height:100dvh;background:radial-gradient(ellipse at 3% 10%,#fffdf5,transparent 56%),linear-gradient(103deg,#fff7ec,#f8eee3)}
 .m29-head{margin-inline:-10px;padding:9px 14px 5px;min-height:70px;background:radial-gradient(ellipse at 27% 110%,#fffbf4 76%,transparent 77%),#f9e9d8;isolation:isolate}
-.m29-head>a{display:grid;place-items:center;width:36px;height:44px;flex:none}
+.m29-head>a{display:grid;place-items:center;width:44px;height:44px;flex:none;margin-inline:-4px}
 .m29-head h1{font-size:clamp(17px,5.45vw,24px);color:#28586b;white-space:nowrap;font-weight:900}
 .m29-art{position:absolute;right:0;top:0;width:clamp(100px,39vw,155px);height:auto;pointer-events:none;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 10%),linear-gradient(to bottom,#000 83%,transparent);mask-composite:intersect}
 .m29-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:relative;z-index:3}
@@ -1660,7 +1660,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 /* M35: a single phone form with optional details below the primary decisions. */
 .m35-main{min-height:100dvh;padding:0 12px calc(13px + env(safe-area-inset-bottom));gap:7px;color:#362722;background:radial-gradient(ellipse at 3% 104%,#f7e0cb 0 9%,transparent 9.3%),radial-gradient(ellipse at 98% 104%,#f7e0cb 0 12%,transparent 12.2%),linear-gradient(#fcf3eb,#fdf6ef)}
 .m35-head{min-height:53px;display:grid;grid-template-columns:38px minmax(0,1fr) 37px;align-items:center;padding:1px 1px 2px;isolation:isolate;text-align:center;background:none;position:relative}
-.m35-head a{width:35px;min-height:35px;display:grid;place-items:center;border-radius:50%;background:#f2ded1;z-index:2}
+.m35-head>a{width:44px;min-height:44px;display:grid;place-items:center;margin-inline-start:-4.5px;position:relative;isolation:isolate;z-index:2}.m35-head>a::before{content:"";position:absolute;inset:4.5px;border-radius:50%;background:#f2ded1;pointer-events:none;z-index:-1}
 .m35-head h1{font-size:clamp(23px,7.1vw,33px);font-weight:900;color:#203d4d;white-space:nowrap;position:relative;align-self:start;margin-top:3px}
 .m35-head h1::after{content:"";position:absolute;width:44%;height:5px;border-radius:70%;background:#f4b6a594;left:28%;bottom:-6px;transform:rotate(-2deg)}
 .m35-shelf{position:absolute;right:-3px;top:0;width:clamp(74px,23vw,92px);pointer-events:none;z-index:-1}
