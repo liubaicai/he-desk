@@ -822,10 +822,11 @@ function catalogEvidenceReturn(params){
  if(isbn&&scope.local===isbn)q.set('fromLocalISBN',isbn);
  const from=recommendationReturnParams(scope.discovery?[scope.discovery]:[],'discover');
  if(from)q.set('fromRecommendation',String(from));
+ const wish=catalogWishParam(params,edition);if(wish)q.set('wishDetail',wish);
  return {id:scope.id,step:scope.step,href:'/catalog/books/'+encodeURIComponent(scope.id)+(q.size?'?'+q:'')};
 }
 function catalogCopyReturn(params,book){
- const allowed=['fromCatalogCopy','fromLocalISBN','fromRecommendation'],keys=[...params.keys()];
+ const allowed=['fromCatalogCopy','fromLocalISBN','fromRecommendation','wishDetail'],keys=[...params.keys()];
  if(!book||book.archived||book.deleted||keys.some(k=>!allowed.includes(k))||new Set(keys).size!==keys.length)return '';
  const id=params.get('fromCatalogCopy'),edition=id&&one('editions',id),isbn=isbnKey(edition?.isbn);
  if(!isbn||edition.archived||isbn!==isbnKey(book.isbn))return '';
@@ -833,6 +834,7 @@ function catalogCopyReturn(params,book){
  if(fromLocal===isbn)q.set('fromLocalISBN',isbn);
  const discovery=recommendationReturnParams(params.getAll('fromRecommendation'),'discover');
  if(discovery)q.set('fromRecommendation',String(discovery));
+ const wish=catalogWishParam(params,edition);if(wish)q.set('wishDetail',wish);
  return '/catalog/books/'+encodeURIComponent(id)+(q.size?'?'+q:'');
 }
 function readingCoverReturn(params,book){
@@ -938,6 +940,7 @@ function catalogReadingReturn(row,query){
  const local=query.getAll('fromLocalISBN'),discovery=recommendationReturnParams(query.getAll('fromRecommendation'),'discover');
  if(isbn&&local.length===1&&local[0]===isbn)params.set('fromLocalISBN',isbn);
  if(discovery)params.set('fromRecommendation',String(discovery));
+ const wish=catalogWishParam(query,row);if(wish)params.set('wishDetail',wish);
  return '/catalog/books/'+encodeURIComponent(row.id)+(params.size?'?'+params:'');
 }
 export function catalogReadingHistoryHref(row,query){
@@ -950,7 +953,7 @@ function catalogHistoryReturn(values,catalog){
  if(!value.startsWith(path+'?'))return '';
  const u=new URL(value,'https://local.invalid'),keys=[...u.searchParams.keys()];
  if(u.pathname!==path||u.hash||new Set(keys).size!==keys.length||
-  keys.some(k=>!['fromLocalISBN','fromRecommendation'].includes(k)))return '';
+  keys.some(k=>!['fromLocalISBN','fromRecommendation','wishDetail'].includes(k)))return '';
  const back=catalogReadingReturn(catalog,u.searchParams);
  return back.includes('?')?back:'';
 }
@@ -1528,6 +1531,7 @@ function catalogWishlistDetailBack(q,edition){
  const wish=one('wishlist',scope.id);
  return wishlistHasCatalog(wish,edition)?wishlistCheckReturn(source):'';
 }
+const catalogWishParam=(q,edition)=>catalogWishlistDetailBack(q,edition)?q.get('wishDetail'):'';
 function wishlist({url:u,canEdit}){
  const raw=u.searchParams.get('status'),f=['想读','已购买'].includes(raw)?raw:'',typed=(u.searchParams.get('q')||'').trim().slice(0,100),query=normText(typed);
  const rows=list('wishlist').filter(x=>wishlistInFilter(x,f)&&(!query||normText(x.name).includes(query))),catalogOrigin=wishCatalogReturn(u.searchParams);
@@ -1593,18 +1597,18 @@ function catalogDetail({id,url,canEdit}){
  const fromLocal=!!isbn&&!e.archived&&source.length===1&&source[0]===isbn;
  const discoveryOrigin=recommendationReturnParams(url.searchParams.getAll('fromRecommendation'),'discover');
  const backParams=new URLSearchParams(discoveryOrigin||{mode:'discover'});
+ const fromWishlist=catalogWishlistDetailBack(url.searchParams,e),wishScope=fromWishlist?{wishDetail:url.searchParams.get('wishDetail')}:{};
  const readingScope={editionId:id,fromCatalog:id,...(fromLocal?{fromLocalISBN:isbn}:{}),
-  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})};
+  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{}),...wishScope};
  if(fromLocal){backParams.set('isbn',isbn);backParams.set('checked','1');}
  const fromGrowthBook=growthLinkedBookReturn(url,e,true);
- const fromWishlist=catalogWishlistDetailBack(url.searchParams,e);
  const back=fromGrowthBook||fromWishlist||'/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
  const head='<div class="m54-mast">'+'<div class="m54-brand">'+media('decorations/decoration-whale.svg')+'<b>小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div><header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?'返回成长主题':fromWishlist?'返回想读清单':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1></header>';
  if(!e)return head+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const matches=isbn?list('books').filter(x=>isbnKey(x.isbn)===isbn):[];
  const origin=new URLSearchParams({fromCatalogCopy:id,...(fromLocal?{fromLocalISBN:isbn}:{}),
-  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})});
+  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{}),...wishScope});
  const labelFor=book=>[book.name,book.format==='set'?'套装':book.position||bookInventory(book)].filter(Boolean).join(' · ');
  const copyLink=book=>bookPath(book)+'?'+origin;
  const overlap=matches.length===1?btn('查看同 ISBN 藏书',copyLink(matches[0]),'tiny'):
@@ -1624,7 +1628,7 @@ function catalogDetail({id,url,canEdit}){
  const wishLabel=wish?.status==='已购买'?'查看已购买的收藏':wishDeferred(wish)?'查看暂缓的收藏':'查看想读收藏';
  const saveWish=wishPath?btn(wishLabel,wishPath,'m54-wishlist-link'):canEdit?control('加入想读','catalog-wish',id,'m54-wishlist-action'):'';
  const evidenceParams=step=>new URLSearchParams({fromCatalogEvidence:id,catalogStep:step,...(fromLocal?{fromLocalISBN:isbn}:{}),
-  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})});
+  ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{}),...wishScope});
  const compareParams=new URLSearchParams([['left',compareBookRef('catalog',id)],...evidenceParams('compare')]);
  const checkBefore=bookEvidenceURL('/books/check',evidenceParams('check'),null,{q:ref});
  if(matches.length===1)compareParams.set('right',compareBookRef('owned',matches[0].id));
