@@ -1975,7 +1975,7 @@ async function click(e){
    const active=()=>context===scope&&scope.variantAttempt===attempt&&link.isConnected;
    scope.variantAttempt=attempt;link.setAttribute('aria-busy','true');
    try{
-    await refreshGarments(active);
+    await refreshGarments(active,deadlineSignal(8000));
     if(active())go(href);
    }catch{if(active())pop('暂时没能读取衣柜，没有换搭配。可重试。');}
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
