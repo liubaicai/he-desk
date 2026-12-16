@@ -1521,7 +1521,8 @@ function reading({id,url:u,canEdit=true}){
  const themeLink=growthTarget?btn(growthIcon(growthTarget.tag)+tx(theme),growthNode(growthTarget.tag,growthTarget.observationFocus),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
  const meaning=(label,v)=>`<div><dt>${label}</dt><dd>${tx(v||'未记录')}</dd></div>`;
  if(r&&(!canEdit||q.get('mode')==='view')){
-  const summary=meaning('共读日期',r.date)+meaning('图书来源',r.source||'自有')+meaning('阅读进度',r.progress)+meaning('孩子喜好',r.mood)+meaning('时长',r.minutes>0?r.minutes+' 分钟':'')+meaning('陪读者',r.caregiver);
+  const date=isoDate(r.date)?'<div><dt>共读日期</dt><dd><time datetime="'+tx(r.date)+'">'+tx(readingDateText(r.date))+'</time></dd></div>':meaning('共读日期',r.date?'日期待核对':'');
+  const summary=date+meaning('图书来源',r.source||'自有')+meaning('阅读进度',r.progress)+meaning('孩子喜好',r.mood)+meaning('时长',r.minutes>0?r.minutes+' 分钟':'')+meaning('陪读者',r.caregiver);
   return mast+hero+`<dl class="m30-readout">${summary}</dl>`+
    (r.parentReview?card('<h2>家长评价</h2><p>'+tx(r.parentReview)+'</p>','m30-note'):'')+
    ([r.pages,r.characters,r.notes].some(Boolean)?card('<h2>页码、角色与趣事</h2><p>'+tx([r.pages,r.characters,r.notes].filter(Boolean).join(' · '))+'</p>','m30-note'):'')+
