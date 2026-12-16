@@ -405,6 +405,7 @@ async function fetchMedia(){
   if(timedOut)throw Error(timeoutMessage);
   if(context!==current||mediaLoad!==ctl||userFlow.session!==session)return;
   if(current.page.id==='M47')current.taskSession=session;
+  if(current.page.id==='M46')delete current.m46NeedsRefresh;
   mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
   paintMedia(current,x);
   const sync=app.querySelector('[data-m47-synced],[data-m13-synced]');
@@ -1514,7 +1515,9 @@ async function mediaAction(a,v,b){
  try{
   if(a==='media-remove'){
    const x=mediaRows?.find(x=>x.id===v),before=context,session=userFlow.session;
-   if(before.page?.id!=='M46'||!x||!confirm('清理后无法从小屋取回这张原图和预览。确认解除引用并清理？'))return;
+   if(before.page?.id!=='M46'||!x||before.m46CleanupPending)return;
+   if(before.m46NeedsRefresh){sheet.close();void fetchMedia();return;}
+   if(!confirm('清理后无法从小屋取回这张原图和预览。确认解除引用并清理？'))return;
    const active=()=>context===before&&session===userFlow.session,scope=JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
    try{
     await info('media/'+encodeURIComponent(v)+'/remove',{version:x.version},undefined,{'x-he-cleanup-scope':scope});
@@ -3934,7 +3937,8 @@ async function submitted(e){
   return;
  }
  if(m==='media-cleanup-review'){
-  if(context.page?.id!=='M46')return;
+  if(context.page?.id!=='M46'||context.m46CleanupPending)return;
+  if(context.m46NeedsRefresh){pop('请先重新核对照片列表，没有再次提交。');void fetchMedia();return;}
   const ids=[...new Set(data.getAll('asset'))],photos=ids.map(id=>mediaRows?.find(x=>x.id===id));
   if(!ids.length||ids.length>12||photos.some(x=>!x))throw Error('请选择 1 至 12 张照片后查看清理范围');
   const impacts=[...new Map(photos.flatMap(x=>x.owners.map(o=>[o.kind+':'+o.id,o]))).values()];
@@ -3945,28 +3949,39 @@ async function submitted(e){
   return;
  }
  if(m==='media-cleanup-confirm'){
-  if(context.page?.id!=='M46'||o.confirmed!=='on'||f.dataset.saving)return;
-  f.dataset.saving='yes';const before=context,session=userFlow.session,photos=JSON.parse(o.photos);
+  if(context.page?.id!=='M46'||o.confirmed!=='on'||context.m46CleanupPending||context.m46NeedsRefresh)return;
+  const before=context,session=userFlow.session,photos=JSON.parse(o.photos);
+  before.m46CleanupPending=true;
+  const submit=f.querySelector('[type=submit]'),line=document.createElement('p');
+  line.setAttribute('role','status');line.textContent='正在提交，未确认前不会再次清理。';
+  f.append(line);f.setAttribute('aria-busy','true');submit.disabled=true;
   const active=()=>before===context&&session===userFlow.session;
   const scope=JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
   const closeCurrent=()=>{if(f.isConnected&&sheet.open)sheet.close();};
   let result;
   try{
-   try{result=await info('media/batch-remove',{photos},undefined,{'x-he-cleanup-scope':scope});}
+   try{result=await info('media/batch-remove',{photos},AbortSignal.timeout(8000),{'x-he-cleanup-scope':scope});}
    catch(e){
     if(!active())return;
     if(e.status&&e.status<500){closeCurrent();await fetchMedia();if(active())pop(e.message);return;}
    }
    if(!active())return;
-   closeCurrent();
+   line.textContent='正在核对照片列表，不会再次提交清理。';
    let rows;
    try{
-    const response=await fetch('/api/media',{cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
+    const response=await fetch('/api/media',{signal:AbortSignal.timeout(4000),cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
     if(!response.ok)throw Error('未能核对素材列表');
     rows=await response.json();
     if(!Array.isArray(rows))throw Error('未能核对素材列表');
    }catch{
-    if(active())pop(result?'已收到清理确认，暂未刷新关联记录。请重新加载。':'未收到清理回执，暂无法核对列表；没有再次提交。');
+    if(active()){
+     closeCurrent();before.m46NeedsRefresh=true;
+     const main=app.querySelector('main');
+     main.querySelector('[data-media-error]')?.remove();
+     const msg=result?'已收到清理确认，暂未刷新照片列表。':'未收到清理回执，暂无法核对照片列表；没有再次提交。';
+     main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice" role="status">'+tx(msg)+' '+control('重新核对照片','media-refresh','','tiny')+'</p>');
+     main.querySelector('[data-media-error] button')?.focus();
+    }
     return;
    }
    if(!active())return;
@@ -3974,12 +3989,12 @@ async function submitted(e){
    let recordsSynced=true;
    if(result||missing)try{await refreshCleanupRecords(scope,active);}catch{recordsSynced=false;}
    if(!active())return;
-   paintMedia(before,rows);
+   closeCurrent();paintMedia(before,rows);
    const msg=result?'已清理 '+result.removed+' 张照片，关联记录保留':
     missing===photos.length?'所选照片已不在列表，未再次提交清理。':
     missing?'有 '+missing+' 张所选照片已不在列表，其余请重新核对。':'所选照片仍在列表，未再次提交清理。';
    pop(msg+(recordsSynced?'':' 关联记录暂未刷新，请重新加载。'));
-  }finally{delete f.dataset.saving;}
+  }finally{delete before.m46CleanupPending;f.removeAttribute('aria-busy');submit.disabled=false;line.remove();}
   return;
  }
  if(['m39-profile','m39-measure','m39-measure-revise'].includes(m)){

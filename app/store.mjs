@@ -45,7 +45,7 @@ async function readRecords(signal){
  const r=await fetch('/api/records',{signal,...(scope?{cache:'no-store',headers:{'x-he-record-scope':scope}}:{})});if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function refreshCleanupRecords(scope,stillHere){
  const current=live,prior=Object.entries(current);
- const r=await fetch('/api/records',{cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
+ const r=await fetch('/api/records',{signal:AbortSignal.timeout(4000),cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
  if(!r.ok)throw Error('未能刷新关联记录');
  const records=await r.json();
  if(!stillHere()||live!==current||prior.some(([k,v])=>current[k]!==v)||Object.keys(current).length!==prior.length)throw Error('小屋记录已变化');
