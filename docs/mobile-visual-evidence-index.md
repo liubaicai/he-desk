@@ -27,7 +27,7 @@
 | M19 提醒中心 | [原稿](../assets/design/mobile/pages/m19-reminders.png) | [M19 · 提醒卡片恢复原稿的小图标](mobile-reminder-original-status-icons-preview.jpg) |
 | M20 图书管理列表 | [原稿](../assets/design/mobile/pages/m20-book-list.png) | [三本演示封面改前改后](mobile-book-demo-original-covers-preview.jpg)；[套装册目入口](mobile-book-list-set-inline-preview.jpg)；[阅读与库存状态图标](mobile-book-list-status-original-preview.jpg)。 |
 | M21 图书拍照与扫码录入 | [原稿](../assets/design/mobile/pages/m21-book-capture.png) | [M21 · 图书录入页头按原稿恢复左尖角与粉色波浪](mobile-book-capture-masthead-preview.jpg)；[M21 · 恢复封面选项的强调线与录入提示的粉色波纹](mobile-book-capture-marks-review.jpg) [封面取景框改前改后](mobile-book-cover-viewfinder-preview.jpg)。 [草稿失效后的返回](mobile-capture-expired-draft-return-preview.jpg)。 |
-| M22 书目候选与版本确认 | [原稿](../assets/design/mobile/pages/m22-book-matches.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) [失效草稿回原分类](mobile-book-match-stale-draft-return-preview.jpg)。 |
+| M22 书目候选与版本确认 | [原稿](../assets/design/mobile/pages/m22-book-matches.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) [失效草稿回原分类](mobile-book-match-stale-draft-return-preview.jpg)。 [同名多版本须主动选择](mobile-book-match-ambiguous-edition-preview.jpg)。 |
 | M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) |
 | M24 图书详情 | [原稿](../assets/design/mobile/pages/m24-book-detail.png) | [M24 · 图书位置和价格标签改回原稿图标](mobile-book-stock-icons-preview.jpg) |
 | M25 套装详情与册目管理 | [原稿](../assets/design/mobile/pages/m25-book-set.png) | [M25 · 书架按实际册数分配封面位置](mobile-book-set-two-volumes-review.jpg) |

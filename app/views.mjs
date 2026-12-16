@@ -994,7 +994,8 @@ function matches({id,url:u,canEdit=true}){
  const conflictingSearch=q.verified&&searchISBN&&searchISBN!==q.verified;
  const similar=queryText&&!q.isbn&&!q.invalid&&!hits.length?nearbyBookTitles([...list('books'),...list('editions')],queryText):[];
  const clearSearch=new URL(u);clearSearch.searchParams.delete('q');clearSearch.searchParams.set('search','1');
- const options=hits.filter(h=>h.selectable),requested=p.get('pick'),h=options.find(x=>x.key===requested||x.source==='owned'&&x.book.id===requested)||(!requested?options.find(x=>x.book.id===d.chosenFrom&&x.source===(d.editionSelection?.source||'owned'))||options[0]:null);
+ const options=hits.filter(h=>h.selectable),requested=p.get('pick'),ambiguous=options.length>1&&!q.isbn&&!q.verified;
+ const h=options.find(x=>x.key===requested||x.source==='owned'&&x.book.id===requested)||(!requested?options.find(x=>x.book.id===d.chosenFrom&&x.source===(d.editionSelection?.source||'owned'))||(!ambiguous?options[0]:null):null);
  const evidence=bookDraftEvidenceURL('/books/check',p,d,{from:'matches'}),coverKind=d.photo&&d.photo===d.editionSelection?.cover?'候选版本封面':d.editionNeedsReview||d.chosenFrom&&!d.editionSelection?'待核对的封面':d.photo?.startsWith('/api/media/')?'你拍摄的封面':'草稿封面';
  const owned=list('books');
  const makeCard=(x,i)=>{
@@ -1002,7 +1003,7 @@ function matches({id,url:u,canEdit=true}){
   const stock=key?owned.filter(a=>isbnKey(a.isbn)===key&&(a.format||'single')===(x.book.format||'single')):[];
   const ownLabel=stock.length?'已登记同版 '+stock.length+' 册'+(stock.some(g=>bookInventory(g)==='借出')?'（含借出）':''):'';
   const from=x.source==='member'?'套装册目 · 仅供核对':x.source==='archive'?'历史藏书 · 非当前库存':x.source==='catalog'?'馆外目录 · '+(x.book.provenance||'本机登记'):x.book.demo?'演示书目库 · 本机藏书':'本机藏书记录';
-  const title=(x.selectable?'候选版本 ':'核对线索 ')+(i+1)+(x.selectable&&i===0?'（推荐）':'');
+  const title=(x.selectable?'候选版本 ':'核对线索 ')+(i+1)+(x.selectable&&i===0&&!ambiguous?'（推荐）':'');
   const metadata=x.source==='member'?`<p>可能属于「${tx(x.book.name)}」；${x.linked?tx(bookInventory(x.linked)):'未核实单册，不能当作库存'}。</p>`:`
    <dl><div><dt>作者：</dt><dd>${tx(b.author||'未填写')}</dd></div><div><dt>出版社：</dt><dd>${tx(b.publisher||'未填写')}</dd></div>
    <div><dt>版本：</dt><dd>${tx([b.edition,b.medium].filter(Boolean).join(' · ')||'待确认')}</dd></div>
@@ -1017,6 +1018,7 @@ function matches({id,url:u,canEdit=true}){
  (d.photo?`<section class="m22-draft-cover"><span>${icon('camera')} ${tx(coverKind)}</span>${img(d.photo,'草稿封面')}</section>`:'')+
  (q.verified?`<p class="m22-isbn-note">已核验 ISBN：${tx(q.verified)}。只可选用同版。</p>`:q.isbn?`<p class="m22-isbn-note">查询 ISBN：${tx(q.isbn)}。请与实物核对。</p>`:'')+
  (conflictingSearch?'<p class="m22-isbn-note" data-m22-search-conflict>未采用搜索的 ISBN '+tx(searchISBN)+'；仍以已核验 ISBN 为准。要更正实物 ISBN，请选「都不是，手动录入」。</p>':'')+
+ (ambiguous&&!h?'<p class="m22-isbn-note" data-m22-ambiguous>仅凭书名无法确认是哪一版，请按你手里的书选择。</p>':'')+
  (q.invalid?note('ISBN 校验未通过，请更正或手动录入。'):cards||blank('没有可核实的候选书目','<p class="muted">可按书名查找已有记录，也可以手动录入。</p>'))+
  `<div class="m22-actions">${h&&canEdit?control('选择此版本 ›','select-edition',h.key,'primary'):''}${canEdit?control('都不是，手动录入','reject-edition',d.id,''):''}</div>`+
  (clues?`<details class="m22-clues"><summary>查看 ${other.length} 条核对线索</summary><div>${clues}</div></details>`:'')+
