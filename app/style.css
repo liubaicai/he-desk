@@ -708,6 +708,7 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m11-fit-inputs select{padding-inline:3px;min-height:44px}
 .m11-section>.field,.m11-fit-inputs .field{margin:0;min-width:0}
 .m11-secondary.btn{justify-self:start}
+.m11-secondary.btn[value=purchase]{min-width:44px;min-height:44px}
 .m11-section .btn[data-editor-retake]{min-width:44px;min-height:44px}
 .m11-editor-status{padding:7px 8px;border-radius:8px;background:#fff2db;border:1px solid #ead6b3;color:#624a3c;font-size:13px}
 .m11-editor-status:has(button){display:grid;gap:5px}
