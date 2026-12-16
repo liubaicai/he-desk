@@ -321,7 +321,8 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-title h1{font-family:inherit;font-weight:900;font-size:clamp(21px,6.5vw,30px);line-height:1.15}
 .m03-title h1:before,.m03-title h1:after{content:"";display:inline-block;width:17px;height:21px;margin:0 8px -3px;background:var(--m03-rays) center/contain no-repeat}
 .m03-title h1:before{--m03-rays:url("/assets/decorations/m03-title-rays-left-original.webp")}.m03-title h1:after{--m03-rays:url("/assets/decorations/m03-title-rays-right-original.webp")}
-.m03-title .btn{position:absolute;right:0;top:1px;min-height:35px;background:#fffaf4;border-color:#82a5b4;color:#225e7d}
+.m03-title .btn{position:absolute;right:0;top:1px;min-height:35px;isolation:isolate;background:transparent;border-color:transparent;color:#225e7d}
+.m03-title .btn::before{content:"";position:absolute;inset:6px 0;z-index:-1;border:1px solid #82a5b4;border-radius:18px;background:#fffaf4;pointer-events:none}
 .m03-title .btn .icon{width:17px;height:17px}
 .m03-search{min-height:38px;margin:0;padding:0 8px 0 12px;border:1px solid #c7b9ad;border-radius:22px;background:#fff9f2}
 .m03-search input{min-width:0}.m03-scan{display:grid;place-items:center;border:0;border-left:1px solid #d8c9bd;background:transparent;color:#594b42;min-width:44px;align-self:stretch}
@@ -2990,8 +2991,10 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .tap-search{gap:3px;padding:0 1px}
 .tap-search>:is(button,a){display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;border:0;border-radius:22px;background:none;color:#315c6c;text-decoration:none;padding:0}
 .tap-search .icon{width:17px;height:17px;margin:0}
-.m03-search.tap-search{padding:0 2px 0 1px}
-.m03-search.tap-search .m03-scan{border-left:1px solid #d8c9bd;border-radius:0 22px 22px 0}
+.m03-search.tap-search{position:relative;isolation:isolate;padding:0 2px 0 1px;border-color:transparent;background:transparent}
+.m03-search.tap-search::before{content:"";position:absolute;inset:4px 0;z-index:-1;border:1px solid #c7b9ad;border-radius:22px;background:#fff9f2;pointer-events:none}
+.m03-search.tap-search .m03-scan{position:relative;border-left:0;border-radius:0 22px 22px 0}
+.m03-search.tap-search .m03-scan::before{content:"";position:absolute;inset:9px auto 9px 0;width:1px;background:#d8c9bd;pointer-events:none}
 
 .tap-search a span{font-size:22px;line-height:1}
 .tap-search input{min-width:0}
