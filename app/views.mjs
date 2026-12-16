@@ -8,7 +8,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,backfillPurchaseBack,backfillPurchaseURL,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -432,11 +432,11 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  const archivedRow=source==='archive'?list('garments',{archive:true}).find(row=>row.id===id):null;
  const fromTryOn=tryOnDetailReturn(p,id),fromReminder=reminderGarmentBack(p);
  const draftScope=canEdit?m52DraftSource(p):'';
- const fromAssets=canExport?assetBack(p):'';
- const home=fromAssets||(draftScope?m52DraftBack(draftScope):source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||fromReminder||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor);
+ const fromAssets=canExport?assetBack(p):'',fromBackfill=canEdit&&g?backfillInventoryReturn(u,'garments',id):'';
+ const home=fromAssets||fromBackfill||(draftScope?m52DraftBack(draftScope):source==='archive'?archiveBack(p,g||archivedRow,'garments'):fromOutfit||fromTryOn||fromReminder||wardrobeURL(source==='list'?'/wardrobe/items':'/wardrobe',p)+rowAnchor);
  const glyph=editorGlyph;
  const path=g?garmentURL(g):'',encoded=encodeURIComponent(id);
- const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}"${draftScope&&!fromAssets?' data-m52-return':''} aria-label="${fromAssets?'返回照片与模型资产':draftScope?'返回草稿箱':fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':fromReminder?'返回提醒中心':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
+ const title=`<div class="m12-brand">${media('decorations/decoration-whale.svg')} 小鲸成长屋${demo()?'<small>M12</small>':''}</div><header class="m12-title"><a href="${tx(home)}"${draftScope&&!fromAssets&&!fromBackfill?' data-m52-return':''} aria-label="${fromAssets?'返回照片与模型资产':fromBackfill?'返回待补记录':draftScope?'返回草稿箱':fromOutfit?'返回搭配详情':fromTryOn?'返回原试穿':fromReminder?'返回提醒中心':source==='archive'?'返回收藏箱':'返回衣柜列表'}">${icon('back')}</a><h1>衣物详情</h1>${g&&canEdit?btn('编辑',wardrobeOriginURL(path+'/edit',p),'tiny'):''}</header>`;
  if(!g&&source==='archive'){
   const a=archivedRow;
   if(a){
@@ -463,6 +463,10 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  }
  const detail=rear=>{
   if(fromAssets)return path+'?'+new URLSearchParams({assetFrom:fromAssets,...(rear?{side:'back'}:{})});
+  if(fromBackfill){
+   const q=backfillInventoryParams(u);if(rear)q.set('side','back');
+   return path+'?'+q;
+  }
   return draftScope?path+'?'+new URLSearchParams({from:'drafts',draftType:draftScope,...(rear?{side:'back'}:{})}):wardrobeOriginURL(path,p,{side:rear?'back':''});
  };
  const retake=captureURL(p,{update:id,slot:back?'back':'photo'});
@@ -737,9 +741,9 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const originSet=one('books',q.get('setId'));
  const originIndex=originSet?.format==='set'&&originSet.members?.findIndex(m=>m?.bookId===id);
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
- const fromAssets=canExport?assetBack(q):'';
- const back=fromAssets||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
- const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
+ const fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
+ const back=fromAssets||fromBackfill||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromBackfill?'返回待补记录':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit,canExport});
  const stock=b.archived?'已归档':bookInventory(b),writable=canEdit&&!b.archived,key=encodeURIComponent(id);
@@ -1053,13 +1057,15 @@ function setOrigin(u,id,mode='',slot=''){
  if(mode)out.searchParams.set('mode',mode);
  if(slot)out.searchParams.set('slot',slot);
  const fromAssets=assetBack(src);if(fromAssets)out.searchParams.set('assetFrom',fromAssets);
+ const fromBackfill=backfillInventoryParams(u);
+ if(fromBackfill)for(const [key,value] of fromBackfill)out.searchParams.set(key,value);
  return out.pathname+out.search;
 }
 function bookSet({id,url:u,canEdit=true,canExport}){
- const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),fromAssets=canExport?assetBack(q):'',back=fromAssets||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
+ const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'',back=fromAssets||fromBackfill||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
- const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
+ const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromBackfill?'返回待补记录':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
  if(!b||b.format!=='set')return mast()+blank('未找到这个套装',btn('回图书管理',back));
  const members=Array.isArray(b.members)?b.members:[],rev=b._rev??(b.demo?0:1);
  const total=/^\d{1,3}$/.test(String(b.setCount))&&Number(b.setCount)>0?Number(b.setCount):null;
@@ -2558,13 +2564,30 @@ function fallback({page}){
  return heading(tx(page.name))+note('此页面已按规格登记，功能尚未接入。')+
  card(`<h2>待实现功能</h2><ul>${page.features.map(f=>`<li>${tx(f)}</li>`).join('')}</ul></div>`)+btn('回今日小屋','/today','primary');
 }
-function missingPrices({url:u,canEdit}){
- const q=u.searchParams,cat=ledgerCategories.includes(q.get('category'))?q.get('category'):'';
- const kinds=['purchases','books','garments'];
- const [purchases,books,garments]=kinds.map(k=>[...list(k),...list(k,{archive:true})]);
+const backfillRowAnchor=(kind,id)=>['purchases','books','garments'].includes(kind)&&typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id)?'m37-'+(kind==='purchases'?'purchase':kind)+'-'+id:'';
+function backfillViewQueue(q){
+ const cat=ledgerCategories.includes(q.get('category'))?q.get('category'):'';
+ const [purchases,books,garments]=['purchases','books','garments'].map(k=>[...list(k),...list(k,{archive:true})]);
  const queue=backfillQueues(purchases,books,garments,cat);
  const dateOnly=q.getAll('queue').length===1&&q.get('queue')==='paid-dates';
- const {price,date,missing}=dateOnly?{price:[],missing:[],date:queue.date.filter(({p})=>!p.gift&&isCents(p.amount)&&p.amount>0)}:queue;
+ return {cat,dateOnly,...(dateOnly?{price:[],missing:[],date:queue.date.filter(({p})=>!p.gift&&isCents(p.amount)&&p.amount>0)}:queue)};
+}
+function backfillInventoryParams(u){
+ const q=u.searchParams,requested=q.getAll('backfillRow');
+ if(!backfillPurchaseBack(u)||requested.length!==1||!/^m37-(?:purchase|books|garments)-[A-Za-z0-9_-]{1,100}$/.test(requested[0]))return null;
+ const safe=backfillOriginParams(q);safe.set('backfillRow',requested[0]);return safe;
+}
+function backfillInventoryReturn(u,kind,id){
+ const q=backfillInventoryParams(u);
+ if(!q)return '';
+ const requested=q.get('backfillRow'),{price,date,missing}=backfillViewQueue(q);
+ const match=[...price,...date,...missing].find(r=>r.item?.id===id&&(r.line?.kind||r.kind)===kind&&
+  backfillRowAnchor(r.p?'purchases':r.kind,(r.p||r.item).id)===requested);
+ // A record that was filled in the meantime no longer has a row to scroll to.
+ return backfillPurchaseBack(u)+(match?'#'+requested:'');
+}
+function missingPrices({url:u,canEdit}){
+ const q=u.searchParams,{cat,dateOnly,price,date,missing}=backfillViewQueue(q);
  const open=(kind,id)=>kind==='garments'?'/wardrobe/items/'+encodeURIComponent(id):'/books/'+encodeURIComponent(id);
  const contextQ=new URLSearchParams(q);
  for(const k of ['fromLedger','from','to','q','type','queue'])contextQ.delete(k);
@@ -2578,7 +2601,9 @@ function missingPrices({url:u,canEdit}){
   const localKind=p?'purchases':kind,id=(p||item).id,identity=localKind+':'+id;
   const title=p?.name||item?.name||'未命名物品';
   const physicalKind=line?.kind||kind;
-  const detail=wholeSet?'/book-sets/'+encodeURIComponent(item.id):item?open(physicalKind,item.id):backfillPurchaseURL(p.id,q);
+  const anchor=backfillRowAnchor(localKind,id),itemPath=wholeSet?'/book-sets/'+encodeURIComponent(item.id):item?open(physicalKind,item.id):'';
+  const detail=itemPath&&!item.archived&&!item.deleted?itemPath+(anchor?'?'+new URLSearchParams([...backfillOriginParams(q),['backfillRow',anchor]]):''):
+   p?backfillPurchaseURL(p.id,q):itemPath;
   const set=wholeSet||item?.format==='set',isPrice=!p||priceGap(p),d=!p||dateGap(p);
   const art=img(item?.photo||p?.photo,'','m37-thumb')||'<div class="m37-thumb m37-fallback">'+icon((p?.category||purchaseKinds[physicalKind])==='图书'?(set?'book-set':'book-closed'):'nav-wardrobe-outline')+'</div>';
   const editor=canEdit?'<label class="m37-pick-target"><input type="checkbox" data-m37-pick aria-label="'+tx('选择 '+title)+'"'+(i||widerQueue||dateOnly?'':' checked')+'></label>':'';
@@ -2589,7 +2614,7 @@ function missingPrices({url:u,canEdit}){
   const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+'<input data-m37-date type="date" aria-label="'+tx(title+' 购买日期')+'"></label>':'';
   const action=set&&p&&!dateOnly?'<a class="m37-set" href="'+tx(purchaseUrl(p)+'/edit')+'">'+m35Glyph('box')+'整套购买，进入主记录补充。</a><small class="m37-set-msg">ⓘ 不对套装子册重复收费。</small>':
    !p?'<small class="m37-new-note">尚无购买记录，保存前会确认新建。</small>':'';
-  return '<article class="m37-row"'+(p&&/^[A-Za-z0-9_-]{1,100}$/.test(id)?' id="m37-purchase-'+tx(id)+'"':'')+' data-m37-kind="'+localKind+'" data-m37-id="'+tx(id)+'" data-m37-rev="'+recordRevision(p||item)+'" data-m37-key="'+tx(identity)+'">'+
+  return '<article class="m37-row'+(anchor&&u.hash==='#'+anchor?' m37-returned':'')+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' data-m37-kind="'+localKind+'" data-m37-id="'+tx(id)+'" data-m37-rev="'+recordRevision(p||item)+'" data-m37-key="'+tx(identity)+'">'+
    '<div class="m37-row-art">'+editor+art+'</div><div class="m37-row-body"><div class="m37-row-head"><h2>'+tx(title)+'</h2>'+btn('查看详情 ›',detail,'m37-detail')+'</div>'+
    stats+action+(canEdit?'<div class="m37-inputs">'+pay+date+'</div>':(isPrice&&!set?'<small>价格待补</small>':''))+'</div></article>';
  };

@@ -269,9 +269,11 @@ export function backfillPurchaseBack(url,id){
  const safe=backfillSource(p);
  return '/spending/missing-prices'+(safe.size?'?'+safe:'')+(/^[A-Za-z0-9_-]{1,100}$/.test(id||'')?'#m37-purchase-'+id:'');
 }
+export function backfillOriginParams(source){
+ const q=backfillSource(source);q.set('fromBackfill','1');return q;
+}
 export function backfillPurchaseURL(id,source){
- const q=backfillSource(source);q.set('fromBackfill','1');
- return purchaseDetailURL(id,q);
+ return purchaseDetailURL(id,backfillOriginParams(source));
 }
 export function purchaseDetailURL(id,returnParams={},patch={}){
  const q=new URLSearchParams();
