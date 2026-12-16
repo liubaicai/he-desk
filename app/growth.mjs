@@ -82,6 +82,17 @@ export function timelineGroups(events,query,canObserve){
 export function observationOutsideTimeline(row,params){
  return !!row&&!timelineGroups([{...row,kind:'observation'}],params,true).length;
 }
+export function sameDayObservationOrdinals(events){
+ const rows=events.filter(e=>e.kind==='observation'&&isoDate(e.date)&&e.name);
+ const key=e=>JSON.stringify([e.date,e.name,observationThemeChoice(e),e.evidence||'']);
+ const counts=new Map(),seen=new Map(),out=new Map();
+ for(const e of rows){const k=key(e);counts.set(k,(counts.get(k)||0)+1);}
+ for(const e of rows){
+  const k=key(e);if(counts.get(k)<2)continue;
+  const n=(seen.get(k)||0)+1;seen.set(k,n);out.set(e.id,n);
+ }
+ return out;
+}
 export const evidenceDate=(a,b)=>(isoDate(b.date)?b.date:'').localeCompare(isoDate(a.date)?a.date:'')||String(a.id).localeCompare(String(b.id));
 export function readingGrowthTheme(row,book){
  if(Object.hasOwn(row,'growthTheme'))return row.growthTheme;

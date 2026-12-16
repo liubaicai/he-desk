@@ -11,7 +11,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus,sameDayObservationOrdinals} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved,demoCoverShowsTitle} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -1974,9 +1974,10 @@ function growthDetail({id,url:u,canEdit}){
  const displayDate=date=>isoDate(date)?`<time datetime="${tx(date)}" title="${tx(readingDateText(date))}">${calendar(date)}</time>`:calendar(date);
  const binocular=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.8" cy="15.5" r="4.6"/><circle cx="17.2" cy="15.5" r="4.6"/><path d="m2.5 13.7 3.3-7.1a2.7 2.7 0 0 1 5.1 1l.5 6m10.1.1-3.3-7.1a2.7 2.7 0 0 0-5.1 1l-.5 6m-1.2 1.8h1.2"/></svg>`;
  const sourceOrdinals=sameDayReadingOrdinals(data.events.filter(e=>e.kind==='reading'));
+ const observationOrdinals=canEdit?sameDayObservationOrdinals(data.events):new Map();
  const group=event=>{
   const read=event.kind==='reading', subject=read?bip(event):null, evidence=read?'共读':event.evidence==='tried'?'尝试过':'生活中发现';
-  const ordinal=read?sourceOrdinals.get(event.id):null;
+  const ordinal=(read?sourceOrdinals:observationOrdinals).get(event.id);
   const caption=ordinal?'同日记录 '+ordinal:'';
   const desc=read?(event.notes||event.parentReview||[event.source,event.progress].filter(Boolean).join(' · ')||'亲子共读记录'):event.notes||'没有填写观察详情';
   const photo=read?event.photo||subject?.book.photo:event.photo;
@@ -2017,6 +2018,8 @@ function growthObservation({id,url:u,canEdit,canExport=false}){
  <div class="m32-shelf" aria-hidden="true">${media('decorations/m32-observation-vine-original.webp','m32-shelf-vine')}${media('decorations/m32-observation-shelf-original.webp','m32-shelf-books')}</div>`;
  if(!canEdit)return header+blank('这条观察不可查看或修改',btn('返回成长','/growth'));
  if(id&&!o)return header+blank('未找到这条观察',btn('返回来源',back,'primary'));
+ const ordinal=o?sameDayObservationOrdinals(growthData().events).get(o.id):null;
+ const observationOrdinal=ordinal?'同日记录 '+ordinal:'';
  const warning=`<p class="m32-tip m32-observation-tip">${media('decorations/m32-observation-whale-original.webp')}<span>记录家长看到的瞬间，不作能力判断。</span></p>`;
  const err=`<p class="m32-status" role="status" aria-live="polite" data-m32-status hidden></p><button type="button" class="btn tiny" data-action="m32-refresh" hidden>载入最新记录</button>`;
  const del=o?control(m30Symbol('trash')+' 删除','m32-delete',o.id,'m32-delete'):'';
@@ -2027,7 +2030,7 @@ function growthObservation({id,url:u,canEdit,canExport=false}){
   const observationTopic=nodeHref?btn(growthIcon(o.tag)+tx(observationThemeChoice(o)),nodeHref.pathname+nodeHref.search,'tiny'):'<span>未分类</span>';
   const outside=growthTimelineReturn(u)&&observationOutsideTimeline(o,q);
   return header+(outside?'<p class="m32-tip" data-m32-filtered-return>这条观察不在刚才的时间线筛选中；返回会保留原筛选。</p>':'')+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
-   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${observationTopic}<b>${tx(observationLabel(o.evidence))}</b></div>
+   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${observationTopic}<b>${tx(observationLabel(o.evidence))}</b>${observationOrdinal?'<small data-m32-same-day>'+tx(observationOrdinal)+'</small>':''}</div>
    ${o.notes&&o.notes!==o.name?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}
    ${pic(o.photo)?control(img(o.photo,'','m04-observation-photo')+'<span class="visuallyhidden">放大查看观察照片</span>','m32-zoom','read','m32-photo-zoom'):''}</section>`+warning+err+
    btn(m30Symbol('pencil')+' 编辑观察',observedLink(o,editQ),'primary m32-save')+del;
@@ -2036,7 +2039,7 @@ function growthObservation({id,url:u,canEdit,canExport=false}){
  const selectedTheme=observationTheme(selected);
  const text=o?.notes||o?.name||'',sourceTitle=o?.notes?o.name:'';
  const radio=(key,label,mark)=>`<label><input type="radio" name="evidence" value="${key}"${o?.evidence===key?' checked':''} required><span>${mark} ${label}</span></label>`;
- return header+`<form data-form="observation" data-id="${tx(o?.id||'')}" data-revision="${o?o._rev||1:0}" class="m32-editor">
+ return header+(observationOrdinal?'<p class="m32-tip" data-m32-same-day>'+tx(observationOrdinal)+' · 编辑原观察</p>':'')+`<form data-form="observation" data-id="${tx(o?.id||'')}" data-revision="${o?o._rev||1:0}" class="m32-editor">
    <div class="m32-line m32-section">${m29Glyph('date')}<label for="m32-date">日期</label><div class="m32-date"><span data-m32-date aria-hidden="true">${readingDateText(o?.date||day())}</span>${icon('chevron-down')}<input id="m32-date" type="date" name="date" value="${tx(o?.date||day())}" required></div></div>
    <div class="m32-line m32-section">${media('decorations/decoration-leaf.svg')}<label for="m32-tag">主题</label><div class="m32-tag"><select id="m32-tag" name="tag" required><option value="">请选择主题</option>${observationChoices.map(t=>`<option value="${tx(t)}"${t===selected?' selected':''}>${tx(t)}</option>`).join('')}</select>${icon('chevron-down')}</div></div>
    <fieldset class="m32-section m32-choice"><legend class="visuallyhidden">记录状态</legend><span class="m32-caption">${media('decorations/m32-status-flag-original.webp')}<b>记录状态</b></span><div>${radio('tried','尝试过','<i aria-hidden="true">✓</i>')}${radio('observed','观察到',media('decorations/m32-status-binocular-original.webp'))}</div></fieldset>
@@ -2079,13 +2082,14 @@ function growthTimeline({url:u,canEdit}){
  <div class="m33-topic-options">${['',...growthThemes].map(t=>`<a href="${tx(refine('tag',t))}"${t===tag?' aria-current="true"':''}>${tx(t||'全部主题')}</a>`).join('')}</div></details></div>
  <div class="m33-types" aria-label="记录类型">${pick('all','全部')}${pick('reading','共读')}${canEdit?pick('observation','生活观察'):''}</div>`;
  const readingOrdinals=sameDayReadingOrdinals(events.filter(e=>e.kind==='reading'));
+ const observationOrdinals=canEdit?sameDayObservationOrdinals(events):new Map();
  const row=e=>{
   const read=e.kind==='reading',exact=read?exactGrowthBook(e):null,anchor=timelineAnchor(e.kind,e.id),ownQ=new URLSearchParams(detailQ);
   if(anchor){ownQ.set('evidenceKind',e.kind);ownQ.set('evidenceId',e.id);}
   const href=read?readingLink(e)+'?'+ownQ:observedLink(e,ownQ);
   const returned=!!anchor&&u.hash==='#'+anchor;
   const title=read?'共读了《'+(e.name||'未命名图书')+'》':e.name||'未命名观察';
-  const ordinal=read?readingOrdinals.get(e.id):null;
+  const ordinal=(read?readingOrdinals:observationOrdinals).get(e.id);
   const readingOrdinal=ordinal?'同日记录 '+ordinal:'';
   const description=read?[e.source,e.minutes>0?e.minutes+' 分钟':''].filter(Boolean).join(' · '):e.notes&&e.notes!==e.name?e.notes:'';
   const photo=read?e.photo||exact?.book.photo:e.photo, thumb=img(photo,read?'图书封面':'观察照片','m33-thumb');
@@ -2102,7 +2106,7 @@ function growthTimeline({url:u,canEdit}){
   <div class="m33-entry-head">${clock}<a href="${tx(href)}" class="m33-badge">${glyph(e.kind)}${tx(badge)}${arrow}</a></div>
   <div class="m33-entry-body${thumb?'':' no-photo'}">${thumb?`<a href="${tx(href)}" class="m33-image" aria-label="${tx(title)}">${thumb}</a>`:''}
   <div class="m33-copy"><a href="${tx(href)}" class="m33-detail"><h3>${tx(title)}</h3>${readingOrdinal?'<span class="visuallyhidden">，'+tx(readingOrdinal)+'</span>':''}${arrow}</a>
-  ${read?'<small class="m33-count">1 次共读'+(readingOrdinal?' · '+tx(readingOrdinal):'')+'</small>':''}${description?`<p>${tx(description)}</p>`:''}
+  ${read?'<small class="m33-count">1 次共读'+(readingOrdinal?' · '+tx(readingOrdinal):'')+'</small>':readingOrdinal?'<small class="m33-count">'+tx(readingOrdinal)+'</small>':''}${description?`<p>${tx(description)}</p>`:''}
   ${node||exact?`<div class="m33-related">${node?`<a class="m33-related-node" href="${tx(node)}">${growthIcon(e.tag)}${tx(topic)}</a>`:''}${exact?`<a class="m33-related-book" href="${tx(exactHref)}">${icon('book-open')} 查看图书</a>`:''}</div>`:''}</div></div></article>`;
  };
  const list=groups.length?groups.map(([key,events])=>`<section class="m33-group" data-m33-month="${key}" aria-label="${key?monthLabel(key):'日期未填'}">
