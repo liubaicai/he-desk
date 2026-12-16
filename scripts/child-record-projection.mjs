@@ -1,3 +1,4 @@
+import {persistedChildOwner} from './child-ownership-fields.mjs';
 // Test/rehearsal only. Not wired to live server routes or authentication.
 const idRx=/^[-a-zA-Z0-9_]{1,100}$/;
 const shared=new Set(['books','editions','purchases','weather','wishlist']);
@@ -37,7 +38,8 @@ export function rehearsalChildProjection(db,{
   const mode=schemaKind(kind,value);
   if(mode==='unsupported'){pending.unsupported++;continue;}
   if(mode==='owned'){
-   const owner=Object.hasOwn(value,'childId')?value.childId:(legacyOwnershipAudited?legacyInitialChild:null);
+   const assigned=persistedChildOwner(kind,value);
+   const owner=assigned===undefined&&legacyOwnershipAudited?legacyInitialChild:assigned;
    if(!verifiedRoster.includes(owner)){pending.unmapped++;continue;}
    if(owner!==selectedChild)continue;
   }

@@ -1,3 +1,4 @@
+import {persistedChildOwner} from './child-ownership-fields.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync,realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,7 +21,7 @@ function classify(row){
  };
  if(shared.has(kind)||kind==='drafts'&&data.kind==='books')return {mode:'shared',family};
  if(childOwned.has(kind)||kind==='drafts'&&['garments','garmentedit'].includes(data.kind))return {
-  mode:'child',family,child:Object.hasOwn(data,'childId')?data.childId:undefined
+  mode:'child',family,child:persistedChildOwner(kind,data)
  };
  return {mode:'unclassified',family};
 }

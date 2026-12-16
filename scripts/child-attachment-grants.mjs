@@ -1,3 +1,4 @@
+import {persistedChildOwner} from './child-ownership-fields.mjs';
 // Isolated rehearsal. This never uploads bytes, edits app records or gets installed on a route.
 const entity=/^[A-Za-z0-9_-]{1,100}$/;
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -28,7 +29,7 @@ export function rehearsalChildAttachmentGrants(db,choice){
   let destination;
   try{destination=JSON.parse(fetch.get(home+':'+kind,target)?.data||'null');}catch{return null;}
   if(!destination||destination.id!==target||destination.archived||destination.deleted||
-     targets.get(kind)==='child'&&destination.childId!==child||
+     targets.get(kind)==='child'&&persistedChildOwner(kind,destination)!==child||
      media.get(home+':',asset)?.creator!==id)return null;
   return [home,asset,device,id,child,revision,kind,target];
  }

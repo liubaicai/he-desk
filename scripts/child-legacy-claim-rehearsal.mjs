@@ -1,3 +1,4 @@
+import {persistedChildOwner,rewriteChildOwner} from './child-ownership-fields.mjs';
 // In-memory rehearsal only; not a migration or live route, and must not take client identity at face value.
 import {createHash} from 'node:crypto';
 
@@ -18,7 +19,7 @@ export function rehearsalLegacyChildClaim(db,choice){
   let source,home;
   try{home=JSON.parse(setting?.data||'null');source=JSON.parse(row?.data||'null');}catch{return null;}
   if(home?.childId!==request.confirmedInitial||!source||source.id!==request.id||
-     source.deleted||source.archived||Object.hasOwn(source,'childId')||!legacyEligible(request.kind,source))return null;
+     source.deleted||source.archived||persistedChildOwner(request.kind,source)!==undefined||!legacyEligible(request.kind,source))return null;
   const revision=source._rev??1;
   if(!Number.isSafeInteger(revision)||revision<1||revision>=Number.MAX_SAFE_INTEGER)return null;
   const digest=hash(JSON.stringify([session.home,session.session,session.id,kind,source.id,request.confirmedInitial,request.selectionRevision,row.data]));
@@ -35,7 +36,7 @@ export function rehearsalLegacyChildClaim(db,choice){
    const x=checked(session,request);
    const agrees=x&&expected.digest===x.digest&&expected.revision===x.revision&&expected.id===x.source.id&&expected.kind===request.kind;
    if(!agrees){db.exec('ROLLBACK');return null;}
-   const result={...x.source,childId:request.confirmedInitial,_rev:x.revision+1};
+   const result={...rewriteChildOwner(request.kind,x.source,undefined,request.confirmedInitial),_rev:x.revision+1};
    if(replace.run(JSON.stringify(result),x.kind,result.id,x.row.data).changes!==1)throw Error('stale fixture row');
    db.exec('COMMIT');return {id:result.id,revision:result._rev};
   }catch(e){db.exec('ROLLBACK');throw e;}

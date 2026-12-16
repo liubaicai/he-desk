@@ -10,11 +10,11 @@ const register=rehearsalChildSessionChoice(db),grants=rehearsalChildAttachmentGr
 const addKid=db.prepare('INSERT INTO rehearsal_children VALUES (?,?)');
 for(const row of [['home','a'],['home','b'],['other','a']])addKid.run(...row);
 const addRecord=(home,kind,id,fields)=>db.prepare('INSERT INTO records VALUES (?,?,?)').run(home+':'+kind,id,JSON.stringify({id,...fields}));
-addRecord('home','garments','coat-a',{childId:'a'});
-addRecord('home','garments','coat-b',{childId:'b'});
+addRecord('home','garments','coat-a',{assignedChildId:'a'});
+addRecord('home','garments','coat-b',{assignedChildId:'b'});
 addRecord('home','garments','legacy',{name:'unverified'});
 addRecord('home','books','shared',{});
-addRecord('other','garments','coat-a',{childId:'a'});
+addRecord('other','garments','coat-a',{assignedChildId:'a'});
 const asset=n=>'20000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const addMedia=db.prepare('INSERT INTO media VALUES (?,?,?)');
 for(let i=1;i<=8;i++)addMedia.run(i===6?'other:':'home:',asset(i),i===5?'other-person':'parent');

@@ -1,3 +1,4 @@
+import {persistedChildOwner,rewriteChildOwner} from './child-ownership-fields.mjs';
 // Isolated transfer rehearsal only. Never connected to the app, routes or a family database.
 const key=/^[A-Za-z0-9_-]{1,100}$/;
 
@@ -31,13 +32,13 @@ export function rehearsalChildTransfer(db,choice){
    const previous=find.get(home,intent);
    if(previous){
     if(previous.body===body&&previous.record===id&&row&&!row.archived&&!row.deleted&&row.id===id&&
-       row.childId===destination&&row._rev===previous.successor)
+       persistedChildOwner('garments',row)===destination&&row._rev===previous.successor)
      result={id,childId:destination,revision:previous.successor,replayed:true};
-   }else if(row?.id===id&&!row.archived&&!row.deleted&&row.childId===child&&row._rev===expected){
-    const next={...row,childId:destination,_rev:expected+1};
+   }else if(row?.id===id&&!row.archived&&!row.deleted&&persistedChildOwner('garments',row)===child&&row._rev===expected){
+    const next={...rewriteChildOwner('garments',row,child,destination),_rev:expected+1};
     if(replace.run(JSON.stringify(next),kind,id,old.data).changes!==1)throw Error('stale fixture row');
     receipt.run(home,intent,body,id,next._rev);
-    result={id,childId:next.childId,revision:next._rev,replayed:false};
+    result={id,childId:persistedChildOwner('garments',next),revision:next._rev,replayed:false};
    }
    db.exec('COMMIT');return result;
   }catch(e){db.exec('ROLLBACK');throw e;}

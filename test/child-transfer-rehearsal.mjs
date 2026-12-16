@@ -11,11 +11,11 @@ const transfer=rehearsalChildTransfer(db,sessionChoice);
 for(const [home,child] of [['family','old'],['family','new'],['separate','old']])
  db.prepare('INSERT INTO rehearsal_children VALUES(?,?)').run(home,child);
 const add=(scope,kind,id,data)=>db.prepare('INSERT INTO records VALUES(?,?,?,?)').run(scope+':'+kind,id,JSON.stringify({id,...data}),'2026-12-15');
-const original={childId:'old',_rev:4,category:'上装',care:'可穿',name:'合成衣物',size:'90'};
+const original={assignedChildId:'old',_rev:4,category:'上装',care:'可穿',name:'合成衣物',size:'90'};
 add('family','garments','shirt',original);
 add('separate','garments','shirt',original);
 add('family','garments','legacy',{name:'未确认归属',_rev:1});
-add('family','garments','archive',{childId:'old',archived:true,_rev:1});
+add('family','garments','archive',{assignedChildId:'old',archived:true,_rev:1});
 add('family','wear','past',{childId:'old',garmentIds:['shirt'],items:[{id:'shirt',name:'合成历史',size:'90'}]});
 add('family','outfits','saved',{childId:'old',garmentIds:['shirt'],items:[{id:'shirt',name:'合成历史搭配'}]});
 add('family','purchases','paid',{childId:'old',garmentId:'shirt',amount:123});
@@ -35,7 +35,7 @@ assert.deepEqual(transfer(main,attempt),{id:'shirt',childId:'new',revision:5,rep
 assert.deepEqual(transfer(main,attempt),{id:'shirt',childId:'new',revision:5,replayed:true});
 assert.equal(transfer(main,{...attempt,id:'legacy',expected:1}),null);
 const expected=before.map(row=>row.kind==='family:garments'&&row.id==='shirt'?
- {...row,data:JSON.stringify({id:'shirt',...original,childId:'new',_rev:5})}:row);
+ {...row,data:JSON.stringify({id:'shirt',...original,assignedChildId:'new',_rev:5})}:row);
 assert.deepEqual(contents(),expected);
 const ctx={scope:'family',role:'editor',verifiedRoster:['old','new'],selectedChild:'old'};
 const from=rehearsalChildProjection(db,ctx).records,to=rehearsalChildProjection(db,{...ctx,selectedChild:'new'}).records;

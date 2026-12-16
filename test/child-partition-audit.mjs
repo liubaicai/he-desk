@@ -15,7 +15,7 @@ add('','settings','home',{});
 add('','gardens','unknown-kind',{}); // Unknown rows bar assumptions, not access to existing records.
 add('','wear','legacy-wear',{name:'do not print'});
 add('alpha','settings','home',{childId:'first-child',nickname:'do not print'});
-add('alpha','garments','explicit',{childId:'first-child'});
+add('alpha','garments','explicit',{assignedChildId:'first-child'});
 add('alpha','reading','legacy-read',{bookId:'physical-book'});
 add('alpha','drafts','legacy-garment',{kind:'garmentedit'});
 add('alpha','drafts','book-draft',{kind:'books'});
