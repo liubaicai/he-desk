@@ -146,10 +146,11 @@ function tasks(rows,u,role){
   const target=one(j.kind,j.target),intent=j.status==='needs_review'?(j.canManage?'去确认':'查看详情'):j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
   const anchor=taskRowId(j.id),returned=!!anchor&&u.hash==='#'+anchor;
   const moment=taskMoment[j.status]||'更新';
+  const source=j.kind==='drafts'?(target?.kind==='books'?'图书草稿':target?.kind==='garments'?'衣物草稿':''):j.kind==='garments'?'衣柜衣物':'';
   return '<a class="m47-task'+(returned?' m47-returned':'')+'" data-task-state="'+tx(j.status)+'"'+(anchor?' id="'+tx(anchor)+'"':'')+' href="'+tx(go(j))+'"><span class="m47-art">'+(cover(target?.photo)||marks(j.type==='template-input'?'stage':'camera'))+'</span><div><h3>'+tx(titles[j.type]||'素材任务')+' · '+tx(taskName(j))+'</h3><p>'+tx(j.step)+'</p>'+(j.status==='running'?'<span class="m47-task-activity" aria-hidden="true"></span>':'')+
-   '<small class="m47-task-moment">'+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j)+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
+   '<small class="m47-task-moment">'+(source?source+' · ':'')+moment+'：<time datetime="'+tx(j.updated)+'">'+stamp(j.updated)+'</time></small></div><span class="m47-status">'+statePill(j)+'<span class="m47-intent">'+intent+' '+marks('chevron-right')+'</span></span></a>';
  }).join('')||
- '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):link('拍照录入','/wardrobe/items/new','tiny'))+'</section>')+
+ '<section class="m47-empty"><img width="78" src="/assets/ui/ui-state-empty-tasks.svg" alt=""><h2>这里没有对应的任务</h2>'+(role==='viewer'?link('查看衣柜','/wardrobe','tiny'):'<div class="m47-intake-options">'+link('拍照录入衣物','/wardrobe/items/new','tiny')+link('录入图书','/books/new','tiny')+'</div>')+'</section>')+
  '<footer class="m47-footer"><p class="m47-note">离开页面后，任务仍会继续。</p><div class="m47-footer-privacy">'+art('prop-whale-plush')+
   '<span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 20 6v5c0 4-3 7-8 10-5-3-8-6-8-10V6zM9 12l2 2 4-4"/></svg>只显示当前小屋允许查看的任务。</span></div><p class="m47-note">直接下载不进入队列。</p></footer>';
 }

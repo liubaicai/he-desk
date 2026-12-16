@@ -2150,6 +2150,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m47-task-activity{display:block;max-width:100%;height:6px;margin:5px 0;border-radius:999px;background:repeating-linear-gradient(110deg,#c2d9e4 0 11px,#abcbd9 11px 20px)}
 .m47-status{display:grid;justify-items:end;gap:6px;text-align:right}
 .m47-status .media-pill{font-size:11px;padding-inline:5px}
+.m47-intake-options{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}.m47-intake-options a{min-height:44px}
 .m47-intent{display:inline-flex;align-items:center;gap:2px;padding:3px 6px;min-height:28px;border:1px solid #356b82;border-radius:999px;background:#3d7890;color:#fff;font-size:11px;white-space:nowrap;font-weight:750}
 .m47-intent .icon{filter:brightness(0) invert(1)}
 .m47-task[data-task-state=needs_review] .m47-intent{background:#a94c22;border-color:#a94c22}
