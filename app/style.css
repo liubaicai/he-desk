@@ -1326,6 +1326,17 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m22-clues{margin:1px 15px;color:#516674;font-size:12px}
 .m22-more>summary,.m22-clues>summary{min-height:44px;padding-block:12px;cursor:pointer}.m22-clues>div{display:grid;gap:7px;margin-top:6px}
 
+/* M22: separate candidate evidence from the cover portrait at large scale. */
+[data-scale=large] :is(.m22-note,.m22-isbn-note,.m22-source,.m22-more,.m22-clues){font-size:15px}
+[data-scale=large] .m22-card-body :is(p,dl){font-size:16px}
+[data-scale=large] .m22-card-body h2{font-size:19px}
+[data-scale=large] .m22-card-body dl div{gap:2px}
+@media(max-width:345px){
+ [data-scale=large] .m22-card-body{grid-template-columns:minmax(58px,24%) minmax(0,1fr)}
+ [data-scale=large] .m22-card-body dl div{flex-wrap:wrap}
+ [data-scale=large] .m22-card-body dd{min-width:0}
+}
+
 /* M23 · compact book review and editing */
 .m23-main{gap:4px;padding:0 0 19px;min-height:100dvh;background:linear-gradient(170deg,#fceadd,#fff6ed 29%,#faf1e8 84%,#f2ebe3);position:relative;color:#263d4a;isolation:isolate}
 .m23-main::before,.m23-main::after{content:"";position:absolute;bottom:0;width:clamp(64px,20vw,95px);aspect-ratio:19/10;background:center/contain no-repeat;pointer-events:none;z-index:-1;mask-composite:intersect}
