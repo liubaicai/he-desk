@@ -18,7 +18,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,childMeasurementDateField} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -2326,7 +2326,13 @@ async function click(e){
    if(!weatherHelp&&new URL(link.href).searchParams.get('plan')===context.url.searchParams.get('plan'))return;
    const weather=app.querySelector('form[data-form=weather]');
    if(weather?.dataset.saving){pop('正在保存手填天气，请稍等。');return;}
-   if(hasM18Edits(weather)&&!confirm(weatherHelp?'当前天气条件还没保存。确定打开帮助并放弃本次修改？':'当前天气条件还没保存，切换后会丢失本次输入。确定切换？'))return;
+   if(hasM18Edits(weather)){
+    if(weatherHelp){
+     modal('天气说明','<p>'+tx(weatherHelpText)+'</p><p class="notice">刚才填的条件还在。关掉说明就能继续填写。</p>');
+     return;
+    }
+    if(!confirm('当前天气条件还没保存，切换后会丢失本次输入。确定切换？'))return;
+   }
   }
   const f=document.querySelector('#m11-editor');
   if(link.hasAttribute('data-editor-retake')&&f&&context.editor){

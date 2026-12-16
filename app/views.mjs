@@ -2864,6 +2864,7 @@ function missingPrices({url:u,canEdit}){
   (canEdit&&anything?'<button class="btn primary m37-save" type="submit">'+(dateOnly?'保存所选日期':'保存所选价格')+'</button>':!canEdit?'<p class="m37-readonly">当前角色只能查看，不能修改账目。</p>':'')+
   '</form>';
 }
+export const weatherHelpText='默认不联网，手填天气也能生成穿搭建议。部署者开启逐时天气后，只有你点击查询，才会发送所选城市的粗略中心坐标和日期，不读取定位或小屋资料。缓存预报只供查看；新预报可选带入温度，降雨和保存由你确认，不会自动更改家庭默认城市。';
 function helpPage({url,settingsIdentity,appVersion}){
  const q=(url.searchParams.get('q')||'').trim().slice(0,70),article=url.searchParams.get('article')||url.hash.slice(1)||(!q?'photo':'');
  const publicMode=settingsIdentity?.mode==='mail'&&!settingsIdentity.account;
@@ -2882,7 +2883,7 @@ function helpPage({url,settingsIdentity,appVersion}){
   ['try-on','stage','3D 试穿说明','试穿只用模板展示外观和搭配，不判断实际合身。模型或设备无法加载时，仍可看二维搭配。内置模型不需要宝宝照片。'],
   ['spending','wallet','套装图书怎么记账？','套装按一笔实际购买记录，子册不重复记账。退款按实际到账日期记录。礼物、待补价格与实付 0 元是不同状态。'],
   ['growth','nav-growth-outline','读完一本书会点亮什么？','共读记录表示接触过的主题，家长观察与动手尝试分别记录，不用一次共读推断孩子掌握了技能。'],
-  ['weather','observation','天气预报与手填有什么不同？','默认不联网，手填天气也能生成穿搭建议。部署者开启逐时天气后，只有你点击查询，才会发送所选城市的粗略中心坐标和日期，不读取定位或小屋资料。缓存预报只供查看；新预报可选带入温度，降雨和保存由你确认，不会自动更改家庭默认城市。'],
+  ['weather','observation','天气预报与手填有什么不同？',weatherHelpText],
   ['install','settings','怎么把小屋放到手机桌面？','iPhone 可在 Safari 的分享菜单选择“添加到主屏幕”；Android 可在 Chrome 菜单寻找“安装应用”或“添加到主屏幕”。名称随系统和浏览器版本而异；没看到入口时，可继续从浏览器打开。添加到主屏幕可能只创建网页快捷方式，有图标不代表应用已安装。图标打开的是同一小屋地址，仍需连到小屋服务；部分浏览器可能要求重新登录。本版不支持离线编辑，也不支持离线重新打开；不会自动开启推送。'],
   ['restore','backup','怎样导出家庭资料？','JSON、CSV 或照片包用于查阅与留存，并不等于整库备份。家庭记录报告保留归档历史，不包含已标记删除的旧记录。未配置自动备份。恢复应由部署管理员在隔离环境核对版本、范围和已删除资料后完成。'],
   ['ledger-export','receipt','怎样只导出当前筛选的账本？','先在花费账本选择日期范围和分类，再点「导出」。下一页只查看同一范围的流水；核对后点「导出 CSV」才会生成流水文件。不会把家长观察、照片或其他小屋记录附在流水里。其他家庭资料由小屋管理员从设置中的「数据导出与备份」另行下载。'],
