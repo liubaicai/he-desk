@@ -317,8 +317,9 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-head .iconbtn{width:34px;height:34px;min-height:34px;padding:6px;border:0;background:transparent}
 .m03-main{gap:7px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;padding:0 11px calc(82px + env(safe-area-inset-bottom));color:#33271f;background:linear-gradient(#fcf2e7,#fff8f0 75%,transparent)}
 .m03-title{position:relative;display:grid;place-items:center;min-height:35px}
-.m03-title h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-weight:900;font-size:clamp(21px,6.5vw,30px);line-height:1.15}
-.m03-title h1:before,.m03-title h1:after{content:"";display:inline-block;width:17px;height:21px;margin:0 8px -3px;background:url("/assets/decorations/decoration-sparkle.svg") center/contain no-repeat}
+.m03-title h1{font-family:inherit;font-weight:900;font-size:clamp(21px,6.5vw,30px);line-height:1.15}
+.m03-title h1:before,.m03-title h1:after{content:"";display:inline-block;width:17px;height:21px;margin:0 8px -3px;background:var(--m03-rays) center/contain no-repeat}
+.m03-title h1:before{--m03-rays:url("/assets/decorations/m03-title-rays-left-original.webp")}.m03-title h1:after{--m03-rays:url("/assets/decorations/m03-title-rays-right-original.webp")}
 .m03-title .btn{position:absolute;right:0;top:1px;min-height:35px;background:#fffaf4;border-color:#82a5b4;color:#225e7d}
 .m03-title .btn .icon{width:17px;height:17px}
 .m03-search{min-height:38px;margin:0;padding:0 8px 0 12px;border:1px solid #c7b9ad;border-radius:22px;background:#fff9f2}
