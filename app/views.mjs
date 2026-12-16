@@ -24,7 +24,7 @@ export function childMeasurementDateField(value){
 }
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const nativeDatePicker=(value,{name='',required=false,backfillLabel='',allowManual=false}={})=>allowManual&&!setupNativeDate()
- ?`<input class="date-text-fallback" type="text" name="${tx(name)}" value="${tx(value)}" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01"${required?' required':''}>`
+ ?`<input class="date-text-fallback" type="text" name="${tx(name)}" value="${tx(value)}" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01"${required?' required':''}${backfillLabel?' data-m37-date aria-label="'+tx(backfillLabel)+'"':''}>`
  :`<span class="native-date-picker"><span data-native-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" value="${tx(value)}"${name?' name="'+tx(name)+'"':''}${required?' required':''}${backfillLabel?' data-m37-date aria-label="'+tx(backfillLabel)+'"':''}></span>`;
 const nativeDateField=(label,name,value,options)=>`<label class="field">${tx(label)}${nativeDatePicker(value,{name,...options})}</label>`;
 const nativeMonthField=(label,accessible,value)=>setupNativeMonth()
@@ -2195,7 +2195,7 @@ function purchaseDetail({id,url:u,canEdit}){
   sheet=`<section class="m36-panel" id="m36-panel" aria-label="${editing?'更正退款':'添加退款'}"><header><h2>${editing?'更正退款':'添加退款'}</h2>${btn('关闭',editing?detail({refundId:event(editing)}):plainURL,'tiny')}</header>
   ${choices.length&&bool?`<form data-form="refund" data-id="${tx(id)}" data-rev="${x._rev??(x.demo?0:1)}" data-key="${tx(editing?.key||'')}">
   ${select('购买行','lineId',choices,selectValue)}
-  <div class="m36-refund-fields">${field('退款金额（元）','refund',moneyInput(editing?.amount),'text','inputmode="decimal" maxlength="14" required')}${nativeDateField('实际退款日期','refundDate',isoDate(editing?.date)?editing.date:'',{required:true})}</div>
+  <div class="m36-refund-fields">${field('退款金额（元）','refund',moneyInput(editing?.amount),'text','inputmode="decimal" maxlength="14" required')}${nativeDateField('实际退款日期','refundDate',isoDate(editing?.date)?editing.date:'',{required:true,allowManual:true})}</div>
   ${field('退款原因','reason',editing?.reason,'text','maxlength="200" placeholder="例如：退回一本书（可留空）"')}
   <p data-m36-panel-status role="status" hidden></p><button type="submit" class="btn primary">保存退款</button></form>`:'<p>没有可退款的购买行，或该行已变化。请先核对实付或分摊。</p>'}</section>`;
  }else if(!(canEdit&&problem&&panel==='refund-new')&&(panel||q.has('refundId')&&!focus))sheet='<p class="m36-alert">指定的退款已不存在，或当前角色不能修改。</p>';
@@ -2871,7 +2871,7 @@ function missingPrices({url:u,canEdit}){
     '<div class="m37-choices"><button class="btn" type="button" data-action="m37-gift" aria-pressed="false">'+m35Glyph('gift')+'标记礼物</button>'+
     '<button type="button" class="btn" data-action="m37-skip">'+m35Glyph('pause')+'暂不填写</button></div>':'';
   const stats=!isPrice?'<small>'+(p.gift?'礼物':'已实付 '+yuan(p.amount))+' · 只补日期</small>':'';
-  const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+nativeDatePicker('',{backfillLabel:accessibleTitle+' 购买日期'})+'</label>':'';
+  const date=d?'<label class="m37-date">购买日期'+(dateOnly?'':' <small>选填</small>')+nativeDatePicker('',{backfillLabel:accessibleTitle+' 购买日期',allowManual:true})+'</label>':'';
   const setEdit=set&&p&&!dateOnly?backfillPurchaseURL(p.id,q).replace(/(\?|$)/,'/edit$1')+'&backfillDirectEdit=1':'';
   const action=setEdit?'<a class="m37-set" href="'+tx(setEdit)+'">'+m35Glyph('box')+'整套购买，进入主记录补充。</a><small class="m37-set-msg">ⓘ 不对套装子册重复收费。</small>':
    !p?'<small class="m37-new-note">尚无购买记录，保存前会确认新建。</small>':'';
