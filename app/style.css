@@ -313,6 +313,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-head{min-height:39px;padding:3px 13px 2px}
 .m03-head .brand{color:#163a51}.m03-head .brand img{width:34px;height:30px}
 .m03-head .brand small{display:none}
+.m03-head .m03-brand-reference{min-height:44px}.m03-head .m03-brand-reference img{display:block;width:clamp(100px,30vw,124px);height:32px;object-fit:contain;border-radius:0}
 .m03-head .iconbtn{width:34px;height:34px;min-height:34px;padding:6px;border:0;background:transparent}
 .m03-main{gap:7px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;padding:0 11px calc(82px + env(safe-area-inset-bottom));color:#33271f;background:linear-gradient(#fcf2e7,#fff8f0 75%,transparent)}
 .m03-title{position:relative;display:grid;place-items:center;min-height:35px}
