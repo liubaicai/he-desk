@@ -2272,6 +2272,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m46-select:has(input:focus-visible){outline:2px solid #255a71;outline-offset:-3px}
 .m46-select:has(input:checked){background:#dfeef0}
 .m46-model{display:flex;align-items:center;gap:7px;justify-content:space-between;min-height:39px}
+.m46-model>div{min-width:0}.m46-model .btn{min-width:44px;min-height:44px;flex:none}.m46-model small{overflow-wrap:anywhere}
 .m46-model strong{font-size:13px;overflow-wrap:anywhere}.m46-model small{display:block;font-size:11px;color:#62727c}
 .m46-cleanup{margin-top:8px;padding:6px;border-radius:9px;background:#ffe7db;color:#85432f}
 .m46-cleanup p{color:#85432f}.m46-cleanup>div{display:grid;grid-template-columns:1fr 1.3fr;gap:5px}
