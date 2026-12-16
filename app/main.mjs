@@ -588,6 +588,7 @@ window.addEventListener('popstate',event=>{
  const outfitForm=outfit&&app.querySelector('#m15-editor');
  const observationForm=context?.page?.id==='M32'&&app.querySelector('form[data-form=observation]');
  const bookForm=context?.page?.id==='M23'&&app.querySelector('#m23-editor');
+ const preferencesForm=context?.page?.id==='M43'&&app.querySelector('form[data-form=preferences]');
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
@@ -606,9 +607,12 @@ window.addEventListener('popstate',event=>{
  }else if(bookForm&&next.url.href!==context.url.href){
   const snapshot=bookForm.getAttribute('aria-busy')!=='true'&&!bookForm.dataset.refreshing&&keepBookHistory(bookForm);
   historyEditorMemory=snapshot?historyValues('book',snapshot):null;
+ }else if(preferencesForm&&next.url.href!==context.url.href){
+  const snapshot=!preferencesForm.dataset.saving&&keepPreferenceHistory(preferencesForm);
+  historyEditorMemory=snapshot?historyValues('preferences',snapshot):null;
  }
  const held=historyEditorMemory;
- let observationReturn,bookReturn;
+ let observationReturn,bookReturn,preferencesReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -616,6 +620,7 @@ window.addEventListener('popstate',event=>{
    editorMemory={...held.values,resumedHistory:true};
   if(held.kind==='observation'&&next.page?.id==='M32'&&held.values.id===(next.id||''))observationReturn=held.values;
   if(held.kind==='book'&&next.page?.id==='M23'&&held.values.id===next.id)bookReturn=held.values;
+  if(held.kind==='preferences'&&next.page?.id==='M43')preferencesReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
    if(!next.id||latest){
@@ -631,6 +636,8 @@ window.addEventListener('popstate',event=>{
   restoreObservationHistory(observationReturn);
  if(bookReturn&&context?.page?.id==='M23'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreBookHistory(bookReturn);
+ if(preferencesReturn&&context?.page?.id==='M43'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restorePreferenceHistory(preferencesReturn);
 });
 let shelfCoverErrorID=0;
 app.addEventListener('error',e=>{if(e.target.matches?.('img.m30-cover')){const span=document.createElement('span');span.className='m30-cover m30-placeholder';span.setAttribute('aria-label','封面暂时无法显示');span.textContent='封面暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m29-cover')){const span=document.createElement('span');span.className='m29-cover m29-fallback';span.setAttribute('aria-label','封面暂时无法显示');const label=document.createElement('small');label.textContent='封面暂不可用';span.append(label);e.target.replaceWith(span);}if(e.target.matches?.('img.m25-cover,img.m26-cover,img.m27-cover')){const stem=e.target.matches('.m25-cover')?'m25':e.target.matches('.m26-cover')?'m26':'m27';const span=document.createElement('span');span.className=e.target.className+' '+stem+'-fallback unavailable-book-cover';span.setAttribute('role','img');span.setAttribute('aria-label','封面暂时无法显示');span.title='封面暂时无法显示';span.textContent='暂不可用';e.target.replaceWith(span);}if(e.target.matches?.('img.m24-cover')){const fallback=e.target.parentElement?.querySelector('.m24-empty');if(fallback){fallback.hidden=false;const message=fallback.querySelector('[data-m24-cover-message]');if(message)message.textContent='封面暂时无法显示';}e.target.remove();}if(e.target.matches?.('[data-shelf-photo]')){const cover=e.target.closest('[data-shelf-cover]');if(cover){const note=document.createElement('small');note.className='shelf-cover-unavailable';note.textContent='封面暂不可用';note.title='封面暂时无法显示';note.id='shelf-cover-error-'+(++shelfCoverErrorID);cover.append(note);const link=cover.closest('a[aria-label]');if(link)link.setAttribute('aria-describedby',[link.getAttribute('aria-describedby'),note.id].filter(Boolean).join(' '));}e.target.remove();}if(e.target.matches?.('[data-closet-photo]')){e.target.parentElement.classList.remove('has-image');e.target.remove();}},true);
@@ -660,6 +667,37 @@ function modal(title,body){
  sheet.setAttribute('aria-labelledby','sheet-heading');
  if(!sheet.open)sheet.showModal();
 }
+function showPreferenceCity(form,city){
+ const trigger=form.querySelector('.m43-city-trigger'),field=form.elements.city;
+ if(!trigger||!field)return;
+ field.value=city;
+ trigger.querySelector('[data-m43-selected-city]').textContent=city?city+' · 手动选择':'手动选择或输入';
+ trigger.setAttribute('aria-label',city?'选择天气城市，当前 '+city:'选择天气城市');
+}
+function keepPreferenceHistory(form){
+ const initial=Object.fromEntries(JSON.parse(form.dataset.m43Initial||'[]'));
+ const edited=editorSnapshot(form).filter(([name,value])=>Object.hasOwn(initial,name)&&typeof value==='string'&&initial[name]!==value);
+ return edited.length?{initial,edited,childId:form.dataset.child,revision:form.dataset.revision,panels:[...form.querySelectorAll('.m43-section[open]')].map(x=>x.id)}:null;
+}
+function restorePreferenceHistory(held){
+ const form=app.querySelector('form[data-form=preferences]');
+ if(!form||form.dataset.child!==held.childId)return;
+ const status=form.querySelector('[data-m43-save-status]');
+ const initial=Object.fromEntries(JSON.parse(form.dataset.m43Initial||'[]'));
+ if(form.dataset.revision!==held.revision||JSON.stringify(initial)!==JSON.stringify(held.initial)){
+  status.hidden=false;status.textContent='偏好已在别处更新，未恢复旧的未保存修改。';return;
+ }
+ for(const [name,value] of held.edited){
+  const field=form.elements.namedItem(name);
+  if(!field||field.disabled)continue;
+  if(name==='city')showPreferenceCity(form,value);
+  else field.value=value;
+  if(name==='displayScale')document.documentElement.dataset.scale=field.value;
+  if(name==='motion')document.documentElement.dataset.motion=field.value;
+ }
+ for(const section of form.querySelectorAll('.m43-section'))section.open=held.panels.includes(section.id);
+ status.hidden=false;status.textContent='已恢复页面输入，偏好尚未保存。';
+}
 const manualPreferenceCities=['北京','上海','广州','深圳','杭州','成都','武汉','南京','天津','重庆','西安','苏州'];
 function openPreferenceCity(trigger){
  const scope=context,form=trigger.closest('form'),field=form?.elements.city;
@@ -679,9 +717,7 @@ function openPreferenceCity(trigger){
  };
  const choose=city=>{
   if(context!==scope||!form.isConnected||form.hasAttribute('aria-busy')||!picker.isConnected)return;
-  field.value=city;
-  trigger.querySelector('[data-m43-selected-city]').textContent=city?city+' · 手动选择':'手动选择或输入';
-  trigger.setAttribute('aria-label',city?'选择天气城市，当前 '+city:'选择天气城市');
+  showPreferenceCity(form,city);
   sheet.close();trigger.focus({preventScroll:true});
  };
  query.addEventListener('input',update);
