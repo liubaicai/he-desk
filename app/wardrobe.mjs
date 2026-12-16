@@ -99,6 +99,12 @@ export function outfitListOrigin(u){
  const garmentFrom=garmentDetailOriginReturn(p);if(garmentFrom)safe.set('garmentFrom',garmentFrom);
  return '/outfits'+(safe.size?'?'+safe:'');
 }
+export function tryCabinetOrigin(input){
+ const values=input.getAll('tryCabinet'),raw=values[0]||'';
+ if(values.length!==1||raw.length>900||!/^\/wardrobe\?[^#\\]+$/.test(raw))return '';
+ const local=new URL(raw,'https://local.invalid'),canonical=wardrobeURL('/wardrobe',local.searchParams);
+ return canonical===raw?canonical:'';
+}
 function tryDetailFields(input){
  const ids=input.get('tryIds')?.split(',')||[];
  if(input.getAll('tryIds').length!==1||ids.length<1||ids.length>6||new Set(ids).size!==ids.length||!ids.every(id=>wardrobeEntity.test(id)))return null;
@@ -107,20 +113,21 @@ function tryDetailFields(input){
  return {ids,avatar:requestedAvatar,
   list:wardrobeEntity.test(origin||'')?outfitListOrigin({searchParams:input}):'',
   detail:wardrobeEntity.test(origin||'')&&input.getAll('tryReturn').length===1&&input.get('tryReturn')==='detail',
-  live:input.getAll('tryLive').length===1&&input.get('tryLive')==='1',origin:wardrobeEntity.test(origin||'')?origin:''};
+  live:input.getAll('tryLive').length===1&&input.get('tryLive')==='1',origin:wardrobeEntity.test(origin||'')?origin:'',cabinet:tryCabinetOrigin(input)};
 }
 export function tryOnDetailReturn(input,itemId){
  if(input.get('from')!=='try-on')return '';
  const origin=tryDetailFields(input);if(!origin||!origin.ids.includes(itemId))return '';
- return tryOnURL(origin.ids.map(id=>({id})),origin.avatar,origin.live,origin.origin,origin.list,origin.detail);
+ return tryOnURL(origin.ids.map(id=>({id})),origin.avatar,origin.live,origin.origin,origin.list,origin.detail,origin.cabinet);
 }
-export function tryOnDetailLink(path,items,avatar,live,origin,list,detail){
+export function tryOnDetailLink(path,items,avatar,live,origin,list,detail,cabinet){
  const input=new URLSearchParams({from:'try-on',tryIds:items.map(x=>x.id).join(',')});
  if(avatar!==null&&avatar!==undefined)input.set('tryAvatar',avatar);
  if(live)input.set('tryLive','1');
  if(origin)input.set('trySource',origin);
  if(list)input.set('outfitList',list);
  if(origin&&detail)input.set('tryReturn','detail');
+ if(cabinet)input.set('tryCabinet',cabinet);
  return wardrobeOriginURL(path,input);
 }
 // Known wardrobe return sources travel through photo, edit and view; never accept a URL to follow.
@@ -158,6 +165,7 @@ export function wardrobeOriginURL(path,input,overrides={}){
    if(source.origin)extra.set('trySource',source.origin);
    if(source.list)extra.set('outfitList',source.list);
    if(source.detail)extra.set('tryReturn','detail');
+   if(source.cabinet)extra.set('tryCabinet',source.cabinet);
   }
  }
 
@@ -296,10 +304,11 @@ export function tryOnPicks(selection,items){
  }
  return variants;
 }
-export function tryOnURL(items,avatar,live=false,origin,list,detail){
+export function tryOnURL(items,avatar,live=false,origin,list,detail,cabinet){
  const params=new URLSearchParams({ids:items.map(x=>x.id).join(',')});
  if(avatar!==null&&avatar!==undefined)params.set('avatarVersionId',avatar);
  if(live)params.set('view','3d');
+ if(cabinet){const stored=tryCabinetOrigin(new URLSearchParams({tryCabinet:cabinet}));if(stored)params.set('tryCabinet',stored);}
  if(origin){
   params.set('fromOutfit',origin);
   const listPath=outfitListOrigin({searchParams:new URLSearchParams(list?{outfitList:list}:{})});
