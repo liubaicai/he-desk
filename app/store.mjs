@@ -188,15 +188,22 @@ export async function probeObservationDeletion(id,scope,active){
  if(observation?.id!==id)throw Error('观察编号不匹配');
  return observation;
 }
-export async function garmentCareReadback(previous,care,stillHere){
+export function garmentCareReadback(previous,care,stillHere){
+ return garmentMutationReadback(previous,{care},stillHere);
+}
+export function garmentFitReadback(previous,fit,fitCheckedAt,stillHere){
+ return garmentMutationReadback(previous,{fit,fitCheckedAt},stillHere);
+}
+async function garmentMutationReadback(previous,change,stillHere){
  const current=live,prior=current.garments,scope=recordScope;
  const response=await fetch('/api/records',{cache:'no-store',signal:deadlineSignal(8000),...(scope?{headers:{'x-he-record-scope':scope}}:{})});
  if(!response.ok)return null;
  const {garments}=await response.json();
  if(!stillHere()||current!==live||current.garments!==prior||recordScope!==scope)return null;
  const next=garments?.find(x=>x.id===previous.id&&!x.deleted&&!x.archived);
- if(!next||next._rev!==previous._rev+1||next.care!==care)return null;
- if(['name','category','size','fit','notes','photo','back','label'].some(k=>next[k]!==previous[k]))return null;
+ if(!next||next._rev!==previous._rev+1||Object.entries(change).some(([k,v])=>next[k]!==v))return null;
+ const stable=['name','category','size','fit','notes','photo','back','label',...(Object.hasOwn(change,'fit')?['care','childId','lifecycle']:[])];
+ if(stable.some(k=>!Object.hasOwn(change,k)&&next[k]!==previous[k]))return null;
  current.garments=[next,...(prior||[]).filter(x=>x.id!==next.id)];
  return next;
 }
