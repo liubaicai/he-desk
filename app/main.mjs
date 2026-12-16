@@ -17,7 +17,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -5022,7 +5022,7 @@ async function submitted(e){
       return;
      }
     }
-    go(originGrowth||history||fromEditor||fromSet||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
+    go(originGrowth||readingHistoryReturn(history,r.id)||fromEditor||fromSet||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){
     if(context===readingPage&&status?.isConnected){

@@ -848,10 +848,21 @@ const m29Glyph=(key)=>{
  const paths={date:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',people:'<circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6m2 3c3 1 4 3 4 7"/>',person:'<circle cx="12" cy="7" r="4"/><path d="M4 22v-1a8 8 0 0 1 16 0v1"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l3 2"/>'};
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[key]+'</svg>';
 };
+const readingRowAnchor=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id)?'m29-reading-'+id:'';
+const readingCollection=()=>({
+ books:[...list('books'),...list('books',{archive:true})].filter(x=>x.format!=='set'),
+ editions:[...list('editions'),...list('editions',{archive:true})],childId:state.settings.childId
+});
+export function readingHistoryReturn(value,id){
+ const prior=readingListReturn(value);
+ if(!prior)return '';
+ const u=new URL(prior,'https://local.invalid'),anchor=readingRowAnchor(id);
+ const present=anchor&&filterReading(list('reading'),u.searchParams,readingCollection()).rows.some(row=>row.id===id);
+ return u.pathname+u.search+(present?'#'+anchor:'');
+}
 function bookReadingHistory({url:u,canEdit=true}){
- const q=u.searchParams,books=[...list('books'),...list('books',{archive:true})].filter(x=>x.format!=='set');
- const editions=[...list('editions'),...list('editions',{archive:true})];
- const {id,eid,book,edition,catalog,invalid,base,rows}=filterReading(list('reading'),q,{books,editions,childId:state.settings.childId});
+ const q=u.searchParams,sources=readingCollection(),{books,editions}=sources;
+ const {id,eid,book,edition,catalog,invalid,base,rows}=filterReading(list('reading'),q,sources);
  const scopeToken=q.get('archiveScope'),archiveOrigin=archiveReadingReturn(scopeToken,book);
  const back=archiveOrigin||(book?localBookReturn(q.get('returnTo'),id)||'/books/'+encodeURIComponent(id):localEditionReturn(q.get('returnTo'),edition,books)||(catalog?'/catalog/books/'+encodeURIComponent(eid):'/bookshelf'));
  const reset=invalid?'/reading-logs':'/reading-logs'+(id||eid?'?'+new URLSearchParams({...(id?{bookId:id}:{}),...(eid?{editionId:eid}:{}),...(archiveOrigin?{archiveScope:scopeToken}:q.get('returnTo')?{returnTo:back}:{})}):'');
@@ -909,7 +920,8 @@ function bookReadingHistory({url:u,canEdit=true}){
   const portrait=photo||`<span class="m29-cover m29-fallback">${icon('book-closed')}<small>封面未记录</small></span>`;
   // Keep historical details without assuming an ISBN that was not recorded.
   const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
-  return `<article class="item m29-item">${cover}<a class="m29-entry" href="${tx(to)}">
+  const anchor=readingRowAnchor(r.id);
+  return `<article class="item m29-item"${anchor?' id="'+anchor+'"':''}>${cover}<a class="m29-entry" href="${tx(to)}">
    <div class="m29-title"><h3>《${tx(title)}》</h3>${observationTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
    <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':unrecordedVersion?'<span>版本未记录</span>':''}</div>
    <div class="m29-meta"><span>${m29Glyph('person')}${tx(r.caregiver||'陪读者未记')}</span><span class="m29-mood${mood==='喜欢'||mood==='很喜欢'?' liked':''}">${mood==='喜欢'||mood==='很喜欢'?'♥':'♡'} ${tx(mood)}</span><span>${m29Glyph('clock')}${tx(minutes)}</span></div></a></article>`;
@@ -1430,7 +1442,7 @@ function reading({id,url:u,canEdit=true}){
  const books=list('books').filter(b=>b.format!=='set'),editions=list('editions');
  const selected=readingSelection(q,[...books,...list('books',{archive:true})],[...editions,...list('editions',{archive:true})]);
  const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
- const prior=readingListReturn(q.get('history'));
+ const prior=readingHistoryReturn(q.get('history'),r?.id);
  const originBook=r?.bookId||selected.book?.id,fromBook=originBook&&(bookEditReadingReturn(q,originBook,key=>one('books',key))||localBookReturn(q.get('returnTo'),originBook));
  const catalogOrigin=q.getAll('fromCatalog'),catalogRow=selected.catalog;
  const fromCatalog=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&!selected.book&&catalogRow&&!catalogRow.archived&&
