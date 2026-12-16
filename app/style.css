@@ -815,9 +815,9 @@ main.m11-main{width:min(100%,540px);max-width:none;margin:0 auto;padding:0 10px 
 .m15-fields:not(:disabled) .m15-name::after{content:"";position:absolute;inset-inline-end:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;background:#9a7d6d;mask:url('/assets/icons/edit.svg') center/contain no-repeat;pointer-events:none}
 .m15-name input::placeholder{font-size:13px;font-weight:600;color:#8f7e72}
 .m15-tags{display:flex;align-items:center;gap:8px;padding:0 5px;flex-wrap:wrap}
-.m15-season,.m15-scene{position:relative;display:flex;align-items:center;gap:3px;padding:0 6px;min-height:35px;border-radius:17px;background:#fbded1;border:1px solid #f5d4c6;color:#915144;font-weight:830}
+.m15-season,.m15-scene{position:relative;display:flex;align-items:center;gap:3px;padding:0 6px;min-height:44px;border-radius:17px;background:#fbded1;border:1px solid #f5d4c6;color:#915144;font-weight:830}
 .m15-season img,.m15-scene img{width:17px;height:19px;object-fit:contain}
-.m15-season select{background:none;border:0;min-height:34px;color:inherit;font-size:13px;font-weight:830;padding:0 2px;min-width:64px}
+.m15-season select{background:none;border:0;min-height:44px;color:inherit;font-size:13px;font-weight:830;padding:0 2px;min-width:64px}
 .m15-scene{min-width:0;background:#dce8eb;border-color:#d9e4e5;color:#375a6a;max-width:55%;padding-inline:8px}
 .m15-scene span{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .m15-weather{max-width:100%;padding:0 3px;color:#6c6460}
