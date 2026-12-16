@@ -3277,3 +3277,6 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m23-fresh-submit{position:relative}.m23-confirm-mark{display:block;width:1.13em;height:1.13em;object-fit:contain;flex:none;pointer-events:none}.m23-fresh-submit::after{content:"";position:absolute;right:-.38em;top:-.65em;width:1.16em;height:1em;background:url('/assets/decorations/m23-confirm-rays-original.webp') center/contain no-repeat;pointer-events:none}
 
 .m32-choice label i{font-style:normal}.m32-choice label img[src*="m32-status-binocular"]{width:19px;height:19px;object-fit:contain;flex:none}
+
+/* Growth uses the original illustrated mark without the design-only status bar. */
+.m04-head .m04-brand-reference img{width:clamp(130px,36vw,157px);height:auto;aspect-ratio:188 / 47;object-fit:contain}
