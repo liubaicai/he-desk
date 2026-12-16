@@ -2282,6 +2282,10 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m51-actions{display:grid;gap:9px;margin:3px 0 7px}
 .m51-actions .btn,.m51-help{min-height:44px;font-size:16px;font-weight:750}
 .m51-help{display:flex;gap:7px;color:#34556a;border:0;background:#f8e6d4;text-decoration:none}
+.m51-help-reference{align-items:center;text-align:start}
+.m51-help-reference span:not(.arrow){flex:1;min-width:0}
+.m51-help-reference .arrow{margin-inline-start:auto;pointer-events:none}
+.m51-help-book{width:clamp(35px,13vw,48px);height:36px;padding-inline-end:5px;border-inline-end:1px solid #edc6a4;object-fit:contain;flex:none;mix-blend-mode:multiply;pointer-events:none}
 @media(max-width:345px){.m51-hero h1{font-size:20px}.m51-hero p{margin-inline:5px}}
 
 /* M52 · Drafts saved without touching inventory */
