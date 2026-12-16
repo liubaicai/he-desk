@@ -1733,7 +1733,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m34-footer .m34-add{flex:1;border-radius:26px;min-height:44px;font-size:clamp(14px,5vw,20px);z-index:1}.m34-add .icon{filter:brightness(0) invert(1)}.m34-footer .m34-export{z-index:1;border-radius:23px;color:#2e6e87;border-color:#77a0ad;white-space:nowrap}.m34-footer-art{position:absolute;right:0;bottom:calc(100% - 3px);width:clamp(76px,26vw,111px);height:auto;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 12%),linear-gradient(to bottom,transparent,#000 10%,#000 86%,transparent);mask-composite:intersect}
 @media(max-width:340px){.m34-main{padding-inline:9px}.m34-art{width:78px;opacity:.65}.m34-row{gap:5px}.m34-head{grid-template-columns:39px minmax(0,1fr) 39px}.m34-item>span{padding-inline:4px}}
 /* M35: a single phone form with optional details below the primary decisions. */
-.m35-main{min-height:100dvh;padding:0 12px calc(13px + env(safe-area-inset-bottom));gap:7px;color:#362722;background:radial-gradient(ellipse at 3% 104%,#f7e0cb 0 9%,transparent 9.3%),radial-gradient(ellipse at 98% 104%,#f7e0cb 0 12%,transparent 12.2%),linear-gradient(#fcf3eb,#fdf6ef)}
+.m35-main{--m35-edge:12px;min-height:100dvh;padding:0 var(--m35-edge) calc(17px + env(safe-area-inset-bottom));gap:7px;color:#362722;background:linear-gradient(#fcf3eb,#fdf6ef)}
 .m35-head{min-height:53px;display:grid;grid-template-columns:38px minmax(0,1fr) 37px;align-items:center;padding:1px 1px 2px;isolation:isolate;text-align:center;background:none;position:relative}
 .m35-head>a{width:44px;min-height:44px;display:grid;place-items:center;margin-inline-start:-4.5px;position:relative;isolation:isolate;z-index:2}.m35-head>a::before{content:"";position:absolute;inset:4.5px;border-radius:50%;background:#f2ded1;pointer-events:none;z-index:-1}
 .m35-head h1{font-size:clamp(23px,7.1vw,33px);font-weight:900;color:#203d4d;white-space:nowrap;position:relative;align-self:start;margin-top:3px}
@@ -1774,8 +1774,11 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m35-note img{height:49px;width:100%;object-fit:contain}.m35-note ul{margin:0;padding-left:16px;font-size:clamp(12px,3.45vw,15px);line-height:1.5}
 .m35-refund-note,.m35-status{margin:0;overflow-wrap:anywhere;color:#8b462e;background:#fff0e5;border-radius:10px;padding:7px 10px;font-size:13px}
 .m35-save{justify-self:stretch;border:0;background:linear-gradient(112deg,#4b8aa0,#37778d);border-radius:31px;min-height:47px;font-size:clamp(17px,5.2vw,24px);font-weight:900;gap:8px}.m35-save svg{width:25px;height:25px}
-.m35-caption{text-align:center;margin:0;color:#796d65;font-size:11px}.m35-detail-lines{padding-left:16px}.m35-detail-lines li{display:flex;justify-content:space-between;gap:6px}
-@media(max-width:345px){.m35-main{padding-inline:9px}.m35-link-card{gap:5px;padding-inline:5px}.m35-types .m35-glyph{width:17px;height:17px}.m35-types button{gap:3px}}
+.m35-caption{position:relative;isolation:isolate;text-align:center;margin:0;color:#796d65;font-size:11px}
+.m35-caption::before,.m35-caption::after{content:"";position:absolute;bottom:-14px;height:clamp(20px,6.35vw,28px);background:center/contain no-repeat;pointer-events:none;z-index:-1;mask-composite:intersect}
+.m35-caption::before{left:calc(-1 * var(--m35-edge));aspect-ratio:211/65;background-image:url('/assets/decorations/m35-footer-cloud-left-original.webp');mask-image:linear-gradient(to right,#000 78%,transparent),linear-gradient(to bottom,transparent,#000 17%)}
+.m35-caption::after{right:calc(-1 * var(--m35-edge));aspect-ratio:249/65;background-image:url('/assets/decorations/m35-footer-cloud-right-original.webp');mask-image:linear-gradient(to left,#000 78%,transparent),linear-gradient(to bottom,transparent,#000 17%)}.m35-detail-lines{padding-left:16px}.m35-detail-lines li{display:flex;justify-content:space-between;gap:6px}
+@media(max-width:345px){.m35-main{--m35-edge:9px}.m35-link-card{gap:5px;padding-inline:5px}.m35-types .m35-glyph{width:17px;height:17px}.m35-types button{gap:3px}}
 /* M36 purchase detail */
 .m36-main{min-height:100dvh;min-width:0;gap:9px;padding:0 9px calc(12px + env(safe-area-inset-bottom));color:#44291b;background:radial-gradient(ellipse at 15% 11%,#f8e6d5,transparent 37%),#fdf5ec}
 .m36-head{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:7px;align-items:center;background:none;min-height:44px;padding:0 3px;isolation:isolate}
