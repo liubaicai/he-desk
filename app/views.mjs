@@ -869,7 +869,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const ownedOrigin=b&&!b.archived&&!b.deleted&&b.format!=='set'&&q.size===1&&recommendationReturnParams(q.getAll('fromOwnedRecommendation'),'owned');
  const fromOwnedRecommendation=ownedOrigin?'/books/recommendations?'+ownedOrigin:'';
  const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||fromGrowthBook||fromISBNRecommendation||fromOwnedRecommendation||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)||taskIntakeReturn(q)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
- const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':fromGrowthBook?'返回成长主题':fromISBNRecommendation?'返回本机 ISBN 查询':fromOwnedRecommendation?'返回家中推荐':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('decorations/m24-header-brand-original.webp','m24-brand')}${right||'<span></span>'}</header>`;
+ const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':fromGrowthBook?(fromGrowthBook.startsWith('/growth/timeline')?'返回成长回忆':'返回成长主题'):fromISBNRecommendation?'返回本机 ISBN 查询':fromOwnedRecommendation?'返回家中推荐':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('decorations/m24-header-brand-original.webp','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit,canExport});
  const stock=b.archived?'已归档':bookInventory(b),writable=canEdit&&!b.archived,key=encodeURIComponent(id);
@@ -1625,7 +1625,7 @@ function catalogDetail({id,url,canEdit}){
  const back=fromGrowthBook||fromWishlist||'/books/recommendations?'+backParams+(fromLocal?'#m28-lookup':'');
  const head=(action='')=>'<div class="m54-mast"><div class="m54-brand">'+img(A+'decorations/m54-original-wordmark.webp','小鲸成长屋','m54-wordmark')+
   '<b class="m54-live-brand">小鲸成长屋</b></div><span class="m54-mast-pill">推荐书目</span></div>'+
-  '<header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?'返回成长主题':fromWishlist?'返回想读清单':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1>'+action+'</header>';
+  '<header class="m54-head"><a href="'+tx(back)+'" aria-label="'+(fromGrowthBook?(fromGrowthBook.startsWith('/growth/timeline')?'返回成长回忆':'返回成长主题'):fromWishlist?'返回想读清单':'返回发现新书')+'">'+icon('back')+'</a><h1>书目详情</h1>'+action+'</header>';
  if(!e)return head()+blank('没有找到馆外书目',btn('返回发现新书',back,'primary'));
  const hits=related(e).filter(x=>x.rank>=2),ref=e.isbn||e.name,tag=e.tag;
  const matches=isbn?list('books').filter(x=>isbnKey(x.isbn)===isbn):[];
@@ -1797,9 +1797,16 @@ const exactGrowthBook=record=>{
 };
 function growthLinkedBookReturn(url,book,outside){
  const q=url.searchParams,keys=[...q.keys()];
- if(!book||book.archived||book.deleted||new Set(keys).size!==keys.length||
-  keys.some(k=>!['fromGrowthBook','nodeId','focus','fromGrowth','month','type','tag'].includes(k)))return '';
+ if(!book||book.archived||book.deleted||new Set(keys).size!==keys.length)return '';
  const recordId=q.get('fromGrowthBook'),tag=q.get('nodeId');
+ if(!q.has('nodeId')&&q.get('fromGrowth')==='timeline'){
+  if(keys.some(k=>!['fromGrowthBook','fromGrowth','month','type','tag','evidenceKind','evidenceId'].includes(k))||
+   q.get('evidenceKind')!=='reading'||q.get('evidenceId')!==recordId||!timelineAnchor('reading',recordId))return '';
+  const row=growthData().events.find(x=>x.kind==='reading'&&x.id===recordId),match=row&&exactGrowthBook(row);
+  if(!match||match.book.id!==book.id||match.outside!==outside)return '';
+  return timelineGroups([row],q,false).length?growthTimelineReturn(url):timelinePath(q);
+ }
+ if(keys.some(k=>!['fromGrowthBook','nodeId','focus','fromGrowth','month','type','tag'].includes(k)))return '';
  if(!/^[A-Za-z0-9_-]{1,160}$/.test(recordId||'')||!hasGrowthTheme(tag))return '';
  const focus=observationNodeFocus(q,tag);
  if(q.has('focus')&&!focus||q.has('fromGrowth')&&!growthTimelineReturn(url)||!q.has('fromGrowth')&&['month','type','tag'].some(k=>q.has(k)))return '';
@@ -2012,6 +2019,9 @@ function growthTimeline({url:u,canEdit}){
   const clock=isoDate(e.date)?`<time datetime="${tx(e.date)}">${Number(e.date.slice(5,7))}月${Number(e.date.slice(8))}日</time>`:'<span class="m33-no-date">日期未填</span>';
   const badge=read?'共读记录':'生活观察 · '+observationLabel(e.evidence);
   const nodeQ=new URLSearchParams(q);nodeQ.set('fromGrowth','timeline');
+  if(anchor){nodeQ.set('evidenceKind',e.kind);nodeQ.set('evidenceId',e.id);}
+  const bookQ=new URLSearchParams(nodeQ);if(read&&anchor)bookQ.set('fromGrowthBook',e.id);
+  const exactHref=exact?exact.href+(anchor?'?'+bookQ:''):'';
   const topic=read?e.growthFocus||e.tag:observationThemeChoice(e),theme=observationTheme(topic);
   if(theme?.observationFocus)nodeQ.set('focus',theme.observationFocus);
   const node=theme&&theme.tag===e.tag?growthNode(e.tag)+'?'+nodeQ:'';
@@ -2020,7 +2030,7 @@ function growthTimeline({url:u,canEdit}){
   <div class="m33-entry-body${thumb?'':' no-photo'}">${thumb?`<a href="${tx(href)}" class="m33-image" aria-label="${tx(title)}">${thumb}</a>`:''}
   <div class="m33-copy"><a href="${tx(href)}" class="m33-detail"><h3>${tx(title)}</h3>${arrow}</a>
   ${read?'<small class="m33-count">1 次共读</small>':''}${description?`<p>${tx(description)}</p>`:''}
-  ${node||exact?`<div class="m33-related">${node?`<a class="m33-related-node" href="${tx(node)}">${growthIcon(e.tag)}${tx(topic)}</a>`:''}${exact?`<a class="m33-related-book" href="${tx(exact.href)}">${icon('book-open')} 查看图书</a>`:''}</div>`:''}</div></div></article>`;
+  ${node||exact?`<div class="m33-related">${node?`<a class="m33-related-node" href="${tx(node)}">${growthIcon(e.tag)}${tx(topic)}</a>`:''}${exact?`<a class="m33-related-book" href="${tx(exactHref)}">${icon('book-open')} 查看图书</a>`:''}</div>`:''}</div></div></article>`;
  };
  const list=groups.length?groups.map(([key,events])=>`<section class="m33-group" data-m33-month="${key}" aria-label="${key?monthLabel(key):'日期未填'}">
  ${!month?`<h2>${key?monthLabel(key):'日期未填'}</h2>`:''}<div class="m33-rail">${events.map(row).join('')}</div></section>`).join(''):

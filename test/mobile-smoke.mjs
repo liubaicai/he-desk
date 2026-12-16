@@ -2651,7 +2651,10 @@ try{
  }
  await click('.m33-topics summary');
  await click('.m33-topic-options a[href*="tag=%E6%84%9F%E5%AE%98"]');await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"');
- assert.equal(await js('document.querySelector(".m33-related-book").getAttribute("href")'),'/catalog/books/'+edId);
+ await click('.m33-related-book');
+ await wait('location.pathname==='+JSON.stringify('/catalog/books/'+edId)+'&&document.querySelector(".m54-head a")?.getAttribute("aria-label")==="返回成长回忆"');
+ await click('.m54-head a');
+ await wait(activeMonth+' && new URL(location.href).searchParams.get("tag")==="感官"&&location.hash==="#growth-reading-growth-reading-2"');
  const observationAnchor33=await js('document.querySelector(".m33-observed").id');
  await click('.m33-observed .m33-badge');await wait('!!document.querySelector(".m32-read")');
  const observationViewPath=await js('location.pathname');
