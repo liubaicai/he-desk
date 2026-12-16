@@ -2361,6 +2361,8 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m52-empty-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.m52-empty-actions .btn{min-height:44px;border-radius:19px}
 @media(max-width:345px){.m52-row{gap:5px;grid-template-columns:minmax(86px,.78fr) minmax(0,1.22fr)}.m52-row small{font-size:10px}}
 
+[data-form=m48-restore] .line:has(input[name=reviewed]){min-height:44px;touch-action:manipulation;cursor:pointer}
+
 /* M49 · Actual account and active devices */
 .m49-head{display:flex;align-items:center;gap:3px;min-height:48px;padding:2px 12px 2px 1px;background:#fcf3ea;color:#2b526a}
 .m49-head a{display:grid;place-items:center;min-width:44px;min-height:44px;flex:none;text-decoration:none;color:#2d5168}.m49-head a svg{width:21px;height:21px;transform:scaleX(-1);stroke-width:2.4}.m49-head b{font-size:22px;color:inherit}.m49-head>img{margin-left:auto;width:min(33%,128px);height:29px;object-fit:contain}
