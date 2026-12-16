@@ -1731,7 +1731,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m36-refund-mark{display:grid;width:25px;height:25px;place-items:center;background:#fae1d8;color:#aa473c;border-radius:50%}.m36-refund-mark svg{width:16px;height:16px}
 .m36-refund-row>div:nth-child(2){font-size:clamp(11px,3.45vw,15px);overflow-wrap:anywhere;color:#372b25}.m36-refund-row b{color:#b44944;white-space:nowrap}.m36-refund-row small{display:block;color:#735d52;font-size:11px}
 .m36-refund-row.m34-refund-focus{border-color:#edb9a5;outline:1px solid #f1d0c0;background:#fff5ee}
-.m36-actions{display:flex;gap:4px;white-space:nowrap}.m36-actions .btn{padding:2px 5px;min-height:31px;border-radius:16px;font-size:11px}
+.m36-actions{display:flex;gap:4px;white-space:nowrap}.m36-actions .btn{padding:2px 5px;min-height:44px;min-width:44px;border-radius:16px;font-size:11px}
 .m36-actions svg,.m36-order-delete svg{width:15px;height:15px}.m36-actions .m36-correct{border-color:#87aebb;color:#326582;background:#f9f9f6}.m36-actions .m36-void{border-color:#e29b8b;color:#a63830;background:#fff1eb}
 .m36-add{display:flex;flex-wrap:wrap;align-content:center;gap:1px 5px;min-height:49px;font-size:19px;font-weight:890;background:linear-gradient(110deg,#4c839a,#3d687a);border-radius:16px;color:white}
 .m36-add small{display:block;flex-basis:100%;color:#fdf2e9;font-size:12px;line-height:1.2;text-align:center}
