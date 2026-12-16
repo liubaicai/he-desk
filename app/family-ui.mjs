@@ -230,7 +230,8 @@ function account(c){
  const u=userFlow.session.account,local=userFlow.session.mode==='local',admin=u?.role==='admin';
  const mark=k=>'<img class="icon" src="/assets/icons/'+k+'.svg" alt="">';
  const art=k=>'<img class="m49-prop" src="/assets/decorations/'+k+'.webp" alt="">';
- const illustration=!local&&!!u?.email&&u.email.length<=32;
+ const verified=!local&&!!u?.email,illustration=verified&&u.email.length<=32;
+ const loginState=verified?'<span class="m49-verified"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="m4.7 8.1 2 2 4.4-4.4" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>已验证</span>':'<span class="m49-verified is-neutral">'+(local?'本机使用':'未登录')+'</span>';
 
  const warning='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 4 2 19a1 1 0 0 0 1 1.5h18a1 1 0 0 0 1-1.5L14 4a2.3 2.3 0 0 0-4 0Z"/><path d="M12 9v4m0 3.8h.01"/></svg>';
  const group=(title,key,body)=>'<section class="m49-card"><h2>'+(key==='warning'?warning:mark(key))+title+'</h2>'+body+'</section>';
@@ -239,7 +240,7 @@ function account(c){
  const link=(title,url,key)=>'<a class="m49-link" href="'+url+'">'+mark(key)+title+mark('chevron-right')+'</a>';
  const nick=!local?'<details class="m49-details m49-nick"><summary>'+inviteIcon(invitePerson,'person')+'<strong>家长昵称</strong><span class="m49-value">'+tx(u?.nickname||'家长')+'</span>'+mark('chevron-right')+'</summary>'+
   form('nickname',field('nickname','家长昵称',u?.nickname,'maxlength="32" required')+'<p class="m49-hint" data-m49-nickname-status role="status" hidden></p>'+submit('保存昵称','tiny'),false,u?.id)+'</details>':'';
- return '<section class="m49-identity'+(illustration?' m49-identity-reference':!local&&u?.email?' m49-identity-wide':'')+'">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+emailLabel(u?.email||'无邮箱会话')+'</p><span class="m49-verified">'+(local?'本机使用':'已验证')+'</span></div>'+(illustration?'<img class="m49-original-art" src="/assets/decorations/m49-account-original.webp" alt="" width="287" height="226">':local?art('prop-whale-plush'):'')+'</section>'+
+ return '<section class="m49-identity'+(illustration?' m49-identity-reference':!local&&u?.email?' m49-identity-wide':'')+'">'+avatar()+'<div><h1>'+tx(u?.nickname||'家长')+'</h1><p>'+emailLabel(u?.email||'无邮箱会话')+'</p>'+loginState+'</div>'+(illustration?'<img class="m49-original-art" src="/assets/decorations/m49-account-original.webp" alt="" width="287" height="226">':local?art('prop-whale-plush'):'')+'</section>'+
  group('账号信息','observation',nick+row('登录邮箱',u?.email||'本机模式 · 无邮箱会话',!local?button('family-security','更换','tiny m49-email-change','change-email'):'')+
  '<a class="m49-link m49-household" href="/settings/family">'+mark('nav-growth-outline')+'<strong>所属家庭</strong><span class="m49-value">'+tx(u?.name||'未加入')+'</span>'+mark('chevron-right')+'</a>')+
  '<section class="m49-card" data-m49-devices tabindex="-1">'+accountDeviceContent(c)+'</section>'+

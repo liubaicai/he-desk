@@ -2462,6 +2462,9 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m49-identity>div{min-width:0}.m49-identity h1{font-size:21px;margin:0;color:#254453;overflow-wrap:anywhere}
 .m49-identity p{font-size:12px;margin:3px 0;color:#596d79;overflow-wrap:anywhere}
 .m49-verified,.m49-device-current{display:inline-block;border-radius:13px;padding:1px 5px;background:#e1efdf;color:#2d6549;font-weight:750;font-size:11px;white-space:nowrap}
+.m49-verified{display:inline-flex;align-items:center;gap:4px}
+.m49-verified svg{width:14px;height:14px;flex:none}
+.m49-verified.is-neutral{background:#e8eef0;color:#526976}
 .m49-prop{position:absolute;z-index:-1;right:-3px;bottom:0;width:63px}
 .m49-identity-reference{--m49-art-width:clamp(68px,24vw,102px);padding-right:calc(var(--m49-art-width) + 4px)}
 .m49-original-art{position:absolute;z-index:-1;right:0;bottom:0;width:var(--m49-art-width);height:auto;pointer-events:none}
