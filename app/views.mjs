@@ -66,7 +66,7 @@ function dataSettings(){
  const dateField=(label,key)=>'<label class="field">'+label+'<span class="m45-date-box"><span aria-hidden="true" data-m45-date-text="'+key+'">请选择日期</span>'+icon('chevron-down')+
   '<input type="date" name="'+key+'" aria-label="'+label+'"></span></label>';
  const band=(mark,title,subtitle,cls='')=>`<div class="data-band ${cls}"><i aria-hidden="true">${mark}</i><div><h2>${title}</h2><small>${subtitle}</small></div>${cls==='warm'?media('decorations/m45-export-recent-original.webp','m45-recent-art'):''}</div>`;
- return '<header class="m45-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>数据导出与备份</h1>'+media('brand/wordmark-zh-light.svg','m45-brand')+media('decorations/m45-export-shelf-original.webp','m45-shelf-art')+'</header>'+
+ return '<header class="m45-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>数据导出与备份</h1>'+img(A+'decorations/m45-wordmark-original.webp','小鲸成长屋','m45-brand')+media('decorations/m45-export-shelf-original.webp','m45-shelf-art')+'</header>'+
  card(band('↓','导出家庭数据','将小屋记录保存为本地文件','m45-band-export')+
  `<form class="data-form" data-form="export-records">
  <fieldset class="data-options"><legend class="visuallyhidden">导出格式</legend><span aria-hidden="true">导出格式</span><label><input type="radio" name="format" value="json" checked> JSON</label><label><input type="radio" name="format" value="csv"> CSV</label></fieldset>
