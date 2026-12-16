@@ -519,6 +519,14 @@ async function fetchMedia(){
   }):await loadMedia(current,ctl.signal);
   if(timedOut)throw Error(timeoutMessage);
   if(context!==current||mediaLoad!==ctl||userFlow.session!==session)return;
+  // Validate before queuing a later repaint, so malformed responses follow the
+  // existing retry path and cannot overwrite the last known good task state.
+  if(current.page.id==='M47'&&(!Array.isArray(x)||x.some(job=>typeof job?.id!=='string'||typeof job.status!=='string')))
+   throw Error('任务列表格式不正确');
+  if(current.page.id==='M13'&&(x?.id!==current.id||!Array.isArray(x.pins)||
+     x.pins.some(pin=>!/^\/api\/media\/[0-9a-f-]{36}\/preview$/.test(pin?.preview||''))||
+     x.events!=null&&(!Array.isArray(x.events)||x.events.some(event=>!event||typeof event!=='object'))))
+   throw Error('任务详情格式不正确');
   if(current.page.id==='M13'&&current.photoOperationReceipt?.session===session&&
      current.photoOperationReceipt.id===x.id&&x.type==='photo-check')delete current.photoOperationReceipt;
   if(current.page.id==='M47')current.taskSession=session;
