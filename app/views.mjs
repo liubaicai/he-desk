@@ -296,7 +296,7 @@ function garmentList({url:u,canEdit}){
 }
 
 export function garmentCaptureHeader(){
- return `<header class="apphead m10-head"><a href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a></header>`;
+ return `<header class="apphead m10-head"><a href="/today">${img(A+'decorations/m10-wordmark-original.webp','小鲸成长屋')}</a></header>`;
 }
 const captureIcon=n=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${({
  camera:'<rect x="2" y="6" width="20" height="15" rx="3"/><path d="m6 6 2-3h7l2 3"/><circle cx="12" cy="13" r="4"/>',

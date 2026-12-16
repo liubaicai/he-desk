@@ -612,7 +612,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 
 /* M10: capture steps and working photo board are native, not baked into the mockup. */
 .m10-head{min-height:35px;height:35px;padding:2px 15px;background:radial-gradient(ellipse at 53% 154%,#fcf4ec 52%,#faede1 53%);}
-.m10-head a{display:flex;align-items:center;gap:3px;color:#296e83;font-size:15px;font-weight:880}.m10-head img{width:38px;height:30px;object-fit:contain}
+.m10-head a{display:flex;align-items:center;gap:3px;color:#296e83;font-size:15px;font-weight:880}.m10-head img{display:block;width:clamp(105px,31vw,131px);height:30px;object-fit:contain}
 .m10-main{min-height:calc(100dvh - 35px);padding:3px 10px calc(14px + env(safe-area-inset-bottom));color:#54392c;gap:10px;background:linear-gradient(#fcf3eb,#fff8f1)}
 .m10-title{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:center;gap:4px;text-align:center}.m10-title h1{font-weight:900;font-size:clamp(19px,6.2vw,27px);white-space:nowrap}
 .m10-back.btn{min-height:44px;width:44px;font-size:25px;background:#f8ebdf;border-color:#f1e1d6}.m10-save.btn{min-height:44px;background:#e2edee;color:#336375;border-color:#dde9eb}
