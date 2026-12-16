@@ -397,7 +397,8 @@ function garmentEdit({id,url:u,canEdit,editor}){
  const shelf=!inventory||editDraft?wardrobeDraftSource(p):'';
  const e=inventory||item?.kind==='garments'?item:null;
  const savedRecord=!inventory&&one('garments',id);
- if(!e||!canEdit||savedRecord)return heading('确认这件衣服')+blank(!canEdit?'只读成员不能修改衣物':savedRecord?'这份草稿已入库':'这件衣物或草稿已不存在',savedRecord?btn('打开已有衣物',garmentEditorURL(true,id,p),'tiny'):shelf?btn('回草稿箱',m52DraftBack(shelf),'tiny'):btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny'));
+ if(!canEdit)return heading('确认这件衣服')+blank('只读成员不能修改衣物',btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny capture-return'));
+ if(!e||savedRecord)return heading('确认这件衣服')+blank(savedRecord?'这份草稿已入库':'这件衣物或草稿已不存在',savedRecord?btn('打开已有衣物',garmentEditorURL(true,id,p),'tiny capture-return'):shelf?btn('回草稿箱',m52DraftBack(shelf),'tiny capture-return'):btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny capture-return'));
  const purchased=list('purchases').find(x=>purchaseHas(x,'garments',id));
  const row={...e,...editor?.values};
  const side=p.get('side')==='back'?'back':'';
@@ -662,7 +663,8 @@ function bookEdit({id,url:u,canEdit=true}){
  const wishSource=fresh&&!shelf&&b?.wishlistId&&wishlistCheckContext(u.searchParams);
  const wishBack=wishSource&&wishSource.id===b.wishlistId?wishlistCheckReturn(u.searchParams):'';
  const back=fresh?(shelf?bookDraftShelfBack(shelf,id):wishBack||'/books/new?draftId='+encodeURIComponent(id)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
- if(!b||fresh&&b.kind!=='books'||!canEdit)return heading('确认图书信息')+blank('没有可编辑的图书',shelf?btn('返回草稿箱',bookDraftShelfBack(shelf)):btn('返回图书管理','/books'));
+ if(!canEdit)return heading('确认图书信息')+blank('只读成员不能编辑图书',btn('回书架','/bookshelf','capture-return'));
+ if(!b||fresh&&b.kind!=='books')return heading('确认图书信息')+blank('没有可编辑的图书',shelf?btn('返回草稿箱',bookDraftShelfBack(shelf),'capture-return'):btn('返回图书管理','/books','capture-return'));
  const logo=media('brand/wordmark-zh-light.svg','m23-brand-mark');
  const label=(title,ico,badge='')=>`${icon(ico)}<span>${title}</span>${badge?`<b>${tx(badge)}</b>`:''}${icon('chevron-down')}`;
  const more=(title,ico,body,badge='')=>`<details class="m23-group"><summary>${label(title,ico,badge)}</summary><div class="m23-detail-fields">${body}</div></details>`;
