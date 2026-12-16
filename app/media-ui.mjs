@@ -1,7 +1,7 @@
 import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack} from './asset-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
 import {tx,pic,one,list as records,deadlineSignal} from './store.mjs';
-import {garmentEditorURL} from './capture.mjs';
+import {captureURL,garmentEditorURL,garmentSlots} from './capture.mjs';
 import {bookDraftContinuationLink} from './books.mjs';
 import {wardrobeOriginURL} from './wardrobe.mjs';
 
@@ -212,9 +212,12 @@ function task(j,role,u){
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(book?'继续确认书目':j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
  const listBack=taskReturn(u,j),returnPath=listBack||taskDraftBack(u,j);
- const captureOrigin=u.searchParams.getAll('fromBookCapture');
- const draft=book&&j.type==='photo-check'&&j.targetAvailable&&captureOrigin.length===1&&captureOrigin[0]==='1'&&one('drafts',j.target);
- const captureBack=draft?.kind==='books'?bookDraftContinuationLink('/books/new?draftId='+id,u.searchParams,draft):'';
+ const captureOrigin=u.searchParams.getAll('fromBookCapture'),garmentOrigin=u.searchParams.getAll('fromGarmentCapture');
+ const draft=j.kind==='drafts'&&j.type==='photo-check'&&j.targetAvailable?one('drafts',j.target):null;
+ const captureBack=book&&draft?.kind==='books'&&captureOrigin.length===1&&captureOrigin[0]==='1'?
+  bookDraftContinuationLink('/books/new?draftId='+id,u.searchParams,draft):
+  !book&&draft?.kind==='garments'&&garmentOrigin.length===1&&garmentSlots.some(([slot])=>slot===garmentOrigin[0])?
+   captureURL(u.searchParams,{draftId:j.target,slot:garmentOrigin[0]}):'';
  return taskHeader(listBack||captureBack||returnPath||target||'/tasks')+
  `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>

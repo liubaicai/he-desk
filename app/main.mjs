@@ -3519,7 +3519,12 @@ async function draft(kind,extra={},step='review'){
      const j=await info('jobs',{type:'photo-check',kind:'drafts',target:d.id});
      if(current===context){
       const href='/tasks/'+encodeURIComponent(j.id);
-      go(kind==='books'?bookDraftContinuationLink(href+'?fromBookCapture=1',origin,d):wardrobeOriginURL(href,current.url.searchParams));
+      if(kind==='books')go(bookDraftContinuationLink(href+'?fromBookCapture=1',origin,d));
+      else{
+       const taskURL=new URL(wardrobeOriginURL(href,origin),current.url.origin);
+       taskURL.searchParams.set('fromGarmentCapture',c.slot);
+       go(taskURL.pathname+taskURL.search);
+      }
      }
     }catch(e){if(current===context){go(to);pop('草稿已保存。'+e.message);}}
     return;
