@@ -2781,3 +2781,8 @@
 ### M10 · 拍照三步按原稿只在步骤之间连线
 
 [320／360／390 宽的前后对照](mobile-garment-capture-steps-preview.jpg) · [拍照页原稿](../assets/design/mobile/pages/m10-garment-capture.png)。已保存的照片标出对应连线，后续未保存仍用原色；三宽保留原触区和正面／背面／标签切换，320 宽另用合成本机文件验证「选中但未保存」不提前标色，撤回不写原记录。
+
+
+### M21 · 封面照片恢复原稿的四角取景提示
+
+[320／360／390 宽的前后对照](mobile-book-cover-viewfinder-preview.jpg) · [录入图书原稿](../assets/design/mobile/pages/m21-book-capture.png)。白角仅画在封面预览上，不裁切或覆盖存储里的照片；放大仍显示同一张完整原图，不叠白角。版权页等补充资料保持原样；用合成草稿核对，没有写入。
