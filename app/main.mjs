@@ -2517,7 +2517,11 @@ async function click(e){
     const wasOpen=range.open;render(false);
     app.querySelector('#m34-q').value=query;
     const updated=app.querySelector('.m34-range');updated.open=wasOpen;
-    for(const [k,value] of Object.entries(dates))updated.querySelector('[name='+k+']').value=value;
+    for(const [k,value] of Object.entries(dates)){
+     const input=updated.querySelector('[name='+k+']');
+     input.value=value;
+     syncNativeMonth(input);
+    }
     app.querySelector('[data-m34-refresh-status]').textContent='已更新当前筛选的流水。';
     app.querySelector('[data-action=m34-refresh]').focus({preventScroll:true});
    }catch{if(active())status.textContent='没能读取最新流水，仍显示上次结果。可再试一次。';}
@@ -3986,9 +3990,9 @@ function syncM39TemporalField(input){
   if(label)label.textContent=readingDateText(input.value);
  }
 }
-function syncM05Month(input){
- if(input.name!=='month'||input.form?.dataset.form!=='spending-period')return;
- const label=input.form.querySelector('[data-m05-month]');
+function syncNativeMonth(input){
+ if(input.name!=='month')return;
+ const label=input.form?.querySelector('[data-native-month]');
  if(label)label.textContent=input.value?displaySetupMonth(input.value):'请选择月份';
 }
 function syncM17Date(input){
@@ -3998,7 +4002,7 @@ function syncM17Date(input){
 }
 document.addEventListener('change',e=>{
  syncM17Date(e.target);
- syncM05Month(e.target);
+ syncNativeMonth(e.target);
  syncM39TemporalField(e.target);
  const f=e.target.closest('[data-form=reading]');
  if(f&&e.target.name==='date'){const display=f.querySelector('[data-m30-date]');if(display)display.textContent=readingDateText(e.target.value);return;}
@@ -5605,7 +5609,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
  const input=e.target;
  syncM17Date(input);
- syncM05Month(input);
+ syncNativeMonth(input);
  syncM39TemporalField(input);
  if(input.form?.id==='m11-editor'&&input.name==='color'){
   const marker=input.form.querySelector('[data-m11-color]'),swatch=garmentColorSwatch(input.value);

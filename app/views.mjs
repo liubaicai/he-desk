@@ -22,6 +22,7 @@ export function childMeasurementDateField(value){
   '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
 }
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
+const nativeMonthField=(label,accessible,value)=>`<label class="field">${tx(label)}<span class="native-month-picker"><span data-native-month aria-hidden="true">${value?tx(displaySetupMonth(value)):'请选择月份'}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="${tx(accessible)}" value="${tx(value)}"></span></label>`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
 const sampleGarmentPhoto=src=>typeof src==='string'&&src.startsWith(A+'samples/garments/');
@@ -1773,7 +1774,7 @@ function growthTimeline({url:u,canEdit}){
  <div><p>${media('decorations/decoration-whale.svg')}小鲸成长屋</p><h1>成长回忆</h1></div>${bookArt}</header>`;
  const choices=`<div class="m33-tools">
  <details class="m33-month"><summary>${m29Glyph('date')}<span>${monthLabel(month)}</span>${icon('chevron-down')}</summary>
- <form data-form="growth-month" class="m33-time-pick">${field('选择月份','month',month,'month')}<button class="btn" type="submit">查看</button>
+ <form data-form="growth-month" class="m33-time-pick">${nativeMonthField('选择月份','成长回忆月份',month)}<button class="btn" type="submit">查看</button>
  ${month?btn('所有月份',refine('month',''),'m33-clear-month'):''}</form></details>
  <details class="m33-topics"><summary>${media('decorations/decoration-leaf.svg')}${tx(tag||'主题筛选')}${icon('chevron-down')}</summary>
  <div class="m33-topic-options">${['',...growthThemes].map(t=>`<a href="${tx(refine('tag',t))}"${t===tag?' aria-current="true"':''}>${tx(t||'全部主题')}</a>`).join('')}</div></details></div>
@@ -1849,7 +1850,7 @@ function spending({url:u,canEdit,canExport=canEdit}){
  <div class="m05-controls"><details class="m05-period"><summary class="btn tiny">${calendarMark}${shortPeriod} ▾</summary>
  <form data-form="spending-period" class="m05-period-fields">
  ${select('查看范围','period',Object.entries(spendPeriods),period)}
- <label class="field">月份<span class="m05-month-picker"><span data-m05-month aria-hidden="true">${tx(displaySetupMonth(month))}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="账本月份" value="${tx(month)}"></span></label>
+ ${nativeMonthField('月份','账本月份',month)}
  ${field('年份','year',year,'number','min="1" max="9999" step="1" inputmode="numeric"')}
  <button type="submit" class="btn primary tiny">查看</button></form></details>
  <div class="m05-cats" aria-label="花费分类">${['全部',...ledgerCategories].map((label,i)=>{const p=new URLSearchParams(q);if(i)p.set('category',label);else p.delete('category');const on=i?label===category:!category;return `<a class="chip${on?' on':''}" href="${tx(queryPath('/spending',p))}"${on?' aria-current="true"':''}>${label}</a>`;}).join('')}</div></div>`+
@@ -1905,7 +1906,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
 
  const range=`<details class="m34-range"${f.invalid?' open':''}><summary>${m29Glyph('date')}${tx(f.invalid?'核对日期':dateText)}${icon('chevron-down')}</summary>
   <form data-form="m34-dates" class="m34-date-form">
-   ${field('按月查看','month',month,'month')}<button type="submit" name="op" value="month" class="btn">查看所选月份</button>
+   ${nativeMonthField('按月查看','流水月份',month)}<button type="submit" name="op" value="month" class="btn">查看所选月份</button>
    <div class="m34-date-pair">${field('起始日','from',f.from,'date')}${field('截止日','to',f.to,'date')}</div>
    <button type="submit" name="op" value="range" class="btn">查看日期范围</button>
    ${btn('全部日期',set({from:'',to:''}),'tiny')}
