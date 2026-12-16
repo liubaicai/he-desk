@@ -1682,6 +1682,16 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 [data-scale=large] .m33-entry-head>a{min-width:0;white-space:normal}
 [data-scale=large] .m33-footer .m33-add{font-size:20px}
 
+[data-scale=large] .m32-read h2{font-size:24px}
+[data-scale=large] .m32-read .m04-observation-notes{font-size:17px;line-height:1.5}
+[data-scale=large] .m32-read-meta,[data-scale=large] .m32-read-meta a,[data-scale=large] .m32-observation-tip{font-size:15px}
+[data-scale=large] .m32-read-meta a{min-height:44px}
+[data-scale=large] .m32-caption,[data-scale=large] .m32-line>label,[data-scale=large] .m32-date>span{font-size:16px}
+[data-scale=large] .m32-choice{grid-template-columns:minmax(0,1fr)}
+[data-scale=large] .m32-choice label span{font-size:16px}
+[data-scale=large] .m32-event textarea{line-height:1.45;min-height:98px;padding-bottom:7px}
+[data-scale=large] .m32-event [data-m32-count]{position:static;justify-self:end;background:none;padding:2px 2px 0;font-size:12px}
+
 /* M34 · signed purchase and refund rows, aligned with the paper mobile design. */
 .m34-main{padding:0 12px calc(86px + env(safe-area-inset-bottom));gap:9px;min-height:100dvh;min-width:0;background:radial-gradient(ellipse at 13% 17%,#f7e6d6,transparent 42%),#fdf4eb;color:#3c413f}
 .m34-head{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;text-align:center;min-height:53px;background:none;padding:4px 0 0;isolation:isolate}
