@@ -1026,7 +1026,7 @@ main.m18-main{min-height:100svh;gap:11px;padding:8px 10px calc(15px + env(safe-a
 .m18-head>span img{width:34px;height:24px;object-fit:contain}.m18-head>span small{background:#ffdcca;color:#995c43;border-radius:12px;padding:0 6px;font-weight:760}
 .m18-head .m18-back{position:absolute;left:3px;top:4px;width:35px;min-height:32px;padding:0;border-radius:50%;border-color:#fbecdf;background:#fff4e8;box-shadow:0 2px 4px #b5795625}
 .m18-hero{position:relative;isolation:isolate;padding:0 10px 0;min-height:139px;display:grid;justify-items:start;align-content:start;gap:5px}
-.m18-hero h1{font-size:clamp(22px,6vw,27px);line-height:1.25;font-weight:920;padding-bottom:8px;background:radial-gradient(ellipse at 50% -8%,transparent 56%,#f6b495 65%,#f6b495 85%,transparent 95%) 4px bottom/75px 7px no-repeat}
+.m18-hero h1{font-size:clamp(22px,6vw,27px);line-height:1.25;font-weight:920;padding-bottom:8px;background:url('/assets/decorations/m18-hero-stroke-original.webp') 4px bottom/75px 9px no-repeat}
 .m18-house{position:absolute;z-index:-1;width:49%;height:auto;right:-1%;top:-13px;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 9%),linear-gradient(to bottom,transparent,#000 9%,#000 87%,transparent);mask-composite:intersect}
 .m18-hero>.m18-sky{position:absolute;left:36%;top:12%;width:19%;height:37%}
 .m18-city{display:inline-flex;align-items:center;max-width:57%;min-height:28px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:0;border-radius:21px;background:#e7eff1;color:#3e7184;padding:4px 10px;font-size:12px;font-weight:750}
@@ -1044,7 +1044,7 @@ main.m18-main{min-height:100svh;gap:11px;padding:8px 10px calc(15px + env(safe-a
 .m18-no-hours a,.m18-caption a{color:#316f85;text-decoration:underline;text-underline-offset:.15em}
 .m18-fields{min-width:0;border:0;padding:0;margin:0;display:grid;gap:7px}
 .m18-outing{display:grid;gap:5px;padding:8px 9px 10px;border-radius:18px;background:linear-gradient(117deg,#fff7ee,#f9e9dc);border:1px solid #fff6ec;box-shadow:0 3px 6px #b9835830}
-.m18-outing h2{font-size:21px;font-weight:870;margin:0 0 2px 6px;color:#35424f;padding-bottom:7px;background:radial-gradient(ellipse at 50% -9%,transparent 53%,#f0b895 65%,#f0b895 80%,transparent 95%) 30px bottom/77px 7px no-repeat}
+.m18-outing h2{font-size:21px;font-weight:870;margin:0 0 2px 6px;color:#35424f;padding-bottom:7px;background:url('/assets/decorations/m18-outing-stroke-original.webp') 50px bottom/77px 8px no-repeat}
 .m18-outing h2{display:flex;align-items:center;gap:7px}
 .m18-outing-art{display:inline-block;width:30px;height:30px;flex:none;background:url('/assets/decorations/m18-outing-original.webp') left top/100% 500% no-repeat}
 .m18-outing h2 .m18-outing-art{width:43px;height:43px}
