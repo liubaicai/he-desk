@@ -747,6 +747,13 @@ function catalogCopyReturn(params,book){
  if(discovery)q.set('fromRecommendation',String(discovery));
  return '/catalog/books/'+encodeURIComponent(id)+(q.size?'?'+q:'');
 }
+function readingCoverReturn(params,book){
+ const histories=params.getAll('readingCoverHistory'),ids=params.getAll('readingCoverRow');
+ if(!book||book.archived||histories.length!==1||ids.length!==1||histories[0].length>1400||!readingRowAnchor(ids[0]))return '';
+ const read=one('reading',ids[0]);
+ if(!read||read.bookId!==book.id||read.editionId)return '';
+ return readingHistoryReturn(histories[0],read.id);
+}
 function bookDetail({id,url:u,canEdit=true,canExport}){
  const q=u.searchParams,b=historicalBook(id);
  const originSet=one('books',q.get('setId'));
@@ -754,8 +761,9 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
  const fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
  const fromPurchase=canEdit&&b&&!b.archived?purchaseInventoryContext(u,'books',id):null;
- const back=fromAssets||fromPurchase?.href||fromBackfill||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
- const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
+ const fromReading=readingCoverReturn(q,b);
+ const back=fromAssets||fromPurchase?.href||fromBackfill||fromReading||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':fromReading?'返回共读记录':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit,canExport});
  const stock=b.archived?'已归档':bookInventory(b),writable=canEdit&&!b.archived,key=encodeURIComponent(id);
@@ -919,7 +927,7 @@ function bookReadingHistory({url:u,canEdit=true}){
   const mood=r.mood||'喜好未记录',minutes=typeof r.minutes==='number'&&Number.isFinite(r.minutes)&&r.minutes>0?r.minutes+'分钟':'未记录';
   const portrait=photo||`<span class="m29-cover m29-fallback">${icon('book-closed')}<small>封面未记录</small></span>`;
   // Keep historical details without assuming an ISBN that was not recorded.
-  const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
+  const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}?${tx(new URLSearchParams({readingCoverHistory:history,readingCoverRow:r.id}))}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
   const anchor=readingRowAnchor(r.id);
   return `<article class="item m29-item"${anchor?' id="'+anchor+'"':''}>${cover}<a class="m29-entry" href="${tx(to)}">
    <div class="m29-title"><h3>《${tx(title)}》</h3>${observationTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
