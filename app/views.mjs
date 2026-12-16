@@ -664,14 +664,15 @@ function bookEdit({id,url:u,canEdit=true}){
  <input name="linkedCopy" type="checkbox" value="${tx(x.id)}" ${linked.has(x.id)?'checked':''}><span>${tx(x.name)}<small>${tx([x.position,x.author,x.edition,x.isbn,x.id.slice(-6)].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p>目前没有可关联的已登记单册。</p>'}</div></details>`:
  b.members?.length?`<p>已登记 ${b.members.length} 个册目，${btn('到套装详情管理册目',back,'tiny')}</p>`:'';
  const provenance=fresh?`<div class="m23-source">${btn('更正 ISBN 或补拍资料',bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),qs,b),'tiny')}${btn('核对候选版本',bookDraftEvidenceURL(pathForDraft(id,'matches'),qs,b),'tiny')}${b.editionNeedsReview?'<p>旧版资料待复核，请核对字段和封面。</p>':''}</div>`:'';
+ const basicLabel=(asset,title,required=false)=>`<span class="m23-basic-label">${icon(asset)}<span>${title}${required?'<sup aria-hidden="true">*</sup>':''}</span></span>`;
  return `<div class="m23-mast" aria-hidden="true">${media('decorations/m23-editor-house-original.webp','m23-lamp')}${logo}${media('decorations/m23-editor-shelf-original.webp','m23-pothos')}</div>
  <header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':wishBack?'返回想读清单':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
  <section class="m23-cover-hero">${img(b.photo,b.name,'m23-cover')||`<div class="m23-cover m23-cover-empty">${icon('book-closed')}<small>暂无封面</small></div>`}<div class="m23-hero-name"><span>${tx(viaMatch)}</span><h2>${tx(title)}</h2></div>${media('backgrounds/bg-book-editor-original-reader.webp','m23-plush')}</section>
  <form id="m23-editor" class="m23-form" data-form="book" data-id="${tx(id)}" data-draft="${fresh?'yes':'no'}" data-rev="${b._rev??(b.demo?0:1)}">
  <section class="m23-basics"><h2>${icon('book-open')} 基本信息</h2><div class="m23-basics-fields">
- ${field('书名','name',fresh&&b.name==='新图书'&&!b.editionSelection&&!b.editorNameEntered?'':b.name,'text','required maxlength="160" placeholder="请输入书名"')}${field('作者','author',b.author,'text','maxlength="160" placeholder="未知"')}
- ${select('语言','language',values(b.language,['中文','英文','双语','其他']),b.language||'')}${select('形式','medium',values(b.medium,['精装绘本','平装','纸板书','翻翻书','其他']),b.medium||'')}
- <fieldset class="m23-type"><legend>类型</legend>${choices('format',[['single','单册'],['set','套装']],format)}</fieldset>
+ ${field(basicLabel('book-open','书名',true),'name',fresh&&b.name==='新图书'&&!b.editionSelection&&!b.editorNameEntered?'':b.name,'text','required maxlength="160" placeholder="请输入书名"')}${field(basicLabel('user','作者'),'author',b.author,'text','maxlength="160" placeholder="未知"')}
+ ${select(basicLabel('language','语言'),'language',values(b.language,['中文','英文','双语','其他']),b.language||'')}${select(basicLabel('layers','形式'),'medium',values(b.medium,['精装绘本','平装','纸板书','翻翻书','其他']),b.medium||'')}
+ <fieldset class="m23-type"><legend>${basicLabel('book-set','类型')}</legend>${choices('format',[['single','单册'],['set','套装']],format)}</fieldset>
  <div class="m23-set" ${format==='set'?'':'hidden'}>${field('套装总册数','setCount',b.setCount,'number','min="1" max="999" placeholder="未知"')}${setInputs}</div></div></section>
  ${more('版本与译者','book-open',field('译者','translator',b.translator)+field('出版社','publisher',b.publisher)+field('版次','edition',b.edition)+field('ISBN（选填）','isbn',b.isbn,'text','maxlength="36"')+provenance,b.publisher&&b.isbn?'':'待完善')}
  ${more('主题与适龄参考','nav-growth-active',select('成长主题','tag',[['','未知'],...new Set([...(b.tag?[b.tag]:[]),...themes])],b.tag||'')+
