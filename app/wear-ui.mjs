@@ -57,7 +57,7 @@ export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
  const edit=fresh&&canEdit||x&&canEdit&&q.get('mode')==='edit';
  const outfitList=o&&(!x||x.sourceOutfitId===o.id)?outfitListOrigin(u):'';
  const root=wearPath({source:ofilter,garment:gfilter,archiveScope:archiveReturn.token,outfitList}),search=new URL(root,u).search,create=wearPath({source:ofilter,garment:gfilter,create:true,outfitList});
- const detail=(id,edit=false)=>'/wear-logs/'+encodeURIComponent(id)+search+(edit?(search?'&':'?')+'mode=edit':'');
+ const detail=(id,edit=false)=>'/wear-logs/'+encodeURIComponent(id)+search+(edit?(search?'&':'?')+'mode=edit':'')+'#wear-detail';
  const rows=list('wear').filter(v=>(!gfilter||v.garmentIds?.includes(gfilter))&&(!ofilter||v.sourceOutfitId===ofilter)).sort(ordered);
  const backLabel=m15Icon('back')+'<span class="visuallyhidden">返回</span>';
  const back=archiveReturn.returnPath?link(backLabel,id||fresh?root:archiveReturn.returnPath,'btn m17-back'):
@@ -93,7 +93,7 @@ export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
  const prior=new Set(Array.isArray(x?.laundryGarmentIds)?x.laundryGarmentIds:[]);
  const headLine=x?shortDate(x.date)+(edit?' · 编辑记录':' · '+(x.name||'穿着详情')):'记录今天的穿着';
  const intro='<section class="m17-card">'+
-  '<div class="m17-wood">'+icon(edit?'edit':'info')+'<h2>'+tx(headLine)+'</h2>'+
+  '<div class="m17-wood">'+icon(edit?'edit':'info')+'<h2'+(x?' id="wear-detail" tabindex="-1"':'')+'>'+tx(headLine)+'</h2>'+
   (x&&!edit&&canEdit?link('编辑',detail(x.id,true),'btn tiny m17-edit'):'')+'</div>'+
   '<div class="m17-outfit" role="group" aria-label="实际穿着与场景">'+thumbDeck(picks)+sceneView(model)+'</div>';
  const current=normalize(model.feedback);
