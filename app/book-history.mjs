@@ -32,6 +32,11 @@ export function bookEditReadingReturn(q,bookId,getBook){
    !(editor.format==='set'?(editor.members||[]).some(m=>m?.bookId===bookId):id===bookId))return '';
  return '/books/'+encodeURIComponent(id)+'/edit';
 }
+export function bookShelfReadingReturn(q){
+ const marker=q.getAll('fromShelf');
+ if(marker.length!==1||marker[0]!=='1')return '';
+ return booksURL('/bookshelf',q,{batch:''});
+}
 // Only a current link between a real set and the exact selected copy can supply a return.
 export function bookSetReadingReturn(q,bookId,getBook){
  if(!bookId||q.getAll('bookId').length!==1||q.get('bookId')!==bookId||q.getAll('fromSet').length!==1)return '';

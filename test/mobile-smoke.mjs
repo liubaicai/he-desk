@@ -2481,7 +2481,8 @@ try{
  assert(bad.includes(shelfOrigin+unknownPhoto),'failed-cover fixture must encounter an actual resource error');
  assert.equal(await js('document.querySelector(`#shelf-book-shelf-2 .m03-cover-title`).textContent.trim()'),'书架验收第 2 本');
  assert(await js('!!document.querySelector(".m03-book").querySelector(".loan")'));
- assert.equal(await js('document.querySelector(".m03-reading a").getAttribute("href")'),'/reading-logs/new?bookId=shelf-2');
+ assert.equal(await js('new URL(document.querySelector(".m03-reading a").href).searchParams.get("bookId")'),'shelf-2');
+ assert.equal(await js('new URL(document.querySelector(".m03-reading a").href).searchParams.get("fromShelf")'),'1');
  assert(await js('document.querySelector(".m03-read-info").textContent.includes("已共读 1 次")'));
  assert(await js('document.querySelector("#shelf-book-shelf-2 .m03-state.liked").textContent==="喜欢"&&document.querySelector(".m03-reading-like").textContent==="喜欢"'));
  await click('.m03-pager a');await wait('new URL(location.href).searchParams.get("page")==="2" && document.querySelectorAll(".m03-book").length===1');

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | M01 今日小屋 | [原稿](../assets/design/mobile/01-today.png) | [M01 今日小屋与共用导航：首轮已核对，未判 1:1](mobile-home-preview.jpg) |
 | M02 3D 试穿舞台 | [原稿](../assets/design/mobile/02-wardrobe-try-on.png) | [较早的二维控件片段](mobile-try-on-controls-preview.jpg)；不作为当前人物或试穿效果验收。 |
-| M03 宝贝书架 | [原稿](../assets/design/mobile/03-bookshelf.png) | [三宽演示封面去除叠字](mobile-bookshelf-demo-title-layer-preview.jpg)；[共享组：M03/M02：超长名称不再撑宽手机版](mobile-long-name-layout-preview.jpg)；[M03 宝贝书架：双层实物布局已核对，未判 1:1](mobile-bookshelf-preview.jpg) |
+| M03 宝贝书架 | [原稿](../assets/design/mobile/03-bookshelf.png) | [三宽演示封面去除叠字](mobile-bookshelf-demo-title-layer-preview.jpg)；[共享组：M03/M02：超长名称不再撑宽手机版](mobile-long-name-layout-preview.jpg)；[M03 宝贝书架：双层实物布局已核对，未判 1:1](mobile-bookshelf-preview.jpg)  [共读返回原书架](mobile-bookshelf-reading-return-preview.jpg)。 |
 | M04 成长树 | [原稿](../assets/design/mobile/04-growth-tree.png) | [标题原稿叶片三宽对照](mobile-growth-title-leaves-original-preview.jpg)；[M04：同日共读与观察长标题，在大字模式仍可打开各自记录](mobile-growth-large-type-long-evidence-preview.jpg)；[M04 成长树及关联观察：首轮已核对，未判 1:1](mobile-growth-preview.jpg) |
 | M05 花费概览 | [原稿](../assets/design/mobile/05-spending.png) | [净投入原稿光线三宽对照](mobile-ledger-net-original-rays-preview.jpg)；[月账本最近购买日期对照](mobile-ledger-month-date-preview.jpg)；[筛选月份中文对照](mobile-ledger-month-picker-zh-preview.jpg)；[M05：正占比圆环按设计在两段直接标示](mobile-spending-matched-ring-preview.jpg)；[M05 花费概览：首轮已核对，未判 1:1](mobile-spending-preview.jpg) |
 | M06 家长登录 | [原稿](../assets/design/mobile/pages/m06-login.png) | [M06 · 登录页顶栏恢复原画右上角的绿植](mobile-login-top-leaves-review.jpg) |
