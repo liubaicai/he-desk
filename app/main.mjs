@@ -4913,7 +4913,7 @@ async function submitted(e){
    if(!recovered){
     try{
      const household=householdReadScope(session);
-     const r=await fetch('/api/records/child/profile',{method:'POST',headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify(payload)});
+     const r=await fetch('/api/records/child/profile',{method:'POST',signal:deadlineSignal(8000),headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify(payload)});
      const result=await r.json();
      if(!r.ok){if(r.status===422&&!correction)delete f.dataset.intent;throw Object.assign(Error(result.error||'未能保存'),{status:r.status});}
     }catch(error){

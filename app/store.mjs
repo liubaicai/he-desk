@@ -158,9 +158,14 @@ export async function profileReadback({scope,before,fields},active){
 }
 export async function measurementReadback({scope,before,attempt},active,matches=()=>true){
  const current=live,settings=current.settings;
- const r=await fetch('/api/records/child/profile',{cache:'no-store',headers:{'x-he-measurement-scope':scope}});
- if(!r.ok)throw Error('暂未核对到原测量。当前输入仍保留，没有重新提交。');
- const result=await r.json();
+ const message='暂未核对到原测量。当前输入仍保留，没有重新提交。';
+ let result;
+ try{
+  const r=await fetch('/api/records/child/profile',{cache:'no-store',headers:{'x-he-measurement-scope':scope},signal:deadlineSignal(5000)});
+  if(!r.ok)throw Error(message);
+  result=await r.json();
+  if(!result||!Array.isArray(result.history))throw Error(message);
+ }catch{throw Error(message);}
  if(live!==current||current.settings!==settings||!active()||result.id!==before.id)throw Error('小屋或宝宝资料已变化，没有重新提交。');
  const oldRow=before.history.find(x=>x.id===attempt.id),newRow=result.history?.find(x=>x.id===attempt.id);
  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
