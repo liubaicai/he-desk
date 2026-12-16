@@ -1082,7 +1082,7 @@ main.m19-main{min-height:100svh;gap:10px;padding:8px 8px calc(12px + env(safe-ar
 
 /* M20 · native mobile book inventory */
 main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 55% 19%,#fff8ed,#faeee3);color:#234b5a}
-.m20-brand{position:relative;height:43px;display:grid;place-items:center;isolation:isolate}.m20-brand a{display:inline-flex;align-items:center;gap:4px;border-radius:0 0 15px 15px;background:#fff8ef;padding:2px 9px;min-height:26px;box-shadow:0 1px 3px #9b6b431e;font-size:13px}.m20-brand a img{width:31px;height:20px;object-fit:contain}
+.m20-brand{position:relative;height:43px;display:grid;place-items:center;isolation:isolate}.m20-brand a{display:grid;place-items:center;position:relative;align-self:start;min-height:39px}.m20-brand .m20-origin-wordmark{width:clamp(132px,40vw,158px);height:auto;display:block;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);pointer-events:none}
 .m20-head{display:grid;align-items:center;grid-template-columns:37px minmax(0,1fr) auto;gap:6px;padding:0 13px}
 .m20-head h1{font-size:clamp(22px,6.5vw,28px);font-weight:920;line-height:1.12}.m20-head .btn{min-height:32px;padding:3px 10px;border-radius:21px;font-size:13px}.m20-head .m20-back{width:35px;background:#fff6ef;padding:0;border-color:#f3e3d6;box-shadow:0 2px 4px #a477482b}
 .m20-main .search{margin:0 13px;min-height:37px;background:#f9f2ed;border-color:#e9d8ca;box-shadow:0 2px 4px #ad7f5e20}.m20-main .search input{padding:6px 0}
