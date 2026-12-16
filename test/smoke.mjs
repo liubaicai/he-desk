@@ -1,3 +1,4 @@
+import {assetRecordSource,readingAssetBack} from '../app/asset-origin.mjs';
 import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
@@ -989,6 +990,19 @@ test('mobile fixed action dock follows visual occlusion without moving for zoom,
  assert.equal(keyboardDockGap({...rect,editing:false}),0);
  assert.equal(keyboardDockGap({...rect,layout:480,offset:0}),0);
  assert.equal(keyboardDockGap({...rect,visible:674,offset:0}),0);
+});
+
+test('a reading asset return keeps the exact current photo and the visible photo list',()=>{
+ const assets=new URL('https://synthetic.invalid/settings/assets?type=photo&ownerId=reading-id&ownerKind=reading&manage=1');
+ const correct='/settings/assets?type=photo&ownerId=reading-id&ownerKind=reading#asset-photo-synthetic-photo';
+ const record=new URL(assetRecordSource('/reading-logs/reading-id?mode=view',assets,'synthetic-photo'),'https://synthetic.invalid');
+ assert.equal(record.searchParams.get('mode'),'view');
+ assert.equal(readingAssetBack(record.searchParams,{photo:'/api/media/synthetic-photo/preview'}),correct);
+ assert.equal(readingAssetBack(record.searchParams,{photo:'/api/media/different-photo/preview'}),'');
+ assert.equal(readingAssetBack(record.searchParams,{photo:'/api/media/synthetic-photo/source'}),'');
+ assert.equal(readingAssetBack(record.searchParams,null),'');
+ const wrongTab=new URLSearchParams(record.searchParams);wrongTab.set('assetFrom',correct.replace('type=photo','type=avatar'));
+ assert.equal(readingAssetBack(wrongTab,{photo:'/api/media/synthetic-photo/preview'}),'');
 });
 
 test('explicit shelf return keeps allowed filters and uses no nested redirect or private action parameters',()=>{

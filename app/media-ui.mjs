@@ -49,6 +49,7 @@ function assetLink(o){
   const active=one('garments',o.id),archived=!active&&records('garments',{archive:true}).some(row=>row.id===o.id);
   return active||archived?'/wardrobe/items/'+id+(archived?'?from=archive':''):null;
  }
+ if(o.kind==='reading')return one('reading',o.id)?'/reading-logs/'+id+'?mode=view':null;
  return Object.hasOwn(assetKindsURL,o.kind)?assetKindsURL[o.kind]+id:o.kind==='observations'?'/growth/observations/'+id:null;
 }
 function assets(list,u){

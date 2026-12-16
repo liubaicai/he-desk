@@ -1,4 +1,4 @@
-import {assetBack} from './asset-origin.mjs';
+import {assetBack,readingAssetBack} from './asset-origin.mjs';
 import {taskIntakeReturn} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
 import {displaySetupMonth,setupNativeMonth,setupNativeDate} from './family-ui.mjs';
@@ -1573,8 +1573,8 @@ const m30Symbol=(name)=>{
  const paths={clock:'<path d="M6 3h12M6 21h12M7 3v4c0 3 3 3 5 5-2 2-5 2-5 5v4m10-18v4c0 3-3 3-5 5 2 2 5 2 5 5v4"/>',pencil:'<path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/>',save:'<path d="M4 3h14l3 3v15H3V3h1Zm4 0v6h8V3M7 21v-7h10v7"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>'};
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
 };
-function reading({id,url:u,canEdit=true}){
- const r=one('reading',id),q=u.searchParams;
+function reading({id,url:u,canEdit=true,canExport=false}){
+ const r=one('reading',id),q=u.searchParams,fromAssets=canExport?readingAssetBack(q,r):'';
  const books=list('books').filter(b=>b.format!=='set'),editions=list('editions');
  const selected=readingSelection(q,[...books,...list('books',{archive:true})],[...editions,...list('editions',{archive:true})]);
  const target=r?(r.editionId?editions.find(x=>x.id===r.editionId):historicalBook(r.bookId)):selected.book||selected.catalog;
@@ -1588,8 +1588,8 @@ function reading({id,url:u,canEdit=true}){
   recommendationReadReturn(q.getAll('fromRecommendation')):'';
  const fromSet=originBook&&bookSetReadingReturn(q,originBook,key=>one('books',key));
  const fromShelf=!id&&u.pathname==='/reading-logs/new'?shelfEntryReturn(q):'';
- const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromSet||fromCatalog||fromToday||fromRecommendation||fromShelf||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
- const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
+ const back=fromAssets||growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromSet||fromCatalog||fromToday||fromRecommendation||fromShelf||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':'返回'}">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
  const source=known||(r?.editionId?'borrowed':r?'owned':requested&&Object.hasOwn(readingSources,requested)?requested:externalRoute?'':'owned');
