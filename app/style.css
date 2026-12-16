@@ -2510,6 +2510,8 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m52-branch{left:-10px;top:0;width:clamp(65px,24vw,102px)}
 .m52-shelf{right:-9px;top:14px;width:clamp(92px,31vw,130px)}
 .m52-hero{display:flex;align-items:center;gap:7px;padding:5px 7px;color:#664c3c}
+.m52-hero:after{content:"";width:clamp(38px,18vw,77px);height:15px;flex:none;margin-inline-start:auto;background:url("/assets/decorations/m52-drafts-wave-original.webp") center/contain no-repeat;pointer-events:none}
+.m52-next .icon{width:14px;height:14px;filter:brightness(0) invert(1);margin:0;flex:none;pointer-events:none}
 .m52-hero>.icon{width:19px;height:19px;flex:none}.m52-hero h2{font-size:14px;margin:0}.m52-hero p{font-size:12px;margin:2px 0;color:#607482}
 .m52-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .m52-tabs a{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;font-size:14px;font-weight:750;text-decoration:none;background:#f4e5d8;color:#5e493b;border-radius:21px}
