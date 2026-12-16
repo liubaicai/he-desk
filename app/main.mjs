@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2199,14 +2199,26 @@ async function click(e){
    break;
   }
   case 'm36-order-delete':{
-   const before=context,x=one('purchases',v);
-   if(!x||b.disabled||userFlow.session.account?.role==='viewer')return;
+   const before=context,session=userFlow.session,x=one('purchases',v);
+   if(before.page?.id!=='M36'||before.id!==v||!x||b.disabled||before.m36Delete||session.account?.role==='viewer')return;
    const n=refundHistory(x).length;
    if(!confirm('确认删除购买'+(n?'和全部 '+n+' 笔退款':'')+'？将从统计移除，但保留库存及阅读记录。'))return;
-   b.disabled=true;
-   try{await remove('purchases',x,{optimistic:true});if(before===context)go(transactionReturn(before.url)||overviewPurchaseBack(before.url)||'/spending/transactions');}
-   catch(e){if(before===context)pop(e.message);}
-   finally{if(b.isConnected)b.disabled=false;}
+   const attempt={id:v,rev:baseRev(x),demo:!!x.demo,session,scope:JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home])};
+   const active=()=>before===context&&session===userFlow.session;
+   before.m36Delete=attempt;b.disabled=true;
+   reportPurchaseDelete('正在删除这笔购买，请稍等。');
+   try{
+    await remove('purchases',x,{optimistic:true,signal:AbortSignal.timeout(8000)});
+    if(active())finishPurchaseDelete(before,false);
+   }catch(e){
+    if(!active())return;
+    if(!e.status||e.status===409||e.status>=500)await checkPurchaseDelete(before,attempt);
+    else{delete before.m36Delete;reportPurchaseDelete(e.message||'无法删除这笔购买。');}
+   }finally{if(active()&&!before.m36Delete&&b.isConnected)b.disabled=false;}
+   break;
+  }
+  case 'm36-order-delete-check':{
+   const attempt=context.m36Delete;if(attempt?.session===userFlow.session&&!attempt.checking)await checkPurchaseDelete(context,attempt);
    break;
   }
   case 'm51-retry':if(v==='today'&&location.pathname==='/offline')location.replace('/today');else location.reload();return;
@@ -3387,6 +3399,30 @@ function wearDeleteStatus(message){
  const status=app.querySelector('[data-m17-delete-status]');
  if(status){status.hidden=false;status.textContent=message;}
 }
+function reportPurchaseDelete(message,retry=false){
+ const status=app.querySelector('[data-m36-status]');
+ if(!status)return;
+ status.hidden=false;status.textContent=message;
+ if(retry)status.insertAdjacentHTML('beforeend',' '+control('核对原购买','m36-order-delete-check','','tiny'));
+}
+function finishPurchaseDelete(page,verified){
+ go(transactionReturn(page.url)||overviewPurchaseBack(page.url)||'/spending/transactions');
+ pop(verified?'原购买已不在账本，没有再次提交删除。':'已删除这笔购买，关联物品保留。');
+}
+async function checkPurchaseDelete(page,attempt){
+ const active=()=>page===context&&page.m36Delete===attempt&&userFlow.session===attempt.session;
+ if(!active()||attempt.checking)return;
+ attempt.checking=true;reportPurchaseDelete('正在核对原购买，不会再次提交删除。');
+ try{
+  const result=await probePurchaseDeletion(attempt,active);
+  if(!active())return;
+  if(result.absent){finishPurchaseDelete(page,true);return;}
+  delete page.m36Delete;render();
+  reportPurchaseDelete(result.revision===attempt.rev?'这笔购买仍在账本。没有再次提交；如要删除，请重新确认。':'这笔购买已有更新。没有删除；请核对新内容。');
+ }catch{if(active())reportPurchaseDelete('暂未确认删除状态；只核对原购买，不重新提交。',true);}
+ finally{attempt.checking=false;}
+}
+
 function finishWearDeletion(page,verified=false){
  const q=page.url.searchParams;
  go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q).token,outfitList:outfitListOrigin(page.url)}));

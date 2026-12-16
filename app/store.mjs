@@ -302,6 +302,17 @@ export async function wearEditReadback(attempt,stillHere,captureScope){
  }
  return true;
 }
+export async function probePurchaseDeletion(attempt,active){
+ const current=live,scope=recordScope,prior=current.purchases;
+ const row=await exactScopedReceipt('purchases','purchase',attempt.id,attempt.scope,AbortSignal.timeout(4000));
+ if(!active()||current!==live||scope!==recordScope||current.purchases!==prior)throw Error('账本或登录小屋已变化');
+ if(row===null&&attempt.demo)return {absent:false,revision:0};
+ const absent=row===null||row.deleted===true;
+ if(absent)current.purchases=(prior||[]).filter(x=>x.id!==attempt.id);
+ else if(prior?.some(x=>x.id===attempt.id))current.purchases=prior.map(x=>x.id===attempt.id?row:x);
+ else current.purchases=[row,...(prior||[])];
+ return {absent,revision:row?._rev??1};
+}
 export async function purchaseReadback(attempt,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.purchases;
  const hit=await exactScopedReceipt('purchases','purchase',attempt.id,captureScope,AbortSignal.timeout(8000));
