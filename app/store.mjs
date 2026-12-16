@@ -501,11 +501,14 @@ export async function discardedDraftReadback(id,scope,active){
  return draft===null;
 }
 export async function captureDraftReadback({before,attempt,scope},active,matches){
- const current=live, prior=current.drafts;
- const r=await fetch('/api/records/drafts/'+encodeURIComponent(attempt.id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});
- if(!r.ok)throw Error('未能核对保存状态，请检查当前小屋连接后再试。');
- const {draft}=await r.json();
- if(live!==current||!active()||live.drafts!==prior)throw Error('小屋或草稿已变化，请重新核对。');
+ const current=live,sessionScope=recordScope,prior=current.drafts;
+ let r,draft;
+ try{
+  r=await fetch('/api/records/drafts/'+encodeURIComponent(attempt.id),{cache:'no-store',signal:AbortSignal.timeout(8000),headers:{'x-he-capture-scope':scope}});
+  if(!r.ok)throw Error('readback');
+  ({draft}=await r.json());
+ }catch{throw Error('未能核对保存状态。选图仍保留，请检查连接后再核对。');}
+ if(live!==current||recordScope!==sessionScope||!active()||live.drafts!==prior)throw Error('小屋或草稿已变化，请重新核对。');
  const fields=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='_rev').sort().map(k=>[k,row[k]]));
  const expected=before?before._rev??1:0;
  if(!draft&&!before)throw Error('没有读回刚提交的草稿，当前选图保留。请从草稿箱核对，不会自动重建。');
@@ -517,11 +520,14 @@ export async function captureDraftReadback({before,attempt,scope},active,matches
  return draft;
 }
 export async function captureGarmentReadback({before,attempt,scope},active,matches){
- const current=live,prior=current.garments;
- const r=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),{cache:'no-store',headers:{'x-he-capture-scope':scope}});
- if(!r.ok)throw Error('未能核对补拍回执。已选照片仍保留，请检查连接后再核对。');
- const {garment}=await r.json();
- if(live!==current||!active()||current.garments!==prior)throw Error('小屋或原衣物已变化，请重新核对。');
+ const current=live,sessionScope=recordScope,prior=current.garments;
+ let garment;
+ try{
+  const r=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),{cache:'no-store',signal:AbortSignal.timeout(8000),headers:{'x-he-capture-scope':scope}});
+  if(!r.ok)throw Error('readback');
+  ({garment}=await r.json());
+ }catch{throw Error('未能核对补拍回执。已选照片仍保留，请检查连接后再核对。');}
+ if(live!==current||recordScope!==sessionScope||!active()||current.garments!==prior)throw Error('小屋或原衣物已变化，请重新核对。');
  // The server owns these revisions and the projected model badge, not the capture form.
  const fields=row=>JSON.stringify(Object.keys(row).filter(k=>!['_rev','modelVersion','_alertInventoryRevision','_alertFitRevision'].includes(k)).sort().map(k=>[k,row[k]]));
  const expected=before._rev??1;

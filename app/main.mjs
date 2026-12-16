@@ -3006,7 +3006,7 @@ async function draft(kind,extra={},step='review'){
      if(!active())return;
      const attempt={...row,...Object.fromEntries(snapshot.map(([k])=>[k,prepared[k]]))};
      const pending={before:row,attempt,scope,child,snapshot,extra:JSON.stringify(extra)};
-     try{savedRetake=await save('garments',attempt,{optimistic:true});}
+     try{savedRetake=await save('garments',attempt,{optimistic:true,signal:AbortSignal.timeout(10000)});}
      catch(e){
       if(!active())return;
       if(e.status&&e.status<500)throw e;
@@ -3037,7 +3037,7 @@ async function draft(kind,extra={},step='review'){
      }
     }else value={...value,...extra};
     const prior={before:row,attempt:value,scope,snapshot,extra:JSON.stringify(extra),step};
-    try{d=await save('drafts',value,{optimistic:true});}
+    try{d=await save('drafts',value,{optimistic:true,signal:AbortSignal.timeout(10000)});}
     catch(e){
      if(!active())return;
      if(e.status&&e.status<500)throw e;
