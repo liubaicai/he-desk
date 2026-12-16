@@ -516,7 +516,8 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  if(purchaseSource||back)garmentPriceContext.set('purchaseGarmentList',new URL(wardrobeOriginURL(path,p,{from:purchaseSource,side:back?'back':''}),u.origin).searchParams);
  const linked=purchase?(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,garmentPriceContext)):'/spending/purchases/new?garmentId='+encoded;
  const itemAmount=purchase?purchaseItemAmount(purchase,'garments',id):null;
- const payment=purchase?linePayment(purchase,'garments',id,yuan):g.price!=null?yuan(g.price)+' · 未计账':'未记账';
+ const paidAmount=n=>'¥'+(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const payment=purchase?linePayment(purchase,'garments',id,paidAmount):g.price!=null?yuan(g.price)+' · 未计账':'未记账';
  const paidDate=purchase?.date;
  const dateText=isoDate(paidDate)?(paidDate.slice(0,4)===day().slice(0,4)?paidDate.slice(5,7)+'月'+paidDate.slice(8)+'日':readingDateText(paidDate)):'';
  const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&isCents(itemAmount)?'实付 ':''}<strong>${tx(payment)}</strong>${dateText?` · <time datetime="${tx(paidDate)}">${tx(dateText)}</time>`:paidDate?' · 日期待核对':''}</span>`;
