@@ -1,4 +1,4 @@
-import {decodeLocalPhoto,validateLocalPhoto} from './local-photo-input.mjs';
+import {decodeLocalPhoto,validateLocalPhoto,localOCRAvailable} from './local-photo-input.mjs';
 
 const base='/vendor/cover-ocr/v1/';
 const identify={det:'PP-OCRv6_tiny_det',rec:'PP-OCRv6_tiny_rec'};
@@ -42,7 +42,7 @@ const defaults={text_det_limit_side_len:64,text_det_limit_type:'min',text_det_ma
  text_det_thresh:.3,text_det_box_thresh:.6,text_det_unclip_ratio:1.5,text_rec_score_thresh:0};
 
 async function readLocalPhotoWords(file,signal,{labels=false}={}){
- if(typeof Worker!=='function'||typeof createImageBitmap!=='function'||!globalThis.WebAssembly)
+ if(!localOCRAvailable())
   throw Error('这个浏览器暂不支持本机封面读字，可手动输入或扫 ISBN。');
  const kind=await validateLocalPhoto(file);
  if(signal.aborted)throw new DOMException('已取消','AbortError');

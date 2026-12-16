@@ -4,7 +4,7 @@ import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
 import {assetOrigin,assetBack,recordPhotoAssetBack} from './asset-origin.mjs';
 import {childProfile,childDimensions,measurementKeys,measurementInput,profilePatch} from './child-profile.mjs';
-import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto,rawHEICError} from './local-photo-input.mjs';
+import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalPhoto,rawHEICError,localOCRAvailable} from './local-photo-input.mjs';
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
@@ -813,7 +813,7 @@ function openCoverCompare(intake){
  const panel=sheet.querySelector('.m26-local-cover'),line=panel.querySelector('[data-cover-status]'),result=panel.querySelector('[data-cover-result]');
  const ocr=panel.querySelector('[data-cover-ocr]'),ocrButton=ocr.querySelector('[data-cover-ocr-run]');
  const ocrStatus=ocr.querySelector('[data-cover-ocr-status]'),ocrResults=ocr.querySelector('[data-cover-ocr-results]');
- ocr.hidden=typeof Worker!=='function'||typeof createImageBitmap!=='function'||!globalThis.WebAssembly;
+ ocr.hidden=!localOCRAvailable();
  let pending,ocrTask,picked;
  const panelActive=()=>context===origin&&sheet.open&&panel.isConnected;
  const resetOCR=()=>{ocrTask?.abort();picked=null;ocrButton.disabled=true;ocrStatus.hidden=true;ocrResults.replaceChildren();};
@@ -938,7 +938,7 @@ function photoStatus(c,key){
 function intakeWordsAvailable(c){
  const row=c.target?.row;
  return c.kind==='books'&&c.slot==='photo'&&!!c.pending.photo&&!verifiedBookISBN(row)&&!row?.editionSelection&&
-  (!row?.name||row.name==='新图书')&&typeof Worker==='function'&&typeof createImageBitmap==='function'&&!!globalThis.WebAssembly;
+  (!row?.name||row.name==='新图书')&&localOCRAvailable();
 }
 function openIntakeCoverWords(){
  const page=context,c=camera,selected=c.pending.photo;
@@ -963,6 +963,7 @@ function readGarmentLabel(button){
  const url=editor?.row?.label;
  const original=typeof url==='string'&&/^\/api\/media\/[a-f0-9-]{36}\/preview$/.test(url)?url.replace(/preview$/,'source'):'';
  if(page.page?.id!=='M11'||!input||!original||form.dataset.saving||userFlow.session.account?.role==='viewer')return;
+ if(!localOCRAvailable()){pop('这个浏览器暂不支持本机读尺码，可以手动填写。');return;}
  const session=userFlow.session,initial=input.value,task=new AbortController();
  modal('本机读取尺码','<p>从已保存的衣物标签读字。点选只填写本页尺码，不会保存或修改标签照片。</p>'+
   '<p role="status" data-m11-label-status>正在此设备读取标签，首次需加载识别资料…</p><div class="actions" data-m11-label-results></div>');

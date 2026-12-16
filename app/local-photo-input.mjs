@@ -3,6 +3,9 @@ export const localPhotoAccept='image/jpeg,image/png,image/webp,image/heic,image/
 const localPhotoTypes=new Set(['image/jpeg','image/png','image/webp']);
 export const rawHEICError='当前浏览器暂不支持 HEIC / HEIF，请改选 JPEG、PNG 或 WebP';
 const max=20*1024*1024;
+// The vendored OCR worker accepts transferred ImageBitmap and reads it with OffscreenCanvas.
+export const localOCRAvailable=()=>typeof globalThis.Worker==='function'&&typeof globalThis.createImageBitmap==='function'&&
+ typeof globalThis.ImageBitmap!=='undefined'&&typeof globalThis.OffscreenCanvas==='function'&&!!globalThis.WebAssembly;
 export async function localPhotoTypeFromBytes(file){
  if(!file||file.size<12||file.size>max)return '';
  const b=new Uint8Array(await file.slice(0,256).arrayBuffer());
