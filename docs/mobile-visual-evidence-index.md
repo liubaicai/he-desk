@@ -16,7 +16,7 @@
 | M08 实体感衣柜 | [原稿](../assets/design/mobile/pages/m08-wardrobe.png) | [M08：鞋袜层使用原始衣柜抽屉素材](mobile-cabinet-original-drawer-preview.jpg) |
 | M09 衣物管理列表 | [原稿](../assets/design/mobile/pages/m09-garment-list.png) | [M09 · 衣物管理改用仓库里的状态与操作图标](mobile-garment-list-icons-review.jpg)；[M09 衣物管理列表：首轮已核对，未判 1:1](mobile-garment-list-preview.jpg) |
 | M10 衣服拍照录入 | [原稿](../assets/design/mobile/pages/m10-garment-capture.png) | [M10 · 选中新照片不等于已存进草稿](mobile-garment-photo-state-preview.jpg)；[M10 衣服拍照录入：首轮已核对，未判 1:1](mobile-garment-capture-preview.jpg) |
-| M11 衣物识别确认与编辑 | [原稿](../assets/design/mobile/pages/m11-garment-editor.png) | 未在本索引列出片段图。 |
+| M11 衣物识别确认与编辑 | [原稿](../assets/design/mobile/pages/m11-garment-editor.png) | [合身与洗护摘要对照](mobile-garment-fit-laundry-original-preview.jpg)。 |
 | M12 衣物详情 | [原稿](../assets/design/mobile/pages/m12-garment-detail.png) | [M12 · 长尺码和季节说明不会撑宽手机页面](mobile-garment-readable-metrics.jpg)；[M12 · 衣物详情恢复原设计的木挂杆](mobile-garment-rail-review.jpg) |
 | M13 生成与处理任务详情 | [原稿](../assets/design/mobile/pages/m13-task-detail.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) |
 | M14 搭配收藏列表 | [原稿](../assets/design/mobile/pages/m14-outfits.png) | [M14 搭配收藏：首轮已核对，未判 1:1](mobile-outfits-preview.jpg) |
