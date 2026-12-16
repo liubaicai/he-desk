@@ -1912,7 +1912,7 @@ function growth({canEdit}){
  ${nodes.map((n,i)=>{
    const [key,x,y]=growthItems[i],label=n.labels.join('、')||'尚待探索';
    return `<a data-node="${n.tag}" data-lit="${n.active?'yes':'no'}" class="m04-node${related?.tag===n.tag?' selected':''}" href="${growthNode(n.tag)}" style="--x:${x}%;--y:${y}%" aria-label="${n.tag}：${label}">
-    ${media('decorations/decoration-growth-'+key+'.svg','m04-node-art')}<span class="m04-node-name">${n.tag}</span><small>${label}</small></a>`;
+    ${media('decorations/m04-node-'+key+'-original.webp','m04-node-art')}<span class="m04-node-name">${n.tag}</span><small>${label}</small></a>`;
  }).join('')}</div>`+
  card(`<div class="m04-feature">
  ${pic(featImage)?'<span class="m04-feature-preview" data-growth-feature-photo="'+(isObservation?'observation':'reading')+'">'+img(featImage,'','m04-feature-art')+'</span>':growthIcon(featured?.tag,'m04-feature-art')}
