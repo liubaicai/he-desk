@@ -1101,7 +1101,13 @@ main.m18-main{min-height:100svh;gap:11px;padding:8px 10px calc(15px + env(safe-a
 .m18-row .field :is(select,input),.m18-space label span{min-width:0;min-height:30px;padding:3px 8px;background:#fcf6ee;border:1px solid #eadaca;border-radius:11px;color:#323b43}
 .m18-space{font-size:13px}.m18-space>span{display:grid;grid-template-columns:1fr 1fr;gap:6px}.m18-space label{min-width:0;position:relative}.m18-space input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.m18-space label span{display:grid;place-items:center;line-height:1}.m18-space input:checked+span{background:linear-gradient(#63a1b0,#3d8296);border-color:#5b95a7;color:white}.m18-space input:focus-visible+span{outline:2px solid #408297}
 .m18-fields .m18-manual,.m18-location{background:#eaf0f4;border:1px solid #e3eaf0;padding:7px 12px;border-radius:13px}.m18-location{background:#fff8ef;border-color:#f3e4d3}.m18-location summary{font-weight:740;cursor:pointer}.m18-location[open] .field{margin:7px 0 3px}
-.m18-fields .m18-manual summary{color:#384b57}.m18-fields .m18-manual .field{min-width:0}.m18-fields .m18-manual .field :is(input,select){min-width:0;padding-inline:7px}
+.m18-action-art{display:inline-block;flex:none;width:25px;height:25px;background:url("/assets/decorations/m18-action-glyphs-original.webp") center top/100% 200% no-repeat;vertical-align:middle;pointer-events:none}
+.m18-action-art.art-pencil{margin-inline-end:4px}
+.m18-action-art.art-wand{width:31px;height:31px;background-position-y:100%;margin-inline-end:3px}
+.m18-fields .m18-manual summary{display:flex;align-items:center;gap:5px;list-style:none;color:#384b57}
+.m18-fields .m18-manual summary::-webkit-details-marker{display:none}
+.m18-fields .m18-manual summary::after{content:"";width:8px;height:8px;flex:none;margin-inline-start:auto;margin-inline-end:5px;border:solid #536a77;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);pointer-events:none}
+.m18-fields .m18-manual[open] summary::after{transform:translateY(2px) rotate(225deg)}.m18-fields .m18-manual .field{min-width:0}.m18-fields .m18-manual .field :is(input,select){min-width:0;padding-inline:7px}
 .m18-hint,.m18-status{font-size:11px;color:#606971;margin:0 12px}.m18-status{color:#873e2f}.m18-status[hidden]{display:none}
 .m18-fields .m18-generate{border-radius:28px;min-height:44px;width:calc(100% - 15px);justify-self:center;font-size:clamp(17px,5.2vw,22px);color:white;font-weight:890;background:linear-gradient(154deg,#5696aa,#2a5b75);box-shadow:0 4px 6px #9f745b47,inset 0 2px 1px #abdeec66}.m18-fields:disabled .m18-generate{opacity:.82;cursor:default}
 .m18-caption{text-align:center;color:#6a6864;font-size:11px;margin-top:-4px}

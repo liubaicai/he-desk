@@ -2557,10 +2557,10 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
     ${example?'':row('date',`<label class="field">出行日期<span class="m18-date-box"><span aria-hidden="true" data-m18-date-text>${tx(readingDateText(initially))}</span>${icon('chevron-down')}<input name="date" type="date" aria-label="出行日期" value="${tx(initially)}" min="${tx(today)}" required></span></label>`)}
    </section>
    ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')} ${cityChoices}${forecastChoices}<small>${weatherForecastEnabled?'不使用定位；只有点击查看预报才查询选定城市。':'不使用定位，也不会把城市发送给天气服务。'}</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
-   <details class="manual-weather m18-manual"><summary>🖊 手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
+   <details class="manual-weather m18-manual"><summary><span class="m18-action-art art-pencil" aria-hidden="true"></span>手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
    <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期、城市或时段后，请重新填写天气。'}</p>
    <p class="m18-status" data-m18-status role="status" hidden></p>
-   <button type="submit" class="btn primary m18-generate">🪄 生成穿搭建议</button>
+   <button type="submit" class="btn primary m18-generate"><span class="m18-action-art art-wand" aria-hidden="true"></span>生成穿搭建议</button>
   </fieldset>
  </form>
  ${example?'<p class="m18-caption">M18 · 演示数据，不会用于实际穿搭 · <a href="/weather">返回手填</a></p>':
