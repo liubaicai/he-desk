@@ -2952,6 +2952,15 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m26-sync{padding:9px 12px;background:#fff0cc;border-radius:11px;font-size:13px;color:#624624}
 
 .m27-edition-proof{display:flex;gap:8px;align-items:flex-start;margin:2px 0;padding:8px 10px;border-radius:11px;background:#f4ead8;color:#53604d;font-size:.78rem;line-height:1.35}
+/* M27: expose full comparison text instead of clipping enlarged lines. */
+[data-scale=large] .m27-meta>p{display:block;overflow:visible;-webkit-line-clamp:unset;font-size:16px}
+[data-scale=large] .m27-pills span,[data-scale=large] .m27-edition-proof,[data-scale=large] .m27-origin{font-size:15px}
+[data-scale=large] .m27-evidence,[data-scale=large] .m27-fold summary,[data-scale=large] .m27-toc-columns,[data-scale=large] .m27-details-source>summary{font-size:16px}
+@media(max-width:345px){
+ [data-scale=large] .m27-evidence{grid-template-columns:minmax(0,1fr)}
+ [data-scale=large] .m27-evidence>div{border-left:0;padding-left:0}
+}
+
 .m27-edition-proof .icon{width:17px;height:17px;flex:0 0 auto}
 
 .m28-lookup-status{margin:3px 0;padding:8px 10px;background:#f6eedb;color:#624822;border-radius:10px;font-size:.78rem}
