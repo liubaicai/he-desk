@@ -62,7 +62,17 @@ export function wearView({url:u,id,canEdit=true,canExport=false,archiveReturn={}
  const garmentBack=!ofilter&&!archiveReturn.returnPath&&one('garments',gfilter)&&(!x||x.garmentIds?.includes(gfilter))?garmentDetailOriginReturn(q):'';
  const root=wearPath({source:ofilter,garment:gfilter,garmentFrom:garmentBack,archiveScope:archiveReturn.token,outfitList}),search=new URL(root,u).search,create=wearPath({source:ofilter,garment:gfilter,garmentFrom:garmentBack,create:true,outfitList});
  const detail=(id,edit=false)=>'/wear-logs/'+encodeURIComponent(id)+search+(edit?(search?'&':'?')+'mode=edit':'')+'#wear-detail';
- const rows=list('wear').filter(v=>(!gfilter||v.garmentIds?.includes(gfilter))&&(!ofilter||v.sourceOutfitId===ofilter)).sort(ordered);
+ const timelineRows=list('wear').sort(ordered);
+ const rows=timelineRows.filter(v=>(!gfilter||v.garmentIds?.includes(gfilter))&&(!ofilter||v.sourceOutfitId===ofilter));
+ const displayName=r=>r.name||r.scene||'穿着记录';
+ const sameWear=r=>JSON.stringify([r.childId||original,r.date,displayName(r)]);
+ const counts=new Map(),ranks=new Map(),ordinals=new Map();
+ for(const r of timelineRows)counts.set(sameWear(r),(counts.get(sameWear(r))||0)+1);
+ for(const r of timelineRows){
+  const key=sameWear(r);
+  if(counts.get(key)<2)continue;
+  const n=(ranks.get(key)||0)+1;ranks.set(key,n);ordinals.set(r.id,n);
+ }
  const backLabel=m15Icon('back')+'<span class="visuallyhidden">返回</span>';
  const snapshots=Array.isArray(x?.items)?x.items:[];
  const fromAssets=canExport&&x?photoAssetBack(q,[x.photo,...snapshots.map(item=>item?.photo)]):'';
@@ -82,9 +92,10 @@ export function wearView({url:u,id,canEdit=true,canExport=false,archiveReturn={}
  const source=sourceId?'<p class="m17-source"><span>搭配来源：'+tx(sourceName||'原搭配已不在收藏')+
   (sourceSnapshot&&currentName&&sourceSnapshot!==currentName?'<small>当前名称：'+tx(currentName)+'</small>':'')+'</span>'+sourceBadge+'</p>':'';
  const timeline=fresh?'':rows.length?'<div class="m17-timeline" aria-label="历史穿着">'+rows.map(r=>{
-  const chosen=r.id===id,scene=r.scene||r.name||'穿着记录';
-  return '<div class="m17-tick'+(chosen?' active':'')+'"><a data-m17-row="'+tx(r.id)+'" '+(chosen?'aria-current="true"':'')+' href="'+tx(detail(r.id))+'">'+sceneMark(scene)+
-   '<time datetime="'+tx(r.date)+'">'+shortDate(r.date,true)+'</time><span title="'+tx(r.name||scene)+'">'+tx(r.name||scene)+'</span>'+icon('next')+'</a></div>';
+  const chosen=r.id===id,scene=r.scene||displayName(r),title=displayName(r),n=ordinals.get(r.id);
+  const label=n?' aria-label="'+tx(readingDateText(r.date)+'，'+title+'，同日同名记录 '+n)+'"':'';
+  return '<div class="m17-tick'+(chosen?' active':'')+'"><a data-m17-row="'+tx(r.id)+'" '+(chosen?'aria-current="true"':'')+label+' href="'+tx(detail(r.id))+'">'+sceneMark(scene)+
+   '<time datetime="'+tx(r.date)+'">'+shortDate(r.date,true)+(n?'<small>同日记录 '+n+'</small>':'')+'</time><span title="'+tx(title)+'">'+tx(title)+'</span>'+icon('next')+'</a></div>';
  }).join('')+'</div>':!id?noRows('还没有关联的穿着记录',ofilter||gfilter?link('查看全部','/wear-logs','btn tiny'):''):'';
  if(id&&!x)return header+source+timeline+noRows('没找到这条穿着记录',link('返回记录',root,'btn tiny'));
  if(fresh&&!canEdit)return header+noRows('当前角色只能查看',link('返回记录',root,'btn tiny'));
@@ -99,7 +110,8 @@ export function wearView({url:u,id,canEdit=true,canExport=false,archiveReturn={}
  const dropped=fresh&&presets&&ids.some(key=>!picks.some(p=>p.id===key));
  const model=x||{date:day(),name:o?.name,scene:o?.scene};
  const prior=new Set(Array.isArray(x?.laundryGarmentIds)?x.laundryGarmentIds:[]);
- const headLine=x?shortDate(x.date)+(edit?' · 编辑记录':' · '+(x.name||'穿着详情')):'记录今天的穿着';
+ const headLine=x?shortDate(x.date)+(edit?' · 编辑记录':' · '+(x.name||'穿着详情'))+
+  (ordinals.has(x.id)?' · 同日记录 '+ordinals.get(x.id):''):'记录今天的穿着';
  const intro='<section class="m17-card">'+
   '<div class="m17-wood">'+icon(edit?'edit':'info')+'<h2'+(x?' id="wear-detail" tabindex="-1"':'')+'>'+tx(headLine)+'</h2>'+
   (x&&!edit&&canEdit?link('编辑',detail(x.id,true),'btn tiny m17-edit'):'')+'</div>'+
