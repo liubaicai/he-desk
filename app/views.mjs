@@ -17,7 +17,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,garmentDetailOriginReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,catalogIntakeOrigin,bookSetCheckContext,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,recommendationWishlistBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,catalogIntakeOrigin,bookSetCheckContext,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,recommendationWishlistBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor,bookDetailCompareOrigin} from './books.mjs';
 export function childMeasurementDateField(value){
  if(!setupNativeDate())return `<input class="date-text-fallback" name="date" aria-label="测量日期" required type="text" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" value="${tx(value)}" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01">`;
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
@@ -916,7 +916,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  // The illustration from the detail design belongs only to the bundled demo; never replace a recorded photo.
  const cover=b.demo===true&&id==='demo-ocean-whale'&&b.photo===A+'samples/books/sample-book-ocean-whale-design.webp'
   ?A+'samples/books/sample-book-ocean-whale-detail-design.webp':b.photo;
- const fold=(title,kind,content)=>`<details class="m24-fold"><summary>${icon(kind)}<span>${title}</span>${icon('chevron-down')}</summary><div>${content}</div></details>`;
+ const fold=(title,kind,content,anchor='')=>`<details class="m24-fold"${anchor?' id="'+anchor+'"'+(u.hash==='#'+anchor?' open':''):''}><summary>${icon(kind)}<span>${title}</span>${icon('chevron-down')}</summary><div>${content}</div></details>`;
  return mast(writable?btn('编辑',booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
  `<section class="m24-hero">
  ${media('decorations/m24-detail-vine-original.webp','m24-plant')}${media('backgrounds/bg-book-detail-original-shelf.webp','m24-plush')}
@@ -938,10 +938,10 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  fold('套装归属与更多管理','settings',
  (set.length?set.map(x=>btn(tx(x.name),'/book-sets/'+encodeURIComponent(x.id),'tiny')).join(' '):'<p>未关联现有套装</p>')+
  (b.archived?'<p>归档图书仅供查阅，阅读与账目仍保留。</p>':'')+
- (!b.archived?`<div class="actions">${btn('内容比较','/books/compare?left='+encodeURIComponent(compareBookRef('owned',id)),'tiny')}${writable?control('加入想读','wishlist-book',id,'tiny'):''}</div>`:'')+
+ (!b.archived?`<div class="actions">${btn('内容比较','/books/compare?'+new URLSearchParams({left:compareBookRef('owned',id),fromBookCompare:u.pathname+u.search}),'tiny m24-compare-action')}${writable?control('加入想读','wishlist-book',id,'tiny'):''}</div>`:'')+
  (writable?form('book-custody',id,`<h2>${stock==='借出'?'登记归还':'登记借出'}</h2><input type="hidden" name="expected" value="${b._rev??(b.demo?0:1)}"><input type="hidden" name="action" value="${stock==='借出'?'return':'loan'}">`+
  (stock==='借出'&&b.loanNote?`<p>借阅备注：${tx(b.loanNote)}</p>`:'')+field(stock==='借出'?'归还备注（选填）':'借阅备注（选填）','loanNote','','text','maxlength="240"'),stock==='借出'?'确认已归还':'确认借出'):'')+
- (canEdit&&stock!=='借出'?`<div class="actions">${b.archived?'':control('归档图书','archive','books:'+id,'tiny')}${control('删除这册','delete','books:'+id,'tiny danger')}</div>`:''))+
+ (canEdit&&stock!=='借出'?`<div class="actions">${b.archived?'':control('归档图书','archive','books:'+id,'tiny')}${control('删除这册','delete','books:'+id,'tiny danger')}</div>`:''),'m24-compare-actions')+
  `<footer class="m24-bottom" aria-label="共读常用操作">${writable?btn(icon('book-open')+'记录一次共读','/reading-logs/new?bookId='+key+'&returnTo='+encodeURIComponent(u.pathname+u.search),'primary'):''}${btn(icon('clock')+'查看这册记录',copyHistory,'m24-history')}</footer>`+
  (b.demo?'<small class="m24-demo">M24 · 演示数据</small>':'');
 }
@@ -1390,8 +1390,11 @@ function compare({url:u,canEdit=true}){
  const draftIds=p.getAll('draftId'),draftRow=draftIds.length===1?one('drafts',draftIds[0]):null,draft=canEdit&&draftRow?.kind==='books'?draftRow:null;
  const staleDraft=draftIds.length>0&&!draft,catalogSource=!draftIds.length&&catalogEvidenceReturn(p);
  const direct=catalogSource?.step==='compare',discovery=!staleDraft&&!direct&&discoveryCompareParams(p);
- const back=staleDraft?(canEdit?bookDraftShelfBack(bookDraftShelf(p)):'/bookshelf'):direct?catalogSource.href:discovery?'/books/recommendations?'+discovery:bookDraftEvidenceURL('/books/check',p,draft);
- const backLabel=staleDraft?(canEdit?'返回草稿箱':'返回书架'):direct?'返回馆外书目':discovery?'返回发现新书':'返回查重';
+ const ownedOrigin=!draftIds.length&&!catalogSource&&!discovery&&!['fromWishlist','setCheck','fromBookManagement','fromShelf'].some(k=>p.has(k))?bookDetailCompareOrigin(p):null;
+ const originBook=ownedOrigin&&one('books',ownedOrigin.id);
+ const ownBack=originBook&&!originBook.archived&&!originBook.deleted&&originBook.format!=='set'?ownedOrigin.href+'#m24-compare-actions':'';
+ const back=staleDraft?(canEdit?bookDraftShelfBack(bookDraftShelf(p)):'/bookshelf'):direct?catalogSource.href:discovery?'/books/recommendations?'+discovery:ownBack||bookDraftEvidenceURL('/books/check',p,draft);
+ const backLabel=staleDraft?(canEdit?'返回草稿箱':'返回书架'):direct?'返回馆外书目':discovery?'返回发现新书':ownBack?'返回图书详情':'返回查重';
  const label=x=>x.source==='catalog'?'馆外候选':x.source==='archive'?'曾经拥有':x.book.demo?'演示藏书':'本机藏书 · '+bookInventory(x.book);
  const header=`<header class="m27-head"><a href="${tx(back)}" aria-label="${backLabel}">${icon('back')}</a><h1>图书内容比较</h1><a class="m27-brand" href="/today" aria-label="小鲸成长屋，返回首页">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a></header>${staleDraft?'<p class="m27-edition-proof">原录入草稿已无法继续，可比较现有书目。</p>':''}`;
  const titleCounts=new Map(),sameEditionLabels=new Map(),samePlacementLabels=new Map(),sameSuffixLabels=new Map();

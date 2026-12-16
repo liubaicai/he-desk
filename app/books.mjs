@@ -267,6 +267,13 @@ export function bookSetCheckContext(params){
  if(filterKeys.some(k=>!filters.includes(k))||filterKeys.length!==new Set(filterKeys).size)return null;
  return {raw,set,copy,name,edit:edit==='1',source};
 }
+export function bookDetailCompareOrigin(params){
+ const all=params.getAll('fromBookCompare'),raw=all[0]||'';
+ if(all.length!==1||raw.length>12000||!/^\/books\/[A-Za-z0-9_-]{1,100}(?:\?[^#]*)?$/.test(raw))return null;
+ const u=new URL(raw,'https://local.invalid');
+ if(u.pathname+u.search!==raw)return null;
+ return {id:u.pathname.slice(7),href:raw};
+}
 export function bookEvidenceURL(path,params,draftId,extra={}){
  const query=new URLSearchParams();
  if(draftId){
@@ -290,6 +297,8 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  if(management)query.set('fromBookManagement',String(management));
  const discovery=path==='/books/compare'&&!params.has('draftId')?discoveryCompareParams(params):null;
  if(discovery)query.set('fromDiscoveryCompare',String(discovery));
+ const bookSource=path==='/books/compare'&&!params.has('draftId')&&!wish&&!catalog&&!set&&!management&&!discovery?bookDetailCompareOrigin(params):null;
+ if(bookSource)query.set('fromBookCompare',bookSource.href);
  if(!draftId&&!params.has('draftId')&&!wish&&!catalog&&!set&&!management&&!discovery&&['/books/check','/books/compare'].includes(path)){
   const shelf=shelfEntryReturn(params);
   if(shelf)for(const [k,v] of shelfCheckContext(new URL(shelf,'https://local.invalid').searchParams))query.set(k,v);
