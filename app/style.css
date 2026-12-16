@@ -3032,6 +3032,8 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m13-actions{position:relative;isolation:isolate}
 .m13-actions .btn,.m13-actions .m13-primary{min-height:44px}
+/* Keep the new recheck and manual routes separate under touch adjustment. */
+.m13-actions .m13-recheck{margin-block-end:10px}
 .m13-corner-art{position:absolute;bottom:-10px;width:clamp(42px,14vw,64px);height:auto;pointer-events:none;z-index:-1}
 .m13-corner-art.left{left:-8px}
 .m13-corner-art.right{right:-8px}

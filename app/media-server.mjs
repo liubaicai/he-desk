@@ -87,6 +87,8 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
  const activeCleanupJobs=scope=>q("SELECT id,type,kind,target,pins FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested') ORDER BY id").all(scope).map(j=>({...j,pins:JSON.parse(j.pins)}));
  const cleanupJobsFor=(jobs,id)=>jobs.filter(j=>j.pins.some(p=>p.id===id));
  const refVersion=(refs,jobs)=>digest(JSON.stringify([refs.map(({kind,id,revision})=>[kind,id,revision]).sort(),jobs.map(j=>j.id)]));
+ const addedDraftSource=(scope,job,target,pins)=>job.kind==='drafts'&&job.type==='photo-check'&&
+  sourcePins(scope,target).some(({slot})=>!pins.some(pin=>pin.slot===slot));
  const publicJob=(j,account,detail=false)=>{
   const values=JSON.parse(j.pins), target=detail&&record(j.scope,j.kind,j.target);
   const draftKind=j.kind==='drafts'&&['garments','books'].includes(target?.kind)?target.kind:null;
@@ -94,7 +96,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   return {
   id:j.id,type:j.type,kind:j.kind,target:j.target,status:j.status,step:j.step,updated:j.updated,
   base:j.base,canManage:account.role==='admin'||account.role==='editor'&&account.actor===j.creator,
-  ...(detail?{targetAvailable,...(targetAvailable&&draftKind?{draftKind}:{}),inputsCurrent:j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j),
+  ...(detail?{targetAvailable,...(targetAvailable&&draftKind?{draftKind,...(addedDraftSource(j.scope,j,target,values)?{addedDraftPhoto:true}:{})}:{}),inputsCurrent:j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j),
     events:q('SELECT status,step,at FROM media_events WHERE scope=? AND job=? ORDER BY rowid DESC LIMIT 12').all(j.scope,j.id).reverse()}:{}),
   pins:!detail||j.status==='cancelled'?[]:values.filter(x=>meta(j.scope,x.id)).map(({slot,id,sha})=>({slot,label:slots[slot],sha,preview:assetURL(id)}))
  };};
@@ -107,7 +109,7 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   for(const {slot,id,sha} of pins){
    if(value[slot]!==assetURL(id)||meta(scope,id)?.sha!==sha)return '源照片已替换或清理';
   }
-  if(job.kind==='drafts'&&job.type==='photo-check'&&sourcePins(scope,value).length>pins.length)
+  if(addedDraftSource(scope,job,value,pins))
    return '草稿新增了原图，请重新核对照片';
   return '';
  }

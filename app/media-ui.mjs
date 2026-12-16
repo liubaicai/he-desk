@@ -226,6 +226,9 @@ function task(j,role,u){
   bookDraftContinuationLink('/books/new?draftId='+id,u.searchParams,draft):
   !book&&draft?.kind==='garments'&&garmentOrigin.length===1&&garmentSlots.some(([slot])=>slot===garmentOrigin[0])?
    captureURL(u.searchParams,{draftId:j.target,slot:garmentOrigin[0]}):'';
+ const recheck=edit&&draft&&j.addedDraftPhoto===true&&!j.inputsCurrent?
+  book?bookDraftContinuationLink('/books/new?draftId='+id,u.searchParams,draft):
+   captureURL(u.searchParams,{draftId:j.target,slot:captureBack?garmentOrigin[0]:'photo'}):'';
  return taskHeader(listBack||captureBack||returnPath||target||'/tasks')+
  `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
@@ -238,7 +241,8 @@ function task(j,role,u){
  <div class="m13-result-panel">${taskGlyph(tpl?'cube':'image')}<div><b>${ready?(tpl?'正背原图已核对':'照片已核对'):(label[j.status]||'状态待刷新')}</b><p role="status">${tx(j.step)}</p>${!j.inputsCurrent&&j.status==='succeeded'?'<small>这次结果仅供查阅，不再对应当前记录。</small>':''}</div></div>
  <p class="m13-caution">${ready?(tpl?'这里只核对素材，不会生成新网格或自动启用模型。':book?'这里只核对照片；请返回确认书名、ISBN 和版本。':'任务不会自动填写衣物资料。拍过标签时，可在确认页尝试本机读取尺码。'):fallback}</p>
  ${!target?'<p class="m13-note">原记录已不可用，不能继续填写或发布此任务。</p>':''}</section>
- <div class="m13-actions">${primary}
+ <div class="m13-actions">${recheck?link(taskGlyph('image')+'回拍照页重新核对',recheck,'primary m13-primary m13-recheck')+
+  (target?link(book?'继续确认书目':'继续手动填写',target,'m13-secondary'):''):primary}
  ${tpl&&target&&ready?link('返回衣物详情',target,'m13-secondary'):''}
  ${edit&&processing?button('请求取消','media-cancel',j.id,'danger m13-secondary'):''}
  ${edit&&j.status==='failed'&&j.inputsCurrent?button('重试','media-retry',j.id,'m13-secondary'):''}
