@@ -183,6 +183,14 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         return !!current?.home&&pref(current.home)===scope&&['admin','editor'].includes(current.role)&&
           (expected==null||expected===JSON.stringify([current.id,current.home,current.role]));
       };
+      if(p==='/api/records/child/preferences'&&req.method==='GET'){
+        if(!['admin','editor'].includes(access?.role)||!childWriteScope()||!family.local&&req.headers['x-he-record-scope']==null)
+          return json(res,403,{error:'小屋或当前编辑身份已变更'});
+        const row=stored(scope,'settings','home'),profile=childProfile(row),values=workingPreferences(row||{});
+        delete values._rev;
+        if(family.local)values.demo=row?.demo!==false;
+        return json(res,200,{childId:profile.id,revision:profile.revision,values});
+      }
       if(p==='/api/records/child/preferences'&&req.method==='POST'){
         const input=await body(req),fields=childPreferences(input,{local:family.local});
         if(!fields)return json(res,422,{error:'请核对城市、阅读预算和提醒数值。'});

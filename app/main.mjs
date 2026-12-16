@@ -1,3 +1,4 @@
+import {childPreferences} from './preferences.mjs';
 import {taskIntakeReturn,homePendingBack} from './task-origin.mjs';
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
@@ -5505,14 +5506,34 @@ async function submitted(e){
    const mode=userFlow.session.mode;
    const active=()=>context===expected&&f.isConnected&&userFlow.session.mode===mode&&
     userFlow.session.account?.id===account?.id&&userFlow.session.account?.home===account?.home;
-   let resume,deviceSaved;
+   let resume,deviceSaved,recovered=false;
    try{
     if(account?.role!=='viewer'&&JSON.stringify(shared)!==f.dataset.m43Shared){
      f.dataset.saving='yes';resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存家庭偏好，请稍等。';
-     const household=householdReadScope(session);
-     const r=await fetch('/api/records/child/preferences',{method:'POST',signal:deadlineSignal(10000),headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
-     const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');
+     const household=householdReadScope(session),scopeHeaders=household?{'x-he-record-scope':household}:{};
+     const childId=f.dataset.child,revision=Number(f.dataset.revision),values=childPreferences(shared,{local:mode==='local'});
+     const url='/api/records/child/preferences';
+     try{
+      const r=await fetch(url,{method:'POST',signal:deadlineSignal(10000),headers:{'content-type':'application/json',...scopeHeaders},body:JSON.stringify({...shared,childId,revision})});
+      const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error||'未能保存偏好'),{status:r.status});
+     }catch(error){
+      if(!active())return;
+      if(!values||error.status&&error.status<500)throw error;
+      status.textContent='没有收到保存回执，正在核对这次的家庭偏好。';
+      let checked;
+      try{
+       const response=await fetch(url,{cache:'no-store',headers:scopeHeaders,signal:deadlineSignal(5000)});
+       if(response.ok)checked=await response.json();
+      }catch{}
+      if(!active())return;
+      if(checked?.childId!==childId||!Number.isInteger(checked.revision)||!checked.values)
+       throw Error('暂未核对到保存结果，没有再次提交');
+      if(checked.revision===revision)throw Error('家庭偏好尚未保存，可手动重试');
+      if(checked.revision!==revision+1||Object.entries(values).some(([key,value])=>JSON.stringify(checked.values[key])!==JSON.stringify(value)))
+       throw Error('家庭偏好已有其他更新，无法确认本次保存，请重新载入后核对');
+      recovered=true;
+     }
      if(active())deviceSaved=saveDeviceDisplayEdits(account?.id,initial,o);
      try{await reloadFamily(deadlineSignal(11000));}
      catch{
@@ -5530,7 +5551,9 @@ async function submitted(e){
     }
     if(!active())return;
     if(!(deviceSaved??saveDeviceDisplayEdits(account?.id,initial,o)))pop('当前浏览器不允许保存本机显示偏好。');
-    go(reminderPreferencesBack(expected.url.searchParams)||'/settings');return;
+    go(reminderPreferencesBack(expected.url.searchParams)||'/settings');
+    if(recovered)pop('已核对家庭偏好保存结果。');
+    return;
    }catch(err){
     if(context===expected){status.hidden=false;status.textContent=(err instanceof TypeError||err.name==='TimeoutError'||err.name==='AbortError'?'暂未确认家庭偏好已保存':err.message)+'。当前填写仍保留。';}
    }finally{delete f.dataset.saving;resume?.();}

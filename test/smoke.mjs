@@ -407,12 +407,20 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  assert.equal(result43.household,'测试之家');assert.equal(result43.birth,'2024-05');assert.equal(result43.measurements.length,1);
  assert.deepEqual([result43.readingBudget,result43.fitReviewDays,result43.thresholds],[88.5,7,{}]);
  assert.equal((await post(prefs,prefs43,guest)).status,409);
+ const editorScope=JSON.stringify([mine.account.id,mine.account.home,'editor']);
+ const readPrefs=(cookie,scope)=>fetch(base+prefs,{headers:{cookie,'x-he-record-scope':scope}});
+ const checked43=await readPrefs(guest,editorScope);assert.equal(checked43.status,200);
+ assert.deepEqual(await checked43.json(),{childId:original.id,revision:result43._rev,values:{
+  city:'苏州',activity:'户外散步',layerFeeling:'适中',readingLanguage:'中文',readingTheme:'认知',readingBudget:88.5,fitReviewDays:7,thresholds:{}}});
+ assert.equal((await get(prefs,guest)).status,403);
+ assert.equal((await readPrefs(other,editorScope)).status,403);
 
  assert.deepEqual((await (await get(child,other)).json()).history,[]);
  assert.equal((await post(api+'member',{id:mine.account.id,role:'viewer'},owner)).status,200);
  assert.deepEqual(await (await get(child,guest)).json(),{id:original.id,nickname:'小鲸宝'});
  assert.equal((await post(child,m39,guest)).status,403);
  assert.equal((await post(prefs,prefs43,guest)).status,403);
+ assert.equal((await readPrefs(guest,editorScope)).status,403);
 
  assert.equal((await post(exportPath,{},guest)).status,403);
  assert.equal((await post(api+'member',{id:mine.account.id,role:'remove'},owner)).status,200);
