@@ -2058,7 +2058,7 @@ function growthObservation({id,url:u,canEdit,canExport=false}){
 function growthTimeline({url:u,canEdit}){
  const q=timelineFilters(u.searchParams),type=q.get('type')||'all',month=q.get('month')||'',tag=q.get('tag')||'';
  const refine=(key,value)=>{const p=new URLSearchParams(q);value?p.set(key,value):p.delete(key);return timelinePath(p);};
- const groups=timelineGroups(growthData().events,q,canEdit);
+ const {events}=growthData(),groups=timelineGroups(events,q,canEdit);
  const detailQ=new URLSearchParams(q);detailQ.set('mode','view');detailQ.set('fromGrowth','timeline');
  const addQ=new URLSearchParams(q);addQ.set('fromGrowth','timeline');
  const add='/growth/observations/new?'+addQ;
@@ -2075,12 +2075,15 @@ function growthTimeline({url:u,canEdit}){
  <details class="m33-topics" name="m33-timeline-filter"><summary>${media('decorations/decoration-leaf.svg')}${tx(tag||'主题筛选')}${icon('chevron-down')}</summary>
  <div class="m33-topic-options">${['',...growthThemes].map(t=>`<a href="${tx(refine('tag',t))}"${t===tag?' aria-current="true"':''}>${tx(t||'全部主题')}</a>`).join('')}</div></details></div>
  <div class="m33-types" aria-label="记录类型">${pick('all','全部')}${pick('reading','共读')}${canEdit?pick('observation','生活观察'):''}</div>`;
+ const readingOrdinals=sameDayReadingOrdinals(events.filter(e=>e.kind==='reading'));
  const row=e=>{
   const read=e.kind==='reading',exact=read?exactGrowthBook(e):null,anchor=timelineAnchor(e.kind,e.id),ownQ=new URLSearchParams(detailQ);
   if(anchor){ownQ.set('evidenceKind',e.kind);ownQ.set('evidenceId',e.id);}
   const href=read?readingLink(e)+'?'+ownQ:observedLink(e,ownQ);
   const returned=!!anchor&&u.hash==='#'+anchor;
   const title=read?'共读了《'+(e.name||'未命名图书')+'》':e.name||'未命名观察';
+  const ordinal=read?readingOrdinals.get(e.id):null;
+  const readingOrdinal=ordinal?'同日记录 '+ordinal:'';
   const description=read?[e.source,e.minutes>0?e.minutes+' 分钟':''].filter(Boolean).join(' · '):e.notes&&e.notes!==e.name?e.notes:'';
   const photo=read?e.photo||exact?.book.photo:e.photo, thumb=img(photo,read?'图书封面':'观察照片','m33-thumb');
   const clock=isoDate(e.date)?`<time datetime="${tx(e.date)}">${Number(e.date.slice(5,7))}月${Number(e.date.slice(8))}日</time>`:'<span class="m33-no-date">日期未填</span>';
@@ -2095,8 +2098,8 @@ function growthTimeline({url:u,canEdit}){
   return `<article class="m33-entry ${read?'m33-reading':'m33-observed'}${returned?' m33-returned':''}"${anchor?` id="${tx(anchor)}"`:''} data-m33-id="${tx(e.id)}" data-m33-kind="${e.kind}">
   <div class="m33-entry-head">${clock}<a href="${tx(href)}" class="m33-badge">${glyph(e.kind)}${tx(badge)}${arrow}</a></div>
   <div class="m33-entry-body${thumb?'':' no-photo'}">${thumb?`<a href="${tx(href)}" class="m33-image" aria-label="${tx(title)}">${thumb}</a>`:''}
-  <div class="m33-copy"><a href="${tx(href)}" class="m33-detail"><h3>${tx(title)}</h3>${arrow}</a>
-  ${read?'<small class="m33-count">1 次共读</small>':''}${description?`<p>${tx(description)}</p>`:''}
+  <div class="m33-copy"><a href="${tx(href)}" class="m33-detail"><h3>${tx(title)}</h3>${readingOrdinal?'<span class="visuallyhidden">，'+tx(readingOrdinal)+'</span>':''}${arrow}</a>
+  ${read?'<small class="m33-count">1 次共读'+(readingOrdinal?' · '+tx(readingOrdinal):'')+'</small>':''}${description?`<p>${tx(description)}</p>`:''}
   ${node||exact?`<div class="m33-related">${node?`<a class="m33-related-node" href="${tx(node)}">${growthIcon(e.tag)}${tx(topic)}</a>`:''}${exact?`<a class="m33-related-book" href="${tx(exactHref)}">${icon('book-open')} 查看图书</a>`:''}</div>`:''}</div></div></article>`;
  };
  const list=groups.length?groups.map(([key,events])=>`<section class="m33-group" data-m33-month="${key}" aria-label="${key?monthLabel(key):'日期未填'}">
