@@ -1532,7 +1532,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 @media(max-width:350px){.m27-main{padding-inline:10px}.m27-brand span{display:none}.m27-meta p{font-size:12px}.m27-book{padding-inline:6px;gap:7px}}
 
 .m27-label>img{width:23px;height:23px;object-fit:contain}.m27-meta>p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.m27-details-source{margin-bottom:4px}.m27-details-source>summary{display:block;font-size:12px;min-height:30px;padding-inline:8px}
+.m27-details-source{margin-bottom:4px}.m27-details-source>summary{display:flex;align-items:center;font-size:12px;min-height:44px;padding-inline:8px;cursor:pointer}
 [data-form=m27-toc] [data-action=m27-toc-refresh][hidden]{display:none}
 
 /* M28 · Reading recommendations, with evidence separate from inventory. */
