@@ -23,7 +23,9 @@ export function childMeasurementDateField(value){
   '<input name="date" aria-label="测量日期" required type="date" value="'+tx(value)+'" max="'+day()+'"></span>';
 }
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
-const nativeDatePicker=(value,{name='',required=false,backfillLabel=''}={})=>`<span class="native-date-picker"><span data-native-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" value="${tx(value)}"${name?' name="'+tx(name)+'"':''}${required?' required':''}${backfillLabel?' data-m37-date aria-label="'+tx(backfillLabel)+'"':''}></span>`;
+const nativeDatePicker=(value,{name='',required=false,backfillLabel='',allowManual=false}={})=>allowManual&&!setupNativeDate()
+ ?`<input class="date-text-fallback" type="text" name="${tx(name)}" value="${tx(value)}" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01"${required?' required':''}>`
+ :`<span class="native-date-picker"><span data-native-date aria-hidden="true">${tx(readingDateText(value))}</span>${icon('chevron-down')}<input type="date" value="${tx(value)}"${name?' name="'+tx(name)+'"':''}${required?' required':''}${backfillLabel?' data-m37-date aria-label="'+tx(backfillLabel)+'"':''}></span>`;
 const nativeDateField=(label,name,value,options)=>`<label class="field">${tx(label)}${nativeDatePicker(value,{name,...options})}</label>`;
 const nativeMonthField=(label,accessible,value)=>setupNativeMonth()
  ?`<label class="field">${tx(label)}<span class="native-month-picker"><span data-native-month aria-hidden="true">${value?tx(displaySetupMonth(value)):'请选择月份'}</span>${icon('chevron-down')}<input type="month" name="month" aria-label="${tx(accessible)}" value="${tx(value)}"></span></label>`
@@ -958,7 +960,7 @@ function bookReadingHistory({url:u,canEdit=true}){
   }
  }
  const options=[['','全部图书'],...books.map(b=>['bookId~'+b.id,exactLabels.get(b.id)||placeLabel(b)]),...[...versions].map(([key,b])=>['editionId~'+key,b.name+' · 同版'+(isbnKey(b.isbn)?' '+isbnKey(b.isbn):'')])];
- const filters=`<div class="m29-filter-row">${group(m29Glyph('date'),'日期',from||to||reaction?'已选':'全部',nativeDateField('从','from',from)+nativeDateField('到','to',to)+select('孩子喜好','reaction',[['','全部'],...readingMoods],reaction)+'<p class="m29-date-error" id="m29-date-error" data-m29-date-error role="status" hidden></p>')}
+ const filters=`<div class="m29-filter-row">${group(m29Glyph('date'),'日期',from||to||reaction?'已选':'全部',nativeDateField('从','from',from,{allowManual:true})+nativeDateField('到','to',to,{allowManual:true})+select('孩子喜好','reaction',[['','全部'],...readingMoods],reaction)+'<p class="m29-date-error" id="m29-date-error" data-m29-date-error role="status" hidden></p>')}
  ${group(icon('book-open'),'书籍',book?.name||edition?.name||'全部',select('选择图书或版本','readingScope',options,id?'bookId~'+id:eid?'editionId~'+eid:''))}
  ${group(m29Glyph('people'),'陪读者',caregiver||'全部',select('陪读者','caregiver',[['','全部'],...new Set([...people,...(caregiver?[caregiver]:[])])],caregiver))}</div>`;
  const cleared=shelfScope?!!(from||to||reaction||caregiver):history!==reset;
@@ -1988,7 +1990,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const range=`<details class="m34-range"${f.invalid?' open':''}><summary>${m29Glyph('date')}${tx(f.invalid?'核对日期':dateText)}${icon('chevron-down')}</summary>
   <form data-form="m34-dates" class="m34-date-form">
    ${nativeMonthField('按月查看','流水月份',month)}<button type="submit" name="op" value="month" class="btn">查看所选月份</button>
-   <div class="m34-date-pair">${nativeDateField('起始日','from',f.from)}${nativeDateField('截止日','to',f.to)}</div>
+   <div class="m34-date-pair">${nativeDateField('起始日','from',f.from,{allowManual:true})}${nativeDateField('截止日','to',f.to,{allowManual:true})}</div>
    <button type="submit" name="op" value="range" class="btn">查看日期范围</button>
    ${btn('全部日期',set({from:'',to:''}),'tiny')}
    <small data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>

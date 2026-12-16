@@ -1976,7 +1976,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m39-fields input,.m39-measure input,.m39-avatar-edit select{min-width:0;max-width:100%;min-height:34px;border:1px solid #dcc6b7;border-radius:10px;background:#fcf7f2;padding:3px 8px;color:#273e4a;font:inherit;font-size:14px}
 .m39-fields small{display:block;margin-left:110px;color:#647483}
 :is(.m39-period-picker,.native-month-picker,.native-date-picker){position:relative;display:flex;align-items:center;justify-content:space-between;min-width:0;min-height:46px;gap:3px;padding:3px 8px;border:1px solid #dcc6b7;border-radius:10px;background:#fcf7f2;color:#273e4a;font-size:16px;overflow-wrap:anywhere}
-input.month-text-fallback{min-height:44px;font-size:16px}
+input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16px}
 :is(.m39-period-picker,.native-month-picker,.native-date-picker):focus-within{outline:2px solid #317c93;outline-offset:1px}
 :is(.m39-period-picker,.native-month-picker,.native-date-picker) .icon{width:13px;height:13px;flex:none;pointer-events:none}
 :is(.m39-period-picker,.native-month-picker,.native-date-picker) input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
