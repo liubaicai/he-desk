@@ -3044,9 +3044,9 @@ function archive({canEdit,url}){
    '<div class="m48-actions">'+memories+
    (canEdit&&!reviewFit&&!r.archived?btn('核对去向',rowURL(kind,r),'tiny primary'):'')+'</div></div>'+restorePanel+'</article>';
  }).join('');
- return head+'<section class="m48-hero">'+media('decorations/m48-archive-chest-original.webp','m48-chest')+
+ return (type==='garments'?'<div class="m48-clothing-mast">':'')+head+'<section class="m48-hero">'+media('decorations/m48-archive-chest-original.webp','m48-chest')+
  (type==='garments'?'<h2 class="m48-wardrobe-title">小小衣服，<br>装着长大的回忆。</h2>':'<h2>把用过的好物留在回忆里</h2>')+
- '<p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+
+ '<p>'+all.length+' 件历史物品 · 账本与使用记录保留</p></section>'+(type==='garments'?'</div>':'')+
  '<form class="m48-search" id="m48-search" action="/archive" method="GET"'+(term?'':' hidden')+'>'+(type?'<input type="hidden" name="type" value="'+type+'">':'')+(reason?'<input type="hidden" name="reason" value="'+reason+'">':'')+(wardrobeScope?'<input type="hidden" name="wardrobeScope" value="'+tx(wardrobeScope)+'">':'')+(bookManagement?'<input type="hidden" name="bookManagementArchive" value="'+tx(bookManagement.token)+'">':'')+'<input type="search" name="q" aria-label="搜索收藏箱" placeholder="'+(type==='books'?'书名、ISBN 或原位置':'搜索收藏箱')+'" maxlength="60" value="'+tx(term)+'"><button type="submit" class="btn tiny">搜索</button>'+(term?btn('清除',filter('q',''),'tiny m48-clear-search'):'')+'</form>'+
  '<div class="m48-tabs" aria-label="归档类型">'+archiveTypes.map(([k,n])=>'<a class="'+(type===k?'on':'')+'" '+(type===k?'aria-current="page"':'')+' href="'+tx(filter('type',k))+'">'+n+'</a>').join('')+'</div>'+
  '<div class="m48-reasons" aria-label="归档原因">'+archiveReasons.map(([k,n])=>'<a class="'+(reason===k?'on':'')+'" href="'+tx(filter('reason',k))+'">'+n+'</a>').join('')+'</div>'+
