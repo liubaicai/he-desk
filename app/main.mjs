@@ -1976,6 +1976,7 @@ async function click(e){
   if(context.page?.id==='M49'&&link.matches('.m49-devices-retry'))return refreshFamilyDevices(context);
   if(context.page?.id==='M43'&&link.matches('.m43-head a,.m43-main form a')){
    const f=app.querySelector('form[data-form=preferences]');
+   if(f?.dataset.saving){pop('正在保存家庭偏好，请等结果。');return;}
    if(f?.dataset.m43Initial&&f.dataset.m43Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('偏好有未保存的修改，要离开吗？'))return;
   }
   if(context.page?.id==='M35'&&link.matches('.m35-head a')){
@@ -5009,7 +5010,7 @@ async function submitted(e){
      f.dataset.saving='yes';resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存家庭偏好，请稍等。';
      const household=householdReadScope(session);
-     const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
+     const r=await fetch('/api/records/child/preferences',{method:'POST',signal:deadlineSignal(10000),headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
      const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');
      if(active())deviceSaved=saveDeviceDisplayEdits(account?.id,initial,o);
      try{await reloadFamily(deadlineSignal(11000));}
@@ -5030,7 +5031,7 @@ async function submitted(e){
     if(!(deviceSaved??saveDeviceDisplayEdits(account?.id,initial,o)))pop('当前浏览器不允许保存本机显示偏好。');
     go('/settings');return;
    }catch(err){
-    if(context===expected){status.hidden=false;status.textContent=(err instanceof TypeError?'暂未确认家庭偏好已保存':err.message)+'。当前填写仍保留。';}
+    if(context===expected){status.hidden=false;status.textContent=(err instanceof TypeError||err.name==='TimeoutError'||err.name==='AbortError'?'暂未确认家庭偏好已保存':err.message)+'。当前填写仍保留。';}
    }finally{delete f.dataset.saving;resume?.();}
   }
   pop('已保存');
