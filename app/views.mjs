@@ -1519,7 +1519,7 @@ function catalogDetail({id,url,canEdit}){
  const compareParams=new URLSearchParams([['left',compareBookRef('catalog',id)],...evidenceParams('compare')]);
  if(matches.length===1)compareParams.set('right',compareBookRef('owned',matches[0].id));
  const cover=img(e.photo,'','m54-cover')||'<span class="m54-cover">'+icon('book-open')+'</span>';
- return head+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/prop-oak-plank-thumb.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
+ return head+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/m54-bookshelf-original.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
  '<small>ISBN：'+tx(e.isbn||'未填写')+'</small><span>'+tx(tag||'主题待定')+' · '+age+'</span></div></section>'+
  '<section class="m54-band"><strong>馆外书目</strong> · 未计入家庭库存与账本</section>'+
  '<section class="m54-card m54-decision"><h2>为什么推荐</h2><p>'+(tag?'已登记主题：'+tx(tag)+'。':'暂无可核实的主题资料。')+' '+age+'。</p></section>'+

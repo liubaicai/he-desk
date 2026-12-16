@@ -2589,7 +2589,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m54-head a{width:34px;height:34px;background:#fffaf2;border-color:#f4e9db}
 .m54-display{position:relative;display:grid;place-items:center;height:clamp(132px,47vw,190px);overflow:hidden;margin-bottom:3px;}
 .m54-display .m54-cover{position:absolute;z-index:2;bottom:9%;width:58%;height:91%;background:#dae9eb;box-shadow:2px 4px 8px #83604e33;border-radius:7px;object-fit:contain}
-.m54-display .m54-shelf{position:absolute;bottom:0;width:100%;height:23%;object-fit:fill}
+.m54-display .m54-shelf{position:absolute;bottom:0;width:100%;height:clamp(15px,4.6vw,21px);object-fit:fill;pointer-events:none}
 .m54-display .m54-plant,.m54-display .m54-rabbit{position:absolute;width:19%;bottom:8%;left:1%;pointer-events:none;z-index:1}
 .m54-display .m54-rabbit{left:auto;right:2%;width:14%}
 .m54-hero{display:block;margin-bottom:5px;padding:5px 4px;background:none;border:0;box-shadow:none}
