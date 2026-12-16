@@ -2295,7 +2295,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m47-status .icon{width:12px;height:12px}
 .m47-empty{text-align:center;border:1px solid #eddfd3;border-radius:15px;background:#fff8f1;padding:12px}.m47-empty h2{font-size:17px}
 .m47-note{margin:4px 2px;text-align:center;color:#5f727e;font-size:12px}
-.m47-footer{padding:4px 7px 8px;border-radius:15px;background:radial-gradient(ellipse at 12% 110%,#dceaf3 0 27%,transparent 28%),radial-gradient(ellipse at 88% 127%,#c8dce9 0 35%,transparent 36%),#f8f2ea}
+.m47-footer{padding:4px 7px 8px;border-radius:15px;background:#f8f2ea url('/assets/decorations/m47-footer-waves-original.webp') center bottom/100% auto no-repeat}
 .m47-footer-privacy{display:flex;align-items:center;justify-content:center;gap:7px;min-height:45px}
 .m47-footer-privacy img{width:clamp(64px,24vw,101px);height:auto;object-fit:contain;mask-image:linear-gradient(to right,#000 95%,transparent),linear-gradient(to bottom,transparent,#000 8%);mask-composite:intersect}
 .m47-footer-privacy span{display:flex;align-items:center;gap:4px;padding:6px 9px;border:1px solid #d0dce1;border-radius:16px;background:#fff9f2e8;color:#345b6c;font-size:12px;font-weight:700}
