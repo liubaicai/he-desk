@@ -984,8 +984,9 @@ const related=q=>candidates(list('books'),q,{archive:list('books',{archive:true}
 const titleHintPanel=(similar,note)=>similar.length?'<section class="m26-title-hints"><b>也可以核对相近书名</b><p>'+note+'</p><div>'+similar.map(name=>control(tx(name),'book-check-title-hint',name,'tiny')).join('')+'</div></section>':'';
 
 function matches({id,url:u,canEdit=true}){
- const d=one('drafts',id),shelf=bookDraftShelf(u.searchParams),header=`<header class="m22-head"><a href="${shelf?bookDraftShelfBack(shelf,d?.kind==='books'?id:''):d?bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,d):'/drafts'}" class="m22-back" ${shelf&&d?.kind==='books'?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('back')}</a><h1>确认书目版本</h1>${media('decorations/m22-matches-shelf-original.webp','m22-decor')}</header>`;
- if(!d||d.kind!=='books')return header+blank('没有找到这次录入草稿',btn('重新录入','/books/new','primary'));
+ const d=one('drafts',id),shelf=canEdit?bookDraftShelf(u.searchParams):'',header=`<header class="m22-head"><a href="${!canEdit?'/bookshelf':shelf?bookDraftShelfBack(shelf,d?.kind==='books'?id:''):d?bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,d):'/drafts'}" class="m22-back" ${shelf&&d?.kind==='books'?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">${icon('back')}</a><h1>确认书目版本</h1>${media('decorations/m22-matches-shelf-original.webp','m22-decor')}</header>`;
+ if(!canEdit)return header+blank('只读成员不能确认书目版本',btn('回书架','/bookshelf','tiny capture-return'));
+ if(!d||d.kind!=='books')return header+blank('没有找到这次录入草稿',shelf?btn('回草稿箱',bookDraftShelfBack(shelf),'tiny capture-return'):btn('重新录入','/books/new','primary'));
  const p=u.searchParams,q=bookMatchQuery(p,d),hits=matchCandidates(list('books'),list('books',{archive:true}),list('editions'),q);
  const queryText=(p.get('q')||'').trim().slice(0,140),searchISBN=isbnKey(queryText);
  const conflictingSearch=q.verified&&searchISBN&&searchISBN!==q.verified;
