@@ -3109,3 +3109,5 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .mobile-preview-notice{margin:4px 0;padding:8px 10px;border:1px solid #e9d6b7;border-radius:10px;background:#fff2d9;color:#553c22;font-size:13px;line-height:1.43;overflow-wrap:anywhere}
 
 .m23-fresh-submit{position:relative}.m23-confirm-mark{display:block;width:1.13em;height:1.13em;object-fit:contain;flex:none;pointer-events:none}.m23-fresh-submit::after{content:"";position:absolute;right:-.38em;top:-.65em;width:1.16em;height:1em;background:url('/assets/decorations/m23-confirm-rays-original.webp') center/contain no-repeat;pointer-events:none}
+
+.m32-choice label i{font-style:normal}.m32-choice label img[src*="m32-status-binocular"]{width:19px;height:19px;object-fit:contain;flex:none}

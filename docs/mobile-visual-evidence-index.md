@@ -28,7 +28,7 @@
 | M20 图书管理列表 | [原稿](../assets/design/mobile/pages/m20-book-list.png) | [套装册目入口](mobile-book-list-set-inline-preview.jpg)；[阅读与库存状态图标](mobile-book-list-status-original-preview.jpg)。 |
 | M21 图书拍照与扫码录入 | [原稿](../assets/design/mobile/pages/m21-book-capture.png) | [M21 · 图书录入页头按原稿恢复左尖角与粉色波浪](mobile-book-capture-masthead-preview.jpg)；[M21 · 恢复封面选项的强调线与录入提示的粉色波纹](mobile-book-capture-marks-review.jpg) |
 | M22 书目候选与版本确认 | [原稿](../assets/design/mobile/pages/m22-book-matches.png) | [共享组：M21／M13／M22 · 后台核对图书照片后回到原草稿](mobile-book-photo-task-preview.jpg) |
-| M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [查重并保存的主操作](mobile-book-editor-confirm-original-preview.jpg)；[M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) |
+| M23 图书确认与编辑 | [原稿](../assets/design/mobile/pages/m23-book-editor.png) | [M23 · 基本信息卡恢复原稿中的字段图标](mobile-book-editor-basic-icons.jpg) |
 | M24 图书详情 | [原稿](../assets/design/mobile/pages/m24-book-detail.png) | [M24 · 图书位置和价格标签改回原稿图标](mobile-book-stock-icons-preview.jpg) |
 | M25 套装详情与册目管理 | [原稿](../assets/design/mobile/pages/m25-book-set.png) | [M25 · 书架按实际册数分配封面位置](mobile-book-set-two-volumes-review.jpg) |
 | M26 买前查重与重复结果 | [原稿](../assets/design/mobile/pages/m26-duplicate-check.png) | [套装内查重并返回原册目](mobile-set-check-return-preview.jpg)；[离线封面文字样例](mobile-offline-cover-text-preview.jpg)。 |
@@ -37,7 +37,7 @@
 | M29 共读记录列表 | [原稿](../assets/design/mobile/pages/m29-reading-history.png) | [M29 · 已读完和很喜欢的共读标签恢复原稿小光线](mobile-reading-history-original-marks-preview.jpg) |
 | M30 共读记录详情与编辑 | [原稿](../assets/design/mobile/pages/m30-reading-entry.png) | [M30 · 共读页首恢复原稿的叶片](mobile-reading-header-original-leaves-preview.jpg) |
 | M31 成长节点详情 | [原稿](../assets/design/mobile/pages/m31-growth-node.png) | [自然观察状态叶片](mobile-growth-status-leaves-original-preview.jpg)；[成长节点页首原稿对照](mobile-growth-header-matched-preview.jpg)；[页脚原稿对照](mobile-growth-footer-preview.jpg)。 |
-| M32 家长观察详情与编辑 | [原稿](../assets/design/mobile/pages/m32-observation.png) | [自然观察进入原记录的跨页验证](mobile-natural-observation-preview.jpg)；[早期观察编辑对照](mobile-observation-preview.jpg)。 |
+| M32 家长观察详情与编辑 | [原稿](../assets/design/mobile/pages/m32-observation.png) | [记录状态图标改前改后](mobile-observation-status-marks-original-preview.jpg)；[自然观察进入原记录的跨页验证](mobile-natural-observation-preview.jpg)；[早期观察编辑对照](mobile-observation-preview.jpg)。 |
 | M33 成长回忆时间线 | [原稿](../assets/design/mobile/pages/m33-growth-timeline.png) | [时间线页首原稿对照](mobile-growth-drafts-help-matched-preview.jpg)。 |
 | M34 购买与退款流水 | [原稿](../assets/design/mobile/pages/m34-transactions.png) | [流水页首与筛选触区原稿对照](mobile-ledger-touch-matched-preview.jpg)。 |
 | M35 购买记录新增与编辑 | [原稿](../assets/design/mobile/pages/m35-purchase-editor.png) | [M35：购买保存等回执时不再接受会被丢掉的编辑](mobile-purchase-pending-save-preview.jpg) |
