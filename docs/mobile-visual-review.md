@@ -2821,3 +2821,8 @@
 ### M23 · 图书编辑页脚恢复原稿的淡蓝云朵
 
 [320／360／390 宽的前后对照](mobile-book-editor-footer-clouds-preview.jpg) · [确认图书原稿](../assets/design/mobile/pages/m23-book-editor.png)。只使用页脚两侧无字的装饰；三宽「查重并保存」位置、按钮大小和页面高度不变，装饰不会拦截点按。用合成草稿核对，未写入。
+
+
+### M24 · 图书详情页头恢复原稿小鲸标志
+
+[320／360／390 宽的前后对照](mobile-book-detail-header-whale-preview.jpg) · [图书详情原稿](../assets/design/mobile/pages/m24-book-detail.png)。只取原稿页头的小鲸与站名，标题、返回和编辑仍分别渲染。三宽真实点按返回和编辑，进入原记录，未改藏书或共读记录。
