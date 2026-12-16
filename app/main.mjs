@@ -407,6 +407,8 @@ async function fetchMedia(){
   }):await loadMedia(current,ctl.signal);
   if(timedOut)throw Error(timeoutMessage);
   if(context!==current||mediaLoad!==ctl||userFlow.session!==session)return;
+  if(current.page.id==='M13'&&current.photoOperationReceipt?.session===session&&
+     current.photoOperationReceipt.id===x.id&&x.type==='photo-check')delete current.photoOperationReceipt;
   if(current.page.id==='M47')current.taskSession=session;
   if(current.page.id==='M46')delete current.m46NeedsRefresh;
   mediaLastSync=new Intl.DateTimeFormat('zh-CN',{timeStyle:'short',timeZone:'Asia/Shanghai'}).format(new Date());
@@ -1546,6 +1548,10 @@ async function mediaAction(a,v,b){
    if(scope.page.id!=='M13'){await info('jobs/'+v+'/'+op,{});await fetchMedia();return;}
    if(scope.id!==v||scope.mediaPosting)return;
    const photo=mediaRows?.type==='photo-check'&&mediaRows.id===v,session=userFlow.session;
+   if(scope.photoOperationReceipt?.id===v&&scope.photoOperationReceipt.session===session){
+    pop('先核对原任务状态，本次不会重复提交。');
+    await fetchMedia();return;
+   }
    const active=()=>context===scope&&session===userFlow.session;
    scope.mediaPosting=true;mediaLoad?.abort();mediaLoad=null;mediaBusy=true;
    try{
@@ -1554,6 +1560,7 @@ async function mediaAction(a,v,b){
    }catch(e){
     if(!active())return;
     if(photo&&(!e.status||e.status>=500)){
+     scope.photoOperationReceipt={id:v,session};
      mediaBusy=false;
      pop('未收到操作回执，正在读取任务状态，不会重复提交。');
      await fetchMedia();
