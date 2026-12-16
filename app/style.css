@@ -2296,6 +2296,7 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m52-new summary::-webkit-details-marker{display:none}.m52-new summary .icon{width:21px;height:21px;filter:brightness(0) invert(1)}.m52-new summary .icon:last-child{width:13px;height:13px}.m52-new[open] summary .icon:last-child{rotate:180deg}
 .m52-new summary span{display:grid;text-align:center;gap:1px}.m52-new summary strong{font-size:clamp(15px,4.5vw,20px);line-height:1.15}.m52-new summary small{font-size:11px;color:#f5fbfe;opacity:.9}
 .m52-new>div{margin-top:5px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.m52-new .btn{min-height:44px;border-radius:19px}
+.m52-empty-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.m52-empty-actions .btn{min-height:44px;border-radius:19px}
 @media(max-width:345px){.m52-row{gap:5px;grid-template-columns:minmax(86px,.78fr) minmax(0,1.22fr)}.m52-row small{font-size:10px}}
 
 /* M49 · Actual account and active devices */
