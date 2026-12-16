@@ -137,6 +137,7 @@ function editorChildProfileScope(session=userFlow.session){
 }
 function renderPage(scroll=false,m46Selection){
  if(context?.page?.id==='M45')app.querySelector('form[data-form=export-records]')?.reportLoad?.abort();
+ if(context?.page?.id==='M34')context.m34Export?.abort();
  const priorTaskList=context?.page?.id==='M47'&&context.taskSession===userFlow.session&&
   Array.isArray(mediaRows)&&mediaLastSync?{rows:mediaRows,stamp:mediaLastSync,session:context.taskSession}:null;
  familyLoad?.abort();mediaLoad?.abort();weatherForecastLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
@@ -2161,18 +2162,25 @@ async function click(e){
    const active=()=>before===context&&session===userFlow.session&&status?.isConnected;
    if(before.page?.id!=='M34'||!status||b.disabled)return;
    if(f.invalid){status.textContent='请先核对日期范围。';return;}
-   b.disabled=true;status.textContent='正在整理当前筛选的流水…';
+   const ctl=new AbortController();before.m34Export=ctl;let timedOut=false;
+   const clock=setTimeout(()=>{if(!ctl.signal.aborted){timedOut=true;ctl.abort();}},12000);
+   b.disabled=true;b.setAttribute('aria-busy','true');status.textContent='正在整理当前筛选的流水…';
    try{
     const q=transactionParams({...f,overview:undefined});q.set('scope','transactions');q.set('format','csv');
-    const r=await fetch('/api/export?'+q,{method:'POST',cache:'no-store',headers:{'x-he-export-scope':exportScope(session)}});
+    const r=await fetch('/api/export?'+q,{method:'POST',cache:'no-store',signal:ctl.signal,headers:{'x-he-export-scope':exportScope(session)}});
+    if(!active()||ctl.signal.aborted)return;
     if(!r.ok)throw Error((await r.json().catch(()=>null))?.error||'暂时不能导出');
-    const csv=await r.blob();if(!active())return;
+    const csv=await r.blob();if(!active()||ctl.signal.aborted)return;
     const url=URL.createObjectURL(csv),a=document.createElement('a');
     a.href=url;a.download='小鲸成长屋-流水-'+day()+'.csv';document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);pop('已下载 '+r.headers.get('X-He-Desk-Records')+' 条筛选流水');
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
     status.textContent='已发起 CSV 下载，可在浏览器的下载中查看。';
-   }catch(e){if(active())status.textContent=e.message+'。';}
-   finally{if(b.isConnected)b.disabled=false;}
+   }catch(e){if(active()&&!timedOut&&!ctl.signal.aborted)status.textContent=e.message+'。';}
+   finally{
+    clearTimeout(clock);if(before.m34Export===ctl)delete before.m34Export;
+    if(active()&&timedOut)status.textContent='整理超时，未发起下载。原筛选保留，可重试。';
+    if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}
+   }
    break;
   }
   case 'm37-gift':
