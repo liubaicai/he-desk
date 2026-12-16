@@ -1306,7 +1306,7 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
   <div class="m28-filter-fields">${field('月龄','months',months??'','number','min="0" max="216" placeholder="不限"')}${select('主题','tag',[['','全部'],...Array.from(new Set([...themes,...(tag?[tag]:[])]))],tag)}${select('语言','language',[['','不限'],'中文','英文','双语','其他'],lang)}
   ${discover?field('预算（元）','budget',cash,'number','min="0" max="9999999.99" step="0.01" placeholder="不限"'):''}</div><div class="m28-filter-actions"><button class="btn tiny" type="submit">筛选推荐</button></div></form>`;
  const evidence=(art,label,value)=>`<div class="m28-evidence"><span>${art}<b>${label}</b></span><p>${tx(value)}</p></div>`;
- const title=(b,label)=>`<div class="m28-hero">${shelfCover(b,true)}<div><h2>《${tx(b.name)}》</h2><small>${tx(label)}</small>${b.tag?`<span>${media('decorations/decoration-leaf.svg')}主题：${tx(b.tag)}</span>`:''}${media('decorations/decoration-sprout.svg','m28-sprout')}</div></div>`;
+ const title=(b,label,seedArt=false)=>`<div class="m28-hero">${shelfCover(b,true)}<div><h2>《${tx(b.name)}》</h2><small>${tx(label)}</small>${b.tag?`<span>${media('decorations/decoration-leaf.svg')}主题：${tx(b.tag)}</span>`:''}${seedArt?media('decorations/m28-seeds-original.webp','m28-sprout m28-seed-art'):media('decorations/decoration-sprout.svg','m28-sprout')}</div></div>`;
  const ageLabel=b=>{const {min,max}=recommendationAge(b,months);return min==null&&max==null?'适龄待核实':min===max?`登记适龄 ${min} 月`:min==null?`登记适龄 ≤${max} 月`:max==null?`登记适龄 ≥${min} 月`:`登记适龄 ${min}–${max} 月`;};
  const badges=(source,price)=>`<p class="m28-badges"><span>ⓘ 来源：${tx(source)}</span>${price?`<span>${tx(price)}</span>`:''}</p>`;
  const listOrigin=String(recommendationParams(q,'discover'));
@@ -1322,7 +1322,7 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
    return source+(c.both&&c.leftOnly.length?'这次目录多录了「'+c.leftOnly.slice(0,2).join('、')+'」；实际内容待核实':'资料不足，不能判断是否互补。');
   })():near?.member?'仅有套装册目线索，未核实到可并排比较的单册。':'未查到可比较的本机藏书；内容差异仍待核实。';
   const reason=[tag&&b.tag===tag?'符合 '+tag+' 主题':'',lang&&b.language===lang?'已登记 '+lang:'',months!=null?ageLabel(b):''].filter(Boolean).join(' · ')||'来自已登记馆外书目，供选书时核对';
-  return card(title(b,b.language||'馆外书目')+
+  return card(title(b,b.language||'馆外书目',normText(b.name)===normText('种子去旅行'))+
     evidence(media('decorations/decoration-heart.svg'),'推荐理由',reason)+
     evidence(icon('book-open'),'与家中藏书区别',diff)+evidence('ⓘ','可能重叠',overlap)+
     badges(catalogSourceLabel(b),price)+
