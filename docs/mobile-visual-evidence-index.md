@@ -36,7 +36,7 @@
 | M28 图书推荐 | [原稿](../assets/design/mobile/pages/m28-book-recommendations.png) | [M28 · 《种子去旅行》馆外卡片恢复原稿种子插画](mobile-book-recommendation-original-seeds-preview.jpg) |
 | M29 共读记录列表 | [原稿](../assets/design/mobile/pages/m29-reading-history.png) | [M29 · 已读完和很喜欢的共读标签恢复原稿小光线](mobile-reading-history-original-marks-preview.jpg) |
 | M30 共读记录详情与编辑 | [原稿](../assets/design/mobile/pages/m30-reading-entry.png) | [M30 · 共读页首恢复原稿的叶片](mobile-reading-header-original-leaves-preview.jpg) |
-| M31 成长节点详情 | [原稿](../assets/design/mobile/pages/m31-growth-node.png) | [成长节点页首原稿对照](mobile-growth-header-matched-preview.jpg)；[页脚原稿对照](mobile-growth-footer-preview.jpg)。 |
+| M31 成长节点详情 | [原稿](../assets/design/mobile/pages/m31-growth-node.png) | [自然观察状态叶片](mobile-growth-status-leaves-original-preview.jpg)；[成长节点页首原稿对照](mobile-growth-header-matched-preview.jpg)；[页脚原稿对照](mobile-growth-footer-preview.jpg)。 |
 | M32 家长观察详情与编辑 | [原稿](../assets/design/mobile/pages/m32-observation.png) | [自然观察进入原记录的跨页验证](mobile-natural-observation-preview.jpg)；[早期观察编辑对照](mobile-observation-preview.jpg)。 |
 | M33 成长回忆时间线 | [原稿](../assets/design/mobile/pages/m33-growth-timeline.png) | [时间线页首原稿对照](mobile-growth-drafts-help-matched-preview.jpg)。 |
 | M34 购买与退款流水 | [原稿](../assets/design/mobile/pages/m34-transactions.png) | [流水页首与筛选触区原稿对照](mobile-ledger-touch-matched-preview.jpg)。 |

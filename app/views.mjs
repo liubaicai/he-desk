@@ -1660,7 +1660,7 @@ function growthDetail({id,url:u,canEdit}){
    ${exact.length?exact.map(x=>item(x.book.name,x.href,x.outside?'馆外书目':'家中藏书',x.book.photo)).join(''):
     `<p>${node.read.length?'历史共读仍保留，没有可确认的当前版本。':'还没有关联图书。'}</p>${btn('去书架找这类书','/bookshelf?'+new URLSearchParams({tag:id}),'tiny')}`}</details>`;
  return mast(title)+hero+
- `<section class="m31-status"><div class="m31-status-band">${media('decorations/decoration-leaf.svg')}<h2>${tx(title)}</h2><span class="growth-badges">${(labels.length?labels:['尚待探索']).map((x,i)=>`<small>${i===0?'<i aria-hidden="true">'+(labels.length?'✓':'·')+'</i>':''}${x}</small>`).join('')}</span></div><p>${tx(meaning)}</p></section>
+ `<section class="m31-status"><div class="m31-status-band">${media('decorations/m31-status-leaves-original.webp')}<h2>${tx(title)}</h2><span class="growth-badges">${(labels.length?labels:['尚待探索']).map((x,i)=>`<small>${i===0?'<i aria-hidden="true">'+(labels.length?'✓':'·')+'</i>':''}${x}</small>`).join('')}</span></div><p>${tx(meaning)}</p></section>
  <p class="m31-caution"><b aria-hidden="true">i</b>节点不代表能力掌握，仅记录孩子在这方面的经历。</p>
  <div class="m31-sources" aria-label="成长来源">${sources.length?sources.map(group).join(''):
   `<section class="m31-empty">${growthIcon(id)}<h2>尚待探索</h2><p>${focus?'还没有归入自然观察的记录。把一次共读或生活发现归到这里，就能留下探索的足迹。':'还没有可显示的来源。一次共读或生活小记录，就能留下探索的足迹。'}</p></section>`}</div>
