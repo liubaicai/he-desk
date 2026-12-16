@@ -2287,6 +2287,15 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m50-feedback{border:1px solid #ebd9ca;border-radius:12px;padding:6px 8px;background:#fff9f2}.m50-feedback button{margin-top:3px}
 @media(max-width:345px){.m50-item summary{font-size:14px}.m50-hero h2{font-size:17px}.m50-footer-links a{font-size:10px}}
 
+/* Keep the normal layout; widen controls and text only in requested large type. */
+[data-scale=large] .m50-footer-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-scale=large] .m50-footer-links a{font-size:16px;min-height:58px}
+[data-scale=large] .m50-item summary{font-size:17px;min-height:48px}
+[data-scale=large] .m50-item p,[data-scale=large] .m50-feedback p{font-size:16px;line-height:1.5}
+[data-scale=large] .m50-photo-answer{grid-template-columns:minmax(0,1fr)}
+[data-scale=large] .m50-photo-tip{font-size:15px}
+[data-scale=large] .m50-photo-tip b,[data-scale=large] .m50-photo figcaption{font-size:13px}
+
 /* M51 · Missing/forbidden/offline without private resource metadata */
 .m51-main{min-height:100dvh;min-width:0;gap:12px;padding:0 13px calc(20px + env(safe-area-inset-bottom));background:#fcf2e9;color:#2d4859}
 .m51-head{display:flex;align-items:center;gap:7px;min-height:50px}

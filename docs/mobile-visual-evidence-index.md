@@ -55,7 +55,7 @@
 | M47 后台任务中心 | [原稿](../assets/design/mobile/pages/m47-tasks.png) | [早期任务中心对照](mobile-task-center-preview.jpg)。 |
 | M48 成长收藏箱与归档 | [原稿](../assets/design/mobile/pages/m48-archive.png) | [M48：长名称不会把恢复物品确认表单挤出画面](mobile-archive-long-review-preview.jpg) |
 | M49 家长账号与安全 | [原稿](../assets/design/mobile/pages/m49-account.png) | [M49 · 账号页返回按钮按原稿用左尖角并扩大点击范围](mobile-account-back-target-preview.jpg) |
-| M50 帮助与产品说明 | [原稿](../assets/design/mobile/pages/m50-help.png) | [帮助页原稿对照](mobile-growth-drafts-help-matched-preview.jpg)；[早期帮助页对照](mobile-help-preview.jpg)。 |
+| M50 帮助与产品说明 | [原稿](../assets/design/mobile/pages/m50-help.png) | [帮助页原稿对照](mobile-growth-drafts-help-matched-preview.jpg)；[拍照帮助原稿对照](mobile-help-photo-answer-original-preview.jpg)；[大字版双宽对照](mobile-help-large-type-preview.jpg)；[早期帮助页对照](mobile-help-preview.jpg)。 |
 | M51 不可访问与异常页 | [原稿](../assets/design/mobile/pages/m51-unavailable.png) | [M51 · 同一缺页状态对齐页首品牌和主标题](mobile-missing-page-layout-matched-preview.jpg)；[M51 · 找不到页面时恢复原稿的帮助图标](mobile-missing-page-original-help-preview.jpg) |
 | M52 录入草稿箱 | [原稿](../assets/design/mobile/pages/m52-drafts.png) | [M52 · 空草稿箱直接开始衣物或图书录入](mobile-draft-entry-return-review.jpg) |
 | M53 想读与待购清单 | [原稿](../assets/design/mobile/pages/m53-wishlist.png) | [M53 · 想读页脚恢复原稿的小枝叶](mobile-wishlist-footer-original-leaves-preview.jpg) |
