@@ -15,7 +15,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -748,11 +748,11 @@ function catalogCopyReturn(params,book){
  return '/catalog/books/'+encodeURIComponent(id)+(q.size?'?'+q:'');
 }
 function readingCoverReturn(params,book){
- const histories=params.getAll('readingCoverHistory'),ids=params.getAll('readingCoverRow');
- if(!book||book.archived||histories.length!==1||ids.length!==1||histories[0].length>1400||!readingRowAnchor(ids[0]))return '';
- const read=one('reading',ids[0]);
+ const origin=readingCoverOriginParams(params);
+ if(!book||book.archived||!origin)return '';
+ const read=one('reading',origin.get('readingCoverRow'));
  if(!read||read.bookId!==book.id||read.editionId)return '';
- return readingHistoryReturn(histories[0],read.id);
+ return readingHistoryReturn(origin.get('readingCoverHistory'),read.id);
 }
 function bookDetail({id,url:u,canEdit=true,canExport}){
  const q=u.searchParams,b=historicalBook(id);

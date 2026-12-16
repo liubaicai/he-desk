@@ -329,6 +329,13 @@ export function bookStates(b,fields={}){
 const keys=['q','theme','format','readingStatus','inventoryStatus','sort','page','batch'];
 export const bookListOrigin=p=>['books','shelf','shelf-next'].includes(p.get('from'))?p.get('from'):'';
 export const shelfBookAnchor=id=>'shelf-book-'+encodeURIComponent(id);
+export function readingCoverOriginParams(p){
+ const origin=p.getAll('readingCoverHistory'),ids=p.getAll('readingCoverRow'),path=origin[0]||'';
+ if(origin.length!==1||ids.length!==1||path.length>1400||!(path==='/reading-logs'||path.startsWith('/reading-logs?'))||
+   !/^[A-Za-z0-9_-]{1,100}$/.test(ids[0]))return null;
+ const u=new URL(path,'https://local.invalid');
+ return new URLSearchParams({readingCoverHistory:u.pathname+u.search,readingCoverRow:ids[0]});
+}
 export function booksURL(path,p,opts={}){
  const out=new URLSearchParams();
  for(const k of keys){
@@ -343,7 +350,9 @@ export function booksURL(path,p,opts={}){
   out.set('managedSet',managed);
  if(path!=='/books/new'&&/^\/(?:books|book-sets)\/[-A-Za-z0-9_]{1,100}(?:\/edit)?$/.test(path)){
   const ledger=purchasedInventoryOriginParams(p)||backfillInventoryOriginParams(p);
-  if(ledger)for(const [key,value] of ledger)out.set(key,value);
+  const reading=!from&&path.startsWith('/books/')?readingCoverOriginParams(p):null;
+  const direct=ledger||reading;
+  if(direct)for(const [key,value] of direct)out.set(key,value);
  }
  return path+(out.size?'?'+out.toString():'');
 }
