@@ -710,6 +710,15 @@ app.addEventListener('error',e=>{
   if(focused)app.querySelector('.m32-head>a')?.focus({preventScroll:true});
   return;
  }
+ if(failed.matches?.('img.m31-thumb,[data-growth-feature-photo] img.m04-feature-art')){
+  const feature=failed.closest('[data-growth-feature-photo]');
+  const observation=feature?feature.dataset.growthFeaturePhoto==='observation':!failed.closest('.m31-reading');
+  const fallback=document.createElement('span'),label=document.createElement('small');
+  fallback.className=failed.className+' growth-thumb-unavailable';
+  fallback.innerHTML=icon(observation?'camera':'book-open');
+  label.textContent=observation?'照片暂不可用':'封面暂不可用';fallback.append(label);
+  failed.replaceWith(fallback);return;
+ }
  if(failed.matches?.('img.m33-thumb')){
   const failedThumb=document.createElement('span'),label=document.createElement('small');
   const observation=!!failed.closest('.m33-observed');

@@ -411,6 +411,12 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m04-feature h2{font-size:17px;color:#1a5068;overflow-wrap:anywhere}
 .m04-feature p,.m04-feature small{color:#6c5241;overflow-wrap:anywhere}
 .m04-feature-art{width:60px;height:60px;object-fit:cover;border-radius:12px;background:#f4e7d7;flex:none}
+.m04-feature-preview{display:flex;flex:none}
+.growth-thumb-unavailable{display:grid;align-content:center;justify-items:center;gap:2px;text-align:center;color:#6d5241;padding:4px}
+.growth-thumb-unavailable .icon{width:16px;height:16px}
+.growth-thumb-unavailable small{font-size:11px;line-height:1.1;overflow-wrap:anywhere}
+.m31-thumb.growth-thumb-unavailable{display:grid}
+
 .m04-card .actions .btn{padding-inline:8px;min-height:42px;border-radius:19px}
 .m04-main .m04-card .actions .btn:not(.primary){background:#ffe1c2;color:#774518;border-color:#edd1ac}
 .m04-card .btn.primary .icon{filter:brightness(0) invert(1)}

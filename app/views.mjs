@@ -1853,7 +1853,7 @@ function growth({canEdit}){
     ${media('decorations/decoration-growth-'+key+'.svg','m04-node-art')}<span class="m04-node-name">${n.tag}</span><small>${label}</small></a>`;
  }).join('')}</div>`+
  card(`<div class="m04-feature">
- ${featImage?img(featImage,'','m04-feature-art'):growthIcon(featured?.tag,'m04-feature-art')}
+ ${pic(featImage)?'<span class="m04-feature-preview" data-growth-feature-photo="'+(isObservation?'observation':'reading')+'">'+img(featImage,'','m04-feature-art')+'</span>':growthIcon(featured?.tag,'m04-feature-art')}
  <div class="grow"><h2>${featured?tx(featured.name):'一起记录第一个成长瞬间'}</h2>
  <small>${featured?tx(info):'共读或记录一次生活观察，树上就会出现相应的记录。'}</small>
  ${related?growthBadges(related):''}</div></div>
