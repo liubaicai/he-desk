@@ -1,3 +1,4 @@
+import {backfillInventoryOriginParams,purchasedInventoryOriginParams} from './ledger.mjs';
 export const categories=['上装','下装','连体衣','外套','鞋袜','帽子','其他'];
 export const careStates=['可穿','待洗','晾晒','收纳'];
 export const fitStates=['合身','偏小','待复查','待长大'];
@@ -149,6 +150,17 @@ export function wardrobeOriginURL(path,input,overrides={}){
   if(old.length<=400&&/^\/outfits(?:\?[^#\\]*)?$/.test(old))extra.set('outfitList',old);
  }
  if(side==='back')extra.set('side','back');
+ // An item reached through the ledger keeps a sanitized order or queue
+ // context in its editor and photo capture, but not in 3D model controls.
+ if(/^\/wardrobe\/items\/[^/]+(?:\/edit)?$/.test(path)){
+  const ledger=purchasedInventoryOriginParams(input)||backfillInventoryOriginParams(input);
+  if(ledger){
+   const next=new URL(href,'https://wardrobe.invalid');
+   for(const [key,value] of extra)next.searchParams.set(key,value);
+   for(const [key,value] of ledger)next.searchParams.set(key,value);
+   return next.pathname+next.search;
+  }
+ }
  return href+(extra.size?(href.includes('?')?'&':'?')+extra:'');
 }
 export function wardrobePage(rows,input,size=16){

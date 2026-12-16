@@ -8,7 +8,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -1944,13 +1944,13 @@ const m36Glyph=k=>'<svg class="m36-glyph" viewBox="0 0 24 24" fill="none" stroke
  tune:'<path d="M4 8h16M4 16h16"/><circle cx="8" cy="8" r="2.6" fill="#fcf3e9"/><circle cx="16" cy="16" r="2.6" fill="#fcf3e9"/>'
 })[k]+'</svg>';
 function purchaseInventoryContext(u,kind,id){
- const q=u.searchParams,keys=q.getAll('fromPurchaseItem');
- if(keys.length!==1||!/^[A-Za-z0-9_-]{1,100}$/.test(keys[0]))return null;
- const p=one('purchases',keys[0]);
+ const q=purchasedInventoryOriginParams(u.searchParams);
+ if(!q)return null;
+ const p=one('purchases',q.get('fromPurchaseItem'));
  if(!p||!purchaseHas(p,kind,id))return null;
  const ids=q.getAll('refundId');
  const refundId=ids.length===1&&refundHistory(p).some(r=>refundKey(r?.key)&&refundEventId(p.id,r.key)===ids[0])?ids[0]:'';
- return {id:p.id,href:purchaseDetailURL(p.id,u,{refundId})};
+ return {id:p.id,href:purchaseDetailURL(p.id,q,{refundId})};
 }
 function purchaseDetail({id,url:u,canEdit}){
  const x=one('purchases',id),ledgerBack=transactionReturn(u),overviewBack=overviewPurchaseBack(u,x),q=u.searchParams;
@@ -2613,9 +2613,7 @@ function backfillViewQueue(q){
  return {cat,dateOnly,...(dateOnly?{price:[],missing:[],date:queue.date.filter(({p})=>!p.gift&&isCents(p.amount)&&p.amount>0)}:queue)};
 }
 function backfillInventoryParams(u){
- const q=u.searchParams,requested=q.getAll('backfillRow');
- if(!backfillPurchaseBack(u)||requested.length!==1||!/^m37-(?:purchase|books|garments)-[A-Za-z0-9_-]{1,100}$/.test(requested[0]))return null;
- const safe=backfillOriginParams(q);safe.set('backfillRow',requested[0]);return safe;
+ return backfillInventoryOriginParams(u.searchParams);
 }
 function backfillInventoryReturn(u,kind,id){
  const q=backfillInventoryParams(u);

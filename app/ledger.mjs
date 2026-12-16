@@ -284,6 +284,19 @@ export function backfillPurchaseBack(url,id){
 export function backfillOriginParams(source){
  const q=backfillSource(source);q.set('fromBackfill','1');return q;
 }
+export function backfillInventoryOriginParams(q){
+ const row=oneValue(q,'backfillRow');
+ if(oneValue(q,'fromBackfill')!=='1'||!/^m37-(?:purchase|books|garments)-[A-Za-z0-9_-]{1,100}$/.test(row))return null;
+ const safe=backfillOriginParams(q);safe.set('backfillRow',row);return safe;
+}
+export function purchasedInventoryOriginParams(q){
+ const id=oneValue(q,'fromPurchaseItem');
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))return null;
+ const focus=oneValue(q,'refundId'),prefix=id+':refund:';
+ const refundId=focus===refundEventId(id)||focus.startsWith(prefix)&&refundKey(focus.slice(prefix.length))?focus:'';
+ const safe=new URL(purchaseDetailURL(id,q,{refundId}),'https://local.invalid').searchParams;
+ safe.set('fromPurchaseItem',id);return safe;
+}
 export function backfillPurchaseURL(id,source){
  return purchaseDetailURL(id,backfillOriginParams(source));
 }
