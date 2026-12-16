@@ -5350,6 +5350,8 @@ async function submitted(e){
     if(outside&&!editionKnown){try{await refreshReadingInputs();editionKnown=!!one('editions',r.editionId);}catch{}}
     if(context!==readingPage)return;
     const q=readingPage.url.searchParams,history=readingListReturn(q.get('history'));
+    const fromAssets=previous&&(session.mode==='local'||session.account?.role==='admin')?recordPhotoAssetBack(q,r):'';
+    if(fromAssets){go(fromAssets);pop('已保存共读');return;}
     const returnTo=q.get('returnTo'),path='/books/'+encodeURIComponent(r.bookId);
     const fromBook=r.bookId&&returnTo&&(returnTo===path||returnTo.startsWith(path+'?'));
     const fallback=new URLSearchParams(outside&&editionKnown?{editionId:r.editionId}:r.bookId?{bookId:r.bookId}:{});
