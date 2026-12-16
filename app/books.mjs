@@ -107,6 +107,19 @@ export function bookDraftContinuationLink(path,params,draft){
  const query=new URLSearchParams({fromWishlist:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{})});
  return path+(path.includes('?')?'&':'?')+query;
 }
+export function bookSetCheckContext(params){
+ const values=params.getAll('setCheck'),raw=values[0];
+ if(values.length!==1||!raw||raw.length>1800)return null;
+ const data=new URLSearchParams(raw);
+ const allowed=['set','copy','name','edit','source'],keys=[...data.keys()];
+ if(keys.some(k=>!allowed.includes(k))||keys.length!==new Set(keys).size)return null;
+ const set=data.get('set'),copy=data.get('copy'),name=data.get('name')||'',edit=data.get('edit'),source=new URLSearchParams(data.get('source')||'');
+ const id=/^[-A-Za-z0-9_]{1,100}$/;
+ if(!id.test(set||'')||copy&&!id.test(copy)||!copy&&(!name||name.length>160)||edit&&edit!=='1')return null;
+ const filterKeys=[...source.keys()],filters=['q','theme','format','readingStatus','inventoryStatus','sort','page','from'];
+ if(filterKeys.some(k=>!filters.includes(k))||filterKeys.length!==new Set(filterKeys).size)return null;
+ return {raw,set,copy,name,edit:edit==='1',source};
+}
 export function bookEvidenceURL(path,params,draftId,extra={}){
  const query=new URLSearchParams();
  if(draftId){
@@ -123,6 +136,8 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
   query.set('fromCatalogEvidence',catalog.id);query.set('catalogStep',catalog.step);
   if(catalog.local)query.set('fromLocalISBN',catalog.local);if(catalog.discovery)query.set('fromRecommendation',catalog.discovery);
  }
+ const set=!draftId&&!wish&&!catalog&&['/books/check','/books/compare'].includes(path)?bookSetCheckContext(params):null;
+ if(set)query.set('setCheck',set.raw);
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
  return path+(query.size?'?'+query:'');
 }

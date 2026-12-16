@@ -15,7 +15,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export const icon=n=>`<img class="icon" src="${A}icons/${n}.svg" alt="">`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
@@ -973,7 +973,7 @@ function duplicates({url:u,canEdit=true}){
   cmp.length>=2?{left:compareBookRef('owned',cmp[0]),right:compareBookRef('owned',cmp[1])}:cmp.length?{left:compareBookRef('owned',cmp[0])}:{};
  const comparePath=bookDraftEvidenceURL('/books/compare',p,draft,selections);
  const toDraft=step=>bookDraftEvidenceURL(pathForDraft(draft.id,step),p,draft);
- const back=draft?p.get('from')==='matches'?toDraft('matches'):toDraft('review'):(!p.has('draftId')&&wishlistCheckReturn(p))||catalogSource?.href||'/bookshelf';
+ const back=draft?p.get('from')==='matches'?toDraft('matches'):toDraft('review'):(!p.has('draftId')&&wishlistCheckReturn(p))||catalogSource?.href||(!p.has('draftId')&&bookSetCheckReturn(p,canEdit))||'/bookshelf';
  const intake='/books/new'+(draft?'?draftId='+encodeURIComponent(draft.id):'');
  const publicTitle=q.name||exact[0]?.book.name||'';
  const identity=new URLSearchParams({...publicTitle?{title:publicTitle}:{},...q.isbn?{isbn:q.isbn}:{}});
@@ -1030,6 +1030,20 @@ function duplicates({url:u,canEdit=true}){
  actions+(demo()?'<small class="m26-demo">M26 · 演示数据</small>':'')+'</div>';
 }
 const setMemberRowId=id=>'set-book-'+encodeURIComponent(id);
+const namedSetMemberRowId=index=>'set-name-'+index;
+function bookSetCheckReturn(q,canEdit){
+ const origin=bookSetCheckContext(q);
+ if(!origin)return '';
+ const set=one('books',origin.set);
+ if(!set||set.archived||set.format!=='set')return '';
+ const params=origin.source,base=booksURL('/book-sets/'+encodeURIComponent(set.id),params,{batch:'',from:bookListOrigin(params)});
+ const path=base+(origin.edit&&canEdit?(base.includes('?')?'&':'?')+'mode=edit':'');
+ const members=Array.isArray(set.members)?set.members:[],matches=members.map((m,i)=>({m,i})).filter(({m})=>
+  origin.copy?m?.bookId===origin.copy:!m?.bookId&&m?.name===origin.name);
+ if(matches.length!==1)return path;
+ const archivedCopy=origin.copy&&historicalBook(origin.copy);
+ return path+'#'+(archivedCopy?setMemberRowId(origin.copy):namedSetMemberRowId(matches[0].i));
+}
 function setOrigin(u,id,mode='',slot=''){
  const src=u.searchParams;
  const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:bookListOrigin(src)}),u.origin);
@@ -1081,13 +1095,19 @@ function bookSet({id,url:u,canEdit=true,canExport}){
   const readCount=x&&!historical?countReads(x):0;
   const state=historical?(x?'关联副本已归档':'原关联副本已移除'):x?(bookReading(x)==='常读'?'常读':readCount?'读过':'未读'):'已登记册名 · 未关联';
   const hits=related(x||{name:named}).filter(h=>h.rank>=2&&h.book.id!==id&&h.book.id!==x?.id);
-  const duplicateLink=hits.length?btn('核对重复线索','/books/check?'+new URLSearchParams({q:x?.isbn||named}),'tiny'):'';
+  const duplicateQuery=new URLSearchParams({q:x?.isbn||named});
+  if(!b.archived){
+   const source=new URL(booksURL('/book-sets/'+encodeURIComponent(id),q,{batch:'',from:bookListOrigin(q)}),u.origin).searchParams;
+   duplicateQuery.set('setCheck',new URLSearchParams({set:id,...(m?.bookId?{copy:m.bookId}:{name:named}),
+    ...(edit?{edit:'1'}:{}),source:source.toString()}).toString());
+  }
+  const duplicateLink=hits.length?btn('核对重复线索','/books/check?'+duplicateQuery,'tiny'):'';
   const ops=edit?`<div class="m25-row-tools">${m?.bookId?control('解除关联','m25-detach',i,'tiny'):btn('关联到该册',detailLink(i),'tiny')}${control('删除册目','m25-remove',i,'tiny danger')}</div>`:'';
   const readFrom=edit&&x&&!historical?booksURL('/reading-logs/new',q,{batch:'',from:bookListOrigin(q)}):'';
   const source=readFrom?btn('补录共读',readFrom+(readFrom.includes('?')?'&':'?')+new URLSearchParams({bookId:x.id,fromSet:id,setMode:'edit'}),'tiny'):'';
   const cardTop=`${art(x?.photo,named)}<span><b>${tx(named)}</b><span class="m25-badges"><small class="${state==='常读'||state==='读过'?'is-read':''}">${tx(state)}</small>${hits.length?'<small class="is-dup">重复候选</small>':''}${x&&!historical?`<small>${readCount} 次共读</small>`:''}</span></span>${arrow}`;
   const supporting=[m?.summary,x&&x.name!==named?'关联藏书：'+x.name:null].filter(Boolean);
-  const rowId=x&&members.findIndex(r=>r?.bookId===x.id)===i?setMemberRowId(x.id):'';
+  const rowId=x&&members.findIndex(r=>r?.bookId===x.id)===i?setMemberRowId(x.id):namedSetMemberRowId(i);
   const returned=!!rowId&&u.hash==='#'+rowId;
   return `<article class="m25-member${returned?' m25-returned':''}"${rowId?` id="${tx(rowId)}"`:''} data-member-index="${i}">
    ${x?`<a class="m25-row" href="${tx(bookLink(x))}">${cardTop}</a>`:`<details><summary class="m25-row">${cardTop}</summary><div class="m25-member-details"><p>${tx(m?.summary||'暂无册目简介。未核实子册版本或持有状态。')}</p>${!edit?duplicateLink:''}</div></details>`}
