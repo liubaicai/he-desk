@@ -43,6 +43,8 @@ HE_DESK_MODE=mail HE_DESK_SENDMAIL=/usr/sbin/sendmail HE_DESK_MAIL_FROM=no-reply
 
 上例只在回环地址启动。若日后自行配置 HTTPS 反向代理，设置 `HE_DESK_PUBLIC_ORIGIN` 为准确的 HTTPS 站点地址（不要加尾斜杠），会话 Cookie 才使用 HTTPS 安全标记；不开公网即可开发和验证。代理也不要记录邀请路径。配置邮件投递前先以自己的测试邮箱验证实际收信；不要使用真孩童资料做测试。
 
+在 Linux、macOS 或 WSL 上，可先用[本机邮箱传输练习](docs/mobile-local-mail-review.md)核对真实进程传递和邀请链路，不发出邮件、不接触家人数据。
+
 ## 文档导航
 
 - [产品需求与验收](docs/01-product-requirements.md)：需求范围、业务规则、优先级与验收场景。
