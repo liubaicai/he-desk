@@ -1004,16 +1004,17 @@ export function readingHistoryReturn(value,id){
 function bookReadingHistory({url:u,canEdit=true}){
  const q=u.searchParams,sources=readingCollection(),{books,editions}=sources;
  const {id,eid,book,edition,catalog,invalid,base,rows}=filterReading(list('reading'),q,sources);
+ const invalidSelection=invalid&&!!readingSelection(q,books,editions).invalid;
  const scopes=q.getAll('archiveScope'),scopeToken=scopes.length===1?scopes[0]:'';
  const archiveOrigin=archiveReadingReturn(scopeToken,book),shelfBack=shelfEntryReturn(q);
- const catalogBack=!invalid&&!book?catalogHistoryReturn(q.getAll('returnTo'),catalog):'';
+ const catalogBack=!invalidSelection&&!book?catalogHistoryReturn(q.getAll('returnTo'),catalog):'';
  const back=archiveOrigin||shelfBack||(book?localBookReturn(q.get('returnTo'),id)||'/books/'+encodeURIComponent(id):catalogBack||localEditionReturn(q.get('returnTo'),edition,books)||(catalog?'/catalog/books/'+encodeURIComponent(eid):'/bookshelf'));
  const shelfScope=shelfBack?new URL(shelfBack,u.origin).searchParams:null;
  if(shelfScope){
   shelfScope.set('fromShelf','1');
-  if(!invalid){if(id)shelfScope.set('bookId',id);if(eid)shelfScope.set('editionId',eid);}
+  if(!invalidSelection){if(id)shelfScope.set('bookId',id);if(eid)shelfScope.set('editionId',eid);}
  }
- const reset=shelfScope?'/reading-logs?'+shelfScope:invalid?'/reading-logs':'/reading-logs'+(id||eid?'?'+new URLSearchParams({...(id?{bookId:id}:{}),...(eid?{editionId:eid}:{}),...(archiveOrigin?{archiveScope:scopeToken}:q.get('returnTo')?{returnTo:back}:{})}):'');
+ const reset=shelfScope?'/reading-logs?'+shelfScope:invalidSelection?'/reading-logs':'/reading-logs'+(id||eid?'?'+new URLSearchParams({...(id?{bookId:id}:{}),...(eid?{editionId:eid}:{}),...(archiveOrigin?{archiveScope:scopeToken}:q.get('returnTo')?{returnTo:back}:{})}):'');
  const history=u.pathname+u.search;
  const create='/reading-logs/new?'+new URLSearchParams({history,...(book?{bookId:id}:catalog&&!catalog.archived?{editionId:eid}:{})});
  const canCreate=canEdit&&!invalid&&(!book||!book.archived)&&(!eid||book||catalog&&!catalog.archived);

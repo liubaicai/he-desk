@@ -356,6 +356,10 @@ try{
  await click('.m29-entry');await wait('location.pathname==="/reading-logs/m29-yesterday"&&!!document.querySelector(".m30-readout")');
  await click('a[href*="mode=edit"]');await wait('!!document.querySelector("form[data-form=reading]")');
  await fill('[name=notes]','保留筛选');await submit();await wait('location.pathname==="/reading-logs"&&location.search.includes("m29-bear")&&new URLSearchParams(location.search).get("reaction")==="很喜欢"&&location.hash==="#m29-reading-m29-yesterday"');
+ await open(m29+'?'+new URLSearchParams({bookId:'m29-bear',returnTo:m29Back,from:'2026-02-31'}),'筛选条件无法匹配',readingOrigin);
+ await click('.m29-main .empty a');
+ await wait('document.querySelectorAll(".m29-item").length===2');
+ assert.equal(await js('document.querySelector(".m29-head a").getAttribute("href")'),m29Back);
  await putM29('editions','edition-'+v24,{isbn:v24,name:'其他版本'});
  await open('/reading-logs?bookId=m29-bear&editionId=edition-'+v24,'筛选条件无法匹配',readingOrigin);
  assert(!await js('!!document.querySelector(".m29-footer a")'));await click('.m29-main .empty a');await wait('location.search===""');
