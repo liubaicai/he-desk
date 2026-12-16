@@ -117,7 +117,7 @@ function setup(c){
  ];
  return `<div class="m07-hint">${!c.url.searchParams.get('step')&&userFlow.session.draft?.name?'已恢复上次保存的小屋草稿，可返回修改':'返回不丢草稿，保存后可继续完善'}</div>
  <ol class="m07-steps" aria-label="建立小屋进度">${['家庭','宝贝','偏好'].map((label,n)=>`<li ${i===n?'aria-current="step"':''}><i>${n<i?'✓':n+1}</i>${label}</li>`).join('')}</ol>
- <h1 class="m07-title">${['给小屋起个名字','先认识一下小宝贝','让小屋更顺手'][i]}</h1>`+
+ <h1 class="m07-title">${step==='child'?'<span class="m07-child-title">先认识一下小宝贝</span>':i===0?'给小屋起个名字':'让小屋更顺手'}</h1>`+
  form('setup',`<input type="hidden" name="step" value="${step}">${parts[i]}${house()}
  <p class="m07-status" role="status"></p>${submit(['继续，认识宝贝 →','继续，设置偏好 →','完成，进入小屋 →'][i],'primary family-cta')}
  ${button('family-paste','我有家庭邀请 ›','m07-invite')}`);
