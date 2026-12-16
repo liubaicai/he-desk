@@ -3582,6 +3582,8 @@ try{
   await nap(85);await snap('m51-missing-'+width);
  }
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await open('/offline?'+new URLSearchParams([['returnTo','/help?article=privacy#privacy'],['returnTo','/bookshelf']]),'暂时连不上小屋');
+ assert(await js('!document.querySelector(".m51-actions a[data-native]")&&document.querySelector("[data-action=m51-retry]").dataset.value==="today"'));
  await open('/offline?returnTo='+encodeURIComponent('//outside.example'), '暂时连不上小屋');
  assert(await js('!document.querySelector("[data-native]")&&!!document.querySelector("[data-action=m51-retry]")'));
  await open('/forbidden','此页面仅向家庭管理员开放。');

@@ -2398,7 +2398,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 /* M51 · Missing/forbidden/offline without private resource metadata */
 .m51-main{min-height:100dvh;min-width:0;gap:12px;padding:0 13px calc(20px + env(safe-area-inset-bottom));background:#fcf2e9;color:#2d4859}
 .m51-head{display:flex;align-items:center;gap:7px;min-height:50px}
-.m51-head a{width:36px;height:44px;display:grid;place-items:center;position:relative}.m51-head a::after{content:"";position:absolute;inset:0 -4px}.m51-brand{width:148px;height:33px;object-fit:contain}
+.m51-head a{width:36px;height:44px;display:grid;place-items:center;position:relative}.m51-head a::after{content:"";position:absolute;inset:0 -4px}
 .m51-hero{text-align:center}.m51-art{height:clamp(160px,51vw,214px);position:relative;isolation:isolate;margin:9px 0 14px;background:radial-gradient(ellipse at bottom,#f4e0c6,transparent 56%)}
 .m51-art.m51-art-reference{height:auto;background:none}
 .m51-art-reference img{display:block;width:100%;height:auto}
