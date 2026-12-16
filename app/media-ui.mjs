@@ -117,6 +117,16 @@ function taskReturn(u,j){
  if(!anchor)return back;
  return visible?back+'#'+anchor:back+(q.size?'&':'?')+'changedTask='+encodeURIComponent(j.id);
 }
+function taskDraftBack(u,j){
+ const from=u.searchParams.getAll('fromDraftShelf'),mode=from[0];
+ if(j.kind!=='drafts'||from.length!==1||!['all','book','garment'].includes(mode))return '';
+ const query=new URLSearchParams();
+ if(mode!=='all')query.set('type',mode);
+ if(u.searchParams.getAll('draftManage').length===1&&u.searchParams.get('draftManage')==='1')query.set('manage','1');
+ const matches=j.targetAvailable&&(mode==='all'||j.draftKind===(mode==='book'?'books':'garments'));
+ const anchor=matches&&/^[A-Za-z0-9_-]{1,100}$/.test(j.target)?'#draft-row-'+encodeURIComponent(j.target):'';
+ return '/drafts'+(query.size?'?'+query:'')+anchor;
+}
 function tasks(rows,u,role){
  const x=safeChoice(taskStatusFilters,u.searchParams.get('status')),t=safeChoice(taskTypeFilters,u.searchParams.get('type'));
  const source=new URL(taskListURL(u),u.origin),scope=rows.filter(j=>!t||j.type===t);
@@ -188,7 +198,8 @@ function task(j,role,u){
  const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
  const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(book?'继续确认书目':j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
- return taskHeader(taskReturn(u,j)||target||'/tasks')+
+ const returnPath=taskReturn(u,j)||taskDraftBack(u,j);
+ return taskHeader(returnPath||target||'/tasks')+
  `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
  `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
  <div class="m13-source-body"><h3 class="m13-tag">${taskGlyph('image')}原素材</h3>
@@ -205,7 +216,7 @@ function task(j,role,u){
  ${edit&&processing?button('请求取消','media-cancel',j.id,'danger m13-secondary'):''}
  ${edit&&j.status==='failed'&&j.inputsCurrent?button('重试','media-retry',j.id,'m13-secondary'):''}
  ${edit&&review?button('确认素材核对完成','media-confirm',j.id,'m13-secondary'):''}
- ${link(taskGlyph('timer')+'稍后处理',taskReturn(u,j)||'/tasks','m13-secondary')}
+ ${link(taskGlyph('timer')+'稍后处理',returnPath||'/tasks','m13-secondary')}
  <p class="m13-note">离开页面后仍可返回查看</p>${tpl?'':'<img class="m13-corner-art left" src="/assets/decorations/m13-task-left-original.webp" alt=""><img class="m13-corner-art right" src="/assets/decorations/m13-task-right-original.webp" alt="">'}</div>`;
 }
 export function mediaView(c,data,role){

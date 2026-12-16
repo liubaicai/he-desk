@@ -267,7 +267,13 @@ function renderPage(scroll=false,m46Selection){
    const active=rows.filter(j=>j.kind==='drafts'&&['queued','running','needs_review','cancel_requested'].includes(j.status));
    for(const el of app.querySelectorAll('[data-m52-draft]:not([data-m52-state="saved"])')){
     const job=active.find(j=>j.target===el.dataset.m52Draft);if(!job)continue;
-    const a=document.createElement('a');a.href='/tasks/'+encodeURIComponent(job.id);a.innerHTML=icon('observation');
+    const type=current.url.searchParams.get('type'),source=['book','garment'].includes(type)?type:'all';
+    const q=new URLSearchParams({fromDraftShelf:source});
+    if(current.url.searchParams.get('manage')==='1')q.set('draftManage','1');
+    const draft=one('drafts',job.target);
+    if(draft?.kind==='books')q.set('draftShelf',source==='book'?'book':'all');
+    if(draft?.kind==='garments'){q.set('from','drafts');q.set('draftType',source==='garment'?'garment':'all');}
+    const a=document.createElement('a');a.href='/tasks/'+encodeURIComponent(job.id)+'?'+q;a.innerHTML=icon('observation');
     a.append(document.createTextNode(job.status==='needs_review'?'素材待确认':'查看素材任务'));
     el.dataset.m52State='task';el.replaceChildren(a);
    }
