@@ -3816,7 +3816,8 @@ async function refreshPricePanel(link){
 async function saveM37(f){
  if(f.dataset.saving||userFlow.session.account?.role==='viewer')return;
  if(f.dataset.refreshing){pop('正在读取待补记录，核对完再保存。');return;}
- const before=context,status=f.querySelector('[data-m37-status]'),locked=[];
+ const before=context,session=userFlow.session,status=f.querySelector('[data-m37-status]'),locked=[];
+ const active=()=>before===context&&session===userFlow.session;
  const report=(message,conflict=false)=>{
   status.hidden=false;status.textContent=message;
   if(conflict){const a=document.createElement('a');a.href=before.url.pathname+before.url.search;a.dataset.m36Reload='price';a.textContent='重新读取待补记录';status.append(' ',a);}
@@ -3852,14 +3853,14 @@ async function saveM37(f){
   status.hidden=false;status.textContent='正在保存所选待补记录，请稍等。';
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
   const out=await savePriceBackfill(f.dataset.intent,rows);
-  if(before!==context)return;
+  if(!active())return;
   render(false);
   const now=app.querySelector('form[data-form=m37]'),retained=restorePriceForm(now,snapshot);
   const message=out.ids.length!==out.rows.length?'此前已处理，部分记录后来已移除，请核对账本。':'已保存 '+out.ids.length+' 条'+(out.created?'，新建 '+out.created+' 笔购买':'');
   if(retained&&now){const feedback=now.querySelector('[data-m37-status]');feedback.hidden=false;feedback.textContent=message+'。保留 '+retained+' 条未提交的选择或填写。';}
   pop(message);
  }catch(e){
-  if(before===context)report(e instanceof TypeError?'没收到保存确认，所填内容已保留。原样重试不会重复建账。':e.message,e.status===409);
+  if(active())report(e.status===403?'登录账号、小屋或角色已变化，尚未保存。所填内容保留，请回到原小屋后再试。':e instanceof TypeError||e.name==='TimeoutError'?'没收到保存确认，所填内容已保留。原样重试不会重复建账。':e.message,e.status===409);
  }finally{
   delete f.dataset.saving;f.removeAttribute('aria-busy');
   for(const field of locked)field.disabled=false;

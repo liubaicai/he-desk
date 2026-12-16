@@ -223,8 +223,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         const rows=Array.isArray(input?.rows)&&input.rows.length<=priceBatchLimit?input.rows.map(backfillInput):null;
         if(!backfillId(key)||!rows?.length||rows.some(x=>!x)||new Set(rows.map(x=>backfillKey(x.kind,x.id))).size!==rows.length)
           return json(res,422,{error:'请核对所选条目、实付金额和购买日期。每次最多 '+priceBatchLimit+' 条。'});
-        if(!family.local){const current=family.session(req);
-          if(pref(current?.home)!==scope||!['admin','editor'].includes(current?.role))return json(res,403,{error:'小屋权限已变更'});}
+        if(!childWriteScope())return json(res,403,{error:'登录账号、小屋或角色已变化，请重新加载。'});
         const signature=createHash('sha256').update(JSON.stringify(rows)).digest('hex');
         const saved=backfillReceipt.get(scope,key);
         if(saved){

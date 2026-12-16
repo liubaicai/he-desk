@@ -673,7 +673,7 @@ export async function changePurchaseRefund(id,key,revision,update,signal){
 
 export async function savePriceBackfill(intent,rows){
  const current=live;
- const response=await fetch('/api/records/purchases/backfill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({intent,rows})});
+ const response=await fetch('/api/records/purchases/backfill',{method:'POST',signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json',...(recordScope?{'x-he-record-scope':recordScope}:{})},body:JSON.stringify({intent,rows})});
  const out=await response.json().catch(()=>null);
  if(!response.ok)throw Object.assign(Error(out?.error||'没有收到保存确认。'),{status:response.status});
  if(!Array.isArray(out?.rows)||!Array.isArray(out?.ids))throw Error('没有收到保存确认，可原样重试。');
