@@ -12,3 +12,9 @@
 | --- | --- |
 | [PP-OCRv6_tiny_det](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_tiny_det_onnx_infer.tar) | `ff6ab415b0a6e0c488550f2fb5d5046f1719848df220b2dc21b56402a65bc05d` |
 | [PP-OCRv6_tiny_rec](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_tiny_rec_onnx_infer.tar) | `1e13b22717b1edd89d4cde4fda272b6c17d5b505c97c2baea99da1a3a2d54b29` |
+
+## 本机核对
+
+默认 `npm test` 保持不变。安装依赖和 Chromium 后，可另外运行 `HE_NATIVE_OCR=1 npm test`；PowerShell 可先执行 `$env:HE_NATIVE_OCR='1'`。这个可选核对在隔离浏览器中用程序绘制两张合成图，启动真实 Worker 与模型，验证尺码与书名候选，不上传图片、不查在线书目。
+
+另外用 320／360／390 宽度 Chromium 和合成中文图片核对：M11 对已保存的标签读出尺码，点击候选只填输入框；M26 从本机文件读到书名，点击只填搜索框。照片、表单和数据库不会因此自动保存。这里不代表已通过实机相机、反光或模糊照片、在线识别、任意衣服字段或图书版本识别的验收。

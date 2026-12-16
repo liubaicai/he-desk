@@ -3948,6 +3948,34 @@ try{
  assert.deepEqual(await custodyBook(),{...stillLent,_rev:markedHome._rev+1});
  const custodyAfter=await custodyRecords();
  assert.deepEqual([custodyAfter.reading,custodyAfter.purchases],[custodyBefore.reading,custodyBefore.purchases]);
+ if(process.env.HE_NATIVE_OCR==='1'){
+  // Separate, opt-in check of the actual vendored worker and model binaries, without household photos.
+  const seen=[],first=requests.length,track=req=>seen.push([req.method,req.url]);
+  app.on('request',track);
+  try{
+   await open('/help?article=privacy','隐私政策');
+   for(const label of [true,false]){
+    const outcome=await js(`(async()=>{
+     const worker=await import('/app/cover-ocr.mjs');
+     const sample=document.createElement('canvas');sample.width=1024;sample.height=540;
+     const draw=sample.getContext('2d',{alpha:false});draw.fillStyle='#fffdf5';draw.fillRect(0,0,1024,540);
+     draw.fillStyle='#181716';draw.font='bold 104px Arial,sans-serif';
+     draw.fillText(${JSON.stringify(label?'SIZE: 90 CM':'The Little Whale')},72,215);
+     draw.font='bold 52px Arial,sans-serif';draw.fillText(${JSON.stringify(label?'CHEST: 102 CM':'A goodnight story')},77,355);
+     const blob=await new Promise(resolve=>sample.toBlob(resolve,'image/png'));
+     const recognize=${label} ? worker.readLocalGarmentSizes : worker.readLocalCoverWords;
+     return await recognize(new File([blob],'synthetic.png',{type:'image/png'}),AbortSignal.timeout(9500));
+    })()`);
+    if(label)assert.deepEqual(outcome,['90']);
+    else assert(outcome.some(text=>/the little whale/i.test(text)));
+   }
+   for(const file of ['worker.js','models/PP-OCRv6_tiny_det.tar','models/PP-OCRv6_tiny_rec.tar','ort/ort-wasm-simd-threaded.jsep.wasm'])
+    assert(seen.some(([,url])=>url==='/vendor/cover-ocr/v1/'+file),file);
+   assert(!seen.some(([method,url])=>!['GET','HEAD'].includes(method)||url.includes('/api/media')||url.includes('/api/catalog/lookup')));
+   assert(!requests.slice(first).some(url=>url.startsWith('http')&&new URL(url).origin!==origin));
+   console.log('PASS native local cover/label OCR: synthetic images, same-origin worker and models, no upload or lookup');
+  }finally{app.off('request',track);}
+ }
  assert.deepEqual(errors,[]);
  assert.deepEqual(bad.filter(x=>![shelfOrigin+unknownPhoto,shelfOrigin+cabinetBroken].includes(x)&&(x.includes('/assets/')||x.includes('/vendor/'))),[]);
  if(layoutAudit)console.log('双宽度布局抽查 '+JSON.stringify(layoutAudit.report()));
