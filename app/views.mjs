@@ -46,7 +46,7 @@ const heading=(title,extra='')=>`<div class="line between titleline"><h1 class="
 const chip=(title,url,on)=>`<a class="chip${on?' on':''}" href="${tx(url)}">${tx(title)}</a>`;
 const chips=(labels,current,q,key)=>`<div class="chips">${labels.map((n,i)=>chip(n,withQ(q,key,i?n:''),i?n===current:!current)).join('')}</div>`;
 const withQ=(u,k,v)=>{let a=new URL(u);v?a.searchParams.set(k,v):a.searchParams.delete(k);return a.pathname+a.search;};
-const search=(u,label)=>`<form data-form="search" role="search" class="search">${icon('search')}<input type="search" aria-label="${label}" name="q" placeholder="${label}" value="${tx(u.searchParams.get('q'))}"></form>`;
+const touchSearch=(u,label,submitLabel,className,clearHref='')=>`<form data-form="search" role="search" class="search tap-search ${className}${clearHref?' tap-search-has-clear':''}"><button type="submit" aria-label="${tx(submitLabel)}">${icon('search')}</button><input type="search" aria-label="${tx(label)}" name="q" maxlength="140" placeholder="${tx(label)}" value="${tx(u.searchParams.get('q')||'')}">${clearHref?`<a href="${tx(clearHref)}" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>`:''}</form>`;
 const field=(label,name,value='',type='text',others='')=>`<label class="field">${label}<input name="${name}" type="${type}" value="${tx(value)}" ${others}></label>`;
 const select=(label,name,vals,v='')=>`<label class="field">${label}<select name="${name}">${vals.map(x=>Array.isArray(x)?`<option value="${tx(x[0])}" ${String(v)===String(x[0])?'selected':''}>${tx(x[1])}</option>`:`<option ${v===x?'selected':''}>${tx(x)}</option>`).join('')}</select></label>`;
 const area=(l,n,v='')=>`<label class="field">${l}<textarea name="${n}" rows="3">${tx(v)}</textarea></label>`;
@@ -274,7 +274,7 @@ function garmentList({url:u,canEdit}){
   if(!multi)return `<a id="${tx(garmentRowId(x.id))}" class="item m09-row" href="${tx(wardrobeOriginURL(garmentURL(x),p,{from:'list',page:page>1?page:'',side:''}))}">${body}${arrow}</a>`;
   return `<label class="item batch-item m09-row"><input type="checkbox" name="selected" value="${tx(x.id)}" aria-label="选择 ${tx(x.name)}${x.size?'，尺码 '+tx(x.size):''}">${body}</label>`;
  }).join('');
- const filters=`<div class="m09-searchrow">${search(u,'搜索名称、尺码')}<details id="m09-filters"><summary class="btn tiny">${mark('filter')} 筛选</summary>
+ const filters=`<div class="m09-searchrow">${touchSearch(u,'搜索名称、尺码','搜索衣物','m09-search',!multi&&p.get('q')?wardrobeURL(path,p,{q:'',page:''}):'')}<details id="m09-filters"><summary class="btn tiny">${mark('filter')} 筛选</summary>
  <form class="panel fields m09-filters" data-form="garment-filter">
  ${lists.map(([l,k,opts])=>select(l,k,[['','全部'],...opts],f[k])).join('')}
  ${select('排序','sort',garmentSort,f.sort||'latest')}
@@ -672,8 +672,7 @@ function bookList({url:u,canEdit=true}){
   sort:['name','author'].includes(results.sort)?results.sort:'',page:page>1?String(page):''}))if(value)managementForCheck.set(key,value);
  const checkPath='/books/check?'+new URLSearchParams({fromBookManagement:String(managementForCheck)});
  const batchBar=`<div class="m20-batchbar">${select('批量操作','bookOperation',[['read','设为常读'],['unread','设为未读'],['store','移到暂收起'],['home','放回在家'],['archive','归档']],'read')}<output data-book-selection aria-live="polite">已选 0 项 · 本页</output><button class="btn primary" type="submit" disabled>应用于已选</button></div>`;
- const submitted=q.get('q')||'',clearSearch=!!submitted&&!multi;
- const searchBox=`<form data-form="search" role="search" class="search m20-search${clearSearch?' m20-has-clear':''}"><button type="submit" aria-label="搜索图书">${icon('search')}</button><input type="search" aria-label="书名、作者或 ISBN" name="q" maxlength="140" placeholder="书名、作者或 ISBN" value="${tx(submitted)}">${clearSearch?`<a href="${tx(href({q:'',page:''}))}" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>`:''}</form>`;
+ const searchBox=touchSearch(u,'书名、作者或 ISBN','搜索图书','m20-search',!multi&&q.get('q')?href({q:'',page:''}):'');
  return head+searchBox+`<div class="m20-tabs">${tabs.map(([l,o])=>chip(l,href({readingStatus:'',inventoryStatus:'',...o,page:''}),l===selected)).join('')}</div>`+activeScope+
  (items.length?(multi?`<form data-form="book-batch" class="m20-shelf-form"><div class="m20-shelf">${cards}</div>${pager}${batchBar}</form>`:`<div class="m20-shelf">${cards}${media('decorations/m20-whale-original.webp','m20-shelf-prop whale')}${media('decorations/m20-rainbow-original.webp','m20-shelf-prop rainbow')}</div>${pager}`):blank('没有匹配的图书',btn('清空筛选','/books','tiny')))+
  `<p class="m20-help">ⓘ 阅读和库存状态分别管理 · ${singles} 册已登记 · ${results.matches.length-singles} 套装</p>`+
