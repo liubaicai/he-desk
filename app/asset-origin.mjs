@@ -21,19 +21,20 @@ export function assetBack(params){
  if(!/^\/settings\/assets(?:\?[^#]*)?(?:#asset-photo-[-A-Za-z0-9_]{1,100})?$/.test(from))return '';
  return assetOrigin(new URL(from,'http://localhost'));
 }
-export function recordPhotoAssetBack(params,record){
- const from=assetBack(params),id=/^\/api\/media\/([-A-Za-z0-9_]{1,100})\/preview$/.exec(record?.photo||'')?.[1];
- if(!id||!from.endsWith('#'+assetPhotoAnchor(id)))return '';
+export function photoAssetBack(params,previews){
+ const from=assetBack(params),id=/#asset-photo-([-A-Za-z0-9_]{1,100})$/.exec(from)?.[1];
+ if(!id||!previews.includes('/api/media/'+id+'/preview'))return '';
  const type=new URL(from,'http://localhost').searchParams.get('type');
  return !type||type==='photo'?from:'';
 }
+export const recordPhotoAssetBack=(params,record)=>photoAssetBack(params,[record?.photo]);
 export function assetRecordSource(recordPath,url,assetId){
  const anchor=assetPhotoAnchor(assetId),source=anchor&&url?new URL(url):url;
  if(anchor&&source)source.hash=anchor;
  const from=assetOrigin(source);
  if(!from)return recordPath;
  const record=new URL(recordPath,'http://localhost');
- if(!/^\/(?:books|book-sets|wardrobe\/items|reading-logs|growth\/observations)\/[^/]+$/.test(record.pathname))return recordPath;
+ if(!/^\/(?:books|book-sets|wardrobe\/items|reading-logs|growth\/observations|wear-logs)\/[^/]+$/.test(record.pathname))return recordPath;
  record.searchParams.set('assetFrom',from);
  return record.pathname+record.search;
 }

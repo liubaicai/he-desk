@@ -1,6 +1,7 @@
 import {A,tx,list,one,state,day} from './store.mjs';
 import {outfitIds,garmentSlot,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {canWear,canMarkLaundry,garmentForChild,garmentDetailOriginReturn} from './wardrobe.mjs';
+import {photoAssetBack} from './asset-origin.mjs';
 import {editorThumb,m15Icon} from './outfit-editor.mjs';
 import {readingDateText} from './book-history.mjs';
 import {isoDate} from './ledger.mjs';
@@ -51,7 +52,7 @@ function metaFields(x){
  return '<div class="m17-meta-fields"><label>日期<span class="m17-datebox"><span data-m17-date aria-hidden="true">'+tx(readingDateText(date))+'</span>'+icon('next')+'<input type="date" name="date" aria-label="穿着日期" required'+(legacyFuture?'':' max="'+today+'"')+' value="'+tx(date)+'"'+(legacyFuture?' aria-describedby="m17-date-help"':'')+'></span>'+(legacyFuture?'<small id="m17-date-help">原日期晚于今天。可保留原日期更正备注；要改日期或标记待洗，请选今天或更早（北京时间）。</small>':'')+'</label><label>搭配标题<input type="text" name="name" maxlength="80" required value="'+tx(x.name||'今天这套衣服')+'"></label><label>场景<input type="text" maxlength="60" name="scene" value="'+tx(x.scene||'')+'" placeholder="例如：户外 · 公园"></label><label>备注<textarea name="notes" rows="2" maxlength="600">'+tx(x.notes||'')+'</textarea></label></div>';
 }
 const noRows=(label,action='')=>'<div class="m17-empty"><b>'+label+'</b>'+action+'</div>';
-export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
+export function wearView({url:u,id,canEdit=true,canExport=false,archiveReturn={}}){
  const q=u.searchParams,ofilter=q.get('outfitId'),gfilter=q.get('garmentId'),today=q.get('today')==='1',fresh=u.pathname==='/wear-logs/new';
  const original=state.settings.childId||'home',x=one('wear',id),wearer=x?.childId||original;
  const supplied=ofilter&&one('outfits',ofilter);
@@ -63,7 +64,10 @@ export function wearView({url:u,id,canEdit=true,archiveReturn={}}){
  const detail=(id,edit=false)=>'/wear-logs/'+encodeURIComponent(id)+search+(edit?(search?'&':'?')+'mode=edit':'')+'#wear-detail';
  const rows=list('wear').filter(v=>(!gfilter||v.garmentIds?.includes(gfilter))&&(!ofilter||v.sourceOutfitId===ofilter)).sort(ordered);
  const backLabel=m15Icon('back')+'<span class="visuallyhidden">返回</span>';
- const back=archiveReturn.returnPath?link(backLabel,id||fresh?root:archiveReturn.returnPath,'btn m17-back'):
+ const snapshots=Array.isArray(x?.items)?x.items:[];
+ const fromAssets=canExport&&x?photoAssetBack(q,[x.photo,...snapshots.map(item=>item?.photo)]):'';
+ const back=fromAssets?link(m15Icon('back')+'<span class="visuallyhidden">返回照片与模型资产</span>',fromAssets,'btn m17-back'):
+  archiveReturn.returnPath?link(backLabel,id||fresh?root:archiveReturn.returnPath,'btn m17-back'):
   garmentBack?link(m15Icon('back')+'<span class="visuallyhidden">'+(id||fresh?'返回穿着记录':'返回衣物详情')+'</span>',id||fresh?root:garmentBack,'btn m17-back'):
    control(backLabel,'m17-back',x||fresh?root:'/wardrobe','btn m17-back');
  const createBtn=!archiveReturn.returnPath&&canEdit&&!fresh&&(!ofilter||o)?link(m15Icon('plus')+'新记录',create,'btn primary m17-new'):'<span class="m17-head-spacer"></span>';

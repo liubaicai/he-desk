@@ -37,7 +37,7 @@ const title=(s,action='')=>`<div class="line between"><h1 class="heading">${s}</
 const groups=[['','全部'],['active','运行中'],['needs_review','待确认'],['failed','失败'],['done','已结束']];
 function filterURL(u,name,v){const x=new URLSearchParams(u.search);v?x.set(name,v):x.delete(name);return u.pathname+(x.size?'?'+x:'');}
 function tabs(u,k,choices){return `<div class="chips">${choices.map(([x,n])=>`<a class="chip ${(u.searchParams.get(k)||'')===x?'on':''}" href="${tx(filterURL(u,k,x))}">${n}</a>`).join('')}</div>`;}
-const assetKindsURL={garments:'/wardrobe/items/',books:'/books/',outfits:'/outfits/',wear:'/wear-logs/'};
+const assetKindsURL={garments:'/wardrobe/items/',books:'/books/',outfits:'/outfits/'};
 function assetLink(o){
  const id=encodeURIComponent(o.id);
  if(o.kind==='books'){
@@ -51,6 +51,7 @@ function assetLink(o){
  }
  if(o.kind==='reading')return one('reading',o.id)?'/reading-logs/'+id+'?mode=view':null;
  if(o.kind==='observations')return one('observations',o.id)?'/growth/observations/'+id:null;
+ if(o.kind==='wear')return one('wear',o.id)?'/wear-logs/'+id:null;
  return Object.hasOwn(assetKindsURL,o.kind)?assetKindsURL[o.kind]+id:null;
 }
 function assets(list,u){
