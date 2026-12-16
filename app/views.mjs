@@ -504,7 +504,11 @@ function garmentDetail({id,url:u,canEdit,canExport}){
    if(rear)q.set('side','back');
    return path+'?'+q;
   }
-  return draftScope?path+'?'+new URLSearchParams({from:'drafts',draftType:draftScope,...(rear?{side:'back'}:{})}):wardrobeOriginURL(path,p,{side:rear?'back':''});
+  if(draftScope){
+   const editDraft=garmentEditDraftSource(p,id);
+   return path+'?'+new URLSearchParams({from:'drafts',draftType:draftScope,...(editDraft?{draftEdit:editDraft}:{}),...(rear?{side:'back'}:{})});
+  }
+  return wardrobeOriginURL(path,p,{side:rear?'back':''});
  };
  const retake=captureURL(p,{update:id,slot:back?'back':'photo'});
  const selected=back?g.back:g.photo,side=back?'背面':'正面';

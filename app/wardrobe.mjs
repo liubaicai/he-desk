@@ -81,9 +81,10 @@ export function garmentDetailOriginReturn(params){
  const u=new URL(raw,'https://local.invalid');
  if(u.pathname!==path)return '';
  const q=u.searchParams,from=q.getAll('from').length===1?q.get('from'):'';
- const reminder=from==='reminders'&&reminderGarmentBack(q);
+ const reminder=from==='reminders'&&reminderGarmentBack(q),drafts=from==='drafts'&&wardrobeDraftSource(q);
  if(!reminder&&from==='reminders')for(const key of ['alert','remindStatus','remindType'])q.delete(key);
- return wardrobeOriginURL(path,q,{from:reminder||['cabinet','list'].includes(from)?from:'',side:q.get('side')==='back'?'back':''});
+ if(drafts&&q.getAll('draftEdit').length===1&&q.get('draftEdit')!=='m11-edit-'+refs[0])q.delete('draftEdit');
+ return wardrobeOriginURL(path,q,{from:reminder||drafts||['cabinet','list'].includes(from)?from:'',side:q.get('side')==='back'?'back':''});
 }
 export function outfitListOrigin(u){
  const values=u?.searchParams.getAll('outfitList')||[],raw=values.length===1?values[0]:'';
