@@ -1,5 +1,5 @@
 // A physical copy, a catalog entry, and a verified historical ISBN are distinct.
-import {bookInventory,isbnKey,verifiedBookISBN} from './books.mjs';
+import {bookInventory,bookListOrigin,booksURL,isbnKey,verifiedBookISBN} from './books.mjs';
 import {isoDate} from './ledger.mjs';
 
 export const readingMoods=['喜欢','很喜欢','不喜欢','暂不确定'];
@@ -31,6 +31,18 @@ export function bookEditReadingReturn(q,bookId,getBook){
  if(!editor||!member||member.format==='set'||member.archived||member.deleted||
    !(editor.format==='set'?(editor.members||[]).some(m=>m?.bookId===bookId):id===bookId))return '';
  return '/books/'+encodeURIComponent(id)+'/edit';
+}
+// Only a current link between a real set and the exact selected copy can supply a return.
+export function bookSetReadingReturn(q,bookId,getBook){
+ if(!bookId||q.getAll('bookId').length!==1||q.get('bookId')!==bookId||q.getAll('fromSet').length!==1)return '';
+ const id=q.get('fromSet');
+ if(!/^[-A-Za-z0-9_]{1,100}$/.test(id||''))return '';
+ const set=getBook(id),copy=getBook(bookId);
+ if(!set||set.deleted||set.archived||set.format!=='set'||!copy||copy.deleted||copy.archived||copy.format==='set'||
+    !(set.members||[]).some(m=>m?.bookId===bookId))return '';
+ const path=booksURL('/book-sets/'+encodeURIComponent(id),q,{batch:'',from:bookListOrigin(q)});
+ const edit=q.getAll('setMode').length===1&&q.get('setMode')==='edit';
+ return path+(edit?(path.includes('?')?'&':'?')+'mode=edit':'')+'#set-book-'+encodeURIComponent(bookId);
 }
 // Continue with an available physical copy, not a set shell or an unrelated edition.
 export function homeReadingChoices(books,logs,{childId='home',asOf}={}){

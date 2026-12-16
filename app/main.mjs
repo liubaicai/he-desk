@@ -6,7 +6,7 @@ import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
 import {priceBatchLimit} from './price-backfill.mjs';
-import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn} from './book-history.mjs';
+import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn,bookSetReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
@@ -4715,6 +4715,7 @@ async function submitted(e){
     const fromBook=r.bookId&&returnTo&&(returnTo===path||returnTo.startsWith(path+'?'));
     const fallback=new URLSearchParams(outside&&editionKnown?{editionId:r.editionId}:r.bookId?{bookId:r.bookId}:{});
     const fromEditor=r.bookId&&bookEditReadingReturn(q,r.bookId,key=>one('books',key));
+    const fromSet=r.bookId&&bookSetReadingReturn(q,r.bookId,key=>one('books',key));
     const nodeReturn=growthNodeReturn(readingPage.url);
     const selectedTheme=observationTheme(r.growthTheme),sourceFocus=observationNodeFocus(q,q.get('nodeId'));
     if(previous&&nodeReturn&&Object.hasOwn(r,'growthTheme')&&(r.growthTheme===''||selectedTheme)&&
@@ -4737,7 +4738,7 @@ async function submitted(e){
       return;
      }
     }
-    go(originGrowth||history||fromEditor||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
+    go(originGrowth||history||fromEditor||fromSet||(fromBook?returnTo:'/reading-logs'+(fallback.size?'?'+fallback:'')));
     pop('已保存共读');
    }catch(e){
     if(context===readingPage&&status?.isConnected){

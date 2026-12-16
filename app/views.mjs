@@ -3,7 +3,7 @@ import {localPhotoAccept} from './local-photo-input.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,recordRevision,priceGap,dateGap} from './price-backfill.mjs';
-import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
+import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,readingEditionKey,readingEditionLabel} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
@@ -1083,7 +1083,8 @@ function bookSet({id,url:u,canEdit=true,canExport}){
   const hits=related(x||{name:named}).filter(h=>h.rank>=2&&h.book.id!==id&&h.book.id!==x?.id);
   const duplicateLink=hits.length?btn('核对重复线索','/books/check?'+new URLSearchParams({q:x?.isbn||named}),'tiny'):'';
   const ops=edit?`<div class="m25-row-tools">${m?.bookId?control('解除关联','m25-detach',i,'tiny'):btn('关联到该册',detailLink(i),'tiny')}${control('删除册目','m25-remove',i,'tiny danger')}</div>`:'';
-  const source=edit&&x&&!historical?btn('补录共读','/reading-logs/new?'+new URLSearchParams({bookId:x.id,setId:id}),'tiny'):'';
+  const readFrom=edit&&x&&!historical?booksURL('/reading-logs/new',q,{batch:'',from:bookListOrigin(q)}):'';
+  const source=readFrom?btn('补录共读',readFrom+(readFrom.includes('?')?'&':'?')+new URLSearchParams({bookId:x.id,fromSet:id,setMode:'edit'}),'tiny'):'';
   const cardTop=`${art(x?.photo,named)}<span><b>${tx(named)}</b><span class="m25-badges"><small class="${state==='常读'||state==='读过'?'is-read':''}">${tx(state)}</small>${hits.length?'<small class="is-dup">重复候选</small>':''}${x&&!historical?`<small>${readCount} 次共读</small>`:''}</span></span>${arrow}`;
   const supporting=[m?.summary,x&&x.name!==named?'关联藏书：'+x.name:null].filter(Boolean);
   const rowId=x&&members.findIndex(r=>r?.bookId===x.id)===i?setMemberRowId(x.id):'';
@@ -1384,7 +1385,8 @@ function reading({id,url:u,canEdit=true}){
   selected.book&&!selected.book.archived&&bookInventory(selected.book)==='在家'?'/today#today-reading':'';
  const fromRecommendation=!id&&u.pathname==='/reading-logs/new'&&!selected.invalid&&selected.book&&!selected.book.archived?
   recommendationReadReturn(q.getAll('fromRecommendation')):'';
- const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromCatalog||fromToday||fromRecommendation||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
+ const fromSet=originBook&&bookSetReadingReturn(q,originBook,key=>one('books',key));
+ const back=growthNodeReturn(u)||growthTimelineReturn(u)||growthTreeReturn(u)||prior||fromBook||fromSet||fromCatalog||fromToday||fromRecommendation||(originBook?readingHistoryLink(originBook):r?.editionId||selected.catalog?'/reading-logs?'+new URLSearchParams({editionId:r?.editionId||selected.catalog.id}):'/reading-logs');
  const mast=`<header class="m30-head"><a href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>记录这次共读</h1><span class="m30-brand">${media('decorations/decoration-whale.svg')}${media('brand/wordmark-zh-light.svg')}</span></header>`;
  if(id&&!r)return mast+blank('这条共读记录已不存在',btn('返回共读记录',back,'primary'));
  const requested=q.get('source'),known=readingSourceKey(r?.source),externalRoute=!!selected.catalog&&!selected.book;
