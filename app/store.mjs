@@ -16,6 +16,16 @@ const seeded = {
  reading:[{id:'demo-read',bookId:'demo-animal-friends',name:'动物朋友',date:today,minutes:12,mood:'很喜欢',notes:'一起找藏在森林里的小动物。',demo:true}],
 };
 export const demoBook=id=>seeded.books.find(b=>b.id===id);
+// Older mobile browsers may only provide AbortController. Preserve request
+// deadlines without patching the browser's global AbortSignal object.
+export function deadlineSignal(milliseconds){
+ if(typeof globalThis.AbortSignal?.timeout==='function')return globalThis.AbortSignal.timeout(milliseconds);
+ const controller=new AbortController();
+ const clock=setTimeout(()=>controller.abort(new DOMException('请求超时','TimeoutError')),milliseconds);
+ clock?.unref?.();
+ return controller.signal;
+}
+
 let live={},recordScope=null;
 export const state={
  get settings(){return live.settings?.find(x=>x.id==='home')??{demo:true,nickname:'宝贝',household:'小鲸成长屋',city:''};},
@@ -45,7 +55,7 @@ async function readRecords(signal){
  const r=await fetch('/api/records',{signal,...(scope?{cache:'no-store',headers:{'x-he-record-scope':scope}}:{})});if(!r.ok)throw Error('没能载入小屋资料');return r.json();}
 export async function refreshCleanupRecords(scope,stillHere){
  const current=live,prior=Object.entries(current);
- const r=await fetch('/api/records',{signal:AbortSignal.timeout(4000),cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
+ const r=await fetch('/api/records',{signal:deadlineSignal(4000),cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
  if(!r.ok)throw Error('未能刷新关联记录');
  const records=await r.json();
  if(!stillHere()||live!==current||prior.some(([k,v])=>current[k]!==v)||Object.keys(current).length!==prior.length)throw Error('小屋记录已变化');
@@ -74,7 +84,7 @@ export async function loadJoinedFamily(scope,stillHere,signal,nextRecordScope=nu
  if(live!==current||!stillHere())return false;
  live=records;recordScope=nextRecordScope;return true;
 }
-export async function refreshReadingInputs(signal=AbortSignal.timeout(8000),stillHere=()=>true){
+export async function refreshReadingInputs(signal=deadlineSignal(8000),stillHere=()=>true){
  const kinds=['reading','books','editions'],current=live,scope=recordScope,prior=kinds.map(k=>live[k]),records=await readRecords(signal);
  if(live!==current||recordScope!==scope||kinds.some((k,i)=>current[k]!==prior[i]))throw Error('小屋或共读资料已变化');
  if(!stillHere())return;
@@ -166,7 +176,7 @@ export async function observationReadback(id,scope,stillHere){
 export async function probeObservationDeletion(id,scope,active){
  const current=live,prior=current.observations,account=recordScope;
  const response=await fetch('/api/records/observations/'+encodeURIComponent(id),{
-  cache:'no-store',headers:{'x-he-capture-scope':scope},signal:AbortSignal.timeout(3500)
+  cache:'no-store',headers:{'x-he-capture-scope':scope},signal:deadlineSignal(3500)
  });
  if(!response.ok)throw Error('未能核对原观察');
  const {observation}=await response.json();
@@ -180,7 +190,7 @@ export async function probeObservationDeletion(id,scope,active){
 }
 export async function garmentCareReadback(previous,care,stillHere){
  const current=live,prior=current.garments,scope=recordScope;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000),...(scope?{headers:{'x-he-record-scope':scope}}:{})});
+ const response=await fetch('/api/records',{cache:'no-store',signal:deadlineSignal(8000),...(scope?{headers:{'x-he-record-scope':scope}}:{})});
  if(!response.ok)return null;
  const {garments}=await response.json();
  if(!stillHere()||current!==live||current.garments!==prior||recordScope!==scope)return null;
@@ -193,7 +203,7 @@ export async function garmentCareReadback(previous,care,stillHere){
 export async function archiveRestoreReadback(kind,attempt,active,captureScope){
  if(kind!=='garments'&&kind!=='books')return null;
  const current=live,prior=current[kind],scope=recordScope;
- const next=await exactScopedReceipt(kind,kind==='garments'?'garment':'book',attempt.id,captureScope,AbortSignal.timeout(8000));
+ const next=await exactScopedReceipt(kind,kind==='garments'?'garment':'book',attempt.id,captureScope,deadlineSignal(8000));
  if(!active()||live!==current||current[kind]!==prior||recordScope!==scope||next?.archived||next?.deleted)return null;
  const projected=kind==='garments'?['_rev','modelVersion','_alertInventoryRevision','_alertFitRevision']:['_rev'];
  const fields=row=>JSON.stringify(Object.keys(row).filter(k=>!projected.includes(k)).sort().map(k=>[k,row[k]]));
@@ -203,13 +213,13 @@ export async function archiveRestoreReadback(kind,attempt,active,captureScope){
 }
 export async function saveBookEditorRow(attempt,active,{draft=false}={}){
  const kind=draft?'drafts':'books',current=live,prior=current[kind],scope=recordScope;
- try{return await save(kind,attempt,{scoped:true,optimistic:true,signal:AbortSignal.timeout(8000)});}
+ try{return await save(kind,attempt,{scoped:true,optimistic:true,signal:deadlineSignal(8000)});}
  catch(e){
   if(e.status&&e.status<500)throw e;
   const stillHere=()=>active()&&live===current&&current[kind]===prior&&recordScope===scope;
   if(!stillHere())throw e;
   let records;
-  try{records=await readRecords(AbortSignal.timeout(3500));}catch{}
+  try{records=await readRecords(deadlineSignal(3500));}catch{}
   if(!stillHere())throw e;
   const row=records?.[kind]?.find(x=>x.id===attempt.id&&!x.archived&&!x.deleted&&(!draft||x.kind==='books'));
   const fields=x=>JSON.stringify(Object.keys(x).filter(k=>k!=='_rev'&&k!=='archivedOn').sort().map(k=>[k,x[k]]));
@@ -222,7 +232,7 @@ export async function saveBookEditorRow(attempt,active,{draft=false}={}){
 }
 export async function bookCustodyReadback(previous,patch,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.books;
- const next=await exactScopedReceipt('books','book',previous.id,captureScope,AbortSignal.timeout(8000));
+ const next=await exactScopedReceipt('books','book',previous.id,captureScope,deadlineSignal(8000));
  if(!stillHere()||current!==live||recordScope!==scope||current.books!==prior)return null;
  if(!next||next.archived||next.deleted||next._rev!==previous._rev+1||Object.entries(patch).some(([k,v])=>next[k]!==v))return null;
  if(['name','isbn','position','notes','photo'].some(k=>next[k]!==previous[k]))return null;
@@ -240,7 +250,7 @@ async function exactScopedReceipt(kind,key,id,scope,signal){
 }
 export async function probeReadingDeletion(attempt,active){
  const current=live,scope=recordScope,prior=live.reading;
- const row=await exactScopedReceipt('reading','reading',attempt.id,attempt.scope,AbortSignal.timeout(3500));
+ const row=await exactScopedReceipt('reading','reading',attempt.id,attempt.scope,deadlineSignal(3500));
  if(!active()||current!==live||scope!==recordScope||current.reading!==prior)throw Error('小屋或共读已变化');
  if(!row&&attempt.demo)return {absent:false,revision:0};
  if(!row||row.deleted===true){
@@ -250,7 +260,7 @@ export async function probeReadingDeletion(attempt,active){
  return {absent:false,revision:row.archived?null:row._rev??1};
 }
 export async function readingEditReadback(attempt,values,stillHere,captureScope){
- const current=live,account=recordScope,prior=current.reading,priorEditions=current.editions,signal=AbortSignal.timeout(8000);
+ const current=live,account=recordScope,prior=current.reading,priorEditions=current.editions,signal=deadlineSignal(8000);
  const active=()=>stillHere()&&live===current&&recordScope===account&&current.reading===prior;
  const hit=await exactScopedReceipt('reading','reading',attempt.id,captureScope,signal);
  if(!active()||!hit||hit.archived||hit.deleted||hit._rev!==attempt._rev+1)return null;
@@ -275,7 +285,7 @@ export async function readingEditReadback(attempt,values,stillHere,captureScope)
 }
 export async function probeWearDeletion(attempt,active){
  const current=live,scope=recordScope,prior=live.wear;
- const row=await exactScopedReceipt('wear','wear',attempt.id,attempt.scope,AbortSignal.timeout(3500));
+ const row=await exactScopedReceipt('wear','wear',attempt.id,attempt.scope,deadlineSignal(3500));
  if(!active()||current!==live||scope!==recordScope||current.wear!==prior)throw Error('小屋或穿着记录已变化');
  if(!row&&attempt.demo)return {absent:false,revision:attempt.revision};
  if(!row||row.deleted===true){
@@ -285,7 +295,7 @@ export async function probeWearDeletion(attempt,active){
  return {absent:false,revision:row.archived?null:row._rev??1};
 }
 export async function wearEditReadback(attempt,stillHere,captureScope){
- const current=live,scope=recordScope,prior=current.wear,garments=current.garments,signal=AbortSignal.timeout(8000);
+ const current=live,scope=recordScope,prior=current.wear,garments=current.garments,signal=deadlineSignal(8000);
  const active=()=>stillHere()&&current===live&&scope===recordScope&&current.wear===prior&&current.garments===garments;
  const hit=await exactScopedReceipt('wear','wear',attempt.id,captureScope,signal);
  const keys=['date','scene','feedback','notes','sourceOutfitId'];
@@ -304,7 +314,7 @@ export async function wearEditReadback(attempt,stillHere,captureScope){
 }
 export async function probePurchaseDeletion(attempt,active){
  const current=live,scope=recordScope,prior=current.purchases;
- const row=await exactScopedReceipt('purchases','purchase',attempt.id,attempt.scope,AbortSignal.timeout(4000));
+ const row=await exactScopedReceipt('purchases','purchase',attempt.id,attempt.scope,deadlineSignal(4000));
  if(!active()||current!==live||scope!==recordScope||current.purchases!==prior)throw Error('账本或登录小屋已变化');
  if(row===null&&attempt.demo)return {absent:false,revision:0};
  const absent=row===null||row.deleted===true;
@@ -315,7 +325,7 @@ export async function probePurchaseDeletion(attempt,active){
 }
 export async function probeRefundDeletion(attempt,active){
  const current=live,scope=recordScope,prior=current.purchases;
- const row=await exactScopedReceipt('purchases','purchase',attempt.id,attempt.scope,AbortSignal.timeout(4000));
+ const row=await exactScopedReceipt('purchases','purchase',attempt.id,attempt.scope,deadlineSignal(4000));
  if(!active()||current!==live||scope!==recordScope||current.purchases!==prior)throw Error('账本或登录小屋已变化');
  if(row===null&&attempt.demo)return {gone:false,absent:false,revision:0};
  const gone=row===null||row.deleted===true||row.archived===true;
@@ -325,7 +335,7 @@ export async function probeRefundDeletion(attempt,active){
 }
 export async function purchaseReadback(attempt,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.purchases;
- const hit=await exactScopedReceipt('purchases','purchase',attempt.id,captureScope,AbortSignal.timeout(8000));
+ const hit=await exactScopedReceipt('purchases','purchase',attempt.id,captureScope,deadlineSignal(8000));
  if(!stillHere()||current!==live||recordScope!==scope||current.purchases!==prior||hit?.archived||hit?.deleted)return null;
  const keys=['name','category','source','amount','gift','date','channel','notes','discountNote','beneficiary','beneficiaryChildId','refund','refundDate'];
  if(!hit||hit._rev!==attempt._rev+1||keys.some(key=>hit[key]!==attempt[key])||JSON.stringify(hit.refunds)!==JSON.stringify(attempt.refunds))return null;
@@ -336,7 +346,7 @@ export async function purchaseReadback(attempt,stillHere,captureScope){
 }
 export async function weatherReadback(id,values,revision,stillHere){
  const current=live,prior=current.weather;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ const response=await fetch('/api/records',{cache:'no-store',signal:deadlineSignal(8000)});
  if(!response.ok)return false;
  const records=await response.json();
  if(!stillHere()||current!==live||current.weather!==prior)return false;
@@ -348,13 +358,13 @@ export async function weatherReadback(id,values,revision,stillHere){
 }
 export async function refreshGrowthInputs(stillHere){
  const kinds=['reading','books','editions','observations'],current=live,scope=recordScope,prior=kinds.map(k=>live[k]);
- const records=await readRecords(AbortSignal.timeout(8000));
+ const records=await readRecords(deadlineSignal(8000));
  if(live!==current||recordScope!==scope||!stillHere()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('成长来源已变化，请重试');
  if(!records||typeof records!=='object'||Array.isArray(records)||kinds.some(k=>Object.hasOwn(records,k)&&!Array.isArray(records[k])))
   throw Error('未能核对成长来源');
  for(const k of kinds)live[k]=records[k]||[];
 }
-export async function refreshReminderInputs(signal=AbortSignal.timeout(8000),active=()=>true){
+export async function refreshReminderInputs(signal=deadlineSignal(8000),active=()=>true){
  const kinds=['garments','reminders','settings'],current=live,scope=recordScope,prior=kinds.map(k=>live[k]);
  const records=await readRecords(signal);
  if(live!==current||recordScope!==scope||!active()||kinds.some((k,i)=>live[k]!==prior[i]))throw Error('小屋或提醒已变化');
@@ -363,7 +373,7 @@ export async function refreshReminderInputs(signal=AbortSignal.timeout(8000),act
 export async function refreshExactBooks(ids,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.books,keys=[...new Set(ids)];
  if(!keys.length||keys.length>24)throw Error('无法核对所选图书');
- const signal=AbortSignal.timeout(8000);
+ const signal=deadlineSignal(8000);
  const snapshots=await Promise.all(keys.map(async id=>[id,await exactScopedReceipt('books','book',id,captureScope,signal)]));
  if(!stillHere()||current!==live||recordScope!==scope||current.books!==prior)throw Error('小屋或图书已变化');
  const fresh=new Map(snapshots),known=new Set((prior||[]).map(row=>row.id));
@@ -382,12 +392,12 @@ export async function refreshPriceBackfill(active,signal){
 }
 export async function refreshExactPurchase(id,active,captureScope){
  const current=live,scope=recordScope,prior=current.purchases;
- const row=await exactScopedReceipt('purchases','purchase',id,captureScope,AbortSignal.timeout(8000));
+ const row=await exactScopedReceipt('purchases','purchase',id,captureScope,deadlineSignal(8000));
  if(!active()||current!==live||recordScope!==scope||current.purchases!==prior)throw Error('小屋或账目已变化');
  const list=prior||[],match=list.some(x=>x.id===id);
  current.purchases=match?list.flatMap(x=>x.id!==id?[x]:row?[row]:[]):row?[row,...list]:list;
 }
-export async function refreshPurchases(active,signal=AbortSignal.timeout(8000)){
+export async function refreshPurchases(active,signal=deadlineSignal(8000)){
  const current=live,scope=recordScope,prior=live.purchases,records=await readRecords(signal);
  if(live!==current||scope!==recordScope||prior!==current.purchases)throw Error('小屋或账目已变化');
  if(!records||typeof records!=='object'||Array.isArray(records)||Object.hasOwn(records,'purchases')&&!Array.isArray(records.purchases))
@@ -396,7 +406,7 @@ export async function refreshPurchases(active,signal=AbortSignal.timeout(8000)){
 }
 export async function refreshGarments(active=()=>true,signal){const current=live,records=await readRecords(signal);if(live!==current)throw Error('小屋已切换');if(active())live.garments=records.garments||[];}
 export async function refreshEditorRows(id,inventory,captureScope,stillHere){
- const current=live,scope=recordScope,garments=current.garments,drafts=current.drafts,signal=AbortSignal.timeout(6500);
+ const current=live,scope=recordScope,garments=current.garments,drafts=current.drafts,signal=deadlineSignal(6500);
  const active=()=>stillHere()&&live===current&&recordScope===scope&&current.garments===garments&&current.drafts===drafts;
  const garment=await exactScopedReceipt('garments','garment',id,captureScope,signal);
  if(!active())throw Error('衣物或小屋已变化');
@@ -414,7 +424,7 @@ export async function refreshOutfits(active=()=>true,signal){
 }
 export async function outfitFavoriteReadback(previous,favorite,active){
  const current=live;
- const response=await fetch('/api/records',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+ const response=await fetch('/api/records',{cache:'no-store',signal:deadlineSignal(8000)});
  if(!response.ok)return null;
  const records=await response.json();
  if(live!==current||!active())return null;
@@ -429,7 +439,7 @@ export async function outfitFavoriteReadback(previous,favorite,active){
 }
 export async function setOutfitFavorite(row,favorite){
  const current=live;
- const r=await fetch('/api/records/outfits/'+encodeURIComponent(row.id),{method:'PATCH',signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json','if-match':'"'+(row._rev??1)+'"'},body:JSON.stringify({favorite})});
+ const r=await fetch('/api/records/outfits/'+encodeURIComponent(row.id),{method:'PATCH',signal:deadlineSignal(8000),headers:{'content-type':'application/json','if-match':'"'+(row._rev??1)+'"'},body:JSON.stringify({favorite})});
  if(!r.ok){const result=await r.json().catch(()=>null);throw Object.assign(Error(result?.error||'没有收到收藏确认'),{status:r.status});}
  const record=await r.json();
  if(live!==current)throw Error('小屋已切换');
@@ -438,7 +448,7 @@ export async function setOutfitFavorite(row,favorite){
 }
 export async function bookSetReadback(previous,rev,members,active,captureScope){
  const current=live,scope=recordScope,prior=current.books;
- const next=await exactScopedReceipt('books','book',previous.id,captureScope,AbortSignal.timeout(8000));
+ const next=await exactScopedReceipt('books','book',previous.id,captureScope,deadlineSignal(8000));
  if(live!==current||recordScope!==scope||!active()||current.books!==prior)return null;
  if(!next||next.format!=='set'||next.archived||next.deleted||next._rev!==rev+1||JSON.stringify(next.members)!==JSON.stringify(members))return null;
  const unchanged=row=>JSON.stringify(Object.keys(row).filter(k=>k!=='members'&&k!=='_rev').sort().map(k=>[k,row[k]]));
@@ -514,18 +524,18 @@ async function refreshExactDraft(id,scope,active,signal){
  return draft;
 }
 export async function refreshDraftReturn(id,scope,active,kind='garments'){
- const draft=await refreshExactDraft(id,scope,active,AbortSignal.timeout(1500));
+ const draft=await refreshExactDraft(id,scope,active,deadlineSignal(1500));
  return draft&&!draft.deleted&&!draft.archived&&draft.kind===kind?draft:null;
 }
 export async function discardedDraftReadback(id,scope,active){
- const draft=await refreshExactDraft(id,scope,active,AbortSignal.timeout(8000));
+ const draft=await refreshExactDraft(id,scope,active,deadlineSignal(8000));
  return draft===null;
 }
 export async function captureDraftReadback({before,attempt,scope},active,matches){
  const current=live,sessionScope=recordScope,prior=current.drafts;
  let r,draft;
  try{
-  r=await fetch('/api/records/drafts/'+encodeURIComponent(attempt.id),{cache:'no-store',signal:AbortSignal.timeout(8000),headers:{'x-he-capture-scope':scope}});
+  r=await fetch('/api/records/drafts/'+encodeURIComponent(attempt.id),{cache:'no-store',signal:deadlineSignal(8000),headers:{'x-he-capture-scope':scope}});
   if(!r.ok)throw Error('readback');
   ({draft}=await r.json());
  }catch{throw Error('未能核对保存状态。选图仍保留，请检查连接后再核对。');}
@@ -544,7 +554,7 @@ export async function captureGarmentReadback({before,attempt,scope},active,match
  const current=live,sessionScope=recordScope,prior=current.garments;
  let garment;
  try{
-  const r=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),{cache:'no-store',signal:AbortSignal.timeout(8000),headers:{'x-he-capture-scope':scope}});
+  const r=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),{cache:'no-store',signal:deadlineSignal(8000),headers:{'x-he-capture-scope':scope}});
   if(!r.ok)throw Error('readback');
   ({garment}=await r.json());
  }catch{throw Error('未能核对补拍回执。已选照片仍保留，请检查连接后再核对。');}
@@ -580,7 +590,7 @@ export async function refreshBookCheck(active,signal,{includeWishlist=false}={})
 }
 export async function refreshExactWishlistNote(id,active,captureScope){
  const current=live,scope=recordScope,prior=current.wishlist;
- const row=await exactScopedReceipt('wishlist','wishlist',id,captureScope,AbortSignal.timeout(8000));
+ const row=await exactScopedReceipt('wishlist','wishlist',id,captureScope,deadlineSignal(8000));
  if(!active()||current!==live||recordScope!==scope||current.wishlist!==prior)throw Error('收藏或小屋已变化');
  const others=(prior||[]).filter(x=>x.id!==id);
  current.wishlist=row?[row,...others]:others;
@@ -594,7 +604,7 @@ export async function refreshExactBookSource(kind,id,active,captureScope){
  if(kind==='books'){await refreshExactBooks([id],active,captureScope);return one('books',id);}
  if(kind!=='editions')return null;
  const current=live,scope=recordScope,prior=current.editions;
- const row=await exactScopedReceipt('editions','edition',id,captureScope,AbortSignal.timeout(8000));
+ const row=await exactScopedReceipt('editions','edition',id,captureScope,deadlineSignal(8000));
  if(!active()||current!==live||recordScope!==scope||current.editions!==prior)throw Error('小屋或候选书目已变化');
  const others=(prior||[]).filter(x=>x.id!==id);
  current.editions=row?[row,...others]:others;
@@ -619,7 +629,7 @@ export async function confirmBookDraft(id,input,active=()=>true){
  const body=JSON.stringify(input);
  const request=async(check=false)=>{
   const r=await fetch(path+(check?'receipt':'confirm'),{method:'POST',headers,body,
-   signal:AbortSignal.timeout(check?3500:8000)});
+   signal:deadlineSignal(check?3500:8000)});
   const out=await r.json().catch(()=>null);
   return {r,out};
  };
@@ -638,14 +648,14 @@ export async function confirmBookDraft(id,input,active=()=>true){
  const update=(k,v)=>{if(v&&!(live[k]||[]).some(x=>x.id===v.id&&(x._rev??1)>(v._rev??1)))live[k]=[v,...(live[k]||[]).filter(x=>x.id!==v.id)];};
  update('books',out.book);update('purchases',out.purchase);update('wishlist',out.wish);
  live.drafts=(live.drafts||[]).filter(x=>x.id!==id||(x._rev??1)>input.revision);
- if(out.replayed)try{await refreshBookEditor(AbortSignal.timeout(3500),stillHere);}catch{/* exact receipt remains authoritative */ }
+ if(out.replayed)try{await refreshBookEditor(deadlineSignal(3500),stillHere);}catch{/* exact receipt remains authoritative */ }
  if(!stillHere())throw Error('小屋已切换');
  return out.book;
 }
 
 export async function refundReadback(purchase,key,attempt,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.purchases;
- const next=await exactScopedReceipt('purchases','purchase',purchase.id,captureScope,AbortSignal.timeout(8000));
+ const next=await exactScopedReceipt('purchases','purchase',purchase.id,captureScope,deadlineSignal(8000));
  if(!stillHere()||current!==live||recordScope!==scope||current.purchases!==prior||next?.archived||next?.deleted)return null;
  if(!next||next._rev!==purchase._rev+1||['amount','category','date','name','source','gift'].some(k=>next[k]!==purchase[k])||
     JSON.stringify(next.lines)!==JSON.stringify(purchase.lines))return null;
@@ -673,7 +683,7 @@ export async function changePurchaseRefund(id,key,revision,update,signal){
 
 export async function savePriceBackfill(intent,rows){
  const current=live;
- const response=await fetch('/api/records/purchases/backfill',{method:'POST',signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json',...(recordScope?{'x-he-record-scope':recordScope}:{})},body:JSON.stringify({intent,rows})});
+ const response=await fetch('/api/records/purchases/backfill',{method:'POST',signal:deadlineSignal(8000),headers:{'content-type':'application/json',...(recordScope?{'x-he-record-scope':recordScope}:{})},body:JSON.stringify({intent,rows})});
  const out=await response.json().catch(()=>null);
  if(!response.ok)throw Object.assign(Error(out?.error||'没有收到保存确认。'),{status:response.status});
  if(!Array.isArray(out?.rows)||!Array.isArray(out?.ids))throw Error('没有收到保存确认，可原样重试。');

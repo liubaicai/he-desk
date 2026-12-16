@@ -13,7 +13,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,overviewPurchaseBack} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,refreshObservation,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,wishlistCheckContext,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -1136,10 +1136,10 @@ async function saveStep(f,next){
  setupBusy=true;setupFinishing=next==='done';updateSetupBusy();status.textContent=next==='done'?'正在建立小屋…':'正在保存草稿…';
  try{
   let d;
-  try{d=await familyRequest('setup',data,AbortSignal.timeout(10000),accountContextHeaders(initial.account?.id));}
+  try{d=await familyRequest('setup',data,deadlineSignal(10000),accountContextHeaders(initial.account?.id));}
   catch(error){
    if(!data.finish||error.status&&error.status<500&&error.status!==409||context!==active)throw error;
-   const current=await familyRequest('session',undefined,AbortSignal.timeout(8000)).catch(()=>null);
+   const current=await familyRequest('session',undefined,deadlineSignal(8000)).catch(()=>null);
    if(context!==active)return;
    if(!initial.account?.id||initial.account.home||current?.mode!==initial.mode||current.account?.id!==initial.account.id||!current.account.home)throw error;
    userFlow.session=current;checked=true;
@@ -1148,10 +1148,10 @@ async function saveStep(f,next){
   if(next==='done'){
    confirmed=true;userFlow.setupEdits={};
    // A house found after an uncertain response may have been completed from another tab.
-   if(checked)await init(true,AbortSignal.timeout(11000),householdReadScope(userFlow.session));
+   if(checked)await init(true,deadlineSignal(11000),householdReadScope(userFlow.session));
    else{
     saveDeviceDisplay(initial.account?.id,data);
-    await reloadFamily(AbortSignal.timeout(11000));
+    await reloadFamily(deadlineSignal(11000));
    }
    if(userFlow.session.mode!==initial.mode||userFlow.session.account?.id!==initial.account?.id)return;
    if(context===active){go('/today',{replace:true});pop(checked?'已打开当前小屋，请核对刚才填写的资料。':'小屋已经准备好了');}else render();
@@ -1252,7 +1252,7 @@ async function familyAction(a,b,v){
   if(!confirm('撤销后此邀请将不能使用。继续？'))return;
   b.disabled=true;let blocked=false;
   try{
-   await familyRequest('revoke-invite',{id:v},AbortSignal.timeout(10000),headers);
+   await familyRequest('revoke-invite',{id:v},deadlineSignal(10000),headers);
    if(inviteScope()===scope&&userFlow.inviteId===v)clearInviteShare();
    if(active()){render();pop('已撤销这条邀请');}
   }catch(err){
@@ -1260,7 +1260,7 @@ async function familyAction(a,b,v){
    if(err.status&&err.status!==409&&err.status<500){pop(err.message);return;}
    if(err.status===409){if(userFlow.inviteId===v)clearInviteShare();render();pop(err.message);return;}
    try{
-    const latest=await familyRequest('members',undefined,AbortSignal.timeout(8000),headers);
+    const latest=await familyRequest('members',undefined,deadlineSignal(8000),headers);
     if(!active())return;
     if(!Array.isArray(latest.invites))throw Error('未能核对邀请');
     const exists=latest.invites.some(row=>row.id===v);
@@ -1324,12 +1324,12 @@ async function familyAction(a,b,v){
   let accepted=false,recovered,awaitingRecheck=false;
   b.disabled=true;feedback('正在确认加入家庭…');
   try{
-   try{await familyRequest('accept',{token:v},AbortSignal.timeout(10000),{'x-he-invite-account':account.id});accepted=true;}
+   try{await familyRequest('accept',{token:v},deadlineSignal(10000),{'x-he-invite-account':account.id});accepted=true;}
    catch(error){
     if(!active())return;
     if(error.status&&error.status<500){render(false);throw error;}
     feedback('未收到回执，正在核对这份邀请，不会重复提交。');
-    const reply=await familyRequest('invite/'+encodeURIComponent(v),undefined,AbortSignal.timeout(8000),{'x-he-invite-account':account.id}).catch(()=>null);
+    const reply=await familyRequest('invite/'+encodeURIComponent(v),undefined,deadlineSignal(8000),{'x-he-invite-account':account.id}).catch(()=>null);
     if(!active())return;
     recovered=reply?.status==='member'?reply.memberSession:null;
     if(recovered?.mode!==session.mode||recovered?.account?.id!==account.id||!recovered?.account?.home){
@@ -1346,9 +1346,9 @@ async function familyAction(a,b,v){
    if(!active())return;
    if(recovered){
     const joinScope=JSON.stringify([account.id,recovered.account.home]);
-    if(!await loadJoinedFamily(joinScope,active,AbortSignal.timeout(11000),householdReadScope(recovered))||!active())return;
+    if(!await loadJoinedFamily(joinScope,active,deadlineSignal(11000),householdReadScope(recovered))||!active())return;
     userFlow.session=recovered;
-   }else await reloadFamily(AbortSignal.timeout(11000));
+   }else await reloadFamily(deadlineSignal(11000));
    if(context===expected){go('/today',{replace:true});pop('已加入家庭');}
   }catch(error){
    if(context!==expected)return;
@@ -1375,7 +1375,7 @@ async function familyAction(a,b,v){
   };
   let confirmed=false,rejected='';
   panel.setAttribute('aria-busy','true');b.disabled=true;
-  try{await familyRequest('revoke-devices',{currentId,deviceIds},AbortSignal.timeout(10000));confirmed=true;}
+  try{await familyRequest('revoke-devices',{currentId,deviceIds},deadlineSignal(10000));confirmed=true;}
   catch(e){if(e.status&&e.status<500)rejected=e.message;}
   try{
    if(!active())return;
@@ -1399,11 +1399,11 @@ async function familyAction(a,b,v){
   b.disabled=true;b.setAttribute('aria-busy','true');
   const login='/auth/login'+(v?'?returnTo='+encodeURIComponent(v):'');
   try{
-   try{await familyRequest('logout',{},AbortSignal.timeout(8000),accountContextHeaders(session.account.id));}
+   try{await familyRequest('logout',{},deadlineSignal(8000),accountContextHeaders(session.account.id));}
    catch(error){
     if(!active())return;
     if(error.status&&error.status<500&&error.status!==401){pop(error.message);return;}
-    const checked=await familyRequest('session',undefined,AbortSignal.timeout(6000)).catch(()=>null);
+    const checked=await familyRequest('session',undefined,deadlineSignal(6000)).catch(()=>null);
     if(!active())return;
     if(checked?.mode!=='mail'||checked.account!==null){pop('暂时无法确认是否退出，留在当前页面，请核对后重试。');return;}
    }
@@ -1445,7 +1445,7 @@ async function mutateGarment(button,row,change,message,{exit=false,deleted=false
   let saved;
   if(deleted)await remove('garments',row,{optimistic:true,scoped:true});
   else{
-   try{saved=await save('garments',{...row,...change},{optimistic:true,scoped:true,signal:checkCare?AbortSignal.timeout(10000):undefined});}
+   try{saved=await save('garments',{...row,...change},{optimistic:true,scoped:true,signal:checkCare?deadlineSignal(10000):undefined});}
    catch(e){
     if(!checkCare||!active()||(e.status&&e.status<500))throw e;
     pop('未收到回执，正在核对这件衣物，不会重复提交。');
@@ -1497,7 +1497,7 @@ async function undoBookCustody(button){
  const active=()=>context===scope&&userFlow.session===session;
  custodyPending=scope;button.disabled=true;
  try{
-  await save('books',next,{optimistic:true,signal:AbortSignal.timeout(10000)});
+  await save('books',next,{optimistic:true,signal:deadlineSignal(10000)});
   if(active()){render();pop('已撤销这次借阅变更');}
  }catch(e){
   if(!active())return;
@@ -1546,7 +1546,7 @@ async function mediaAction(a,v,b){
    const active=()=>context===scope&&session===userFlow.session;
    scope.mediaPosting=true;mediaLoad?.abort();mediaLoad=null;mediaBusy=true;
    try{
-    const fresh=await info('jobs/'+v+'/'+op,{},photo?AbortSignal.timeout(9000):undefined);
+    const fresh=await info('jobs/'+v+'/'+op,{},photo?deadlineSignal(9000):undefined);
     if(active())paintMedia(scope,fresh);
    }catch(e){
     if(!active())return;
@@ -1741,7 +1741,7 @@ async function saveOutfitEdit(f,intent){
   outfitMemory=null;
   const id=encodeURIComponent(saved.id),detail='/outfits/'+id+outfitSource(current.url);
   if(intent==='try'){
-   try{await refreshOutfits(active,AbortSignal.timeout(8000));}
+   try{await refreshOutfits(active,deadlineSignal(8000));}
    catch{if(active()){go(detail);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
    if(!active())return;
    const latest=one('outfits',saved.id);
@@ -1771,7 +1771,7 @@ async function launchOutfitDetail(link){
  const prev=one('outfits',id);
  link.setAttribute('aria-busy','true');
  try{
-  await refreshOutfits(()=>context===scope,AbortSignal.timeout(8000));if(context!==scope)return;
+  await refreshOutfits(()=>context===scope,deadlineSignal(8000));if(context!==scope)return;
   const row=one('outfits',id);
   if(!row){repaintOutfitDetail(scope,'.m16-back');pop('这套搭配已不存在');return;}
   const q=new URLSearchParams({outfitId:id}),r=tryOnSelection(q,k=>one('garments',k),()=>row,false);
@@ -1846,7 +1846,7 @@ async function click(e){
     const active=()=>context===scope&&scope.quickReadAttempt===attempt&&link.isConnected;
     scope.quickReadAttempt=attempt;link.setAttribute('aria-busy','true');
     try{
-     await refreshReadingInputs(AbortSignal.timeout(8000),active);if(!active())return;
+     await refreshReadingInputs(deadlineSignal(8000),active);if(!active())return;
      const latest=one('books',id);
      if(!prior||!latest||latest.exclude||latest.format==='set'||bookInventory(latest)!=='在家'||
        latest.name!==prior.name||verifiedBookISBN(latest)!==verifiedBookISBN(prior)){
@@ -1938,7 +1938,7 @@ async function click(e){
    const active=()=>current===context;
    const showWait=setTimeout(()=>{if(active()&&label?.isConnected)label.textContent='核对中…';},450);
    try{
-    await refreshOutfits(active,AbortSignal.timeout(8000));if(!active())return;
+    await refreshOutfits(active,deadlineSignal(8000));if(!active())return;
     const row=one('outfits',id);
     if(!row){patchOutfitList();pop('这套搭配已不在列表');return;}
     const target=new URL('/try-on',location.href);target.searchParams.set('outfitId',id);
@@ -1993,7 +1993,7 @@ async function click(e){
    page.wearDeleting=true;b.disabled=true;if(submit)submit.disabled=true;
    wearDeleteStatus('正在删除穿着记录…');
    try{
-    await remove('wear',{...row,_rev:attempt.revision},{optimistic:true,signal:AbortSignal.timeout(8000)});
+    await remove('wear',{...row,_rev:attempt.revision},{optimistic:true,signal:deadlineSignal(8000)});
     if(active())finishWearDeletion(page);
    }catch(e){if(active()){
     if(e.status===409){page.wearDeleteChanged=true;wearDeleteStatus('原记录已经更新，未删除。请重新打开详情。');}
@@ -2110,7 +2110,7 @@ async function click(e){
     }
     if(!existing){
      scope.copyNeedsReadback=true;
-     try{await save('drafts',draft,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+     try{await save('drafts',draft,{optimistic:true,signal:deadlineSignal(10000)});}
      catch(e){
       if(!active())return;
       if(e.status!==409)throw e;
@@ -2203,7 +2203,7 @@ async function click(e){
    const active=()=>before===context&&session===userFlow.session;
    before.m36RefundDelete=attempt;b.disabled=true;reportPurchaseDelete('正在删除这笔退款，请稍等。');
    try{
-    await changePurchaseRefund(id,v,attempt.rev,null,AbortSignal.timeout(8000));
+    await changePurchaseRefund(id,v,attempt.rev,null,deadlineSignal(8000));
     if(active())finishRefundDelete(before,false);
    }catch(e){
     if(!active())return;
@@ -2226,7 +2226,7 @@ async function click(e){
    before.m36Delete=attempt;b.disabled=true;
    reportPurchaseDelete('正在删除这笔购买，请稍等。');
    try{
-    await remove('purchases',x,{optimistic:true,signal:AbortSignal.timeout(8000)});
+    await remove('purchases',x,{optimistic:true,signal:deadlineSignal(8000)});
     if(active())finishPurchaseDelete(before,false);
    }catch(e){
     if(!active())return;
@@ -2274,7 +2274,7 @@ async function click(e){
     b.disabled=true;submit.disabled=true;f.m30Deleting=true;
     reportReading(f,'正在删除这条共读记录…');
     try{
-     await remove(kind,{...x,_rev:attempt.revision},{optimistic:true,signal:AbortSignal.timeout(8000)});
+     await remove(kind,{...x,_rev:attempt.revision},{optimistic:true,signal:deadlineSignal(8000)});
      if(active())finishReadingDeletion(before);
     }catch(e){if(active()){
      if(e.status===409)reportReading(f,'这条记录已修改，未删除。请先查看最新记录。',true);
@@ -2349,7 +2349,7 @@ async function click(e){
    const active=()=>context===before&&session===userFlow.session&&f.isConnected;
    f.m30Reloading=true;f.setAttribute('aria-busy','true');for(const field of locked)field.disabled=true;
    reportReading(f,'正在读取最新共读记录…');
-   try{await refreshReadingInputs(AbortSignal.timeout(8000),active);if(active()){
+   try{await refreshReadingInputs(deadlineSignal(8000),active);if(active()){
     const saved=f.dataset.requestId&&one('reading',f.dataset.requestId);
     const history=readingListReturn(before.url.searchParams.get('history'))||'/reading-logs';
     const returnQ=new URLSearchParams({mode:'view',history});
@@ -2375,7 +2375,7 @@ async function click(e){
    c.busy=true;b.disabled=true;if(submit)submit.disabled=true;
    observationStatus('正在删除这条观察…');
    try{
-    await remove('observations',{...r,_rev:revision},{optimistic:true,signal:AbortSignal.timeout(8000)});
+    await remove('observations',{...r,_rev:revision},{optimistic:true,signal:deadlineSignal(8000)});
     if(active())finishObservationDeletion(before);
    }catch(e){
     if(!active())return;
@@ -2421,7 +2421,7 @@ async function click(e){
    const active=()=>context===before&&session===userFlow.session;
    b.disabled=true;
    try{
-    try{await remove('drafts',d,{optimistic:true,signal:AbortSignal.timeout(8000)});}
+    try{await remove('drafts',d,{optimistic:true,signal:deadlineSignal(8000)});}
     catch(e){
      if(!active()||e.status&&e.status<500&&e.status!==409)throw e;
      let absent;
@@ -2547,7 +2547,7 @@ async function click(e){
     if(!active())return;
     if(a==='select-edition'||d.chosenFrom||d.editionSelection){
      const submitted=value;
-     try{value=await save('drafts',submitted,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+     try{value=await save('drafts',submitted,{optimistic:true,signal:deadlineSignal(10000)});}
      catch(error){
       if(!active())return;
       if(error.status&&error.status<500)throw error;
@@ -2615,7 +2615,7 @@ async function click(e){
    const active=()=>context===scope&&session===userFlow.session&&b.isConnected;
    if(!record||!!record.exclude===hide||b.disabled||session.account?.role==='viewer')return;
    b.disabled=true;
-   try{await save(kind,{...record,exclude:hide},{optimistic:true,signal:AbortSignal.timeout(10000)});}
+   try{await save(kind,{...record,exclude:hide},{optimistic:true,signal:deadlineSignal(10000)});}
    catch(e){
     if(!active())return;
     const uncertain=!e.status||e.status>=500;
@@ -2699,7 +2699,7 @@ async function click(e){
    const changed=()=>{render(false);pop('原馆外书目已不可用，没有新建草稿。');};
    b.disabled=true;
    try{
-    await refreshBookCheck(active,AbortSignal.timeout(8000),{includeWishlist:true});
+    await refreshBookCheck(active,deadlineSignal(8000),{includeWishlist:true});
     if(!active())return;
     const editionRow=one('editions',v);if(!editionRow){changed();return;}
     const wish=catalogWishlistMatch(editionRow,list('wishlist'));
@@ -2712,10 +2712,10 @@ async function click(e){
     let d=findDraft(wishId);
     if(!d){
      const {id:editionId,name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths,photo}=editionRow;
-     try{d=await save('drafts',{id:uid(),_rev:0,catalogIntake:1,name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths,photo,editionId,...(wishId?{wishlistId:wishId}:{}),kind:'books',created:day()},{optimistic:true,signal:AbortSignal.timeout(8000)});}
+     try{d=await save('drafts',{id:uid(),_rev:0,catalogIntake:1,name,isbn,author,publisher,edition,tag,language,toc,summary,minMonths,maxMonths,photo,editionId,...(wishId?{wishlistId:wishId}:{}),kind:'books',created:day()},{optimistic:true,signal:deadlineSignal(8000)});}
      catch(e){
       if(!active()||e.status&&e.status<500&&e.status!==409)throw e;
-      try{await refreshBookCheck(active,AbortSignal.timeout(8000),{includeWishlist:true});}catch{throw Error('没能确认草稿状态，稍后再试，不会重复提交。');}
+      try{await refreshBookCheck(active,deadlineSignal(8000),{includeWishlist:true});}catch{throw Error('没能确认草稿状态，稍后再试，不会重复提交。');}
       if(!active())return;
       if(!one('editions',v)){changed();return;}
       d=findDraft(wishId);
@@ -2744,7 +2744,7 @@ async function click(e){
    const changed=()=>{render(false);pop('这条收藏已购买、已暂缓或不在清单里，没有新建草稿。');};
    b.disabled=true;
    try{
-    await refreshBookEditor(AbortSignal.timeout(8000),active);
+    await refreshBookEditor(deadlineSignal(8000),active);
     if(!active())return;
     const w=one('wishlist',v);if(!usable(w)){changed();return;}
     let d=findDraft();
@@ -2752,10 +2752,10 @@ async function click(e){
      const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
      const id='wish-draft-'+Array.from(hash.slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
      if(!active())return;
-     try{d=await save('drafts',{id,kind:'books',name:w.name,isbn:w.isbn||'',tag:w.tag,photo:w.photo,wishlistId:v,created:day(),updated:day(),_rev:0},{optimistic:true,signal:AbortSignal.timeout(8000)});}
+     try{d=await save('drafts',{id,kind:'books',name:w.name,isbn:w.isbn||'',tag:w.tag,photo:w.photo,wishlistId:v,created:day(),updated:day(),_rev:0},{optimistic:true,signal:deadlineSignal(8000)});}
      catch(e){
       if(!active()||e.status&&e.status<500&&e.status!==409)throw e;
-      try{await refreshBookEditor(AbortSignal.timeout(8000),active);}catch{throw Error('没能确认草稿状态，稍后再试，不会重复提交。');}
+      try{await refreshBookEditor(deadlineSignal(8000),active);}catch{throw Error('没能确认草稿状态，稍后再试，不会重复提交。');}
       if(!active())return;
       if(!usable(one('wishlist',v))){changed();return;}
       d=findDraft();
@@ -2779,13 +2779,13 @@ async function click(e){
    const done=()=>{if(active()){render(false);pop(desired?'已暂缓，可在「全部」恢复想读。':'已恢复想读。');}};
    b.disabled=true;
    try{
-    await save('wishlist',{...prior,deferred:desired},{optimistic:true,signal:AbortSignal.timeout(8000)});done();
+    await save('wishlist',{...prior,deferred:desired},{optimistic:true,signal:deadlineSignal(8000)});done();
    }catch(error){
     if(!active())return;
     const uncertain=!error.status||error.status>=500;
     if(error.status!==409&&!uncertain){pop(error.message);return;}
     try{
-     await refreshWishlist(active,AbortSignal.timeout(8000));
+     await refreshWishlist(active,deadlineSignal(8000));
      if(!active())return;
      const latest=one('wishlist',v);
      if(uncertain&&latest&&baseRev(latest)===baseRev(prior)+1&&latest.deferred===desired&&snapshot(latest)===snapshot(prior)){done();return;}
@@ -2890,10 +2890,10 @@ async function click(e){
      render();pop('提醒已变化，已重新计算，请核对后再处理');return;
     }
     const old=one('reminders',key);
-    if(a==='alert-clear'){if(old){clearing=true;await remove('reminders',old,{optimistic:true,signal:AbortSignal.timeout(8000)});}}
+    if(a==='alert-clear'){if(old){clearing=true;await remove('reminders',old,{optimistic:true,signal:deadlineSignal(8000)});}}
     else if(row.state==='pending'){
      attempted={id:key,_rev:old?old._rev??1:0,fingerprint:row.fingerprint,state:snooze?'snoozed':'done',until};
-     await save('reminders',attempted,{optimistic:true,signal:AbortSignal.timeout(12000)});
+     await save('reminders',attempted,{optimistic:true,signal:deadlineSignal(12000)});
     }
     if(active()){render();pop(outcome);}
    }catch(err){
@@ -3041,7 +3041,7 @@ async function draft(kind,extra={},step='review'){
      if(!active())return;
      const attempt={...row,...Object.fromEntries(snapshot.map(([k])=>[k,prepared[k]]))};
      const pending={before:row,attempt,scope,child,snapshot,extra:JSON.stringify(extra)};
-     try{savedRetake=await save('garments',attempt,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+     try{savedRetake=await save('garments',attempt,{optimistic:true,signal:deadlineSignal(10000)});}
      catch(e){
       if(!active())return;
       if(e.status&&e.status<500)throw e;
@@ -3072,7 +3072,7 @@ async function draft(kind,extra={},step='review'){
      }
     }else value={...value,...extra};
     const prior={before:row,attempt:value,scope,snapshot,extra:JSON.stringify(extra),step};
-    try{d=await save('drafts',value,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+    try{d=await save('drafts',value,{optimistic:true,signal:deadlineSignal(10000)});}
     catch(e){
      if(!active())return;
      if(e.status&&e.status<500)throw e;
@@ -3203,7 +3203,7 @@ async function saveEditor(f,values,intent){
   }
   const source=staged?Object.fromEntries(garmentSlots.filter(([k])=>staged[k]).map(([k])=>[k,staged[k]])):row;
   let x;
-  if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true,signal:AbortSignal.timeout(10000)});
+  if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true,signal:deadlineSignal(10000)});
   else{
    const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0,assignedChildId:childId}};
    try{x=await garmentIntakeReceipt(attempt,active);}
@@ -3216,7 +3216,7 @@ async function saveEditor(f,values,intent){
   }
   if(!active())return;
   let cleanup='';
-  if(staged||stm)try{await remove('drafts',staged||stm,{optimistic:true,signal:AbortSignal.timeout(8000)});}catch{cleanup='衣物已保存；草稿清理未确认，可在草稿箱核对。';}
+  if(staged||stm)try{await remove('drafts',staged||stm,{optimistic:true,signal:deadlineSignal(8000)});}catch{cleanup='衣物已保存；草稿清理未确认，可在草稿箱核对。';}
   if(!active())return;
   editorMemory=null;
   const item='/wardrobe/items/'+encodeURIComponent(x.id);
@@ -3254,7 +3254,7 @@ async function submitSetOperation(button,command){
  const controls=[...app.querySelectorAll('.m25-manage form :is(input,textarea,select,button),.m25-row-tools button')].filter(x=>!x.disabled);
  scope.setSaving=true;controls.forEach(x=>x.disabled=true);button.disabled=true;
  try{
-  try{await changeBookSet(b.id,rev,command,AbortSignal.timeout(8000));}
+  try{await changeBookSet(b.id,rev,command,deadlineSignal(8000));}
   catch(e){
    if(!active()||e.status&&e.status<500)throw e;
    reportSetOperation('未收到回执，正在核对原套装，不会重复提交。',false);
@@ -3679,7 +3679,7 @@ async function savePurchaseEditor(f,o,id){
   status.hidden=false;status.textContent='正在保存这笔购买，请稍等。';
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}
   let saved;attempted=true;
-  try{saved=await save('purchases',row,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+  try{saved=await save('purchases',row,{optimistic:true,signal:deadlineSignal(10000)});}
   catch(error){
    if(!active()||error.status&&error.status<500)throw error;
    status.textContent='未收到回执，正在只读核对这笔购买…';
@@ -3761,7 +3761,7 @@ async function saveRefundPanel(f,o,id){
   const attempt={intent:editing?'edit':'new',amount,date:o.refundDate,reason:o.reason.trim(),lineId};
   const canReadBack=Number.isSafeInteger(current._rev)&&!current.demo;
   let row;
-  try{row=await changePurchaseRefund(id,key,Number(f.dataset.rev),attempt,canReadBack?AbortSignal.timeout(10000):undefined);}
+  try{row=await changePurchaseRefund(id,key,Number(f.dataset.rev),attempt,canReadBack?deadlineSignal(10000):undefined);}
   catch(err){
    if(!canReadBack||!active()||!(err instanceof TypeError||err.name==='TimeoutError'||err.status>=500||err.message==='没有收到有效退款确认。'))throw err;
    status.textContent='未收到回执，正在核对原退款记录…';
@@ -3810,7 +3810,7 @@ async function refreshPricePanel(link){
  const status=f.querySelector('[data-m37-status]'),active=()=>before===context&&f.isConnected;
  f.dataset.refreshing='yes';link.setAttribute('aria-busy','true');
  try{
-  await refreshPriceBackfill(active,AbortSignal.timeout(8000));if(!active())return;
+  await refreshPriceBackfill(active,deadlineSignal(8000));if(!active())return;
   const snapshot=snapshotPriceForm(f);
   const changed=[...snapshot.values()].filter(x=>x.picked||x.amount||x.date||x.gift).length;
   render(false);
@@ -3958,7 +3958,7 @@ async function submitted(e){
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');input.readOnly=true;button.disabled=true;
   report('正在保存备注…');
   try{
-   await save('wishlist',{...x,notes},{optimistic:true,signal:AbortSignal.timeout(8000)});
+   await save('wishlist',{...x,notes},{optimistic:true,signal:deadlineSignal(8000)});
    finish();
   }catch(e){
    if(!active())return;
@@ -3995,7 +3995,7 @@ async function submitted(e){
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');fields.forEach(e=>e.disabled=true);
   report('正在恢复原记录…');
   try{
-   try{await save(kind,attempt,{optimistic:true,scoped:true,signal:AbortSignal.timeout(8000)});}
+   try{await save(kind,attempt,{optimistic:true,scoped:true,signal:deadlineSignal(8000)});}
    catch(e){
     if(!active()||e.status&&e.status<500)throw e;
     report('未收到回执，正在核对原记录，不会重复提交。');
@@ -4037,7 +4037,7 @@ async function submitted(e){
   const closeCurrent=()=>{if(f.isConnected&&sheet.open)sheet.close();};
   let result;
   try{
-   try{result=await info('media/batch-remove',{photos},AbortSignal.timeout(8000),{'x-he-cleanup-scope':scope});}
+   try{result=await info('media/batch-remove',{photos},deadlineSignal(8000),{'x-he-cleanup-scope':scope});}
    catch(e){
     if(!active())return;
     if(e.status&&e.status<500){closeCurrent();await fetchMedia();if(active())pop(e.message);return;}
@@ -4046,7 +4046,7 @@ async function submitted(e){
    line.textContent='正在核对照片列表，不会再次提交清理。';
    let rows;
    try{
-    const response=await fetch('/api/media',{signal:AbortSignal.timeout(4000),cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
+    const response=await fetch('/api/media',{signal:deadlineSignal(4000),cache:'no-store',headers:{'x-he-cleanup-scope':scope}});
     if(!response.ok)throw Error('未能核对素材列表');
     rows=await response.json();
     if(!Array.isArray(rows))throw Error('未能核对素材列表');
@@ -4134,7 +4134,7 @@ async function submitted(e){
     await reloadFamily();
     const newest=editorChildProfileScope(),newestSession=userFlow.session;
     if(measurement&&newest&&context===target)
-     await loadEditorChildProfile(newest,before.id,()=>context===target&&userFlow.session===newestSession&&editorChildProfileScope()===newest,AbortSignal.timeout(9000));
+     await loadEditorChildProfile(newest,before.id,()=>context===target&&userFlow.session===newestSession&&editorChildProfileScope()===newest,deadlineSignal(9000));
    }
    if(context!==target)return;
    if(!measurement)go('/settings');
@@ -4273,21 +4273,21 @@ async function submitted(e){
    f.dataset.verifying='yes';f.elements.email.readOnly=true;delete item.error;delete item.verifyError;updateCode();
    let verified=false,sessionChecked=false,receiptMissing=false;
    try{
-    try{await familyRequest('verify',{email:address,code:o.code},AbortSignal.timeout(10000));}
+    try{await familyRequest('verify',{email:address,code:o.code},deadlineSignal(10000));}
     catch(error){
      if(error.status&&error.status<500)throw error;
      if(scope!==context)return;
      receiptMissing=true;
      // A dropped response can still have set the cookie. Check this address without resending the code.
-     const current=await familyRequest('session',undefined,AbortSignal.timeout(8000)).catch(()=>null);
+     const current=await familyRequest('session',undefined,deadlineSignal(8000)).catch(()=>null);
      if(scope!==context)return;
      if(current?.mode!=='mail'||typeof current.account?.email!=='string'||loginAddress(current.account.email)!==address)throw error;
      userFlow.session=current;sessionChecked=true;
     }
     verified=true;
     userFlow.address='';userFlow.consent=false;userFlow.loginCodes.clear();userFlow.setupEdits={};
-    if(sessionChecked)await init(!!userFlow.session.account?.home,AbortSignal.timeout(11000),householdReadScope(userFlow.session));
-    else await reloadFamily(AbortSignal.timeout(11000));
+    if(sessionChecked)await init(!!userFlow.session.account?.home,deadlineSignal(11000),householdReadScope(userFlow.session));
+    else await reloadFamily(deadlineSignal(11000));
     if(scope===context)go(loginDestination(routes,o.returnTo),{replace:true});else render();
    }catch(e){
     if(verified){
@@ -4321,14 +4321,14 @@ async function submitted(e){
    status.hidden=false;status.textContent='正在生成邀请链接，请稍等。';
    let generated;
    try{
-    const x=await familyRequest('new-invite',o,AbortSignal.timeout(10000),headers);
+    const x=await familyRequest('new-invite',o,deadlineSignal(10000),headers);
     if(!active())return;
     generated=x;
    }catch(error){
     if(!active())return;
     if(error.status&&error.status<500){status.textContent=error.message;return;}
     status.textContent='未收到邀请链接，正在核对待接受列表，不会重新生成。';
-    const fresh=await familyRequest('members',undefined,AbortSignal.timeout(8000),headers).catch(()=>null);
+    const fresh=await familyRequest('members',undefined,deadlineSignal(8000),headers).catch(()=>null);
     if(!active())return;
     if(fresh?.role==='admin'&&Array.isArray(fresh.invites)&&userFlow.page){
      userFlow.page={...userFlow.page,invites:fresh.invites};
@@ -4358,9 +4358,9 @@ async function submitted(e){
    const resume=pauseSubmittedInputs(f);
    let saved=false,blocked=false;
    try{
-    await familyRequest('member',{role:o.role,id,expectedRole},AbortSignal.timeout(12000),{'x-he-invite-scope':scope});
+    await familyRequest('member',{role:o.role,id,expectedRole},deadlineSignal(12000),{'x-he-invite-scope':scope});
     saved=true;
-    if(active()){await reloadFamily(AbortSignal.timeout(11000));if(active()){render();pop('成员权限已更新');}}
+    if(active()){await reloadFamily(deadlineSignal(11000));if(active()){render();pop('成员权限已更新');}}
    }catch(err){
     if(!active())return;
     if(saved){blocked=true;report('角色已保存，成员列表暂未刷新。请重新读取成员。');}
@@ -4390,10 +4390,10 @@ async function submitted(e){
     let written=false,blocked=false;
     try{
      report('正在更换并核对登录邮箱，请稍等。');
-     try{await familyRequest('change-email',o,AbortSignal.timeout(12000),accountContextHeaders(f.dataset.account));written=true;}
+     try{await familyRequest('change-email',o,deadlineSignal(12000),accountContextHeaders(f.dataset.account));written=true;}
      catch(err){if(err.status&&err.status<500)throw err;}
      if(!active())return;
-     const fresh=await familyRequest('session',undefined,AbortSignal.timeout(8000)).catch(()=>null);
+     const fresh=await familyRequest('session',undefined,deadlineSignal(8000)).catch(()=>null);
      if(!active())return;
      const same=fresh?.mode===session.mode&&fresh.account?.id===old.id&&fresh.account.home===old.home;
      if(same&&fresh.account.email===target){
@@ -4424,7 +4424,7 @@ async function submitted(e){
   if(op==='archive'&&!confirm('归档所选图书？借出的副本会保留，套装归档不影响关联单册或历史。'))return;
   f.dataset.busy='yes';for(const ctl of f.elements)ctl.disabled=true;
   const active=()=>context===scope&&userFlow.session===session&&f.isConnected;
-  const deadline=AbortSignal.timeout(10000);
+  const deadline=deadlineSignal(10000);
   const updates=await Promise.allSettled(chosen.map(async el=>{
    const book=one('books',el.value),issue=bookBatchIssue(book,op);
    if(issue)throw Object.assign(Error(issue),{status:422});
@@ -4469,7 +4469,7 @@ async function submitted(e){
   custodyPending=scope;const resume=pauseSubmittedInputs(f);
   try{
    let saved;
-   try{saved=await save('books',{...book,...patch,_rev:expected},{optimistic:true,signal:canReadBack?AbortSignal.timeout(10000):undefined});}
+   try{saved=await save('books',{...book,...patch,_rev:expected},{optimistic:true,signal:canReadBack?deadlineSignal(10000):undefined});}
    catch(e){
     if(!canReadBack||!active()||(e.status&&e.status<500))throw e;
     pop('未收到回执，正在核对这册图书，不会重复提交。');
@@ -4495,11 +4495,11 @@ async function submitted(e){
    const active=()=>scope===context&&session===userFlow.session&&f.isConnected;
    f.dataset.busy='true';for(const c of f.elements)c.disabled=true;
    const source=ids.map(id=>one('garments',id));
-   const deadline=AbortSignal.timeout(10000);
+   const deadline=deadlineSignal(10000);
    const statuses=await Promise.allSettled(source.map(g=>g?save('garments',{...g,...(op==='archive'?{archived:true}:op==='fit'?{fit:'待复查'}:{care:op})},{optimistic:true,signal:deadline}):Promise.reject(Object.assign(Error('衣物不存在'),{status:404}))));
    const failed=statuses.flatMap((result,i)=>result.status==='rejected'?[{id:ids[i],name:source[i]?.name||'衣物',size:source[i]?.size,reason:result.reason}]:[]);
    let refreshed=false;
-   if(failed.length&&active()){try{await refreshGarments(active,AbortSignal.timeout(8000));refreshed=true;}catch{}}
+   if(failed.length&&active()){try{await refreshGarments(active,deadlineSignal(8000));refreshed=true;}catch{}}
    if(!active())return;
    render();
    if(!failed.length){pop('已更新 '+ids.length+' 件衣物');return;}
@@ -4600,7 +4600,7 @@ async function submitted(e){
    const resume=pauseSubmittedInputs(f);f.dataset.tocSaving='yes';status.hidden=false;status.textContent='正在保存目录…';
    try{
     if(expected!==(x.book._rev??(x.book.demo?0:1)))throw Object.assign(Error('这条目录已更新'),{status:409});
-    await save(kind,{...x.book,_rev:expected,toc},{optimistic:true,signal:AbortSignal.timeout(10000)});
+    await save(kind,{...x.book,_rev:expected,toc},{optimistic:true,signal:deadlineSignal(10000)});
     finish();
    }catch(e){
     if(!active())return;
@@ -4698,7 +4698,7 @@ async function submitted(e){
      knownTarget&&knownTarget.format!=='set'?{...attempt,...readingSnapshot(knownTarget),...(outside?{editionId:knownEditionId}:{}),_rev:0}:
      manualOutside?{...attempt,_rev:0}:null;
     let r;
-    try{r=await save('reading',attempt,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+    try{r=await save('reading',attempt,{optimistic:true,signal:deadlineSignal(10000)});}
     catch(e){
      if(!receipt||!active()||!(e instanceof TypeError||e.name==='TimeoutError'||e.status>=500))throw e;
      reportReading(f,'未收到回执，正在核对这次共读记录…');
@@ -4767,7 +4767,7 @@ async function submitted(e){
    try{
     const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1',childId:f.dataset.child}:{})};
     let recovered=false;
-    try{await save('wear',attempt,{optimistic:true,signal:AbortSignal.timeout(10000)});}
+    try{await save('wear',attempt,{optimistic:true,signal:deadlineSignal(10000)});}
     catch(e){
      if(old&&(!e.status||e.status>=500)&&active()){
       row.textContent='未收到回执，正在只读核对穿着和洗护记录…';
@@ -4780,7 +4780,7 @@ async function submitted(e){
      }
     }
     let ready=true;
-    if(laundry.length&&!recovered)try{await refreshGarments(active,AbortSignal.timeout(8000));}catch{ready=false;}
+    if(laundry.length&&!recovered)try{await refreshGarments(active,deadlineSignal(8000));}catch{ready=false;}
     if(!active())return;
     go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token,outfitList:outfitListOrigin(scope.url)}));
     if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
@@ -4799,7 +4799,7 @@ async function submitted(e){
      resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存手填天气并更新穿搭，请稍等。';
      rev=Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev);
-     await save('weather',{...w,id:kind,manualEntry:1,_rev:rev},{optimistic:true,signal:AbortSignal.timeout(10000)});
+     await save('weather',{...w,id:kind,manualEntry:1,_rev:rev},{optimistic:true,signal:deadlineSignal(10000)});
     }catch(x){
      if(Number.isInteger(rev)&&(!x.status||x.status>=500)&&active()){
       status.textContent='未收到回执，正在只读核对天气记录…';
@@ -4841,7 +4841,7 @@ async function submitted(e){
      const r=await fetch('/api/records/child/preferences',{method:'POST',headers:{'content-type':'application/json',...(household?{'x-he-record-scope':household}:{})},body:JSON.stringify({...shared,childId:f.dataset.child,revision:Number(f.dataset.revision)})});
      const result=await r.json();if(!r.ok)throw Error(result.error||'未能保存偏好');
      if(active())deviceSaved=saveDeviceDisplayEdits(account?.id,initial,o);
-     try{await reloadFamily(AbortSignal.timeout(11000));}
+     try{await reloadFamily(deadlineSignal(11000));}
      catch{
       if(context===expected){
        const sameScope=active();
