@@ -20,7 +20,7 @@ import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bo
 import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,inviteScope} from './family-ui.mjs';
 
-import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel} from './media-ui.mjs';
+import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
@@ -1520,7 +1520,7 @@ async function mediaAction(a,v,b){
     await info('media/'+encodeURIComponent(v)+'/remove',{version:x.version},undefined,{'x-he-cleanup-scope':scope});
     if(active()){sheet.close();await reloadFamily();await fetchMedia();pop('原图与预览已清理，关联记录保留');}
    }catch(e){
-    if(active()){if(e.status===401||e.status===403){sheet.close();await fetchMedia();}pop(e.message);}
+    if(active()){if([401,403,404,409].includes(e.status)){sheet.close();await fetchMedia();}if(active())pop(e.message);}
    }
    return;
   }
@@ -3940,7 +3940,7 @@ async function submitted(e){
   const impacts=[...new Map(photos.flatMap(x=>x.owners.map(o=>[o.kind+':'+o.id,o]))).values()];
   const picks=photos.map(x=>({id:x.id,version:x.version}));
   modal('清理范围', '<p>将删除 '+photos.length+' 份原图和预览；相关记录会保留，依赖这些照片的未完成任务将停止。</p>'+
-   (impacts.length?'<ul>'+impacts.map(o=>'<li>'+tx(o.name||'未命名记录')+'</li>').join('')+'</ul>':'<p>没有记录引用所选照片。</p>')+
+   (impacts.length?'<ul>'+impacts.map(o=>'<li>'+tx(o.name||'未命名记录')+'</li>').join('')+'</ul>':'<p>没有记录引用所选照片。</p>')+mediaCleanupTasks(photos)+
    '<form data-form="media-cleanup-confirm"><input type="hidden" name="photos" value="'+tx(JSON.stringify(picks))+'"><label class="line"><input required type="checkbox" name="confirmed">我已核对清理范围</label><button type="submit" class="btn danger">确认解除引用并清理</button></form>');
   return;
  }

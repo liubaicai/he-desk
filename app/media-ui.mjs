@@ -212,10 +212,15 @@ export function mediaView(c,data,role){
 export async function loadMedia(c,signal){
  return info(c.page.id==='M55'?'models/'+encodeURIComponent(c.id):c.page.id==='M46'?'media':c.page.id==='M13'?'jobs/'+encodeURIComponent(c.id):'jobs',undefined,signal);
 }
+export function mediaCleanupTasks(photos){
+ const impacted=[...new Map(photos.flatMap(p=>(p.cleanupTasks||[]).map(j=>[j.id,j]))).values()];
+ return '<section data-m46-task-impact><h3>会停止的任务 · '+impacted.length+' 项</h3>'+
+  (impacted.length?'<ul>'+impacted.map(j=>'<li>'+tx(titles[j.type]||'素材任务')+(j.name?' · '+tx(j.name):'')+'</li>').join('')+'</ul>':'<p>没有未完成任务依赖所选照片。</p>')+'</section>';
+}
 export function assetPanel(x,origin){
  return `<div class="media-current">${cover(x.preview,'当前预览')}</div><p>原图 ${kb(x.bytes)} · 预览 ${kb(x.previewBytes)} · ${tx(x.mime)}</p><p>保存于 <time datetime="${tx(x.created)}">${stamp(x.created)}</time></p>
  <a class="btn" download href="${tx(x.preview.replace('/preview','/source'))}">下载原图（可能含原始拍摄信息）</a>
  <h3>删除会影响</h3>${x.owners.length?`<ul>${x.owners.map(o=>{const href=assetLink(o),name=tx(o.name||'未命名记录');return `<li>${tx(assetKinds[o.kind]||o.kind)} · ${href?link(name,assetRecordSource(href,origin,x.id),'tiny m46-asset-owner-link'):name}</li>`;}).join('')}</ul><small>以上引用会清除，衣物、图书和其他字段仍保留。</small>`:'<p>没有已保存记录引用此照片。</p>'}
- <small>依赖这张原图的未完成任务会失效；不会自动影响仓库内置模板。</small>
+ ${mediaCleanupTasks([x])}<small>清理照片不会删除内置模板。</small>
  ${button('解除引用并清理原图和预览','media-remove',x.id,'danger')}`;
 }

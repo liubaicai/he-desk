@@ -74,7 +74,9 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    return state.count?[{kind:row.kind.slice(scope.length),id:row.id,revision:r._rev||1,name:r.name||r.title||'',fields:Object.keys(slots).filter(slot=>r[slot]===url),next}]:[];
   });
  }
- const refVersion=refs=>digest(JSON.stringify(refs.map(({kind,id,revision})=>[kind,id,revision]).sort()));
+ const activeCleanupJobs=scope=>q("SELECT id,type,kind,target,pins FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested') ORDER BY id").all(scope).map(j=>({...j,pins:JSON.parse(j.pins)}));
+ const cleanupJobsFor=(jobs,id)=>jobs.filter(j=>j.pins.some(p=>p.id===id));
+ const refVersion=(refs,jobs)=>digest(JSON.stringify([refs.map(({kind,id,revision})=>[kind,id,revision]).sort(),jobs.map(j=>j.id)]));
  const publicJob=(j,account,detail=false)=>{
   const values=JSON.parse(j.pins), target=detail&&record(j.scope,j.kind,j.target);
   const targetAvailable=!!target&&!target.archived&&!target.deleted&&(j.kind==='garments'||j.kind==='drafts'&&target.kind==='garments');
@@ -160,9 +162,11 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   if(p==='/api/media'&&read){
    if(a.role!=='admin')throw error(403,'只有管理员可以管理原图');
    checkCleanupScope(req,a);
+   const activeJobs=activeCleanupJobs(s);
    return reply(q('SELECT id,creator,mime,length(original) AS bytes,length(preview) AS previewBytes,sha,created FROM media WHERE scope=? ORDER BY created DESC').all(s).map(x=>{
-    const refs=references(s,assetURL(x.id));
-    return {...x,preview:assetURL(x.id),version:refVersion(refs),owners:refs.map(({kind,id,name,fields})=>({kind,id,name,fields}))};
+    const refs=references(s,assetURL(x.id)),jobs=cleanupJobsFor(activeJobs,x.id);
+    return {...x,preview:assetURL(x.id),version:refVersion(refs,jobs),owners:refs.map(({kind,id,name,fields})=>({kind,id,name,fields})),
+     cleanupTasks:jobs.map(({id,type,kind,target})=>({id,type,name:refs.find(r=>r.kind===kind&&r.id===target)?.name||''}))};
    }));
   }
   if(p==='/api/media'&&req.method==='POST'){
@@ -191,16 +195,17 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    const ids=new Set(photos.map(x=>x.id));
    db.exec('BEGIN IMMEDIATE');
    try{
+    const activeJobs=activeCleanupJobs(s);
     for(const {id,version} of photos){
      if(!meta(s,id))throw error(404,'列表中有照片已清理，请刷新后重选');
-     if(version!==refVersion(references(s,assetURL(id))))throw error(409,'照片引用已变化，本批未清理。请重新查看影响范围');
+     if(version!==refVersion(references(s,assetURL(id)),cleanupJobsFor(activeJobs,id)))throw error(409,'照片引用或相关任务已变化，本批未清理。请重新查看影响范围');
     }
     for(const {id} of photos){
      for(const r of references(s,assetURL(id),true))detachPhoto(s,r);
      q('DELETE FROM media WHERE scope=? AND id=?').run(s,id);
     }
-    for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested')").all(s))
-     if(JSON.parse(row.pins).some(x=>ids.has(x.id)))writeStatus(s,row.id,'cancelled','源照片已清理，没有发布结果');
+    for(const row of activeJobs)
+     if(row.pins.some(x=>ids.has(x.id)))writeStatus(s,row.id,'cancelled','源照片已清理，没有发布结果');
     db.exec('COMMIT');
    }catch(e){db.exec('ROLLBACK');throw e;}
    return reply({removed:photos.length});
@@ -212,14 +217,13 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
    const {version}=await body(req)||{},fresh=account(req),id=remove[1],url=assetURL(id);
    if(fresh.scope!==s||fresh.actor!==a.actor||fresh.role!=='admin')throw error(403,'家庭访问权限已改变');
    if(!meta(s,id))throw error(404,'此照片已清理');
-   const refs=references(s,url,true);
-   if(version!==refVersion(refs))throw error(409,'照片引用已变化，请重新查看影响范围后确认');
+   const refs=references(s,url,true),jobs=cleanupJobsFor(activeCleanupJobs(s),id);
+   if(version!==refVersion(refs,jobs))throw error(409,'照片引用或相关任务已变化，请重新查看影响范围后确认');
    db.exec('BEGIN IMMEDIATE');
    try{
     for(const r of refs)detachPhoto(s,r);
     q('DELETE FROM media WHERE scope=? AND id=?').run(s,id);
-    for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND status IN ('queued','running','needs_review','cancel_requested')").all(s))
-     if(JSON.parse(row.pins).some(x=>x.id===id))writeStatus(s,row.id,'cancelled','源照片已清理，没有发布结果');
+    for(const row of jobs)writeStatus(s,row.id,'cancelled','源照片已清理，没有发布结果');
     db.exec('COMMIT');
    }catch(e){db.exec('ROLLBACK');throw e;}
    return reply({ok:true});

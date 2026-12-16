@@ -490,8 +490,16 @@ test('private sources, stable job input and cancellation/cleanup',async t=>{
  const stale46=[media46[0],{...media46[1],version:'older'}];
  assert.equal((await send('/api/media/batch-remove',{photos:stale46})).status,409);
  assert.equal((await request(first46.preview)).status,200);assert.equal((await request(second46.preview)).status,200);
- const cleared46=await send('/api/media/batch-remove',{photos:media46});
+ const affected=await (await send('/api/jobs',input)).json();
+ assert(affected.id);
+ assert.equal((await send('/api/media/batch-remove',{photos:media46})).status,409);
+ assert.equal((await request(first46.preview)).status,200);
+ assert.equal((await request(second46.preview)).status,200);
+ const reviewed=await (await request('/api/media')).json();
+ assert(reviewed.every(row=>row.cleanupTasks.length===1&&row.cleanupTasks[0].id===affected.id));
+ const cleared46=await send('/api/media/batch-remove',{photos:reviewed.map(({id,version})=>({id,version}))});
  assert.equal(cleared46.status,200);assert.equal((await cleared46.json()).removed,2);
+ assert.equal(await inspect('/api/jobs/'+affected.id),'cancelled');
  const record46=(await (await request('/api/records')).json()).garments[0];
  assert.deepEqual([record46.photo,record46.back,record46.notes],[null,null,'保留备注']);
  assert.deepEqual([record46._alertInventoryRevision,record46._alertFitRevision],[all.garments[0]._alertInventoryRevision,all.garments[0]._alertFitRevision]);
