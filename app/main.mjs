@@ -5,7 +5,7 @@ import {localPhotoAccept,localPhotoTypeFromBytes,validateLocalPhoto,decodeLocalP
 import {compareSavedCovers} from './cover-similarity.mjs';
 import {localISBNAvailable,localISBNDetector} from './isbn-decoder.mjs';
 import {readDeviceDisplay,saveDeviceDisplay,saveDeviceDisplayEdits} from './device-display.mjs';
-import {priceBatchLimit} from './price-backfill.mjs';
+import {priceBatchLimit,directBackfillEditReturn} from './price-backfill.mjs';
 import {filterReading,readingListReturn,readingSelection,readingSources,readingInput,readingDateText,readingSnapshot,bookEditReadingReturn,bookSetReadingReturn} from './book-history.mjs';
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
@@ -3825,7 +3825,8 @@ async function savePurchaseEditor(f,o,id){
    if(!saved)throw error;
   }
   if(!active())return;
-  const target='/spending/purchases/'+encodeURIComponent(saved.id);
+  const target='/spending/purchases/'+encodeURIComponent(saved.id),directBackfill=id&&directBackfillEditReturn(before.url,saved);
+  if(directBackfill){go(directBackfill);return;}
   if(id&&backfillPurchaseBack(before.url,id)){go(purchaseDetailURL(saved.id,before.url));return;}
   if(transactionReturn(before.url)){
    const q=transactionParams(transactionQuery(before.url.searchParams));q.set('fromLedger','1');

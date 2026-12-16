@@ -1,10 +1,20 @@
-import {isCents,isoDate,purchaseKinds,purchaseClaims,purchaseLines,purchaseHas,purchaseItemAmount} from './ledger.mjs';
+import {isCents,isoDate,purchaseKinds,purchaseClaims,purchaseLines,purchaseHas,purchaseItemAmount,backfillPurchaseBack} from './ledger.mjs';
 export const priceBatchLimit=24;
 export const recordRevision=r=>r?._rev??(r?.demo?0:r?1:0);
 export const priceGap=p=>p&&!p.gift&&p.amount==null;
 export const dateGap=p=>p&&!isoDate(p.date);
 export const backfillKey=(kind,id)=>kind+':'+id;
 const active=x=>x&&!x.deleted&&!x.archived;
+export function purchaseInBackfillQueue(p,q){
+ const cats=Object.values(purchaseKinds),cat=q.get('category'),dateOnly=q.getAll('queue').length===1&&q.get('queue')==='paid-dates';
+ return !!(active(p)&&cats.includes(p.category)&&(!cats.includes(cat)||cat===p.category)&&
+  (dateOnly?dateGap(p)&&!p.gift&&isCents(p.amount)&&p.amount>0:priceGap(p)||dateGap(p)));
+}
+export function directBackfillEditReturn(url,p){
+ const tag=url.searchParams.getAll('backfillDirectEdit');
+ if(tag.length!==1||tag[0]!=='1')return '';
+ return backfillPurchaseBack(url,purchaseInBackfillQueue(p,url.searchParams)?p.id:'');
+}
 export const setMembers=books=>new Set(books.filter(x=>!x.deleted&&x.format==='set').flatMap(x=>(Array.isArray(x.members)?x.members:[]).map(r=>r?.bookId).filter(Boolean)));
 export function backfillQueues(purchases,books,garments,category=''){
  const index={books:new Map(books.map(x=>[x.id,x])),garments:new Map(garments.map(x=>[x.id,x]))};
