@@ -4728,9 +4728,15 @@ async function submitted(e){
   }
   const p=new URLSearchParams(context.url.search);
   if(Object.hasOwn(o,'readingScope')){
-   for(const k of ['bookId','editionId','returnTo'])p.delete(k);
    const [kind,key]=o.readingScope.split('~');
-   if(key&&['bookId','editionId'].includes(kind))p.set(kind,key);
+   const bookId=kind==='bookId'?key||'':'',editionId=kind==='editionId'?key||'':'';
+   if(bookId===(p.get('bookId')||'')&&editionId===(p.get('editionId')||'')){
+    // Applying the already selected scope should not drop the route back to the originating book.
+    const details=f.closest('details');if(details)details.open=false;
+    return;
+   }
+   for(const k of ['bookId','editionId','returnTo','archiveScope'])p.delete(k);
+   if(bookId)p.set('bookId',bookId);if(editionId)p.set('editionId',editionId);
   }
   for(const k of ['from','to','reaction','caregiver'])if(Object.hasOwn(o,k))o[k]?p.set(k,o[k]):p.delete(k);
   go('/reading-logs'+(p.size?'?'+p:''));return;

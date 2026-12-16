@@ -331,6 +331,10 @@ try{
   ['today','bear',beijingDay,'读了一会儿','喜欢',null],['yesterday','bear',day29(y29),'读完了','很喜欢',12],['earlier','seed',day29(old29),'读了一会儿','暂不确定',null]
  ])await putM29('reading','m29-'+key,{bookId:'m29-'+book,date:d,progress,mood,minutes,caregiver:'妈妈陪读'});
  const m29='/reading-logs';
+ const m29Back='/books/m29-bear?from=shelf&theme='+encodeURIComponent('认知');
+ await open(m29+'?'+new URLSearchParams({bookId:'m29-bear',returnTo:m29Back}),'只看这册',readingOrigin);
+ await click('.m29-picker:nth-child(2) summary');await click('.m29-picker:nth-child(2) button');
+ assert.equal(await js('document.querySelector(".m29-head a").getAttribute("href")'),m29Back);
  await open(m29,'我们的共读时光',readingOrigin);await wait('[...document.querySelectorAll(".m29-cover")].slice(0,3).every(x=>x.naturalWidth>0)&&document.querySelectorAll(".m29-item").length===3');
  await snap('reading-history-390');
  await c('Emulation.setDeviceMetricsOverride',{width:320,height:720,deviceScaleFactor:1,mobile:true});
