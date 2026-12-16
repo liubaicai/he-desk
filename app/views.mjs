@@ -2321,7 +2321,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
   <h1>天气与出行</h1>
   ${media('decorations/m18-cottage-original.webp','m18-house')}
   ${sky(example?'cloudy':w?.rain==='heavy'||w?.rain==='light'?'rain':valid&&w?.rain==='no'?'cloudy':'neutral',example)}
-  ${edit?'<button type="button" class="m18-city" data-action="weather-city" aria-label="'+tx(city?'更换城市：'+city:'设置城市')+'"><span aria-hidden="true">📍</span><span class="m18-city-name">'+tx(city||'设置城市')+'</span><span class="m18-city-affordance" aria-hidden="true">'+(city?'更换 ›':'›')+'</span></button>':'<span class="m18-city">📍 '+tx(city||'城市未设置')+'</span>'}
+  ${edit?'<button type="button" class="m18-city" data-action="weather-city" aria-label="'+tx(city?'更换城市：'+city:'设置城市')+'">'+media('decorations/m18-city-pin-original.webp','m18-city-pin')+'<span class="m18-city-name">'+tx(city||'设置城市')+'</span><span class="m18-city-affordance" aria-hidden="true">'+(city?'更换 ›':'›')+'</span></button>':'<span class="m18-city">'+media('decorations/m18-city-pin-original.webp','m18-city-pin')+tx(city||'城市未设置')+'</span>'}
   <div class="m18-temp">${valid?'<strong>'+tx(w.temp)+'<sup>°C</sup></strong><b>'+tx(example?'多云':conditions.find(x=>x[0]===w.rain)?.[1]||'降雨待确认')+'</b>':'<b>待填'+(plan?'计划条件':'天气')+'</b>'}</div>
   <p>${info}</p>
  </section>

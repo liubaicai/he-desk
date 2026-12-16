@@ -3015,6 +3015,8 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m18-head .m18-back::before{content:"";position:absolute;z-index:-1;inset:5px;border-radius:50%;background:#fff4e8;box-shadow:0 2px 4px #b5795625;pointer-events:none}
 button.m18-city{position:relative;isolation:isolate;min-height:44px;background:transparent;gap:5px}
 .m18-city-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.m18-city-pin{width:15px;height:17px;object-fit:contain;flex:none;margin-inline-end:3px;pointer-events:none}
+button.m18-city .m18-city-pin{margin-inline-end:0}
 .m18-city-affordance{flex:none;white-space:nowrap}
 button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;border-radius:21px;background:#e7eff1;pointer-events:none}
 .m18-modes a,.m18-no-hours a,.m18-row .field :is(select,input),.m18-space label span,.m18-location input[name=city],.m18-fields .m18-manual .field :is(input,select){min-height:44px}
