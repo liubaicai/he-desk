@@ -73,16 +73,24 @@ export function overviewTransactionsURL(target,overview){
  return '/spending/transactions'+(p.size?'?'+p:'');
 }
 export const overviewPurchaseOrigin=p=>oneValue(p,'fromOverview')==='1'?spendingOverviewOrigin(p):null;
-export function overviewPurchaseBack(url){
- const p=url.searchParams;
- return overviewPurchaseOrigin(p)?overviewBackURL(p):'';
+export const overviewAllocationAnchor=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id)?'m05-allocation-'+id:'';
+export function overviewPurchaseBack(url,purchase){
+ const p=url.searchParams,origin=overviewPurchaseOrigin(p);
+ if(!origin)return '';
+ const period=ledgerQuery(new URLSearchParams(origin));
+ const anchor=oneValue(p,'overviewAllocation')==='1'&&purchase&&!purchase.gift&&(!origin.category||origin.category===purchase.category)&&
+  withinPeriod(purchase.date,period.period,period.asof)&&Array.isArray(purchase.lines)&&purchaseUnallocated(purchase)>0
+  ?overviewAllocationAnchor(purchase.id):'';
+ return overviewBackURL(p)+(anchor?'#'+anchor:'');
 }
 const overviewPurchaseParams=overview=>addSpendingOverview(new URLSearchParams({fromOverview:'1'}),overview);
 export function overviewPurchaseURL(overview){
  return '/spending/purchases/new?'+overviewPurchaseParams(overview);
 }
-export function overviewPurchaseDetailURL(id,overview){
- return purchaseDetailURL(id,overviewPurchaseParams(overview));
+export function overviewPurchaseDetailURL(id,overview,{allocation=false}={}){
+ const p=overviewPurchaseParams(overview);
+ if(allocation)p.set('overviewAllocation','1');
+ return purchaseDetailURL(id,p);
 }
 export function overviewBackURL(p){
  const q=spendingOverviewOrigin(p);
@@ -291,7 +299,10 @@ export function purchaseDetailURL(id,returnParams={},patch={}){
   q.set('fromLedger','1');
  }else if(u instanceof URLSearchParams){
   const origin=overviewPurchaseOrigin(u);
-  if(origin){q.set('fromOverview','1');addSpendingOverview(q,origin);}
+  if(origin){
+   q.set('fromOverview','1');addSpendingOverview(q,origin);
+   if(oneValue(u,'overviewAllocation')==='1')q.set('overviewAllocation','1');
+  }
  }
  for(const k of ['panel','refundId','purchaseLineId'])if(patch[k])q.set(k,patch[k]);
  return '/spending/purchases/'+encodeURIComponent(id)+(q.size?'?'+q:'');

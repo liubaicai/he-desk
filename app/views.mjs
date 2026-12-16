@@ -8,7 +8,7 @@ import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
-import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL} from './ledger.mjs';
+import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
@@ -1743,6 +1743,8 @@ function spending({url:u,canEdit,canExport=canEdit}){
  const v=spend(ps,period,asof),positive=v.net>0&&v.clothes>=0&&v.books>=0,ring=positive&&!category;
  const pendingAllocation=ps.filter(x=>!x.gift&&Array.isArray(x.lines)&&x.lines.length&&withinPeriod(x.date,period,asof)).map(x=>({x,unallocated:purchaseUnallocated(x)})).filter(r=>r.unallocated>0).sort((a,b)=>comparePurchaseDate(a.x,b.x));
  const stillToAllocate=pendingAllocation.reduce((n,r)=>n+r.unallocated,0);
+ const visibleAllocations=pendingAllocation.slice(0,8);
+ const returnedAllocation=visibleAllocations.find(({x})=>overviewAllocationAnchor(x.id)&&u.hash==='#'+overviewAllocationAnchor(x.id));
  const clothesPercent=ring?Math.round(v.clothes/v.net*100):null,booksPercent=ring?100-clothesPercent:null;
  const pctLabel=p=>p===0?'0%':p===100?'100%':p+'%';
  const circleText=(p,start,span,kind)=>{
@@ -1787,7 +1789,10 @@ function spending({url:u,canEdit,canExport=canEdit}){
  }).join('')}</div>`:noRecent)+
  `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(toTransactions(new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
  <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
- (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${pendingAllocation.slice(0,8).map(({x,unallocated})=>`<li><a href="${tx(overviewPurchaseDetailURL(x.id,overview))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',toTransactions(),'tiny'):''}</details>`:'')+
+ (stillToAllocate?`<details class="m05-unallocated" data-cents="${stillToAllocate}"${returnedAllocation?' open':''}><summary>待分摊 <strong>${yuan(stillToAllocate)}</strong> · ${pendingAllocation.length} 笔</summary><p>已计入所选范围实付，不另加花费。</p><ul>${visibleAllocations.map(r=>{
+  const {x,unallocated}=r,anchor=overviewAllocationAnchor(x.id);
+  return `<li${anchor?' id="'+tx(anchor)+'"':''}${r===returnedAllocation?' class="m05-allocation-returned"':''}><a href="${tx(overviewPurchaseDetailURL(x.id,overview,{allocation:true}))}">${tx(x.name)} <b>${yuan(unallocated)}</b></a></li>`;
+ }).join('')}</ul>${pendingAllocation.length>8?btn('查看全部流水',toTransactions(),'tiny'):''}</details>`:'')+
  (v.undated?`<a class="notice m05-undated-nav" href="${tx(queryPath('/spending/missing-prices',new URLSearchParams([...q,['queue','paid-dates']])))}"><span class="grow">日期待补 ${yuan(v.undated)}，只计累计。 <strong>核对日期</strong></span>${arrow}</a>`:'')+
  (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。',toTransactions()):'')+
  (canEdit&&recent.length?btn('记一笔购买',newPurchase,'primary m05-add'):'');
@@ -1940,7 +1945,7 @@ function purchaseInventoryContext(u,kind,id){
  return {id:p.id,href:purchaseDetailURL(p.id,u,{refundId})};
 }
 function purchaseDetail({id,url:u,canEdit}){
- const x=one('purchases',id),ledgerBack=transactionReturn(u),overviewBack=overviewPurchaseBack(u),q=u.searchParams;
+ const x=one('purchases',id),ledgerBack=transactionReturn(u),overviewBack=overviewPurchaseBack(u,x),q=u.searchParams;
  const val=k=>q.getAll(k).length===1?q.get(k):'';
  const belongsInQueue=purchaseInBackfillQueue(x,q);
  const fromBackfill=backfillPurchaseBack(u,belongsInQueue?id:''),back=fromBackfill||ledgerBack||overviewBack,plainURL=purchaseDetailURL(id,u);
