@@ -102,5 +102,38 @@ try{
  assert(preview(one,'second',assetB,{},2));
  assert(!preview(one,'first',asset,{},2));
  assert.deepEqual(db.prepare('SELECT * FROM records ORDER BY kind,id').all(),stableRecords);
- console.log('PASS real session-cookie lookup and device revocation before isolated child-record and media selection; no routes, bytes or app data touched');
+ // Same cookie is resolved again after membership changes; the selected child
+ // cannot be used to keep the permissions that an earlier view had.
+ const guestEmail='session-fixture-viewer@example.test';
+ const invite=await api('new-invite',{role:'viewer',email:guestEmail},one);
+ assert.equal(invite.code,200);
+ const guest=await login(guestEmail);
+ const key=invite.result.path.split('/').pop();
+ assert.equal((await api('accept',{token:key},guest)).code,200);
+ const guestSession=()=>family.session(request(guest));
+ const guestId=guestSession().id;
+ assert.equal(guestSession().role,'viewer');
+ assert.deepEqual(choices.choose(guestSession(),'first',0),{child:'first',revision:1});
+ row.run(a.home+':observations','p-notes',JSON.stringify({id:'p-notes',childId:'first',name:'first parent private observation'}),'fixed');
+ row.run(a.home+':observations','p-sibling',JSON.stringify({id:'p-sibling',childId:'second',name:'second parent private observation'}),'fixed');
+ row.run(a.home+':drafts','p-draft',JSON.stringify({id:'p-draft',childId:'first',kind:'garments'}),'fixed');
+ function checkViewer(){
+  const v=recordView(guest,'first');
+  assert.deepEqual(v.records.garments.map(x=>x.name),['first private clothing']);
+  for(const kind of ['purchases','observations','drafts'])assert.equal(v.records[kind],undefined);
+  assert(preview(guest,'first',asset));
+  assert(!rehearsalSessionMedia(db,choices,guestSession(),{child:'first',revision:1,id:asset,variant:'source'}));
+  assert.equal(recordView(guest,'second',1,{'x-he-role':'admin'}),null);
+ }
+ checkViewer();
+ assert.equal((await api('member',{id:guestId,role:'editor'},one)).code,200);
+ assert.equal(guestSession().role,'editor');
+ const edited=recordView(guest,'first');
+ assert.deepEqual(edited.records.observations.map(x=>x.id),['p-notes']);
+ assert.deepEqual(edited.records.drafts.map(x=>x.id),['p-draft']);
+ assert.equal(edited.records.purchases.length,1);
+ assert.equal((await api('member',{id:guestId,role:'viewer'},one)).code,200);
+ assert.equal(guestSession().role,'viewer');
+ checkViewer();
+ console.log('PASS real session-cookie lookup, role changes, and device revocation before isolated child-record and media selection; no routes, bytes or app data touched');
 }finally{db.close();}
