@@ -252,7 +252,7 @@ function closet({url:u,canEdit}){
  ${demo()?'<p class="caption m08-demo">演示数据</p>':''}`;
 }
 export function garmentListHeader(){
- return `<header class="apphead m09-head">${media('decorations/prop-pothos-thumb.webp','m09-plant')}<a href="/today">${media('decorations/decoration-whale.svg')}小鲸成长屋</a>${media('decorations/decoration-little-book.svg','m09-book')}</header>`;
+ return `<header class="apphead m09-head">${media('decorations/prop-pothos-thumb.webp','m09-plant')}<a href="/today">${media('decorations/decoration-whale.svg')}<span class="m09-wordmark">小鲸成长屋</span></a>${media('decorations/decoration-little-book.svg','m09-book')}</header>`;
 }
 function garmentList({url:u,canEdit}){
  const p=u.searchParams,all=list('garments'),alertId=p.get('alert');

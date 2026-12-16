@@ -563,14 +563,15 @@ nav a.on{background:#dfedf2;color:#346f88}
 /* M09 garment management, with separate fit and laundry labels. */
 .m09-head{height:55px;min-height:55px;display:grid;grid-template-columns:1fr auto 1fr;justify-items:center;isolation:isolate;align-items:start;padding:3px 8px 5px;background:#fcf4eb;color:#654536}
 .m09-head::after{content:"";position:absolute;inset:auto 0 1px;height:10px;background:#e4bb91 url('/assets/decorations/prop-oak-plank-thumb.webp') center/100% 100%;border-radius:6px;box-shadow:0 3px 4px #966b4347;z-index:-1}
-.m09-head a{display:flex;min-height:43px;align-items:center;gap:4px;font-size:clamp(16px,5vw,22px);font-weight:920;white-space:nowrap}
+.m09-head a{display:flex;min-height:44px;align-items:center;gap:4px;font-size:clamp(16px,5vw,22px);font-weight:920;white-space:nowrap}
 .m09-head a img{width:37px;height:35px;object-fit:contain}
 .m09-plant{width:65px;height:54px;object-fit:contain;justify-self:start}.m09-book{width:38px;height:36px;object-fit:contain}
 /* M09: original shelf, with the wordmark masked and kept as a real home link. */
 :root:not([data-scale=large]) .m09-head{background:#fcf4eb url('/assets/backgrounds/bg-garment-list-original-shelf.webp') center bottom/100% auto no-repeat}
 :root:not([data-scale=large]) .m09-head::after{display:none}
 :root:not([data-scale=large]) .m09-head :is(.m09-plant,.m09-book,.m09-head a img){visibility:hidden}
-:root:not([data-scale=large]) .m09-head a{justify-content:flex-start;gap:0;padding-left:clamp(12px,5.2vw,23px);font-size:clamp(15px,4.6vw,19px)}
+:root:not([data-scale=large]) .m09-head a{justify-content:flex-start;gap:0;padding-left:clamp(2px,1.3vw,6px);font-size:clamp(15px,4.6vw,19px)}
+:root:not([data-scale=large]) .m09-wordmark{width:clamp(74px,24.4vw,100px);aspect-ratio:172/44;background:url("/assets/decorations/m09-original-wordmark.webp") center/contain no-repeat;color:transparent;mix-blend-mode:multiply;transform:translateY(-3px)}
 
 .m09-main{color:#53392e;min-height:calc(100dvh - 55px);background:linear-gradient(#fcf4eb,#fff8f1 35%,#f9eee5);gap:8px;padding-inline:10px;}
 .m09-main.is-batch{padding-bottom:calc(178px + env(safe-area-inset-bottom))}
