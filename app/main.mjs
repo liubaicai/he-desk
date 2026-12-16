@@ -1831,7 +1831,8 @@ async function click(e){
   if(!mayLeaveWearPage()||!mayLeaveObservationPage())return;
   const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
-  if(photoBack&&!camera.busy&&
+  if(photoBack&&camera.busy){pop('正在保存录入资料，请等结果。');return;}
+  if(photoBack&&
      (Object.keys(camera.pending).length||Object.keys(camera.uploads).length)&&
      !confirm('有未保存的照片。返回将放弃本次选图，已保存的照片不会改变。确定返回吗？'))return;
   if(context.page?.id==='M46'&&link.matches('.m46-tabs a')){
