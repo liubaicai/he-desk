@@ -524,7 +524,7 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  const metrics=`<div class="m12-metrics"><span>${glyph('ruler')}尺码 ${tx(g.size||'待补')}</span><i>·</i>${canEdit?control(captureIcon('shirt')+tx(g.fit||'待复查'),'fit-check',id,'m12-fit-btn'):`<span>${captureIcon('shirt')}${tx(g.fit||'待复查')}</span>`}<i>·</i><span>${glyph('stem')}${tx(g.season||'待确认')}</span></div>`;
  const nextCare=g.care==='可穿'?'待洗':g.care==='待洗'?'晾晒':g.care==='晾晒'?'可穿':'可穿';
  const garmentPriceContext=new URLSearchParams({purchaseGarmentId:id});
- const purchaseSource=source==='list'||source==='cabinet'||fromReminder?source:'';
+ const purchaseSource=source==='list'||source==='cabinet'||fromReminder||draftScope?source:'';
  if(purchaseSource||back)garmentPriceContext.set('purchaseGarmentList',new URL(wardrobeOriginURL(path,p,{from:purchaseSource,side:back?'back':''}),u.origin).searchParams);
  const linked=purchase?(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,garmentPriceContext)):'/spending/purchases/new?'+new URLSearchParams({garmentId:id,...Object.fromEntries(garmentPriceContext)});
  const itemAmount=purchase?purchaseItemAmount(purchase,'garments',id):null;

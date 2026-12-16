@@ -352,6 +352,12 @@ export function purchaseGarmentOrigin(q){
   if(['open','snoozed','done'].includes(status))p.set('remindStatus',status);
   if(['laundry','size','stock'].includes(type))p.set('remindType',type);
  }
+ const draftType=oneValue(source,'draftType');
+ if(from==='drafts'&&['all','garment'].includes(draftType)){
+  p.set('from','drafts');p.set('draftType',draftType);
+  const draftEdit=oneValue(source,'draftEdit');
+  if(id.length<=90&&draftEdit==='m11-edit-'+id)p.set('draftEdit',draftEdit);
+ }
  if(oneValue(source,'side')==='back')p.set('side','back');
  return {id,params:p,href:'/wardrobe/items/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
 }
