@@ -2207,6 +2207,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
  `<p data-m34-status role="status" class="m34-status"></p>${canExport?btn('导出家庭记录','/settings/data','tiny m34-full-export'):''}`+footer;
 }
 const m35Glyph=k=>'<svg class="m35-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
+ back:'<path d="m14 5-7 7 7 7"/>',
  pause:'<circle cx="12" cy="12" r="9"/><path d="M10 8v8m4-8v8"/>',
  wallet:'<path d="M19 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13v-4m-14-9h15v7h-5a3.5 3.5 0 0 1 0-7h5"/><path d="M16 11.7h.1"/>',
  paid:'<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="m8 12 2.7 2.8L16 9.4" stroke="#fff"/>',
@@ -2230,7 +2231,7 @@ function purchaseEdit({id,url:u,canEdit}){
  const origin=routeG&&q.get('editorReturn')==='1'?garmentEditorURL(true,routeG.id,q):routeB?.format==='set'?
   bookEntry?purchaseSetBack(bookEntry,routeB):'/book-sets/'+encodeURIComponent(routeB.id):bookEntry?.href||garmentOrigin?.href||'';
  const art='<div class="m35-shelf" aria-hidden="true">'+media('decorations/m35-purchase-shelf-original.webp')+'</div>';
- const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="'+(directBackfill?'返回待补记录':(focusedRefund||inventoryBack)?'返回购买详情':garmentOrigin?'返回衣物详情':bookEntry?'返回图书详情':'返回')+'">'+icon('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
+ const mast='<header class="m35-head"><a href="'+tx(origin||back||(e?purchaseUrl(e):'/spending'))+'" aria-label="'+(directBackfill?'返回待补记录':(focusedRefund||inventoryBack)?'返回购买详情':garmentOrigin?'返回衣物详情':bookEntry?'返回图书详情':'返回')+'">'+m35Glyph('back')+'</a><h1>记录一笔购买</h1>'+art+'</header>';
  if(!canEdit||id&&!e)return mast+blank(!canEdit?'当前角色不能修改购买。':'这笔购买已不存在。',btn('返回流水',back||'/spending/transactions','tiny'));
  const ledgerFilter=ledgerBack?transactionQuery(q):null;
  const scopedCategory=ledgerFilter?(ledgerFilter.invalid?'':ledgerFilter.category):overviewPurchaseOrigin(q)?.category;

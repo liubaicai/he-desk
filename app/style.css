@@ -1817,6 +1817,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m35-main{--m35-edge:12px;min-height:100dvh;padding:0 var(--m35-edge) calc(17px + env(safe-area-inset-bottom));gap:7px;color:#362722;background:linear-gradient(#fcf3eb,#fdf6ef)}
 .m35-head{min-height:53px;display:grid;grid-template-columns:38px minmax(0,1fr) 37px;align-items:center;padding:1px 1px 2px;isolation:isolate;text-align:center;background:none;position:relative}
 .m35-head>a{width:44px;min-height:44px;display:grid;place-items:center;margin-inline-start:-4.5px;position:relative;isolation:isolate;z-index:2}.m35-head>a::before{content:"";position:absolute;inset:4.5px;border-radius:50%;background:#f2ded1;pointer-events:none;z-index:-1}
+.m35-head>a .m35-glyph{width:19px;height:19px}
 .m35-head h1{font-size:clamp(23px,7.1vw,33px);font-weight:900;color:#203d4d;white-space:nowrap;position:relative;align-self:start;margin-top:3px}
 .m35-head h1::after{content:"";position:absolute;width:44%;height:11px;background:url("/assets/decorations/m35-title-original.webp") center/contain no-repeat;left:28%;bottom:-9px;pointer-events:none}
 .m35-shelf{position:absolute;right:-3px;top:0;width:clamp(74px,23vw,92px);pointer-events:none;z-index:-1}
