@@ -185,8 +185,10 @@ function today({url:u,canEdit=true}){
  ${rows.some(r=>r.alternatives.length)?`<form class="today-replace" data-form="today-pick">${rows.map(({category,item,alternatives})=>select(category,'pick',[item,...alternatives].map(g=>[category+':'+g.id,g.name]),category+':'+item.id)).join('')}
  <button class="btn tiny" type="submit">应用换件</button></form>`:''}
  <div class="today-outfit-actions">${canEdit?btn('记录穿着','/wear-logs/new'+idsQuery,'primary tiny')+btn('收藏为搭配','/outfits/new'+idsQuery,'tiny'):''}${has3d?btn('可选 3D 试穿','/try-on'+idsQuery,'tiny'):''}</div></details>`:''}`,'today-card today-clothes');
- const reading=card(`<div class="today-reading" id="today-reading">
- ${book&&pic(book.photo)?`<a href="${bookURL(book)}" class="today-book-img">${img(book.photo,book.name,'cover')}</a>`:media('decorations/decoration-little-book.svg','today-book-img')}
+ const originalDemoCover=book?.demo===true&&book.id==='demo-animal-friends'&&book.photo===A+'samples/books/sample-book-animal-friends-thumb.webp';
+ const readingCover=originalDemoCover?A+'samples/books/sample-book-animal-friends-today-original.webp':book?.photo;
+ const reading=card(`<div class="today-reading${originalDemoCover?' today-reading-design-cover':''}" id="today-reading">
+ ${book&&pic(readingCover)?`<a href="${bookURL(book)}" class="today-book-img">${img(readingCover,book.name,'cover')}</a>`:media('decorations/decoration-little-book.svg','today-book-img')}
  <div class="today-book-copy"><h2>${icon('book-open')} 今晚一起读</h2>${book?`<a href="${bookURL(book)}">《${tx(book.name)}》</a>`:books.length?'<p>暂时没有可推荐的单册</p>':'<p>书架还没有图书</p>'}
  <small>${reads?`已共读 <b>${reads}</b> 次`:book?'还没有这本书的共读记录':books.length?'可去书架查看现有藏书':'放进第一本想共读的书'}</small></div>
  ${canEdit&&book?btn('记录共读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromToday:'1'}),'tiny today-read-btn'):
