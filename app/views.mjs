@@ -17,7 +17,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,garmentDetailOriginReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,catalogIntakeOrigin,bookSetCheckContext,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,recommendationWishlistBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor,bookDetailCompareOrigin} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,catalogIntakeOrigin,bookSetCheckContext,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,recommendationWishlistBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor,bookDetailCompareOrigin,setMemberDetailOrigin} from './books.mjs';
 export function childMeasurementDateField(value){
  if(!setupNativeDate())return `<input class="date-text-fallback" name="date" aria-label="测量日期" required type="text" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" value="${tx(value)}" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01">`;
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
@@ -936,7 +936,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  <p>来源：${tx(source||'未登记，书目信息尚未核实')}${sourceLink}</p>${unverifiedLink&&declaredSource?`<p class="muted">原来源备注：${tx(declaredSource)}</p>`:''}${b.summary?`<p>${tx(b.summary)}</p>`:''}
  <h3>目录</h3><p class="m24-lines">${tx(b.toc||'暂无已录入的目录')}</p>${b.notes?`<p>书目备注：${tx(b.notes)}</p>`:''}`)+
  fold('套装归属与更多管理','settings',
- (set.length?set.map(x=>btn(tx(x.name),'/book-sets/'+encodeURIComponent(x.id),'tiny')).join(' '):'<p>未关联现有套装</p>')+
+ (set.length?set.map(x=>btn(tx(x.name),'/book-sets/'+encodeURIComponent(x.id)+(b.archived?'':'?'+new URLSearchParams({fromSetMemberDetail:u.pathname+u.search})),'tiny m24-member-set')).join(' '):'<p>未关联现有套装</p>')+
  (b.archived?'<p>归档图书仅供查阅，阅读与账目仍保留。</p>':'')+
  (!b.archived?`<div class="actions">${btn('内容比较','/books/compare?'+new URLSearchParams({left:compareBookRef('owned',id),fromBookCompare:u.pathname+u.search}),'tiny m24-compare-action')}${writable?control('加入想读','wishlist-book',id,'tiny'):''}</div>`:'')+
  (writable?form('book-custody',id,`<h2>${stock==='借出'?'登记归还':'登记借出'}</h2><input type="hidden" name="expected" value="${b._rev??(b.demo?0:1)}"><input type="hidden" name="action" value="${stock==='借出'?'return':'loan'}">`+
@@ -1243,12 +1243,19 @@ function setPriceMemberReturn(q,set){
  const params=new URL(clean,'https://local.invalid').searchParams;
  return booksURL('/books/'+encodeURIComponent(copy.id),params,{batch:'',from:bookListOrigin(params)});
 }
+function memberDetailForSet(q,set){
+ if(!set||set.archived||set.deleted||set.format!=='set'||!Array.isArray(set.members))return '';
+ const origin=setMemberDetailOrigin(q),copy=origin&&one('books',origin.id);
+ if(!copy||copy.archived||copy.deleted||copy.format==='set'||!set.members.some(member=>member?.bookId===copy.id))return '';
+ return origin.href;
+}
 function setOrigin(u,id,mode='',slot=''){
  const src=u.searchParams;
  const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:bookListOrigin(src)}),u.origin);
  if(mode)out.searchParams.set('mode',mode);
  if(slot)out.searchParams.set('slot',slot);
  const priceMember=setPriceMemberReturn(src,one('books',id));if(priceMember)out.searchParams.set('setPriceFrom',priceMember);
+ const memberDetail=memberDetailForSet(src,one('books',id));if(memberDetail)out.searchParams.set('fromSetMemberDetail',memberDetail);
  const fromAssets=assetBack(src);if(fromAssets)out.searchParams.set('assetFrom',fromAssets);
  const fromBackfill=backfillInventoryParams(u);
  if(fromBackfill)for(const [key,value] of fromBackfill)out.searchParams.set(key,value);
@@ -1266,11 +1273,11 @@ function bookSet({id,url:u,canEdit=true,canExport}){
  const fromArchivedPurchase=canEdit&&historical?.archived&&purchaseInventoryContext(u,'books',id);
  const b=archive||fromISBNRecommendation||fromArchivedWishlist||fromArchivedPurchase?historical:one('books',id),fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
  const fromPurchase=canEdit&&b?purchaseInventoryContext(u,'books',id):null;
- const priceMember=setPriceMemberReturn(q,b);
- const back=fromAssets||fromPurchase?.href||fromBackfill||priceMember||fromISBNRecommendation||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||taskIntakeReturn(q)||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
+ const priceMember=setPriceMemberReturn(q,b),memberDetail=memberDetailForSet(q,b);
+ const back=fromAssets||fromPurchase?.href||fromBackfill||priceMember||(memberDetail?memberDetail+'#m24-compare-actions':'')||fromISBNRecommendation||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||taskIntakeReturn(q)||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
- const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':priceMember?'返回单册详情':fromISBNRecommendation?'返回本机 ISBN 查询':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
+ const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':priceMember||memberDetail?'返回单册详情':fromISBNRecommendation?'返回本机 ISBN 查询':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
  if(!b||b.format!=='set')return mast()+blank('未找到这个套装',btn('回图书管理',back));
  const members=Array.isArray(b.members)?b.members:[],rev=b._rev??(b.demo?0:1);
  const total=/^\d{1,3}$/.test(String(b.setCount))&&Number(b.setCount)>0?Number(b.setCount):null;

@@ -267,13 +267,15 @@ export function bookSetCheckContext(params){
  if(filterKeys.some(k=>!filters.includes(k))||filterKeys.length!==new Set(filterKeys).size)return null;
  return {raw,set,copy,name,edit:edit==='1',source};
 }
-export function bookDetailCompareOrigin(params){
- const all=params.getAll('fromBookCompare'),raw=all[0]||'';
+function ownedBookDetailOrigin(params,key){
+ const all=params.getAll(key),raw=all[0]||'';
  if(all.length!==1||raw.length>12000||!/^\/books\/[A-Za-z0-9_-]{1,100}(?:\?[^#]*)?$/.test(raw))return null;
  const u=new URL(raw,'https://local.invalid');
  if(u.pathname+u.search!==raw)return null;
  return {id:u.pathname.slice(7),href:raw};
 }
+export const bookDetailCompareOrigin=params=>ownedBookDetailOrigin(params,'fromBookCompare');
+export const setMemberDetailOrigin=params=>ownedBookDetailOrigin(params,'fromSetMemberDetail');
 export function bookEvidenceURL(path,params,draftId,extra={}){
  const query=new URLSearchParams();
  if(draftId){
