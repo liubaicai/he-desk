@@ -17,7 +17,7 @@ import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,garmentForChild,wardrobeQuery,garmentSort,canWear,wearReason,careStates,fitStates,categories,garmentFilters,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnPicks,tryOnURL,wardrobeBays,garmentBay,wardrobeURL,wardrobePage,wardrobeOriginURL,garmentDetailOriginReturn,wardrobeDraftSource,tryOnDetailLink,tryOnDetailReturn,garmentDisposition,reminderWardrobeLink,reminderWardrobeBack,reminderGarmentLink,reminderGarmentBack,reminderPreferencesLink,reminderPreferencesBack} from './wardrobe.mjs';
-import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
+import {candidates,compareBooks,compareBookChoices,compareBookSelection,compareBookRef,isbnKey,normText,ownedPicks,discoveryPicks,recommendationAge,referenceCents,catalogSourceLabel,bookMatchQuery,bookCheckQuery,checkBookGroups,nearbyBookTitles,matchCandidates,bookEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookDraftEvidenceURL,bookIntakeReturn,bookSetCheckContext,wishlistCheckContext,catalogWishlistMatch,catalogEvidenceContext,recommendationParams,recommendationReturnParams,recommendationShelfBack,discoveryCompareParams,bookManagementCheckParams,bookReadingStates,bookInventoryStates,bookReading,bookInventory,managedBookQuery,bookPage,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,groupBookRows,bookListOrigin,bookShelfReturn,shelfBookAnchor} from './books.mjs';
 export function childMeasurementDateField(value){
  if(!setupNativeDate())return `<input class="date-text-fallback" name="date" aria-label="测量日期" required type="text" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" value="${tx(value)}" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01">`;
  return '<span class="m39-period-picker"><span data-m39-measure-date aria-hidden="true">'+tx(readingDateText(value))+'</span>'+icon('chevron-down')+
@@ -593,6 +593,8 @@ function bookshelf({url:u,canEdit}){
  const shelfSource=new URL(booksURL('/bookshelf',q,{batch:'',page:page>1?page:''}),u.origin).searchParams;
  shelfSource.set('fromShelf','1');
  const capturePath='/books/new?'+shelfSource,readSource=new URLSearchParams(shelfSource),checkPath='/books/check?'+shelfCheckContext(shelfSource);
+ const sourceRecommendation=new URLSearchParams(shelfSource);sourceRecommendation.delete('fromShelf');
+ const recommendationLink=mode=>'/books/recommendations?'+new URLSearchParams({mode,shelf:sourceRecommendation});
  if(top)readSource.set('bookId',top.id);
  const cta=canEdit&&ready.size?btn(icon('book-open')+' 记录共读','/reading-logs/new?'+readSource,'primary') : btn('查看共读','/reading-logs?'+readSource);
  return `<div class="m03-title"><h1>宝贝书架</h1>${canEdit?btn(icon('camera')+' 录入',capturePath,'tiny'):''}</div>
@@ -617,8 +619,8 @@ function bookshelf({url:u,canEdit}){
  <h2 class="m03-next-title" id="shelf-next">下一本读什么</h2>`+
  (next?`<a class="m03-next" href="${tx(detail(next.book,'shelf-next'))}">${shelfCover(next.book)}<div class="grow"><h3>${tx(next.book.name)}</h3>
  <small><span>推荐理由</span> ${!next.last?'换一本还没记录过共读的书。':'从家里的书轮流读。'}</small><small>${next.copies.length} 个可用副本</small></div>${arrow}</a>`:
- note('为宝宝找本好书','/books/recommendations'))+
- `<div class="actions m03-more">${btn('管理图书',management)}${btn('想读清单','/books/wishlist')}${btn('发现新书','/books/recommendations?mode=discover')}</div>`;
+ note('为宝宝找本好书',recommendationLink('owned')))+
+ `<div class="actions m03-more">${btn('管理图书',management)}${btn('想读清单','/books/wishlist')}${btn('发现新书',recommendationLink('discover'))}</div>`;
 }
 
 const bookRowId=id=>'book-row-'+encodeURIComponent(id);
@@ -1388,7 +1390,7 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
  };
  const restoreOwned=hiddenOwned.length?`<details class="card m28-manual" data-m28-owned-hidden><summary>已隐藏的家中藏书（${hiddenOwned.length}）</summary><p>恢复后，这册书会按当前筛选重新参与推荐，不改库存或共读记录。</p><div class="m28-hidden-books">${hiddenOwned.map(hiddenOwnedButton).join('')}</div></details>`:'';
 
- const head=`<header class="m28-head"><a href="/bookshelf" aria-label="返回书架">‹</a><h1>为宝宝找本好书</h1><div aria-hidden="true">${media('decorations/m28-recommendation-shelf-original.webp')}</div></header>`;
+ const head=`<header class="m28-head"><a href="${tx(recommendationShelfBack(q))}" aria-label="返回书架">‹</a><h1>为宝宝找本好书</h1><div aria-hidden="true">${media('decorations/m28-recommendation-shelf-original.webp')}</div></header>`;
  const nav=`<div class="m28-tabs" aria-label="推荐来源">${chip('家里选一本',withQ(u,'mode','owned'),!discover)}${chip('发现新书',withQ(u,'mode','discover'),discover)}</div>`;
  const groups=`<form class="m28-filters" data-form="recommend" data-mode="${mode}">
   <div class="m28-filter-fields">${field('月龄','months',months??'','number','min="0" max="216" placeholder="不限"')}${select('主题','tag',[['','全部'],...Array.from(new Set([...themes,...(tag?[tag]:[])]))],tag)}${select('语言','language',[['','不限'],'中文','英文','双语','其他'],lang)}
@@ -1442,7 +1444,7 @@ function recommendations({url:u,canEdit=true,catalogLookupAvailable=false}){
   badges('本机藏书','不需购买')+
   `<div class="m28-actions">${canEdit?control('不感兴趣','exclude-pick',book.id,'m28-ignore'):''}${canEdit?btn('一起读','/reading-logs/new?'+new URLSearchParams({bookId:book.id,fromRecommendation:String(recommendationParams(q,'owned'))}),'primary m28-wish'):btn('阅读记录','/reading-logs?bookId='+encodeURIComponent(book.id),'primary m28-wish')}</div>
    <div class="m28-links">${btn('看图书',bookPath(book)+'?'+new URLSearchParams({fromOwnedRecommendation:String(recommendationParams(q,'owned'))}),'tiny')}${canEdit?control('加入想读','wishlist-book',book.id,'tiny'):''}</div>`,'m28-card')).join(''):
-  blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?tag=&language=&months=','tiny')))+restoreOwned+
+  blank('没有符合筛选的可用图书',btn('不限月龄、主题和语言','/books/recommendations?'+new URLSearchParams({...Object.fromEntries(recommendationParams(q,'owned')),tag:'',language:'',months:''}),'tiny')))+restoreOwned+
   `<div class="m28-links">${btn('查看想读清单','/books/wishlist','tiny')}${btn('阅读偏好','/settings/preferences','tiny')}</div>`;
 }
 const m53Mark=key=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${key==='note'?'<path d="M20 11a8 6 0 0 1-8 6l-3-.4L5 19l.9-4A5.4 5.4 0 0 1 4 11a8 6 0 0 1 16 0Z"/><path d="M9 11h.05m2.95 0h.05m2.95 0h.05"/>':'<path d="M4 12 11 5h7v7l-7 7z"/><path d="M15 8h.05"/>'}</svg>`;

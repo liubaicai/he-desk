@@ -1002,6 +1002,17 @@ test('explicit shelf return keeps allowed filters and uses no nested redirect or
  assert.equal(out.hash,'#shelf-book-book-id');assert.equal(out.searchParams.has('batch'),false);
  assert.equal(shelfLinks.bookShelfReturn(new URLSearchParams('from=https://evil.invalid/'),'safe'),'');
  assert.equal(new URL(shelfLinks.bookShelfReturn(u.searchParams,'book-id',{anchor:false}),'https://synthetic.invalid').hash,'');
+ const scope=new URLSearchParams({q:'书'.repeat(100),theme:'认知',page:'2'});
+ const recommend=new URLSearchParams({mode:'discover',shelf:scope,tag:'自然探索'});
+ const normalized=shelfLinks.recommendationReturnParams([String(recommend)],'discover');
+ assert.equal(shelfLinks.recommendationShelfBack(normalized),'/bookshelf?'+scope+'#shelf-next');
+ const nested=shelfLinks.catalogEvidenceContext(new URLSearchParams({fromCatalogEvidence:'edition-id',catalogStep:'check',fromRecommendation:normalized}));
+ assert.equal(nested.discovery,String(normalized));
+ for(const bad of ['https://other.invalid/','q=one&q=two','q=book&from=https://other.invalid','inventoryStatus=曾经持有']){
+  const args=new URLSearchParams({mode:'discover',shelf:bad});
+  assert.equal(shelfLinks.recommendationShelfBack(args),'/bookshelf');
+  assert.equal(shelfLinks.recommendationReturnParams([String(args)],'discover'),null);
+ }
 });
 
 test('return from one garment restores only the original safe try-on set and does not silently use a default avatar',()=>{

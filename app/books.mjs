@@ -90,9 +90,20 @@ function wishlistCatalogParams(params,entry){
  if(discover)result.set('wishCatalogRecommendation',discover);
  return result;
 }
+function recommendationShelfScope(query){
+ const values=query.getAll('shelf');
+ if(values.length!==1||values[0].length>1800)return null;
+ const filters=bookManagementCheckParams(new URLSearchParams({fromBookManagement:values[0]}));
+ return filters?.get('inventoryStatus')==='曾经持有'?null:filters;
+}
+export function recommendationShelfBack(query){
+ const filters=recommendationShelfScope(query);
+ return filters?booksURL('/bookshelf',filters,{batch:''})+'#shelf-next':'/bookshelf';
+}
 const recommendationFilters=mode=>({tag:60,language:40,months:3,...(mode==='discover'?{budget:16}:{})});
 export function recommendationParams(query,mode){
- const result=new URLSearchParams({mode});
+ const result=new URLSearchParams({mode}),shelf=recommendationShelfScope(query);
+ if(shelf)result.set('shelf',shelf);
  for(const [key,limit] of Object.entries(recommendationFilters(mode))){
   const values=query.getAll(key);
   if(values.length===1&&values[0].length<=limit)result.set(key,values[0]);
@@ -101,9 +112,9 @@ export function recommendationParams(query,mode){
  return result;
 }
 export function recommendationReturnParams(values,mode){
- if(values.length!==1||values[0].length>1200)return null;
+ if(values.length!==1||values[0].length>3000)return null;
  const q=new URLSearchParams(values[0]),keys=[...q.keys()],allowed=recommendationFilters(mode);
- if(q.get('mode')!==mode||keys.some(k=>k!=='mode'&&!Object.hasOwn(allowed,k))||new Set(keys).size!==keys.length)return null;
+ if(q.get('mode')!==mode||keys.some(k=>k!=='mode'&&k!=='shelf'&&!Object.hasOwn(allowed,k))||new Set(keys).size!==keys.length||q.has('shelf')&&!recommendationShelfScope(q))return null;
  return recommendationParams(q,mode);
 }
 // Only a recommendation Compare link may carry its internal, bounded list filters.
@@ -128,7 +139,7 @@ export function catalogEvidenceContext(params){
  if(keys.some(key=>params.getAll(key).length>1))return null;
  const id=params.get('fromCatalogEvidence')||'',step=params.get('catalogStep')||'';
  const local=isbnKey(params.get('fromLocalISBN'))||'',discovery=params.get('fromRecommendation')||'';
- if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!['check','compare'].includes(step)||discovery.length>300)return null;
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!['check','compare'].includes(step)||discovery.length>3000)return null;
  return {id,step,local,discovery};
 }
 export function bookDraftShelf(params){
