@@ -78,6 +78,28 @@ export function wishlistCheckContext(params){
  if(!/^[A-Za-z0-9_-]{1,160}$/.test(id)||status&&!['想读','已购买'].includes(status)||term!==term.trim().slice(0,100))return null;
  return {id,status,term};
 }
+const recommendationFilters=mode=>({tag:60,language:40,months:3,...(mode==='discover'?{budget:16}:{})});
+export function recommendationParams(query,mode){
+ const result=new URLSearchParams({mode});
+ for(const [key,limit] of Object.entries(recommendationFilters(mode))){
+  const values=query.getAll(key);
+  if(values.length===1&&values[0].length<=limit)result.set(key,values[0]);
+  else if((key==='months'||key==='budget')&&values.length)result.set(key,'');
+ }
+ return result;
+}
+export function recommendationReturnParams(values,mode){
+ if(values.length!==1||values[0].length>1200)return null;
+ const q=new URLSearchParams(values[0]),keys=[...q.keys()],allowed=recommendationFilters(mode);
+ if(q.get('mode')!==mode||keys.some(k=>k!=='mode'&&!Object.hasOwn(allowed,k))||new Set(keys).size!==keys.length)return null;
+ return recommendationParams(q,mode);
+}
+// Only a recommendation Compare link may carry its internal, bounded list filters.
+export function discoveryCompareParams(params){
+ const keys=[...params.keys()];
+ if(keys.some(k=>!['left','right','fromDiscoveryCompare'].includes(k))||new Set(keys).size!==keys.length)return null;
+ return recommendationReturnParams(params.getAll('fromDiscoveryCompare'),'discover');
+}
 export function catalogEvidenceContext(params){
  const keys=['fromCatalogEvidence','catalogStep','fromLocalISBN','fromRecommendation'];
  if(keys.some(key=>params.getAll(key).length>1))return null;
@@ -138,6 +160,8 @@ export function bookEvidenceURL(path,params,draftId,extra={}){
  }
  const set=!draftId&&!wish&&!catalog&&['/books/check','/books/compare'].includes(path)?bookSetCheckContext(params):null;
  if(set)query.set('setCheck',set.raw);
+ const discovery=path==='/books/compare'&&!params.has('draftId')?discoveryCompareParams(params):null;
+ if(discovery)query.set('fromDiscoveryCompare',String(discovery));
  for(const [k,v] of Object.entries(extra))if(v)query.set(k,v);
  return path+(query.size?'?'+query:'');
 }
