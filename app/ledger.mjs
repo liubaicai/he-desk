@@ -355,6 +355,11 @@ export function purchaseGarmentOrigin(q){
  if(oneValue(source,'side')==='back')p.set('side','back');
  return {id,params:p,href:'/wardrobe/items/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
 }
+// An intake link may return only to the exact garment it initially selected.
+export function purchaseNewGarmentOrigin(q){
+ const origin=purchaseGarmentOrigin(q);
+ return origin&&!q.has('bookId')&&!q.has('editorReturn')&&oneValue(q,'garmentId')===origin.id?origin:null;
+}
 export function purchaseDetailURL(id,returnParams={},patch={}){
  const q=new URLSearchParams();
  const u=returnParams instanceof URL?returnParams.searchParams:returnParams;
