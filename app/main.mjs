@@ -2871,17 +2871,22 @@ async function click(e){
    modal('暂缓多久？',`<p>同一提醒的依据变化时，会重新提醒。库存和洗护记录不会跟着修改。</p><div class="actions m19-postpone">${[1,3,7].map(n=>control('暂缓 '+n+' 天','alert-snooze-confirm',v+':'+n,n===1?'primary':'')).join('')}</div>`);
    break;
   }
-  case 'alert-snooze-confirm':case 'alert-handled':case 'alert-clear': {
+  case 'alert-clear-check':{
+  const check=context.reminderClearCheck;
+  if(check?.session===userFlow.session&&check.key===v)await verifyClearedReminder(context,check);
+  break;
+ }
+ case 'alert-snooze-confirm':case 'alert-handled':case 'alert-clear': {
    const snooze=a==='alert-snooze-confirm',[key,rawDays]=snooze?v.split(':'):[v,''],days=Number(rawDays),until=snooze?postponeReminder(day(),days):null;
    const scope=context,main=snooze?app.querySelector('.m19-main'):b.closest('.m19-main');
    if(snooze&&(!until||!sheet.open))return;
-   if(!main||scope.page?.id!=='M19'||main.dataset.busy||userFlow.session.account?.role==='viewer')return;
+   if(!main||scope.page?.id!=='M19'||main.dataset.busy||userFlow.session.account?.role==='viewer'||scope.reminderClearCheck?.key===key)return;
    const card=[...main.querySelectorAll('[data-alert-card]')].find(x=>x.dataset.alertId===key);
    if(!card||a==='alert-handled'&&(!card.open||main.querySelectorAll('[data-alert-card][open]').length!==1))return;
    if(snooze)sheet.close();
    main.dataset.busy='yes';b.disabled=true;
    const session=userFlow.session,active=()=>context===scope&&userFlow.session===session;
-   let attempted,clearing=false;
+   let attempted,clearing;
    const outcome=a==='alert-clear'?'已恢复待处理':snooze?'已暂缓 '+days+' 天':'已标记；条件变化时会重新提醒';
    try{
     await refreshReminderInputs(undefined,active);if(!active())return;
@@ -2890,7 +2895,11 @@ async function click(e){
      render();pop('提醒已变化，已重新计算，请核对后再处理');return;
     }
     const old=one('reminders',key);
-    if(a==='alert-clear'){if(old){clearing=true;await remove('reminders',old,{optimistic:true,signal:deadlineSignal(8000)});}}
+    if(a==='alert-clear'){
+     if(!old)return;
+     clearing={key,fingerprint:row.fingerprint,revision:old._rev??1,session};
+     await remove('reminders',old,{optimistic:true,signal:deadlineSignal(8000)});
+    }
     else if(row.state==='pending'){
      attempted={id:key,_rev:old?old._rev??1:0,fingerprint:row.fingerprint,state:snooze?'snoozed':'done',until};
      await save('reminders',attempted,{optimistic:true,signal:deadlineSignal(12000)});
@@ -2908,9 +2917,12 @@ async function click(e){
      }catch{if(active())pop('暂时无法核对提醒。没有自动重试，请刷新后核对。');}
      return;
     }
+    if(clearing&&(!err.status||err.status===409||err.status>=500)){
+     scope.reminderClearCheck=clearing;await verifyClearedReminder(scope,clearing);return;
+    }
     if(err.status===409){try{await refreshReminderInputs(undefined,active);if(!active())return;render();}catch{}}
-    if(active())pop(clearing&&(!err.status||err.status>=500)?'未收到恢复待处理的确认，请先核对提醒。':!attempted&&!clearing&&!err.status?'暂时无法核对提醒，未提交更改。请重试。':err.message);
-   }finally{delete main.dataset.busy;if(b.isConnected)b.disabled=false;}
+    if(active())pop(!attempted&&!clearing&&!err.status?'暂时无法核对提醒，未提交更改。请重试。':err.message);
+   }finally{delete main.dataset.busy;if(b.isConnected)b.disabled=scope.reminderClearCheck?.key===key;}
    break;
   }
   case 'fit-check': {
@@ -3437,6 +3449,27 @@ async function checkRefundDelete(page,attempt){
   reportPurchaseDelete(result.revision===attempt.rev?'这笔退款仍在历史中。没有再次提交；重新删除需要确认。':'退款或购买已更新。没有删除；请核对新内容。');
  }catch{if(active())reportPurchaseDelete('暂未确认删除状态；只核对原退款，不重新提交。','refund');}
  finally{attempt.checking=false;}
+}
+
+async function verifyClearedReminder(scope,check){
+ const active=()=>context===scope&&userFlow.session===check.session&&scope.reminderClearCheck===check;
+ if(!active()||check.busy)return;
+ check.busy=true;
+ const panel=app.querySelector('.m19-recalc');
+ if(panel){panel.setAttribute('role','status');panel.textContent='正在核对原提醒，不会再次提交。';}
+ try{
+  await refreshReminderInputs(undefined,active);if(!active())return;
+  const saved=one('reminders',check.key),latest=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(x=>x.id===check.key);
+  const pending=!saved&&latest?.state==='pending'&&latest.fingerprint===check.fingerprint;
+  const original=saved?.fingerprint===check.fingerprint&&(saved._rev??1)===check.revision;
+  delete scope.reminderClearCheck;render();
+  pop(pending?'原提醒已是待处理，没有再次提交。':original?'原提醒仍保留，没有再次提交。':'提醒依据或状态已变化，已显示最新结果。');
+ }catch{
+  if(active()&&panel){
+   panel.textContent='暂未确认提醒状态。';
+   panel.insertAdjacentHTML('beforeend',' '+control('核对原提醒','alert-clear-check',check.key,'tiny'));
+  }
+ }finally{check.busy=false;}
 }
 
 function reportPurchaseDelete(message,retry=false){
