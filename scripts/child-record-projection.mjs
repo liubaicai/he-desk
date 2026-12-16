@@ -1,17 +1,7 @@
-import {persistedChildOwner} from './child-ownership-fields.mjs';
+import {persistedChildOwner,rehearsalChildRecordScope} from './child-ownership-fields.mjs';
 // Test/rehearsal only. Not wired to live server routes or authentication.
 const idRx=/^[-a-zA-Z0-9_]{1,100}$/;
-const shared=new Set(['books','editions','purchases','weather','wishlist']);
-const owned=new Set(['garments','outfits','wear','reading','observations','reminders']);
 const viewerHidden=new Set(['purchases','observations','drafts']);
-
-function schemaKind(kind,row){
- if(kind==='drafts'){
-  if(row.kind==='books')return 'shared';
-  if(row.kind==='garments'||row.kind==='garmentedit')return 'owned';
- }
- return shared.has(kind)?'shared':owned.has(kind)?'owned':'unsupported';
-}
 
 export function rehearsalChildProjection(db,{
  scope,role,verifiedRoster,selectedChild,legacyInitialChild=null,legacyOwnershipAudited=false
@@ -35,9 +25,12 @@ export function rehearsalChildProjection(db,{
   let value;
   try{value=JSON.parse(source.data);}catch{pending.unsupported++;continue;}
   if(!value||typeof value!=='object'||Array.isArray(value)){pending.unsupported++;continue;}
-  const mode=schemaKind(kind,value);
+  const mode=rehearsalChildRecordScope(kind,value);
   if(mode==='unsupported'){pending.unsupported++;continue;}
-  if(mode==='owned'){
+  // Audit may count soft-deleted legacy rows, but neither a child view nor its
+  // consumers should receive their data. Keep archived rows for history.
+  if(value.deleted)continue;
+  if(mode==='child'){
    const assigned=persistedChildOwner(kind,value);
    const owner=assigned===undefined&&legacyOwnershipAudited?legacyInitialChild:assigned;
    if(!verifiedRoster.includes(owner)){pending.unmapped++;continue;}

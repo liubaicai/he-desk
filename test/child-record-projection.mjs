@@ -8,6 +8,9 @@ const add=(home,kind,id,row)=>db.prepare('INSERT INTO records VALUES(?,?,?,?)').
 add('scope_a','settings','home',{childId:'a',height:'private profile'});
 add('scope_a','garments','a-only',{assignedChildId:'a',name:'first garment'});
 add('scope_a','garments','b-only',{assignedChildId:'b',name:'second garment'});
+add('scope_a','garments','b-archived',{assignedChildId:'b',archived:true,name:'archive still belongs to B'});
+add('scope_a','garments','b-deleted',{assignedChildId:'b',deleted:true,name:'do not project deleted items'});
+add('scope_a','reading','a-deleted-read',{childId:'a',deleted:true,bookId:'shared'});
 add('scope_a','garments','prior',{name:'legacy garment'});
 add('scopeXa','garments','b-only',{assignedChildId:'b',name:'item in a separate household'});
 add('','garments','a-only',{assignedChildId:'a',name:'local household'});
@@ -17,6 +20,7 @@ add('scope_a','reading','b-read',{childId:'b',bookId:'shared'});
 add('scope_a','reading','bad-owner',{childId:'x',bookId:'shared'});
 add('scope_a','observations','b-observation',{childId:'b',text:'private'});
 add('scope_a','books','shared',{name:'one physical copy'});
+add('scope_a','books','retired-deleted',{deleted:true,name:'do not project deleted shared copies'});
 add('scope_a','purchases','payment',{childId:'a',amount:99});
 add('scope_a','weather','home',{city:'fixture city'});
 add('scope_a','drafts','b-garment-draft',{childId:'b',kind:'garments'});
@@ -26,7 +30,9 @@ const context={scope:'scope_a',role:'admin',verifiedRoster:['a','b'],selectedChi
 const b=rehearsalChildProjection(db,context);
 const a=rehearsalChildProjection(db,{...context,selectedChild:'a',legacyOwnershipAudited:true});
 const look=rehearsalChildProjection(db,{...context,role:'viewer'});
-assert.deepEqual(b.records.garments.map(x=>x.id),['b-only']);
+assert.deepEqual(b.records.garments.map(x=>x.id),['b-archived','b-only']);
+assert.deepEqual(look.records.garments.map(x=>x.id),['b-archived','b-only']);
+assert.deepEqual(b.records.books.map(x=>x.id),['shared']);
 assert.deepEqual(a.records.garments.map(x=>x.id),['a-only','prior']);
 assert.deepEqual(a.records.wear[0].items,[{name:'former item',id:'b-only'}]);
 assert.deepEqual(a.records.books,b.records.books);

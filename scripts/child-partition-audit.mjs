@@ -1,12 +1,10 @@
-import {persistedChildOwner} from './child-ownership-fields.mjs';
+import {persistedChildOwner,rehearsalChildRecordScope} from './child-ownership-fields.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync,realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const keyPattern=/^[-a-zA-Z0-9_]{1,100}$/;
-const shared=new Set(['books','editions','purchases','weather','wishlist']);
-const childOwned=new Set(['garments','outfits','wear','reading','observations','reminders']);
 
 function classify(row){
  const cut=row.kind.lastIndexOf(':');
@@ -19,10 +17,9 @@ function classify(row){
  if(kind==='settings'&&row.id==='home')return {
   mode:'profile',family,child:Object.hasOwn(data,'childId')?data.childId:'home'
  };
- if(shared.has(kind)||kind==='drafts'&&data.kind==='books')return {mode:'shared',family};
- if(childOwned.has(kind)||kind==='drafts'&&['garments','garmentedit'].includes(data.kind))return {
-  mode:'child',family,child:persistedChildOwner(kind,data)
- };
+ const mode=rehearsalChildRecordScope(kind,data);
+ if(mode==='shared')return {mode,family};
+ if(mode==='child')return {mode,family,child:persistedChildOwner(kind,data)};
  return {mode:'unclassified',family};
 }
 

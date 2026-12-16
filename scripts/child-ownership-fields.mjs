@@ -3,6 +3,16 @@
 const id=/^[A-Za-z0-9_-]{1,100}$/;
 const valid=v=>typeof v==='string'&&id.test(v);
 const field=kind=>kind==='garments'?'assignedChildId':'childId';
+const sharedKinds=new Set(['books','editions','purchases','weather','wishlist']);
+const ownedKinds=new Set(['garments','outfits','wear','reading','observations','reminders']);
+export const isPotentialChildKind=kind=>kind==='drafts'||ownedKinds.has(kind);
+export function rehearsalChildRecordScope(kind,row){
+ if(kind==='drafts'){
+  if(row?.kind==='books')return 'shared';
+  if(row?.kind==='garments'||row?.kind==='garmentedit')return 'child';
+ }
+ return sharedKinds.has(kind)?'shared':ownedKinds.has(kind)?'child':'unsupported';
+}
 export function persistedChildOwner(kind,row){
  const owner=field(kind),other=owner==='childId'?'assignedChildId':'childId';
  if(!row||typeof row!=='object'||Array.isArray(row)||Object.hasOwn(row,other))return null;
