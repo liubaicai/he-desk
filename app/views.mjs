@@ -9,7 +9,7 @@ import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL} from './ledger.mjs';
-import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice} from './growth.mjs';
+import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved} from './store.mjs';
 import {resolveModel,baseRevision} from './model-spec.mjs';
 import {stageControls} from './model-ui.mjs';
@@ -1515,14 +1515,19 @@ function growth({canEdit}){
  <p class="m04-note">记录探索与陪伴，不代表能力测评。</p>`;
 }
 function growthDetail({id,url:u,canEdit}){
- const back=growthTimelineReturn(u)||'/growth';
+ const focus=canEdit?observationNodeFocus(u.searchParams,id):'';
+ const parentQ=growthNodeParams(u,id);parentQ.delete('focus');parentQ.delete('nodeId');
+ const back=focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):growthTimelineReturn(u)||'/growth';
+ const focusQ=new URLSearchParams(parentQ);focusQ.set('focus','自然观察');
+ const focusHref=growthNode(id)+'?'+focusQ;
  const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="返回成长来源">${icon('back')}</a><b>${tx(title)}</b></header>`;
  if(!hasGrowthTheme(id))return mast('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
- const node=growthData().nodes.find(n=>n.tag===id),[,,,meaning]=growthItems[growthThemes.indexOf(id)];
- const q=growthNodeParams(u,id);q.set('mode','view');
+ const node=growthData().nodes.find(n=>n.tag===id),[,,,parentMeaning]=growthItems[growthThemes.indexOf(id)];
+ const title=focus||id,meaning=focus==='自然观察'?'留意身边植物与季节的变化。':parentMeaning;
+ const q=growthNodeParams(u,id);if(!focus)q.delete('focus');q.set('mode','view');
  const bip=exactGrowthBook;
  const related=new Map(),snapshot=record=>`《${tx(record.name||'未命名图书')}》`;
- for(const entry of node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
+ for(const entry of focus?[]:node.read){const b=bip(entry);if(b&&!related.has(b.href))related.set(b.href,b);}
  const year=day().slice(0,4);
  const calendar=date=>{
   if(!isoDate(date))return '日期未填';
@@ -1542,7 +1547,7 @@ function growthDetail({id,url:u,canEdit}){
   <div><h3>${title}</h3><p>${tx(desc)}</p></div>
   ${btn((read?'查看阅读':'查看观察')+arrow,href,'primary m31-view')}</div></article>`;
  };
- const sources=node.sources.filter(e=>e.kind==='reading'||canEdit);
+ const sources=node.sources.filter(e=>focus?e.kind==='observation'&&observationThemeChoice(e)===focus:e.kind==='reading'||canEdit);
  const labels=[...(sources.some(x=>x.kind==='observation'&&x.evidence==='tried')?['尝试过']:[]),
   ...(sources.some(x=>x.kind==='reading')?['接触过']:[]),
   ...(sources.some(x=>x.kind==='observation'&&x.evidence!=='tried')?['家长观察']:[])];
@@ -1551,16 +1556,16 @@ function growthDetail({id,url:u,canEdit}){
  ${media('decorations/m31-growth-shelf-original.webp','m31-hero-shelf')}<h1>成长节点详情</h1></div>`;
  const exact=[...related.values()];
  const actionText=icon('book-open')+' 看看相关书籍';
- const bookAction=exact.length===1?btn(actionText,exact[0].href,'m31-books'):
+ const bookAction=focus?btn(actionText,'/bookshelf?'+new URLSearchParams({tag:id}),'m31-books'):exact.length===1?btn(actionText,exact[0].href,'m31-books'):
   `<details class="m31-book-list"><summary class="btn m31-books">${actionText}</summary>
    ${exact.length?exact.map(x=>item(x.book.name,x.href,x.outside?'馆外书目':'家中藏书',x.book.photo)).join(''):
     `<p>${node.read.length?'历史共读仍保留，没有可确认的当前版本。':'还没有关联图书。'}</p>${btn('去书架找这类书','/bookshelf?'+new URLSearchParams({tag:id}),'tiny')}`}</details>`;
- return mast(id)+hero+
- `<section class="m31-status"><div class="m31-status-band">${media('decorations/decoration-leaf.svg')}<h2>${tx(id)}</h2><span class="growth-badges">${(labels.length?labels:['尚待探索']).map((x,i)=>`<small>${i===0?'<i aria-hidden="true">'+(labels.length?'✓':'·')+'</i>':''}${x}</small>`).join('')}</span></div><p>${tx(meaning)}</p></section>
+ return mast(title)+hero+
+ `<section class="m31-status"><div class="m31-status-band">${media('decorations/decoration-leaf.svg')}<h2>${tx(title)}</h2><span class="growth-badges">${(labels.length?labels:['尚待探索']).map((x,i)=>`<small>${i===0?'<i aria-hidden="true">'+(labels.length?'✓':'·')+'</i>':''}${x}</small>`).join('')}</span></div><p>${tx(meaning)}</p></section>
  <p class="m31-caution"><b aria-hidden="true">i</b>节点不代表能力掌握，仅记录孩子在这方面的经历。</p>
  <div class="m31-sources" aria-label="成长来源">${sources.length?sources.map(group).join(''):
-  `<section class="m31-empty">${growthIcon(id)}<h2>尚待探索</h2><p>还没有可显示的来源。一次共读或生活小记录，就能留下探索的足迹。</p></section>`}</div>
- <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+growthNodeParams(u,id),'primary m31-add'):''}${bookAction}</div>
+  `<section class="m31-empty">${growthIcon(id)}<h2>尚待探索</h2><p>${focus?'还没有归入自然观察的记录。记录一次在生活里的发现，就能留下探索的足迹。':'还没有可显示的来源。一次共读或生活小记录，就能留下探索的足迹。'}</p></section>`}</div>
+ <div class="m31-actions">${canEdit?btn(icon('add')+' 添加生活观察','/growth/observations/new?'+growthNodeParams(u,id),'primary m31-add'):''}${bookAction}${!focus&&canEdit&&id==='感官'?btn('自然观察',focusHref,'m31-books'):''}</div>
  <div class="m31-foot">${control('刷新来源','m31-refresh','','tiny')}<small role="status" data-m31-status></small></div>`;
 }
 function growthObservation({id,url:u,canEdit}){
@@ -1581,12 +1586,12 @@ function growthObservation({id,url:u,canEdit}){
   const editQ=new URLSearchParams(q);editQ.set('mode','edit');
   const outside=growthTimelineReturn(u)&&observationOutsideTimeline(o,q);
   return header+(outside?'<p class="m32-tip" data-m32-filtered-return>这条观察不在刚才的时间线筛选中；返回会保留原筛选。</p>':'')+`<section class="m32-section m32-read" data-m32-revision="${o._rev||1}"><h2>${tx(o.name)}</h2>
-   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(observationThemeChoice(o)),growthNode(o.tag),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
+   <div class="m32-read-meta"><time datetime="${tx(o.date)}">${tx(isoDate(o.date)?readingDateText(o.date):'日期未填写')}</time>${btn(growthIcon(o.tag)+tx(observationThemeChoice(o)),growthNode(o.tag,o.observationFocus),'tiny')}<b>${tx(observationLabel(o.evidence))}</b></div>
    ${o.notes&&o.notes!==o.name?`<p class="m04-observation-notes">${tx(o.notes)}</p>`:''}
    ${pic(o.photo)?control(img(o.photo,'','m04-observation-photo')+'<span class="visuallyhidden">放大查看观察照片</span>','m32-zoom','read','m32-photo-zoom'):''}</section>`+warning+err+
    btn(m30Symbol('pencil')+' 编辑观察',observedLink(o,editQ),'primary m32-save')+del;
  }
- const selected=observationThemeChoice(o)||(growthNodeReturn(u)?u.searchParams.get('nodeId'):q.get('tag')||'');
+ const selected=observationThemeChoice(o)||(growthNodeReturn(u)?observationNodeFocus(u.searchParams,u.searchParams.get('nodeId'))||u.searchParams.get('nodeId'):q.get('tag')||'');
  const selectedTheme=observationTheme(selected);
  const text=o?.notes||o?.name||'',sourceTitle=o?.notes?o.name:'';
  const radio=(key,label,mark)=>`<label><input type="radio" name="evidence" value="${key}"${o?.evidence===key?' checked':''} required><span>${mark} ${label}</span></label>`;
@@ -1607,7 +1612,7 @@ function growthObservation({id,url:u,canEdit}){
     <label class="m32-remove"${o?.photo?'':' hidden'}><input type="checkbox" name="removePhoto" value="yes">本次不保留照片</label>
    </section>
    <details class="m32-section m32-extra"><summary>${icon('book-open')}关联主题与更多备注${icon('chevron-down')}</summary>
-    <div><a data-m32-theme class="btn tiny" href="${tx(selectedTheme?growthNode(selectedTheme.tag):'/growth')}"${selected?'':' hidden'}>${tx(selected)}</a><small data-m32-no-theme${selected?' hidden':''}>选好主题后将出现在相应成长节点。</small>
+    <div><a data-m32-theme class="btn tiny" href="${tx(selectedTheme?growthNode(selectedTheme.tag,selectedTheme.observationFocus):'/growth')}"${selected?'':' hidden'}>${tx(selected)}</a><small data-m32-no-theme${selected?' hidden':''}>选好主题后将出现在相应成长节点。</small>
     ${field('短标题／备注（选填）','name',sourceTitle,'text','maxlength="100" placeholder="不填时使用生活事件的开头"')}</div></details>
    ${warning}${err}<button class="btn primary m32-save" type="submit">${m30Symbol('save')} 保存观察</button>
   </form>${del}`;

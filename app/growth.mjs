@@ -15,17 +15,23 @@ export function observationThemeChoice(row){
  return focus?.observationFocus&&focus.tag===row?.tag?focus.observationFocus:row?.tag||'';
 }
 export const observationLabel=type=>Object.hasOwn(observationTypes,type)?observationTypes[type]:'家长观察';
-export const growthNode=tag=>'/growth/nodes/'+encodeURIComponent(tag);
+export const growthNode=(tag,focus)=>'/growth/nodes/'+encodeURIComponent(tag)+
+  (typeof focus==='string'&&Object.hasOwn(observationFocusParents,focus)&&observationFocusParents[focus]===tag?'?'+new URLSearchParams({focus}):'');
+export function observationNodeFocus(params,tag){
+ const focus=params.getAll('focus');
+ return focus.length===1&&Object.hasOwn(observationFocusParents,focus[0])&&observationFocusParents[focus[0]]===tag?focus[0]:'';
+}
 export const growthNodeParams=(url,tag)=>{
  const q=growthTimelineReturn(url)?timelineFilters(url.searchParams):new URLSearchParams();
  if(growthTimelineReturn(url))q.set('fromGrowth','timeline');
  if(hasGrowthTheme(tag))q.set('nodeId',tag);
+ const focus=observationNodeFocus(url.searchParams,tag);if(focus)q.set('focus',focus);
  return q;
 };
 export const growthNodeReturn=url=>{
  const values=url.searchParams.getAll('nodeId');
  if(values.length!==1||!hasGrowthTheme(values[0]))return '';
- const q=growthNodeParams(url);return growthNode(values[0])+(q.size?'?'+q:'');
+ const q=growthNodeParams(url,values[0]);q.delete('nodeId');return growthNode(values[0])+(q.size?'?'+q:'');
 };
 export function timelineFilters(params){
  const q=new URLSearchParams();
