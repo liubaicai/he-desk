@@ -3298,13 +3298,16 @@ async function addWish(x,scope,{edition=false}={}){
  const id='wish-'+Array.from(digest.slice(0,12),v=>v.toString(16).padStart(2,'0')).join('');
  const fields=Object.fromEntries(['name','isbn','author','tag','photo','edition','notes'].filter(k=>x[k]).map(k=>[k,x[k]]));
  if(edition)fields.editionId=x.id;
- try{return {created:true,record:await save('wishlist',{...fields,id,status:'想读',_rev:0},{optimistic:true})};}
- catch(e){
-  if(e.status!==409)throw e;
-  if(context!==scope)return null;
-  await refreshWishlist();
+ const session=userFlow.session,active=()=>context===scope&&session===userFlow.session;
+ try{return {created:true,record:await save('wishlist',{...fields,id,status:'想读',_rev:0},{optimistic:true,signal:deadlineSignal(9000)})};}
+ catch(error){
+  if(error.status&&error.status!==409&&error.status<500)throw error;
+  if(!active())return null;
+  try{await refreshWishlist(active,deadlineSignal(5500));}
+  catch{if(!active())return null;throw Error('暂不能核对想读清单。没有自动重试，请稍后核对。');}
+  if(!active())return null;
   const record=one('wishlist',id);
-  if(!record)throw Error('想读记录已在另一页变更，请核对后再试');
+  if(!record)throw Error(error.status===409?'想读记录已在另一页变更，请核对后再试':'未能确认已加入想读。没有自动重试，请核对清单后再试。');
   return {created:false,record};
  }
 }
