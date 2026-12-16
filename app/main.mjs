@@ -1879,6 +1879,18 @@ function mayLeaveRefundPage(link){
  return !form.dataset.m36Initial||form.dataset.m36Initial===JSON.stringify(editorSnapshot(form))||
   confirm('退款还有未保存的内容，要离开这页吗？');
 }
+function mayLeaveChildProfile(){
+ if(context.page?.id!=='M39')return true;
+ const profile=app.querySelector('#m39-profile'),measurement=app.querySelector('#m39-add form');
+ const forms=[profile,measurement].filter(Boolean);
+ if(forms.some(f=>f.dataset.saving)){pop('正在保存宝宝资料或测量，请等结果。');return false;}
+ const changed=f=>[...f.elements].some(field=>{
+  if(!field.name||!('value'in field)||field.disabled)return false;
+  const initial=field.tagName==='SELECT'?(Array.from(field.options).find(o=>o.defaultSelected)?.value??field.options[0]?.value):field.defaultValue;
+  return field.value!==initial;
+ });
+ return !forms.some(changed)||confirm('宝宝资料或测量还有未保存的改动，要离开吗？');
+}
 function mayLeaveCustodyPage(){
  if(context.page?.id!=='M24')return true;
  const loan=app.querySelector('form[data-form=book-custody]');
@@ -1903,7 +1915,7 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
-  if(!mayLeaveWearPage()||!mayLeaveObservationPage()||!mayLeaveRefundPage(link)||!mayLeaveCustodyPage()||!mayLeaveBackfillPage(link))return;
+  if(!mayLeaveWearPage()||!mayLeaveObservationPage()||!mayLeaveRefundPage(link)||!mayLeaveChildProfile()||!mayLeaveCustodyPage()||!mayLeaveBackfillPage(link))return;
   const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
   if(photoBack&&camera.busy){pop('正在保存录入资料，请等结果。');return;}
