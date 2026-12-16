@@ -499,7 +499,14 @@ function garmentDetail({id,url:u,canEdit,canExport}){
    const gallery='<div class="m12-toggle m48-archive-photo-tabs" aria-label="查看衣物照片"><a href="'+tx(archiveDetail(false))+'" '+(!back?'aria-current="true"':'')+'>正面</a><a href="'+tx(archiveDetail(true))+'" '+(back?'aria-current="true"':'')+'>背面</a></div>'+
     archiveZoom+'<p class="m48-photo-empty"'+(archivePhoto?' hidden role="status"':'')+'>'+(archivePhoto?side+'照片暂时无法显示':'没有可查看的'+side+'照片')+'</p>';
    const details=[a.category||'未分类',archiveReason(a,'garments'),a.size&&'尺码 '+a.size,a.fit,a.care].filter(Boolean);
-   const memories=wearPath({garment:a.id,archiveScope:new URLSearchParams({garmentId:a.id,...Object.fromEntries(filters)}).toString()});
+   let archiveOrigin=new URLSearchParams({garmentId:a.id,...Object.fromEntries(filters)});
+   const purchaseOrigin=fromPurchase&&!fromAssets&&new URL(fromPurchase.href,u.origin).searchParams;
+   if(purchaseOrigin){
+    purchaseOrigin.set('fromPurchaseItem',fromPurchase.id);
+    const canonical=new URLSearchParams({garmentId:a.id,receiptScope:String(purchaseOrigin),...(back?{side:'back'}:{})});
+    if(canonical.toString().length<=3600)archiveOrigin=canonical;
+   }
+   const memories=wearPath({garment:a.id,archiveScope:String(archiveOrigin)});
    return title+card('<h2>'+tx(a.name)+'</h2><p>已归档 · '+tx(details.join(' · '))+'</p>'+gallery+
     '<div class="actions">'+btn('查看穿着记录',memories,'tiny')+btn(fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':'返回收藏箱',home,'tiny')+'</div>','m48-read-only');
   }
@@ -2967,11 +2974,23 @@ function archiveReadingReturn(value,book){
     !archiveMatches(book,'books',type,reason,term))return '';
  return archiveBack(q,book,'books');
 }
-export function archiveWearContext(params,id){
+export function archiveWearContext(params,id,canReviewReceipt=false){
  const tokens=params.getAll('archiveScope'),garmentId=params.get('garmentId');
  if(tokens.length!==1||tokens[0].length>3600||params.getAll('garmentId').length!==1||
     params.has('outfitId')||!/^[-A-Za-z0-9_]{1,100}$/.test(garmentId||''))return {};
  const token=tokens[0],scope=new URLSearchParams(token),filters=archiveFilters(scope);
+ if(scope.has('receiptScope')){
+  const receipt=scope.get('receiptScope'),rear=scope.get('side')==='back';
+  const canonical=new URLSearchParams({garmentId,receiptScope:receipt,...(rear?{side:'back'}:{})});
+  if(!canReviewReceipt||!receipt||String(canonical)!==token)return {};
+  const garment=list('garments',{archive:true}).find(row=>row.id===garmentId),wear=id&&one('wear',id);
+  if(!garment||wear&&!wear.garmentIds?.includes(garmentId))return {};
+  const origin=purchaseInventoryContext({searchParams:new URLSearchParams(receipt)},'garments',garmentId);
+  if(!origin)return {};
+  const back=new URL(origin.href,'https://local.invalid').searchParams;
+  back.set('fromPurchaseItem',origin.id);if(rear)back.set('side','back');
+  return {token,returnPath:'/wardrobe/items/'+encodeURIComponent(garmentId)+'?'+back,label:'返回归档衣物'};
+ }
  const canonical=new URLSearchParams({garmentId,...Object.fromEntries(filters)}).toString();
  if(canonical!==token)return {};
  const g=one('garments',garmentId)||list('garments',{archive:true}).find(r=>r.id===garmentId);
@@ -3267,7 +3286,7 @@ export const views={
  M01:today,M02:tryon,M03:bookshelf,M04:growth,M05:spending,M08:closet,M09:garmentList,M10:garmentCapture,M11:garmentEdit,M12:garmentDetail,
  M14:outfitCollection,
  M15:outfitEditorView,M16:outfit,
- M17:c=>wearView({...c,archiveReturn:archiveWearContext(c.url.searchParams,c.id)}),
+ M17:c=>wearView({...c,archiveReturn:archiveWearContext(c.url.searchParams,c.id,c.canEdit!==false)}),
  M18:weatherPage,M19:remindersPage,
  M20:bookList,M21:bookCapture,M22:matches,M23:bookEdit,M24:bookDetail,M25:bookSet,M26:duplicates,M27:compare,M28:recommendations,
  M29:bookReadingHistory,

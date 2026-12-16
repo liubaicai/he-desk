@@ -4225,7 +4225,7 @@ async function checkPurchaseDelete(page,attempt){
 
 function finishWearDeletion(page,verified=false){
  const q=page.url.searchParams;
- go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q).token,outfitList:outfitListOrigin(page.url),garmentFrom:garmentDetailOriginReturn(q)}));
+ go(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),archiveScope:archiveWearContext(q,undefined,userFlow.session.account?.role!=='viewer').token,outfitList:outfitListOrigin(page.url),garmentFrom:garmentDetailOriginReturn(q)}));
  pop(verified?'已核对：原穿着记录已不在，衣物状态未改':'穿着记录已删除，衣物状态不变');
 }
 async function checkWearDeletion(page,attempt){
@@ -5760,7 +5760,7 @@ async function submitted(e){
     let ready=true;
     if(laundry.length&&!recovered)try{await refreshGarments(active,deadlineSignal(8000));}catch{ready=false;}
     if(!active())return;
-    go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id).token,outfitList:outfitListOrigin(scope.url),garmentFrom:garmentDetailOriginReturn(q)}));
+    go(wearPath({source,garment:q.get('garmentId'),archiveScope:archiveWearContext(q,id,userFlow.session.account?.role!=='viewer').token,outfitList:outfitListOrigin(scope.url),garmentFrom:garmentDetailOriginReturn(q)}));
     if(!ready){pop('穿着和洗护已保存，重新打开衣柜可查看最新状态');return;}
    }finally{resume();}
   }

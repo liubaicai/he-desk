@@ -67,7 +67,7 @@ export function wearView({url:u,id,canEdit=true,canExport=false,archiveReturn={}
  const snapshots=Array.isArray(x?.items)?x.items:[];
  const fromAssets=canExport&&x?photoAssetBack(q,[x.photo,...snapshots.map(item=>item?.photo)]):'';
  const back=fromAssets?link(m15Icon('back')+'<span class="visuallyhidden">返回照片与模型资产</span>',fromAssets,'btn m17-back'):
-  archiveReturn.returnPath?link(backLabel,id||fresh?root:archiveReturn.returnPath,'btn m17-back'):
+  archiveReturn.returnPath?link(archiveReturn.label&&!id&&!fresh?m15Icon('back')+'<span class="visuallyhidden">'+archiveReturn.label+'</span>':backLabel,id||fresh?root:archiveReturn.returnPath,'btn m17-back'):
   garmentBack?link(m15Icon('back')+'<span class="visuallyhidden">'+(id||fresh?'返回穿着记录':'返回衣物详情')+'</span>',id||fresh?root:garmentBack,'btn m17-back'):
    control(backLabel,'m17-back',x||fresh?root:'/wardrobe','btn m17-back');
  const createBtn=!archiveReturn.returnPath&&canEdit&&!fresh&&(!ofilter||o)?link(m15Icon('plus')+'新记录',create,'btn primary m17-new'):'<span class="m17-head-spacer"></span>';
