@@ -40,7 +40,7 @@
 | M32 家长观察详情与编辑 | [原稿](../assets/design/mobile/pages/m32-observation.png) | [记录状态图标改前改后](mobile-observation-status-marks-original-preview.jpg)；[自然观察进入原记录的跨页验证](mobile-natural-observation-preview.jpg)；[早期观察编辑对照](mobile-observation-preview.jpg)。 |
 | M33 成长回忆时间线 | [原稿](../assets/design/mobile/pages/m33-growth-timeline.png) | [时间线页首原稿对照](mobile-growth-drafts-help-matched-preview.jpg)。 |
 | M34 购买与退款流水 | [原稿](../assets/design/mobile/pages/m34-transactions.png) | [流水页首与筛选触区原稿对照](mobile-ledger-touch-matched-preview.jpg)。 |
-| M35 购买记录新增与编辑 | [原稿](../assets/design/mobile/pages/m35-purchase-editor.png) | [M35：购买保存等回执时不再接受会被丢掉的编辑](mobile-purchase-pending-save-preview.jpg) |
+| M35 购买记录新增与编辑 | [原稿](../assets/design/mobile/pages/m35-purchase-editor.png) | [页首笔刷与物品卡装饰](mobile-purchase-title-ground-original-preview.jpg)；[M35：购买保存等回执时不再接受会被丢掉的编辑](mobile-purchase-pending-save-preview.jpg) |
 | M36 购买详情与退款 | [原稿](../assets/design/mobile/pages/m36-purchase-detail.png) | [M36：退款等待保存时保留实际提交金额](mobile-refund-pending-save-preview.jpg) |
 | M37 补充价格 | [原稿](../assets/design/mobile/pages/m37-missing-prices.png) | [M37：批量补价只保存勾选项，未提交内容不消失](mobile-backfill-unsubmitted-price-preview.jpg) |
 | M38 设置首页 | [原稿](../assets/design/mobile/pages/m38-settings.png) | [M38 · 家庭卡片恢复原稿里的小画框、木鲸和水波](mobile-settings-family-art-review.jpg) |

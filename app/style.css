@@ -1685,12 +1685,12 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m35-head{min-height:53px;display:grid;grid-template-columns:38px minmax(0,1fr) 37px;align-items:center;padding:1px 1px 2px;isolation:isolate;text-align:center;background:none;position:relative}
 .m35-head>a{width:44px;min-height:44px;display:grid;place-items:center;margin-inline-start:-4.5px;position:relative;isolation:isolate;z-index:2}.m35-head>a::before{content:"";position:absolute;inset:4.5px;border-radius:50%;background:#f2ded1;pointer-events:none;z-index:-1}
 .m35-head h1{font-size:clamp(23px,7.1vw,33px);font-weight:900;color:#203d4d;white-space:nowrap;position:relative;align-self:start;margin-top:3px}
-.m35-head h1::after{content:"";position:absolute;width:44%;height:5px;border-radius:70%;background:#f4b6a594;left:28%;bottom:-6px;transform:rotate(-2deg)}
+.m35-head h1::after{content:"";position:absolute;width:44%;height:11px;background:url("/assets/decorations/m35-title-original.webp") center/contain no-repeat;left:28%;bottom:-9px;pointer-events:none}
 .m35-shelf{position:absolute;right:-3px;top:0;width:clamp(74px,23vw,92px);pointer-events:none;z-index:-1}
 .m35-shelf img{display:block;width:100%;height:auto;mask-image:linear-gradient(to right,transparent,#000 9%,#000 93%,transparent),linear-gradient(to bottom,#000 81%,transparent);mask-composite:intersect}
 .m35-form{display:grid;gap:9px;min-width:0}
 .m35-form [hidden]{display:none!important}
-.m35-link-card{position:relative;min-height:90px;display:grid;grid-template-columns:clamp(62px,26vw,106px) minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0;padding:5px 8px;background:#fff8ef url('/assets/decorations/decoration-leaf.svg') right bottom/47px 36px no-repeat;border:4px solid #f7dfcd;border-radius:17px;box-shadow:inset 0 0 0 1px #faeadf}
+.m35-link-card{position:relative;min-height:90px;display:grid;grid-template-columns:clamp(62px,26vw,106px) minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0;padding:5px 8px;background:#fff8ef url('/assets/decorations/m35-ground-original.webp') right bottom/clamp(77px,27vw,108px) auto no-repeat;border:4px solid #f7dfcd;border-radius:17px;box-shadow:inset 0 0 0 1px #faeadf}
 .m35-link-card>div:first-child{min-width:0;display:grid;place-items:center}
 .m35-cover{object-fit:contain;height:clamp(61px,19vw,88px);width:100%;border-radius:8px;transform:rotate(-6deg)}
 .m35-cover-icon{display:grid;place-items:center;background:#f7e7d8}.m35-cover-icon .icon{width:53%;height:53%}
