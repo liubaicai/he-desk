@@ -2936,6 +2936,20 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 @media(max-width:374px){.m26-query .m26-capture{min-width:44px;padding-inline:3px;flex-direction:column;justify-content:center;gap:1px}.m26-query form{gap:1px;padding-inline:3px}}
 @media(max-width:335px){.m26-submit span{display:none}.m26-query .m26-submit{order:-1;width:44px;min-height:44px;display:grid;place-items:center;padding:2px;background:transparent}.m26-submit .icon{display:block;width:16px;height:16px}}
 
+/* M26: allow the entire search phrase to stay visible with large text. */
+[data-scale=large] .m26-query input,[data-scale=large] .m26-query .m26-capture,[data-scale=large] .m26-submit{font-size:17px}
+[data-scale=large] .m26-book p,[data-scale=large] .m26-proof,[data-scale=large] .m26-warning,[data-scale=large] .m26-stock,[data-scale=large] .m26-title-hints p{font-size:15px}
+[data-scale=large] .m26-stock small{font-size:14px}
+[data-scale=large] .m26-copies,[data-scale=large] .m26-fold summary{font-size:16px}
+@media(max-width:420px){
+ [data-scale=large] .m26-query{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ [data-scale=large] .m26-query form{grid-column:1/-1;padding-inline:8px;gap:6px}
+ [data-scale=large] .m26-query .m26-capture{flex-direction:row;justify-content:center;gap:5px}
+ [data-scale=large] .m26-query .m26-submit{order:0;width:auto;display:block;padding-inline:10px;background:#f4ede2}
+ [data-scale=large] .m26-query .m26-submit span{display:inline}
+ [data-scale=large] .m26-query .m26-submit .icon{display:none}
+}
+
 .m32-photo-zoom,.m32-read .m32-photo-zoom.btn{display:block;width:100%;min-height:0;padding:0;background:transparent;border:0;border-radius:9px;cursor:zoom-in}
 .m32-photo-frame>.m32-photo-zoom{height:100%}
 .m32-photo-zoom:focus-visible{outline:2px solid #32768b;outline-offset:-3px}
