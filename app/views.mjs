@@ -1513,10 +1513,11 @@ function catalogDetail({id,url,canEdit}){
  const wishFilter=wish?.status==='已购买'?'已购买':wish&&wishDeferred(wish)?'':'想读';
  const wishPath=wish&&anchor?'/books/wishlist'+(wishFilter?'?'+new URLSearchParams({status:wishFilter}):'')+'#'+anchor:'';
  const wishLabel=wish?.status==='已购买'?'查看已购买的收藏':wishDeferred(wish)?'查看暂缓的收藏':'查看想读收藏';
- const saveWish=wishPath?btn(wishLabel,wishPath,'primary m54-wishlist-link'):canEdit?control('加入想读','catalog-wish',id,'primary'):'';
+ const saveWish=wishPath?btn(wishLabel,wishPath,'m54-wishlist-link'):canEdit?control('加入想读','catalog-wish',id,'m54-wishlist-action'):'';
  const evidenceParams=step=>new URLSearchParams({fromCatalogEvidence:id,catalogStep:step,...(fromLocal?{fromLocalISBN:isbn}:{}),
   ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{})});
  const compareParams=new URLSearchParams([['left',compareBookRef('catalog',id)],...evidenceParams('compare')]);
+ const checkBefore=bookEvidenceURL('/books/check',evidenceParams('check'),null,{q:ref});
  if(matches.length===1)compareParams.set('right',compareBookRef('owned',matches[0].id));
  const cover=img(e.photo,'','m54-cover')||'<span class="m54-cover">'+icon('book-open')+'</span>';
  return head+'<div class="m54-display">'+media('decorations/m54-shelf-plant-original.webp','m54-plant')+cover+media('decorations/m54-shelf-rabbit-original.webp','m54-rabbit')+media('decorations/m54-bookshelf-original.webp','m54-shelf')+'</div><section class="m54-hero"><div><h2>'+tx(e.name)+'</h2><p>'+tx(e.author||'作者待核实')+'</p><small>'+tx(e.publisher||'出版社待核实')+'</small>'+
@@ -1529,10 +1530,10 @@ function catalogDetail({id,url,canEdit}){
  '<p>'+(Number.isSafeInteger(e.referencePrice)&&e.referencePrice>=0?'录入参考价 '+yuan(e.referencePrice):'价格未核实')+'，不代表实际成交价。</p>'+
  (manualFields.length?'<small>手动编辑：'+tx(manualFields.join('、'))+'。匹配仅核验 ISBN。</small>':'')+(e.provenance?'<p>来源备注：'+tx(e.provenance)+'</p>':'')+'</section>'+
  '<section class="m54-card m54-overlap"><h2>与家中藏书的重叠</h2><p>'+(matches.length===1?'本机已有同 ISBN 版次记录，可先核对藏书。':matches.length?'本机有 '+matches.length+' 条同 ISBN 记录，可逐一核对。':hits.length?'本机有 '+hits.length+' 条比对证据，不等于同版或已持有。':'本机没查到匹配证据，不等于确认未拥有。')+'</p>'+overlap+'</section>'+
- '<div class="m54-actions">'+btn('买前查重',bookEvidenceURL('/books/check',evidenceParams('check'),null,{q:ref}),'tiny')+
-  btn('比较内容','/books/compare?'+compareParams,'tiny')+saveWish+'</div>'+
+ '<div class="m54-actions">'+btn('比较内容','/books/compare?'+compareParams,'tiny')+'</div>'+
  (canEdit?'<div class="m54-more">'+control('购买后录入','catalog-intake',id)+btn('记录图书馆或借阅共读','/reading-logs/new?'+new URLSearchParams(readingScope),'primary')+'</div>':'')+
- (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'');
+ (list('reading').some(r=>r.editionId===id)?btn('查看这本的共读','/reading-logs?editionId='+encodeURIComponent(id),'tiny'):'')+
+ '<footer class="m54-dock" aria-label="书目常用操作">'+saveWish+btn(canEdit?'查重后录入':'查看查重结果',checkBefore,'primary m54-check-action')+'</footer>';
 }
 const readingSummary=x=>[x.date,x.source||'自有',x.progress,x.mood].filter(Boolean).join(' · ');
 const m30Art={heart:'m30-mood-heart-original.webp',star:'m30-mood-star-original.webp',cloud:'m30-mood-cloud-original.webp',bubble:'m30-mood-thought-original.webp'};
