@@ -247,6 +247,7 @@ function renderPage(scroll=false,m46Selection){
   if(form)form.dataset.m36Initial=JSON.stringify(editorSnapshot(form));
   if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});
  }
+ if(m37){const f=app.querySelector('form[data-form=m37]');if(f)f.m37Initial=JSON.stringify([...snapshotPriceForm(f)]);}
  if(m23){const f=document.querySelector('#m23-editor');if(f){updateBookEditor(f);f.dataset.initial=JSON.stringify(editorSnapshot(f));}}
 
  if(isMedia(context)){
@@ -1853,6 +1854,14 @@ function mayLeaveRefundPage(link){
  return !form.dataset.m36Initial||form.dataset.m36Initial===JSON.stringify(editorSnapshot(form))||
   confirm('退款还有未保存的内容，要离开这页吗？');
 }
+function mayLeaveBackfillPage(link){
+ if(context.page?.id!=='M37'||link.dataset.m36Reload==='price')return true;
+ const form=app.querySelector('form[data-form=m37]');
+ if(!form)return true;
+ if(form.dataset.saving||form.dataset.refreshing){pop('正在处理待补记录，请等结果。');return false;}
+ return !form.m37Initial||form.m37Initial===JSON.stringify([...snapshotPriceForm(form)])||
+  confirm('待补记录还有未保存的选择或内容，要离开这页吗？');
+}
 async function click(e){
  const link=e.target.closest('a[href]');
  if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
@@ -1861,7 +1870,7 @@ async function click(e){
  if(link&&(startupBlocked||link.hasAttribute('data-native')))return;
  if(link&&link.origin===location.origin&&!link.download&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
   e.preventDefault();
-  if(!mayLeaveWearPage()||!mayLeaveObservationPage()||!mayLeaveRefundPage(link))return;
+  if(!mayLeaveWearPage()||!mayLeaveObservationPage()||!mayLeaveRefundPage(link)||!mayLeaveBackfillPage(link))return;
   const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back'));
   if(photoBack&&camera.busy){pop('正在保存录入资料，请等结果。');return;}
