@@ -3553,8 +3553,19 @@ document.addEventListener('click',e=>click(e).catch(x=>pop(x.message)));
 document.addEventListener('input',e=>{
  const field=e.target;
  if(!field.matches?.('form[data-form=family-security] input[name=email]'))return;
- const status=field.form.querySelector('[data-m49-code-feedback][data-purpose=change]');
- if(status){status.hidden=true;status.textContent='';}
+ const form=field.form,address=loginAddress(field.value);
+ if(address===(form.m49NewCodeAddress||''))return;
+ form.m49NewCodeAddress=address;
+ const input=form.elements.newCode,hadCode=!!input?.value;
+ if(input)input.value='';
+ const status=form.querySelector('[data-m49-code-feedback]');
+ if(status?.dataset.purpose==='change'){
+  form.codeFeedbackAttempt=null;
+  status.hidden=false;status.textContent='新邮箱地址已改，请重新获取验证码。';
+ }else if(hadCode&&status&&status.hidden){
+  status.dataset.purpose='change';status.hidden=false;
+  status.textContent='新邮箱地址已改，请重新获取验证码。';
+ }
 });
 async function draft(kind,extra={},step='review'){
  const c=camera,current=context;
