@@ -87,11 +87,13 @@ export const setupDraft=()=>({...userFlow.session.draft,...userFlow.setupEdits})
 export const displaySetupMonth=(value)=>/^\d{4}-\d{2}$/.test(value||'')?value.slice(0,4)+'年'+value.slice(5)+'月':'选择出生月份';
 const setupMonth=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit'}).format(new Date());
 export const setupBirthIsValid=value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(value||'')&&value>='1900-01'&&value<=setupMonth();
-export function setupNativeMonth(){
+function nativeTemporalInput(type){
  if(typeof document==='undefined')return true;
- const input=document.createElement('input');input.type='month';input.value='invalid';
- return input.type==='month'&&input.value==='';
+ const input=document.createElement('input');input.type=type;input.value='invalid';
+ return input.type===type&&input.value==='';
 }
+export const setupNativeMonth=()=>nativeTemporalInput('month');
+export const setupNativeDate=()=>nativeTemporalInput('date');
 export function setupStep(c){
  const d=setupDraft(),requested=c.url.searchParams.get('step'),i=setupSteps.indexOf(requested);
  const hasBirth=setupBirthIsValid(d.birth);

@@ -4118,7 +4118,8 @@ function purchaseEditorSync(f){
  cover.dataset.ready='1';
  f.querySelector('[data-m35-pick]').textContent=current?'更换 ›':'选择 ›';
  const d=f.elements.date.value;
- f.querySelector('[data-m35-date]').textContent=d?d.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,v)=>y+'年'+Number(m)+'月'+Number(v)+'日'):'日期待补';
+ const dateCaption=f.querySelector('[data-m35-date]');
+ if(dateCaption)dateCaption.textContent=d?d.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,v)=>y+'年'+Number(m)+'月'+Number(v)+'日'):'日期待补';
  let left=null,badAllocation=false;
  try{left=paid?purchaseCents(f.elements.amount.value):null;}catch{}
  for(const row of f.querySelectorAll('[data-m35-allocation]')){
@@ -4181,13 +4182,14 @@ async function savePurchaseEditor(f,o,id){
  const before=context,status=f.querySelector('[data-m35-status]'),locked=[],session=userFlow.session;
  const active=()=>context===before&&userFlow.session===session&&f.isConnected;
  let invalidField=null,allocationIssue=false,attempted=false;
- const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(invalidField?'请核对标出的金额。':msg);};
+ const report=(msg)=>{status.hidden=false;status.textContent=msg;pop(invalidField?.name==='date'?'请核对购买日期。':invalidField?'请核对标出的金额。':msg);};
  const wrong=(field,msg)=>{invalidField=field;throw Error(msg);};
  for(const el of f.querySelectorAll('[aria-describedby="m35-editor-status"]')){el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');}
  status.hidden=true;
  try{
   const prev=id&&one('purchases',id);
   if(id&&(!prev||baseRev(prev)!==Number(f.dataset.rev)))throw Error('这笔记录已更新或移除，请先核对最新账目。');
+  if(o.date&&!isoDate(o.date))wrong(f.elements.date,'请输入真实的购买日期，格式为年-月-日。不确定时可以留空。');
   const paid=o.source==='购买',gift=o.source==='礼物';
   let amount=null;
   if(paid)try{amount=purchaseCents(o.amount);}catch(err){wrong(f.elements.amount,err.message);}

@@ -1,7 +1,7 @@
 import {assetBack} from './asset-origin.mjs';
 import {taskIntakeReturn} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
-import {displaySetupMonth,setupNativeMonth} from './family-ui.mjs';
+import {displaySetupMonth,setupNativeMonth,setupNativeDate} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
@@ -2085,7 +2085,7 @@ function purchaseEdit({id,url:u,canEdit}){
  <section class="m35-picker" hidden data-m35-picker><div class="m35-picker-bar"><h2>选择关联物品</h2><button type="button" data-m35-close class="btn tiny">完成</button></div>${select('账本类别','category',ledgerCategories,category)}${field('搜索库存','search','', 'search','maxlength="120" placeholder="名称、ISBN 或尺码"')}<div class="m35-choices">${available||'<small>还没有入库物品，可以先记一笔。</small>'}</div></section>
  <section class="m35-types"><h2>${m35Glyph('wallet')} 付款类型</h2><select name="source" hidden>${purchaseTypes.map(x=>'<option '+(x===source?'selected':'')+'>'+x+'</option>').join('')}</select><div>${typeButtons}</div></section>
  <section class="m35-money"><label for="m35-amount">${m35Glyph('coins')} 购买金额</label><div data-m35-paid ${source==='购买'?'':'hidden'}><span>¥</span><input id="m35-amount" name="amount" type="text" inputmode="decimal" maxlength="14" value="${moneyInput(e?.amount)}" placeholder="0.00" autocomplete="off"></div><p data-m35-unpriced ${source==='购买'?'hidden':''}>${source==='礼物'?'礼物不计入支出。':'价格留空，不计入支出。'}</p></section>
- <label class="m35-date">${m35Glyph('calendar')}<span>购买日期</span><span class="m35-date-input"><small data-m35-date>${isoDate(e?.date)?tx(e.date.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,d)=>y+'年'+Number(m)+'月'+Number(d)+'日')):'日期待补'}</small></span><input name="date" type="date" value="${isoDate(e?.date)?tx(e.date):''}" aria-label="实际购买日期"></label>
+ <label class="m35-date">${m35Glyph('calendar')}<span>购买日期</span>${setupNativeDate()?`<span class="m35-date-input"><small data-m35-date>${isoDate(e?.date)?tx(e.date.replace(/^(\d+)-(\d+)-(\d+)$/,(_,y,m,d)=>y+'年'+Number(m)+'月'+Number(d)+'日')):'日期待补'}</small></span><input name="date" type="date" value="${isoDate(e?.date)?tx(e.date):''}" aria-label="实际购买日期">`:`<input name="date" type="text" class="m35-date-fallback" pattern="[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" maxlength="10" placeholder="YYYY-MM-DD" title="格式：年-月-日，例如 2026-06-01" value="${isoDate(e?.date)?tx(e.date):''}" aria-label="实际购买日期，可留空">`}</label>
  ${more('渠道与折扣备注','shop',details,!primary&&!e?.name)}
  ${more('多物品金额分配','box','<p>分摊不产生额外流水。金额留空就先不分给这一件。</p><p data-m35-unallocated role="status"></p><div data-m35-allocations>'+allocations+'</div>')}
  ${refundHistory(e).length?'<p class="m35-refund-note">已有退款 '+yuan(refundedTotal(e))+'，实付不得低于已退金额。</p>':''}
