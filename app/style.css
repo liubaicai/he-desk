@@ -1143,8 +1143,7 @@ main.m20-main{min-height:100svh;gap:8px;padding:0 8px calc(10px + env(safe-area-
 .m21-back{display:grid;place-items:center;min-width:24px;min-height:38px;color:inherit}
 .m21-back .icon{width:19px;height:19px;transform:scaleX(-1)}
 .m21-brand{display:flex;align-items:center;gap:3px;font-weight:850;font-size:clamp(11px,3.65vw,18px);white-space:nowrap;text-decoration:none;color:#2c6179}
-.m21-brand span{position:relative}.m21-brand span::after{content:"";position:absolute;inset:100% 1px auto;height:5px;background:url(/assets/decorations/m21-book-tip-wave-original.webp) center/100% 100% no-repeat;pointer-events:none}
-.m21-brand img{width:clamp(24px,9vw,43px);height:35px;object-fit:contain}
+.m21-brand img{display:block;width:clamp(88px,28vw,122px);height:35px;object-fit:contain}
 .m21-save.btn{margin-left:auto;min-height:30px;background:#fbdad4;color:#942f30;border:0;border-radius:18px;padding:4px 10px;white-space:nowrap;font-weight:800}
 .m21-demo{height:23px;display:flex;align-items:center;justify-content:end;padding-right:3px}
 .m21-demo small{padding:2px 9px;background:#dce9ee;color:var(--m21-ink);border-radius:12px;font-size:11px;font-weight:750}

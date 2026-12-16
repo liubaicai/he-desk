@@ -373,7 +373,7 @@ function bookCapture({url:u,canEdit}){
  const extrasStatus=bookExtrasStatus(row||{});
  const slotButton=(k,l)=>`<button class="btn tiny${slot===k?' on':''}${row?.[k]?' filled':''}" type="button" data-action="capture-slot" data-value="${k}" data-slot-label="${l}" aria-label="${l}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}">${l}<span data-book-dot aria-hidden="true">${row?.[k]?' ✓':''}</span></button>`;
  return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?fromWish?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?.startsWith('/bookshelf')?'返回书架':sourceShelf?.startsWith('/tasks')?'返回任务中心':sourceShelf?'返回图书管理':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
- <a class="m21-brand" href="/today">${media('decorations/decoration-whale.svg')}<span>小鲸成长屋</span></a>
+ <a class="m21-brand" href="/today">${img(A+'decorations/m21-wordmark-original.webp','小鲸成长屋')}</a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
  ${scope.mode==='new'?previewCreationNotice('books'):''}
  <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
