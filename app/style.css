@@ -585,7 +585,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m09-row>.grow{display:grid;gap:4px}.m09-row.item .grow h3{font-size:clamp(15px,4.7vw,19px);color:#4f352a;line-height:1.22;margin:0 0 2px;overflow-wrap:anywhere}
 .m09-row>input{width:22px;height:22px;flex-basis:22px;margin:0 0 0 2px;accent-color:#427f98}
 .m09-tags{display:flex;flex-wrap:wrap;gap:4px}.m09-pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:2px 7px;border-radius:12px;background:#f5e8df;color:#704e3b;font-size:11px;line-height:1.4;font-weight:650}
-.m09-pill.size{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}.m09-pill i{font-style:normal;font-size:12px;line-height:1}.m09-pill.size,.m09-pill.care{background:#e0edf2;color:#295569}.m09-pill.good{background:#e1ede4;color:#236446}.m09-pill.wash{background:#f8e0dd;color:#8b3c3a}
+.m09-pill.size{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}.m09-pill.size,.m09-pill.care{background:#e0edf2;color:#295569}.m09-pill.good{background:#e1ede4;color:#236446}.m09-pill.wash{background:#f8e0dd;color:#8b3c3a}
 .m09-dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,510px);z-index:4;display:grid;gap:5px;padding:6px 8px calc(7px + env(safe-area-inset-bottom));border-radius:17px 17px 0 0;background:#fff7eff7;box-shadow:0 -7px 18px #805c4425}
 .m09-dock .btn{padding-inline:5px;min-height:44px;white-space:nowrap}.m09-dock .btn:disabled{opacity:.54;cursor:default}
 .m09-dock .danger{background:#fae5e2;color:#914c49}.m09-more,.m09-quick{display:grid;gap:5px;grid-template-columns:1fr 1fr}.m09-quick{grid-template-columns:1.2fr 1fr .75fr}
@@ -3054,3 +3054,6 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m06-policy-links{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 
 .m19-recalc [data-action=alert-clear-check]{min-height:44px}
+
+.m09-mark{display:inline-block;width:1em;height:1em;flex:none;background:currentColor;-webkit-mask:var(--m09-glyph) center/contain no-repeat;mask:var(--m09-glyph) center/contain no-repeat}
+.m09-mark-top{--m09-glyph:url('/assets/icons/top.svg')}.m09-mark-trousers{--m09-glyph:url('/assets/icons/trousers.svg')}.m09-mark-onesie{--m09-glyph:url('/assets/icons/onesie.svg')}.m09-mark-coat{--m09-glyph:url('/assets/icons/coat.svg')}.m09-mark-socks{--m09-glyph:url('/assets/icons/socks.svg')}.m09-mark-hat{--m09-glyph:url('/assets/icons/hat.svg')}.m09-mark-hanger{--m09-glyph:url('/assets/icons/hanger.svg')}.m09-mark-sun{--m09-glyph:url('/assets/icons/sun.svg')}.m09-mark-laundry{--m09-glyph:url('/assets/icons/laundry.svg')}.m09-mark-drying{--m09-glyph:url('/assets/icons/drying.svg')}.m09-mark-archive{--m09-glyph:url('/assets/icons/archive.svg')}.m09-mark-ruler{--m09-glyph:url('/assets/icons/ruler.svg')}.m09-mark-sliders{--m09-glyph:url('/assets/icons/sliders.svg')}.m09-mark-check{--m09-glyph:url('/assets/icons/check.svg')}.m09-mark-filter{--m09-glyph:url('/assets/icons/filter.svg')}

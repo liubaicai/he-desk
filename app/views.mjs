@@ -249,15 +249,17 @@ function garmentList({url:u,canEdit}){
  const back=alertId?reminderWardrobeBack(p):wardrobeURL('/wardrobe',p,{page:page>1?page:''}),clear=path+(multi?'?batch=1':'');
  const lists=[['类别','category',cats],['季节','season',seasons],['合身','fit',fit],['洗护','care',care],['尺码','size',[...new Set(list('garments').map(x=>x.size).filter(Boolean))].sort()]];
  const active=garmentFilters.filter(k=>f[k]&&k!=='q'&&k!=='sort');
+ const mark=k=>'<span class="m09-mark m09-mark-'+k+'" aria-hidden="true"></span>';
+ const categoryIcon={上装:'top',下装:'trousers',连体衣:'onesie',外套:'coat',鞋袜:'socks',帽子:'hat'};
  const toggle=(k,value,label)=>chip(f[k]===value?label+' ×':label,wardrobeURL(path,p,{[k]:f[k]===value?'':value,page:''}),f[k]===value);
  const gsList=items.map(x=>{
-  const badge=(v,c,i)=>v?`<span class="m09-pill ${c}">${i?`<i aria-hidden="true">${i}</i>`:''}${tx(v)}</span>`:'';
-  const shot=shelfPhoto(x),body=`${shot}<div class="grow"><h3>${tx(x.name)}</h3><div class="m09-tags">${badge(x.category,'category','♧')}${badge(x.season,'season','☼')}${badge(x.size&&'尺码 '+x.size,'size')}</div>
-  <div class="m09-tags">${badge(x.fit,x.fit==='合身'?'good':'fit','◇')}${badge(x.care,x.care==='待洗'?'wash':'care',x.care==='可穿'?'✓':'○')}</div></div>`;
+  const badge=(v,c,i)=>v?`<span class="m09-pill ${c}">${i?mark(i):''}${tx(v)}</span>`:'';
+  const shot=shelfPhoto(x),body=`${shot}<div class="grow"><h3>${tx(x.name)}</h3><div class="m09-tags">${badge(x.category,'category',categoryIcon[x.category]||'hanger')}${badge(x.season,'season','sun')}${badge(x.size&&'尺码 '+x.size,'size')}</div>
+  <div class="m09-tags">${badge(x.fit,x.fit==='合身'?'good':'fit','top')}${badge(x.care,x.care==='待洗'?'wash':'care',({可穿:'check',待洗:'laundry',晾晒:'drying',收纳:'archive'})[x.care])}</div></div>`;
   if(!multi)return `<a id="${tx(garmentRowId(x.id))}" class="item m09-row" href="${tx(wardrobeOriginURL(garmentURL(x),p,{from:'list',page:page>1?page:'',side:''}))}">${body}${arrow}</a>`;
   return `<label class="item batch-item m09-row"><input type="checkbox" name="selected" value="${tx(x.id)}" aria-label="选择 ${tx(x.name)}${x.size?'，尺码 '+tx(x.size):''}">${body}</label>`;
  }).join('');
- const filters=`<div class="m09-searchrow">${search(u,'搜索名称、尺码')}<details id="m09-filters"><summary class="btn tiny">♧ 筛选</summary>
+ const filters=`<div class="m09-searchrow">${search(u,'搜索名称、尺码')}<details id="m09-filters"><summary class="btn tiny">${mark('filter')} 筛选</summary>
  <form class="panel fields m09-filters" data-form="garment-filter">
  ${lists.map(([l,k,opts])=>select(l,k,[['','全部'],...opts],f[k])).join('')}
  ${select('排序','sort',garmentSort,f.sort||'latest')}
@@ -265,10 +267,10 @@ function garmentList({url:u,canEdit}){
  </form></details></div>`;
  const pager=last>1?`<div class="m08-pager" aria-label="衣物列表分页">${page>1?btn('上一页',wardrobeURL(path,p,{page:page-1}),'tiny'):'<span></span>'}<span>第 ${page} / ${last} 页</span>${page<last?btn('下一页',wardrobeURL(path,p,{page:page+1}),'tiny'):'<span></span>'}</div>`:'';
  const toolbar=`<div class="m09-dock">
- <div class="m09-more"><button class="btn tiny" type="submit" data-batch-quick value="fit" disabled>◇ 复查尺码</button>${control('☷ 更多筛选','m09-filters','','tiny')}</div>
+ <div class="m09-more"><button class="btn tiny" type="submit" data-batch-quick value="fit" disabled>${mark('ruler')} 复查尺码</button>${control(mark('sliders')+' 更多筛选','m09-filters','','tiny')}</div>
  <details id="m09-batch-more"><summary>其他批量操作</summary><div class="m09-batch-options">${control('全选本页','batch-select','','tiny')}
  ${select('操作','operation',[['可穿','设为可穿'],['待洗','设为待洗'],['晾晒','设为晾晒'],['收纳','设为收纳'],['fit','复查尺码'],['archive','归档']])}<button class="btn tiny" type="submit" data-batch-quick disabled>应用</button></div></details>
- <div class="m09-quick"><button class="btn primary" type="submit" data-batch-quick value="可穿" disabled>✓ 设为可穿</button><button class="btn danger" type="submit" data-batch-quick value="待洗" disabled>♧ 设为待洗</button><button class="btn" type="submit" data-batch-quick value="收纳" disabled>▣ 收纳</button></div>
+ <div class="m09-quick"><button class="btn primary" type="submit" data-batch-quick value="可穿" disabled>${mark('check')} 设为可穿</button><button class="btn danger" type="submit" data-batch-quick value="待洗" disabled>${mark('laundry')} 设为待洗</button><button class="btn" type="submit" data-batch-quick value="收纳" disabled>${mark('archive')} 收纳</button></div>
  ${state.settings.demo!==false?'<small class="m09-demo">M09 · 演示数据</small>':''}</div>`;
  return `<div class="m09-title"><a class="btn tiny" href="${tx(back)}" aria-label="${alertId?'返回提醒中心':'返回衣柜'}">‹</a><h1>衣物管理</h1>${canEdit?btn(multi?'完成':'多选',wardrobeURL(path,p,{batch:multi?'':'1'}),'primary tiny'):'<span></span>'}</div>`+filters+
  (alertId?`<div class="notice m19-scope" data-alert-scope><span>${scoped?'提醒范围：'+tx(scoped.title):'这个提醒已解决或不再适用。'}</span>${btn('看全部衣物',clear,'tiny')}</div>`:'')+
