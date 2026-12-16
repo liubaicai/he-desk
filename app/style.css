@@ -1807,7 +1807,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m36-item-link{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:5px 9px;min-height:41px}
 .m36-item-link>span:first-child{display:flex;gap:4px;align-items:center;font-weight:840;padding-right:7px;border-right:1px solid #eaddd0;white-space:nowrap}
 .m36-item-link>a:not(.btn),.m36-item-text{min-width:0;flex:1 0 43%;display:flex;justify-content:space-between;align-items:center;gap:4px;overflow-wrap:anywhere;color:#5c4a43;font-size:13px}
-.m36-item-link>a:not(.btn){min-height:44px}.m36-item-link small{font-size:11px;color:#715b49;white-space:nowrap}.m36-line-refund{font-size:11px;min-height:30px}
+.m36-item-link>a:not(.btn){min-height:44px}.m36-item-link small{font-size:11px;color:#715b49;white-space:nowrap}.m36-line-refund{font-size:11px;min-height:44px;min-width:44px}
 .m36-history{display:grid;gap:6px}.m36-history h2{display:flex;align-items:center;gap:7px;margin:0 7px;font-size:17px;font-weight:890}
 .m36-refund-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:5px;padding:7px;min-height:43px}
 .m36-refund-mark{display:grid;width:25px;height:25px;place-items:center;background:#fae1d8;color:#aa473c;border-radius:50%}.m36-refund-mark svg{width:16px;height:16px}
@@ -1825,7 +1825,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m36-panel [data-m36-reload="refund"]{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px;color:#295970;text-decoration:underline;white-space:nowrap}
 .m36-main [hidden]{display:none!important}
 .m36-panel{display:grid;gap:6px;padding:10px;border:1px solid #edd7c6;border-radius:14px;background:#fff9ef;box-shadow:0 3px 10px #95533222;scroll-margin:12px}
-.m36-panel header{display:flex;align-items:center;justify-content:space-between;background:none;padding:0;min-height:33px}.m36-panel header h2{font-weight:880;font-size:18px}
+.m36-panel header{display:flex;align-items:center;justify-content:space-between;background:none;padding:0;min-height:33px}.m36-panel header h2{font-weight:880;font-size:18px}.m36-panel header .btn{min-height:44px;min-width:44px}
 .m36-panel form{display:grid;gap:7px}.m36-refund-fields{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:6px}.m36-refund-fields input{min-width:0;width:100%;padding-inline:4px}.m36-panel .primary{min-height:44px}
 .m36-caption{text-align:center;color:#7b7269;font-size:11px;margin:0}
 @media(max-width:345px){.m36-main{gap:7px}.m36-refund-row{padding-inline:4px;gap:3px}.m36-actions .btn{padding-inline:4px}.m36-actions svg{width:12px}}
