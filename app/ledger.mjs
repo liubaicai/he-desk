@@ -331,6 +331,21 @@ export function purchaseBookOrigin(q){
  }
  return {id,params:p,href:'/books/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
 }
+export function purchaseGarmentOrigin(q){
+ if(!(q instanceof URLSearchParams)||q.has('purchaseBookId'))return null;
+ const id=oneValue(q,'purchaseGarmentId'),raw=oneValue(q,'purchaseGarmentList');
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))return null;
+ const source=new URLSearchParams(raw.length<=1800?raw:''),p=new URLSearchParams();
+ const from=oneValue(source,'from');
+ if(['cabinet','list'].includes(from)){
+  p.set('from',from);
+  for(const k of ['q','category','season','fit','care','wearable','bay','page','size','sort']){
+   const v=oneValue(source,k);if(v&&v.length<=180)p.set(k,v);
+  }
+ }
+ if(oneValue(source,'side')==='back')p.set('side','back');
+ return {id,params:p,href:'/wardrobe/items/'+encodeURIComponent(id)+(p.size?'?'+p:'')};
+}
 export function purchaseDetailURL(id,returnParams={},patch={}){
  const q=new URLSearchParams();
  const u=returnParams instanceof URL?returnParams.searchParams:returnParams;
@@ -347,8 +362,9 @@ export function purchaseDetailURL(id,returnParams={},patch={}){
    q.set('fromOverview','1');addSpendingOverview(q,origin);
    if(oneValue(u,'overviewAllocation')==='1')q.set('overviewAllocation','1');
   }else{
-   const book=purchaseBookOrigin(u);
+   const book=purchaseBookOrigin(u),garment=!book&&purchaseGarmentOrigin(u);
    if(book){q.set('purchaseBookId',book.id);if(book.params.size)q.set('purchaseBookList',book.params);}
+   if(garment){q.set('purchaseGarmentId',garment.id);if(garment.params.size)q.set('purchaseGarmentList',garment.params);}
   }
  }
  for(const k of ['panel','refundId','purchaseLineId'])if(patch[k])q.set(k,patch[k]);

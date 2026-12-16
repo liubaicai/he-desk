@@ -10,7 +10,7 @@ import {filterReading,readingListReturn,readingSelection,readingSources,readingI
 import {outfitFields,outfitIds,sameOutfitIds,garmentSlot,chooseOutfitPiece,tryOnOrigin,wearPath,outfitSource,outfitListOrigin} from './outfits.mjs';
 import {editorPieces,outfitChooser,outfitPieceForEditor} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftId,garmentEditDraftSource,isGarmentEditDraft,garmentEditorInput,garmentEditorPatch} from './capture.mjs';
-import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin} from './ledger.mjs';
+import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin,purchaseGarmentOrigin} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
 import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
@@ -3930,8 +3930,10 @@ async function savePurchaseEditor(f,o,id){
   }
   const g=before.url.searchParams.get('garmentId');
   const back=g&&before.url.searchParams.get('editorReturn')==='1'&&purchaseHas(saved,'garments',g)?garmentEditorURL(true,g,before.url.searchParams):'';
-  const originBook=id&&purchaseBookOrigin(before.url.searchParams);
-  go(back||(overviewPurchaseBack(before.url)||originBook&&bookPurchaseCanReturn(saved,list('purchases'),[...list('books'),...list('books',{archive:true})],originBook.id)?purchaseDetailURL(saved.id,before.url):target));
+  const originBook=id&&purchaseBookOrigin(before.url.searchParams),originGarment=id&&!originBook&&purchaseGarmentOrigin(before.url.searchParams);
+  const keepBook=originBook&&bookPurchaseCanReturn(saved,list('purchases'),[...list('books'),...list('books',{archive:true})],originBook.id);
+  const keepGarment=originGarment&&one('garments',originGarment.id)&&purchaseHas(saved,'garments',originGarment.id);
+  go(back||(overviewPurchaseBack(before.url)||keepBook||keepGarment?purchaseDetailURL(saved.id,before.url):target));
  }catch(err){
   if(context!==before)return;
   report(attempted&&!err.status?'没收到保存确认。当前内容仍保留，重试不会重复新增。':err.message);
