@@ -1722,11 +1722,12 @@ function pickOutfitPiece(id,confirmed=false){
  repaintOutfit(slot);
 }
 async function reloadOutfitEdit(b){
- const current=context,e=current.outfitEditor;
+ const current=context,e=current.outfitEditor,scope=outfitWriteScope(userFlow.session);
  if(!e?.stale||e.busy||!current.id)return;
+ const active=()=>context===current&&outfitWriteScope(userFlow.session)===scope;
  readOutfitFields(e);b.disabled=true;
  try{
-  await refreshOutfits();if(context!==current)return;
+  await refreshOutfits(active,deadlineSignal(8000));if(!active())return;
   const latest=one('outfits',current.id);if(!latest){outfitMemory=null;render();return;}
   const now=outfitFields(latest),fields={...now};
   for(const k of Object.keys(fields))if(e.fields[k]!==e.initialFields[k])fields[k]=e.fields[k];
@@ -1737,7 +1738,7 @@ async function reloadOutfitEdit(b){
   Object.assign(e,{prior:latest,ids:[...ids],initial:[...latestIds],fields,initialFields:now,stale:false,undo:null,
    issue:bothChanged?'已载入最新衣物，保留了你填的文字。请核对后再保存。':'已载入最新搭配，保留了你的改动。请核对后再保存。'});
   repaintOutfit();
- }catch(x){if(context===current){e.issue=x.message+'；本页输入仍保留。';placeOutfitNotice(e);}}
+ }catch(x){if(active()){e.issue='没能读取最新搭配。本页输入仍保留，可再核对。';placeOutfitNotice(e);}}
  finally{b.disabled=false;}
 }
 const outfitWriteScope=session=>JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
@@ -1755,7 +1756,7 @@ async function saveOutfitEdit(f,intent){
  const scope=outfitWriteScope(userFlow.session),active=()=>context===current&&outfitWriteScope(userFlow.session)===scope;
  try{
   let saved;
-  if(current.id)saved=await save('outfits',{...payload,id:current.id,_rev:outfitRevision(e.prior)},{optimistic:true});
+  if(current.id)saved=await save('outfits',{...payload,id:current.id,_rev:outfitRevision(e.prior)},{optimistic:true,signal:deadlineSignal(10000)});
   else {
    const previous=e.creationAttempt;
    if(previous&&(previous.scope!==scope||JSON.stringify(previous.payload)!==JSON.stringify(payload))){
@@ -1784,7 +1785,9 @@ async function saveOutfitEdit(f,intent){
   if(!active())return;
   if(!current.id&&[400,415,422,428].includes(x.status))e.creationAttempt=null;
   e.issue=(!current.id&&e.creationAttempt&&!x.status?'没收到保存确认。再次保存会先核对同一套搭配，不会重复创建':x.message)+'；本页输入仍保留。';
-  if(current.id&&[404,409].includes(x.status))e.stale=true;
+  const uncertainEdit=!!current.id&&(x.status>=500||!x.status&&(x instanceof TypeError||x instanceof SyntaxError||['TimeoutError','AbortError'].includes(x.name)));
+  if(uncertainEdit)e.issue='没有收到修改结果。本页输入仍保留，请先载入最新搭配核对，不会自动重复提交。';
+  if(current.id&&([404,409].includes(x.status)||uncertainEdit))e.stale=true;
   if(x.status===422){
    e.detachWeather=x.message.includes('天气条件');
    try{await refreshOutfits(active);if(active()){e.busy=false;repaintOutfit();return;}}catch{}
