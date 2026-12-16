@@ -277,7 +277,7 @@ function renderPage(scroll=false,m46Selection){
   const launch=app.querySelector('[data-action=pick-garment]');if(launch)queueMicrotask(()=>{if(launch.isConnected)launch.click();});
  }
  if(m17){const rail=app.querySelector('.m17-timeline');const selected=rail?.querySelector('.m17-tick.active');if(selected&&selected.offsetTop+selected.offsetHeight>rail.clientHeight)rail.scrollTop=Math.max(0,selected.offsetTop-47);}
- if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});}}
+ if(scroll){scrollTo(0,0);const target=document.getElementById(context.url.hash.slice(1));if(target){if(target.tagName==='DETAILS')target.open=true;const group=m20?target.closest('.m20-members'):null;if(group){group.open=true;target.querySelector('a[href]')?.focus({preventScroll:true});}target.scrollIntoView({block:'start'});}}
 
 }
 function loadHomePending(current,node){

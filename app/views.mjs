@@ -559,11 +559,24 @@ function bookshelf({url:u,canEdit}){
 }
 
 const bookRowId=id=>'book-row-'+encodeURIComponent(id);
+const managedMemberId=(set,member)=>'book-managed-member-'+encodeURIComponent(set)+'~'+encodeURIComponent(member);
+function managedMemberReturn(q,member){
+ if(bookListOrigin(q)!=='books'||q.getAll('managedSet').length!==1)return '';
+ const set=q.get('managedSet'),fallback=booksURL('/books',q,{batch:''});
+ if(!member||!/^[-A-Za-z0-9_]{1,100}$/.test(set||''))return fallback;
+ const all=[...list('books'),...list('books',{archive:true})];
+ const {rows,members}=groupBookRows(managedBookQuery(all,q).matches,all);
+ if(!members.get(set)?.some(x=>x.linked?.id===member.id&&!x.linked.archived))return fallback;
+ const index=rows.findIndex(b=>b.id===set&&b.format==='set');
+ if(index<0)return fallback;
+ const page=Math.floor(index/6)+1;
+ return booksURL('/books',q,{batch:'',page:page>1?page:''})+'#'+managedMemberId(set,member.id);
+}
 function bookList({url:u,canEdit=true}){
  const q=u.searchParams,all=[...list('books'),...list('books',{archive:true})];
  const results=managedBookQuery(all,q),{rows,members,singles}=groupBookRows(results.matches,all);
  const {items,page,pages}=bookPage(rows,q),multi=canEdit&&q.get('batch')==='1';
- const href=(o={})=>booksURL('/books',q,o),detail=b=>booksURL(bookURL(b),q,{from:true,batch:'',page:page===1?'':page});
+ const href=(o={})=>booksURL('/books',q,o),detail=(b,managedSet='')=>booksURL(bookURL(b),q,{from:true,batch:'',page:page===1?'':page,managedSet});
  const tabs=[['全部',{}],['未读',{readingStatus:'未读'}],['常读',{readingStatus:'常读'}],['借出',{inventoryStatus:'借出'}],['暂收起',{inventoryStatus:'暂收起'}]];
  const selected=results.reading||results.inventory||'全部';
  const hiddenStock=results.inventory&&(results.reading||!tabs.some(([label])=>label===results.inventory));
@@ -572,7 +585,7 @@ function bookList({url:u,canEdit=true}){
  <div class="m20-head">${btn(icon('back')+'<span class="visuallyhidden">回书架</span>',booksURL('/bookshelf',q),'m20-back')}<h1>图书管理</h1>${canEdit?btn(multi?'完成':'多选',href({batch:multi?'':'1'}),'primary m20-toggle'):'<span></span>'}</div>`;
  const stat=(state,mode)=>`<span class="m20-stat">${mode==='read'?icon('book-open'):'<span aria-hidden="true">⌂</span>'}${mode==='read'?'阅读':'库存'}：<b data-state="${tx(state||'未标记')}">${tx(state||'未标记')}</b></span>`;
  const memberRows=b=>(members.get(b.id)||[]).map(x=>x.linked?
-   `<li>${x.linked.archived?`<span>${tx(x.name)}</span>`:`<a href="${tx(detail(x.linked))}">${tx(x.name)}</a>`}<small>${bookInventory(x.linked)}</small></li>`:
+   `<li id="${tx(managedMemberId(b.id,x.linked.id))}">${x.linked.archived?`<span>${tx(x.name)}</span>`:`<a href="${tx(detail(x.linked,b.id))}">${tx(x.name)}</a>`}<small>${bookInventory(x.linked)}</small></li>`:
    `<li><span>${tx(x.name)}</span><small>仅册目，未登记副本</small></li>`).join('');
  const cards=items.map((b,i)=>{
   const set=b.format==='set',status=bookInventory(b),cover=shelfCover(b,false,i),children=members.get(b.id)||[],sub=`<span class="m20-set-tag">套装${b.setCount?' · '+tx(b.setCount)+' 册':''}</span>`;
@@ -722,7 +735,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const originIndex=originSet?.format==='set'&&originSet.members?.findIndex(m=>m?.bookId===id);
  const setBack=Number.isInteger(originIndex)&&originIndex>=0?setOrigin(u,originSet.id,canEdit&&q.get('setMode')==='edit'?'edit':'')+'#'+setMemberRowId(id):'';
  const fromAssets=canExport?assetBack(q):'';
- const back=fromAssets||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
+ const back=fromAssets||archiveSetMemberBack(q,b)||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(q.get('from')==='archive'?archiveBack(q,b,'books'):checkBack(u))||(setBack||managedMemberReturn(q,b)|| (q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf'));
  const mast=(right='')=>`<header class="m24-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':'返回'}">${icon('back')}</a><h1>图书详情</h1>${media('brand/wordmark-zh-light.svg','m24-brand')}${right||'<span></span>'}</header>`;
  if(!b)return mast()+blank('这本图书不在书架中',btn('回图书管理',booksURL('/books',q)));
  if(b.format==='set')return bookSet({id,url:u,canEdit,canExport});
@@ -764,7 +777,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
  <div class="m24-reactions"><p>${media('decorations/m24-reading-child-original.webp')}<span>孩子最近喜好</span><b>${reactionDay?tx(reaction.moods.join('、'))+' · <time datetime="'+tx(reaction.date)+'">'+tx(reactionDay)+'</time>':reading.length?'暂未记录喜好':'未读'}</b></p>
  <p>${media('decorations/m24-reading-chat-original.webp')}<span>家长评价</span><strong>${parent?tx(parent.parentReview):'暂未记录'}</strong></p></div></section>
- <div class="m24-quick"><a href="${tx(history)}">${icon('book-open')}<b> ${isbn?'同版阅读历史':'阅读历史'}</b>${arrow}</a><a href="${growth.length===1?'/growth/nodes/'+encodeURIComponent(growth[0]):'/growth'}">${media('decorations/decoration-sprout.svg')}<b>相关成长主题</b>${arrow}</a></div>`+
+ <div class="m24-quick"><a href="${tx(history)}">${icon('book-open')}<b> ${isbn?'同版阅读历史':'阅读历史'}</b>${arrow}</a><a href="${tx(growth.length===1?growthNode(observationTheme(growth[0]).tag,observationTheme(growth[0]).observationFocus):'/growth')}">${media('decorations/decoration-sprout.svg')}<b>相关成长主题</b>${arrow}</a></div>`+
  fold('目录与来源 · '+(b.demo?'演示资料':source&&!unverifiedLink?'已登记':'待核实'),'book-set',
  `<p>${tx([b.publisher,b.translator,b.language,b.isbn&&'ISBN '+b.isbn].filter(Boolean).join(' · ')||'书目信息待补')}</p>
  <p>来源：${tx(source||'未登记，书目信息尚未核实')}${sourceLink}</p>${unverifiedLink&&declaredSource?`<p class="muted">原来源备注：${tx(declaredSource)}</p>`:''}${b.summary?`<p>${tx(b.summary)}</p>`:''}

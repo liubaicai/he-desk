@@ -323,6 +323,9 @@ export function booksURL(path,p,opts={}){
  if(path==='/bookshelf'){out.delete('batch');if(out.get('inventoryStatus')==='曾经持有')out.delete('inventoryStatus');}
  const from=opts.from===true?'books':opts.from;
  if(['books','shelf','shelf-next'].includes(from))out.set('from',from);
+ const managed=Object.hasOwn(opts,'managedSet')?opts.managedSet:p.getAll('managedSet').length===1?p.get('managedSet'):'';
+ if(from==='books'&&/^\/books\/[-A-Za-z0-9_]{1,100}(?:\/edit)?$/.test(path)&&/^[-A-Za-z0-9_]{1,100}$/.test(managed||''))
+  out.set('managedSet',managed);
  return path+(out.size?'?'+out.toString():'');
 }
 export function bookShelfReturn(p,id,{anchor=true}={}){
