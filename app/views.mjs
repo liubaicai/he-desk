@@ -821,6 +821,9 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  else if(fromReading)bookPriceContext.set('purchaseBookList',readingCoverOriginParams(q));
  const purchaseHref=purchase&&(fromPurchase?.id===purchase.id?fromPurchase.href:purchaseDetailURL(purchase.id,!b.archived?bookPriceContext:undefined));
  const set=books.filter(x=>x.format==='set'&&Array.isArray(x.members)&&x.members.some(m=>m?.bookId===id));
+ const missingOrderSet=set.find(x=>x.id===originSet?.id)||set.find(x=>!x.archived)||set[0];
+ const missingOrderHref=missingOrderSet?'/book-sets/'+encodeURIComponent(missingOrderSet.id)+(!b.archived&&!missingOrderSet.archived&&missingOrderSet.id!==originSet?.id?
+  '?'+new URLSearchParams({setPriceFrom:booksURL('/books/'+key,q,{batch:'',from:bookListOrigin(q)})}):''):'';
  const price=setPurchase?'套装购买 · 不单独计账':purchase?linePayment(purchase,'books',id,n=>'¥'+(n/100).toFixed(2)):'价格待补';
  const growth=[...new Set([b.tag,...reading.map(x=>readingGrowthTheme(x,booksById.get(x.bookId)))].filter(x=>observationTheme(x)))];
  const catalog=b.editionId?one('editions',b.editionId):null;
@@ -839,7 +842,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  <div class="m24-meta"><h2>${tx(b.name)}</h2><p>${tx([b.edition||b.medium,b.author].filter(Boolean).join(' · ')||'版本与作者待补')}</p>
  ${growth.length?`<div class="m24-tags">${growth.map(tag=>{const chosen=observationTheme(tag);return '<a href="'+tx(growthNode(chosen.tag,chosen.observationFocus))+'">'+growthIcon(chosen.tag)+tx(tag)+'</a>';}).join('')}</div>`:''}
  <div class="m24-stock"><p><span class="m24-stock-mark" aria-hidden="true"></span>${tx([stock,b.position&&(stock==='在家'?b.position:'原存放 '+b.position)].filter(Boolean).join(' · '))}</p>
- ${purchase?`<a href="${tx(purchaseHref)}" aria-label="${setPurchase?'查看套装的购买详情':'查看这册的购买详情'}，${tx(price)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span><strong>${tx(price)}</strong></a>`:set.length?`<a href="/book-sets/${encodeURIComponent(set[0].id)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span>整套购买 · 到套装主记录补充</a>`:`<p><span class="m24-stock-mark is-price" aria-hidden="true"></span>${price}</p>`}</div></div></section>
+ ${purchase?`<a href="${tx(purchaseHref)}" aria-label="${setPurchase?'查看套装的购买详情':'查看这册的购买详情'}，${tx(price)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span><strong>${tx(price)}</strong></a>`:missingOrderHref?`<a href="${tx(missingOrderHref)}"><span class="m24-stock-mark is-price" aria-hidden="true"></span>整套购买 · 到套装主记录补充</a>`:`<p><span class="m24-stock-mark is-price" aria-hidden="true"></span>${price}</p>`}</div></div></section>
  <section class="m24-reading"><h2>${media('decorations/m24-reading-book-original.webp')}已经一起读了 <strong>${reading.length}</strong> 次</h2>
  ${readingScope?`<p class="m24-reading-scope" data-m24-reading-scope>同版共读汇总 · 含${tx(readingScope)}。</p>`:''}
  ${unverified?`<small>含这册 ${unverified} 条未记录版本的共读</small>`:''}
@@ -1122,11 +1125,22 @@ function bookSetCheckReturn(q,canEdit){
  const archivedCopy=origin.copy&&historicalBook(origin.copy);
  return path+'#'+(archivedCopy?setMemberRowId(origin.copy):namedSetMemberRowId(matches[0].i));
 }
+function setPriceMemberReturn(q,set){
+ const tokens=q.getAll('setPriceFrom'),token=tokens[0];
+ if(!set||set.archived||set.format!=='set'||tokens.length!==1||token.length>900)return '';
+ const match=/^\/books\/([-A-Za-z0-9_]{1,100})(?:\?|$)/.exec(token),copy=match&&one('books',match[1]);
+ if(!copy||copy.archived||copy.format==='set'||!Array.isArray(set.members)||!set.members.some(m=>m?.bookId===copy.id))return '';
+ const clean=localBookReturn(token,copy.id);
+ if(!clean)return '';
+ const params=new URL(clean,'https://local.invalid').searchParams;
+ return booksURL('/books/'+encodeURIComponent(copy.id),params,{batch:'',from:bookListOrigin(params)});
+}
 function setOrigin(u,id,mode='',slot=''){
  const src=u.searchParams;
  const out=new URL(booksURL('/book-sets/'+encodeURIComponent(id),src,{batch:'',from:bookListOrigin(src)}),u.origin);
  if(mode)out.searchParams.set('mode',mode);
  if(slot)out.searchParams.set('slot',slot);
+ const priceMember=setPriceMemberReturn(src,one('books',id));if(priceMember)out.searchParams.set('setPriceFrom',priceMember);
  const fromAssets=assetBack(src);if(fromAssets)out.searchParams.set('assetFrom',fromAssets);
  const fromBackfill=backfillInventoryParams(u);
  if(fromBackfill)for(const [key,value] of fromBackfill)out.searchParams.set(key,value);
@@ -1140,10 +1154,11 @@ function setOrigin(u,id,mode='',slot=''){
 function bookSet({id,url:u,canEdit=true,canExport}){
  const q=u.searchParams,archive=q.get('from')==='archive',b=archive?historicalBook(id):one('books',id),fromAssets=canExport?assetBack(q):'',fromBackfill=canEdit&&b&&!b.archived?backfillInventoryReturn(u,'books',id):'';
  const fromPurchase=canEdit&&b&&!b.archived?purchaseInventoryContext(u,'books',id):null;
- const back=fromAssets||fromPurchase?.href||fromBackfill||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
+ const priceMember=setPriceMemberReturn(q,b);
+ const back=fromAssets||fromPurchase?.href||fromBackfill||priceMember||wishlistBookReturn(q,b)||catalogCopyReturn(q,b)||(archive?archiveBack(q,b,'books'):checkBack(u))||(q.get('from')==='books'?booksURL('/books',q,{batch:''})+(b?'#'+bookRowId(id):''):bookShelfReturn(q,b?.id)||'/bookshelf');
  if(b?.archived)canEdit=false;
  const edit=canEdit&&q.get('mode')==='edit',href=(m='',n='')=>setOrigin(u,id,m,n);
- const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
+ const mast=(action='')=>`<header class="m25-head"><a href="${tx(back)}" aria-label="${fromAssets?'返回照片与模型资产':fromPurchase?'返回购买详情':fromBackfill?'返回待补记录':priceMember?'返回单册详情':'返回'}">${icon('back')}</a><h1>套装详情</h1>${media('decorations/m25-set-vine-original.webp','m25-leaf')}${action}</header>`;
  if(!b||b.format!=='set')return mast()+blank('未找到这个套装',btn('回图书管理',back));
  const members=Array.isArray(b.members)?b.members:[],rev=b._rev??(b.demo?0:1);
  const total=/^\d{1,3}$/.test(String(b.setCount))&&Number(b.setCount)>0?Number(b.setCount):null;
