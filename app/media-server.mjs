@@ -167,9 +167,12 @@ export function mediaAPI(db,{family,all,put,get,delay=180,timer=setTimeout}){
   }
   if(p==='/api/media'&&req.method==='POST'){
    requireWrite(a);
+   const expected=req.headers['x-he-record-scope'];
+   const matchesScope=v=>expected==null||!family.local&&expected===JSON.stringify([v.actor,v.scope.slice(0,-1),v.role]);
+   if(!matchesScope(a))throw error(403,'登录账号、小屋或角色已变化，请回到原小屋再上传。');
    if(req.headers['content-type']!=='application/octet-stream')throw error(415,'请上传原图与预览');
    const b=await packageBytes(req),fresh=account(req);
-   requireWrite(fresh);if(fresh.scope!==s||fresh.actor!==a.actor)throw error(403,'家庭访问权限已改变');
+   requireWrite(fresh);if(fresh.scope!==s||fresh.actor!==a.actor||!matchesScope(fresh))throw error(403,'家庭访问权限已改变');
    const total=q('SELECT coalesce(sum(length(original)+length(preview)),0) AS n FROM media WHERE scope=?').get(s).n;
    const sha=digest(b.source);
    const saved=q('SELECT id FROM media WHERE scope=? AND creator=? AND sha=?').get(s,a.actor,sha);

@@ -16,9 +16,9 @@ export async function info(path,data,signal,headers){
  const r=await fetch('/api/'+path,data===undefined?{signal,headers}:{method:'POST',signal,headers:{'content-type':'application/json',...headers},body:JSON.stringify(data)});
  const x=await r.json();if(!r.ok)throw Object.assign(Error(x.error),{status:r.status});return x;
 }
-export async function storeImage(source,preview){
+export async function storeImage(source,preview,scope){
  const head=new DataView(new ArrayBuffer(4));head.setUint32(0,preview.size);
- const r=await fetch('/api/media',{method:'POST',body:new Blob([head.buffer,preview,source],{type:'application/octet-stream'})});
+ const r=await fetch('/api/media',{method:'POST',...(scope?{headers:{'x-he-record-scope':scope}}:{}),body:new Blob([head.buffer,preview,source],{type:'application/octet-stream'})});
  const x=await r.json();if(!r.ok)throw Error(x.error);return x.preview;
 }
 const cover=(url,alt='')=>pic(url)?`<img src="${pic(url)}" alt="${tx(alt)}" loading="lazy">`:'';

@@ -864,7 +864,7 @@ async function saveObservation(f){
  observationStatus(picked&&input.removePhoto!=='yes'?'正在保存私有照片和观察…':'正在保存观察…');
  try{
   let photo=input.removePhoto==='yes'?'':prev?.photo||'';
-  if(picked&&input.removePhoto!=='yes'){picked.saved||=await storeImage(picked.source,picked.preview);photo=picked.saved;}
+  if(picked&&input.removePhoto!=='yes'){picked.saved||=await storeImage(picked.source,picked.preview,householdReadScope(session));photo=picked.saved;}
   if(!active())return;
   const next={...prev,id:recordId,_rev:Number(f.dataset.revision),name,date:input.date,...theme,evidence:input.evidence,notes,photo,
    ...(!prev?{childId:state.settings.childId||'home'}:{})};
@@ -2991,8 +2991,9 @@ async function draft(kind,extra={},step='review'){
    if(!d&&!savedRetake){
     for(const [key,p] of snapshot){
      try{
-      const saved=p.saved||await storeImage(p.source,p.preview);
-      if(current!==context)return;
+      if(!active())return;
+      const saved=p.saved||await storeImage(p.source,p.preview,householdReadScope(session));
+      if(!active())return;
       p.saved=prepared[key]=saved;
      }catch(e){
       if(current!==context)return;
