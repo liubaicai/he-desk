@@ -437,7 +437,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  };
  const neutral=(label,name,options,value,empty='待确认')=>select(label,name,[['',empty],...options,...(value&&!options.includes(value)?[[value,value+'（原值）']]:[])],value||'');
  const line=(glyph,input,extra='')=>`<div class="m11-row ${extra}">${editorGlyph(glyph)}${input}</div>`;
- const section=(title,sub,glyph,body,open=false)=>`<details class="m11-fold" ${open?'open':''}><summary>${editorGlyph(glyph)}<span>${title}${sub?` <small>· ${tx(sub)}</small>`:''}</span>${icon('chevron-down')}</summary><div class="m11-section">${body}</div></details>`;
+ const section=(title,sub,glyph,body,open=false,anchor='')=>`<details class="m11-fold"${anchor?' id="'+anchor+'"':''} ${open?'open':''}><summary>${editorGlyph(glyph)}<span>${title}${sub?` <small>· ${tx(sub)}</small>`:''}</span>${icon('chevron-down')}</summary><div class="m11-section">${body}</div></details>`;
  const measurements=['lengthCm','chestCm','sleeveCm'];
  const linked=purchased?[linePayment(purchased,'garments',id,yuan),purchased.date||'日期待补'].join(' · '):row.price!=null?'价格备注 '+yuan(row.price)+' · 未计账':'尚未记账，衣物可以先确认入库。';
  const purchasePanel=`<p>${tx(linked)}</p>${purchased?'':field('价格备注（元，不计入账本）','cost',row.price==null?'':row.price/100,'number','min="0" step="0.01"')}`
@@ -457,7 +457,7 @@ function garmentEdit({id,url:u,canEdit,editor}){
  line('ruler',field('尺码','size',row.size,'text','placeholder="可留空"'))+
  line('stem',neutral('季节','season',seasons,row.season))+
  line('cloth',field('材质','material',row.material,'text','placeholder="未知，可留空"')+`<span class="m11-unconfirmed"${String(row.material||'').trim()?' hidden':''}>待确认</span>`,'m11-material')+
- `<details class="m11-fit"><summary>${captureIcon('shirt')}<span>合身与洗护摘要</span><b data-m11-fit>${tx(fitLabel+' · '+careLabel)}</b>${media('decorations/m11-laundry-original.webp','m11-laundry-art')}${icon('chevron-down')}</summary><div class="m11-fit-inputs">${neutral('合身','fit',fit,row.fit,'合身待确认')}${neutral('洗护状态','care',care,row.care,'洗护待确认')}${neutral('厚薄','weight',['薄','适中','厚'],row.weight)}</div></details>`,true)}
+ `<details class="m11-fit" id="m11-wear-check"${['#m11-wear-check','#m11-basic-check'].includes(u.hash)?' open':''}><summary>${captureIcon('shirt')}<span>合身与洗护摘要</span><b data-m11-fit>${tx(fitLabel+' · '+careLabel)}</b>${media('decorations/m11-laundry-original.webp','m11-laundry-art')}${icon('chevron-down')}</summary><div class="m11-fit-inputs">${neutral('合身','fit',fit,row.fit,'合身待确认')}${neutral('洗护状态','care',care,row.care,'洗护待确认')}${neutral('厚薄','weight',['薄','适中','厚'],row.weight)}</div></details>`,true,'m11-basic-check')}
  ${section('实测尺寸',measurements.some(k=>row[k]!=null&&row[k]!=='')?'已填写':'选填','ruler',measurements.map((k,i)=>field(['衣长（厘米）','胸宽（厘米）','袖长（厘米）'][i],k,row[k]??'','number','min="1" max="200" step="0.1"')).join(''))}
  ${section('购买信息',purchased?linePayment(purchased,'garments',id,yuan):'价格未知','cart',purchasePanel)}
  ${section('照片与图案','','album',field('图案','pattern',row.pattern)+area('备注','notes',row.notes)+`<div class="actions"><a class="btn tiny m11-secondary" data-editor-retake href="${tx(cameraURL(e.photo&&!e.back?'back':'photo'))}">补拍正背面或标签</a><a class="btn tiny" data-editor-retake href="${tx(cameraURL('label'))}">${e.label?'查看或更换标签':'补拍标签'}</a>${typeof e.label==='string'&&e.label.startsWith('/api/media/')?control('本机读尺码','m11-read-label','','tiny m11-secondary m11-label-trigger'):''}</div>`)}
@@ -567,12 +567,17 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  const cost=`<span class="m12-payment">${purchase&&!purchase.gift&&isCents(itemAmount)?'实付 ':''}<strong>${tx(payment)}</strong>${dateText?` · <time datetime="${tx(paidDate)}">${tx(dateText)}</time>`:paidDate?' · 日期待核对':''}${needsEntry?'<small class="m12-price-entry">登记</small>':''}</span>`;
  const purchaseRow=purchase||canEdit?`<a class="m12-row m12-purchase" href="${tx(linked)}"${needsEntry?' aria-label="登记「'+tx(g.name)+'」的购买，尚未记账"':''}>${glyph('cart')}<b>购买摘要</b>${cost}</a>`:`<div class="m12-row m12-purchase">${glyph('cart')}<b>购买摘要</b>${cost}</div>`;
  const row=(art,name,href,num)=>`<a class="m12-row" href="${tx(href)}">${art}<b>${name}</b><span class="m12-num">${num}</span>${arrow}</a>`;
+ const categorized=!!garmentSlot(g),reason=[!categorized?'类别待确认':'',wearReason(g)].filter(Boolean).join(' · ');
+ const tryActions=g.lifecycle&&g.lifecycle!=='在用'?
+  garmentDisposition(g)?btn('在收藏箱查看','/archive?type=garments&reason='+garmentDisposition(g)+'#'+archiveRowId('garments',id),'primary'):'<p>这件衣物已退出在用库存，不参与试穿和搭配。</p>':
+  !tryOnWearable(g)?`<div class="m12-try-check"><p><b>暂不能用于试穿和搭配</b><span>${tx(reason)}</span></p>${canEdit?btn('核对衣物状态',wardrobeOriginURL(path+'/edit',p,{side:back?'back':''})+(categorized?'#m11-wear-check':'#m11-basic-check'),'m12-check-status'):''}</div>`:
+  btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded,'primary')+(canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?'+new URLSearchParams({garmentId:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})})):'');
  return title+
  `<section class="m12-hero"><div class="m12-props" aria-hidden="true">${media('decorations/m12-cabinet-original.webp','m12-cabinet-art')}${media('decorations/m12-basket-original.webp','m12-basket-art')}</div>
  <div class="m12-product">${photo}</div><div class="m12-ident"><h2>${tx(g.name)}</h2><div class="m12-toggle"><a href="${tx(detail(false))}" ${back?'':'aria-current="true"'}>正面</a><a href="${tx(detail(true))}" ${back?'aria-current="true"':''}>背面</a></div>${picture?'<span class="m12-photo-hint">点按照片放大</span>':''}${g.lifecycle&&g.lifecycle!=='在用'?`<small>${tx(g.lifecycle)}</small>`:''}</div></section>
  ${metrics}
  <section class="m12-care"><span class="m12-washer" aria-hidden="true"></span><div><small>洗护状态</small><strong class="${g.care==='可穿'?'clean':''}">${tx(g.care||'待确认')}</strong></div>${canEdit?control('改为'+nextCare+' '+arrow,'set-care',id+':'+nextCare,'m12-care-change'):''}</section>
- <a class="m12-model" href="${tx(modelLink.pathname+modelLink.search)}">${glyph('cube')}<span><b>${ready?'3D衣物已就绪':model?'3D模板可预览':'3D衣物验收'}</b><small>${ready?'已启用 · '+tx(g.modelVersion.tag):model?'模板示意，不是照片建模':'当前可用二维预览'}</small></span>${media('decorations/prop-wood-pedestal.webp','m12-podium')}${arrow}</a>
+ <a class="m12-model" href="${tx(modelLink.pathname+modelLink.search)}">${glyph('cube')}<span><b>${ready?'3D衣物已就绪':model?'3D模板可预览':'3D衣物验收'}</b><small>${ready?'已启用 · '+tx(g.modelVersion.tag):model?'模板示意，不是照片建模':tryOnWearable(g)?'当前可用二维预览':'不改变衣物的可穿状态'}</small></span>${media('decorations/prop-wood-pedestal.webp','m12-podium')}${arrow}</a>
  ${purchaseRow}<section class="m12-relations">
  ${row(glyph('info'),'穿着记录',wearPath({garment:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})}),logs.length+'次')}
  ${row(captureIcon('shirt'),'所属搭配','/outfits?'+new URLSearchParams({garmentId:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})}),outfits.length+'套')}
@@ -580,7 +585,7 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  <p>${tx([g.category||'类别待确认',g.fitCheckedAt&&'上次核实 '+g.fitCheckedAt,g.notes].filter(Boolean).join(' · '))}</p>
  ${canEdit?`<div class="actions">${control('修改洗护','care',id,'tiny')}${control('变更去向','m12-status',id,'tiny')}${control('归档衣物','archive','garments:'+id,'tiny')}${(!g.lifecycle||g.lifecycle==='在用')?control('复制资料录入下一件','m12-copy-garment',id,'tiny'):''}${control('删除衣物','delete','garments:'+id,'danger tiny')}${g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')?control('核对 3D 素材','media-template',id,'tiny'):btn('补拍'+(g.photo?'背面':'正面'),captureURL(p,{update:id,slot:g.photo?'back':'photo'}),'tiny')}</div>`:''}
  </div></details></section>
- <div class="m12-actions">${g.lifecycle&&g.lifecycle!=='在用'?(garmentDisposition(g)?btn('在收藏箱查看','/archive?type=garments&reason='+garmentDisposition(g)+'#'+archiveRowId('garments',id),'primary'):'<p>这件衣物已退出在用库存，不参与试穿和搭配。</p>'):btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded,'primary')+(canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?'+new URLSearchParams({garmentId:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})})):'')}</div>${demo()?'<p class="m12-caption">M12 · 演示数据</p>':''}`;
+ <div class="m12-actions">${tryActions}</div>${demo()?'<p class="m12-caption">M12 · 演示数据</p>':''}`;
 }
 
 const shelfScan='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M3 12h18"/></svg>';
@@ -3061,9 +3066,8 @@ function avatarSettings({url,canEdit,canExport=false}){
  return header+
  '<section class="m40-hero"><div class="m40-hero-title"><h2>通用卡通角色</h2><span>当前使用</span></div>'+
  (mismatchVersion?note(status):stageControls(samples,{mode:'avatar',illustration:true}))+'</section>'+
- '<section class="m40-versions"><h2>版本选择</h2><a href="'+tx(versionHref)+'"><strong>当前通用角色</strong><small>'+tx(baseRevision)+'</small><span>当前</span></a><p>暂无可切换的宝宝历史模型。</p></section>'+
+ '<section class="m40-versions"><h2>版本选择</h2><a href="'+tx(versionHref)+'"><strong>当前通用角色</strong><small>'+tx(baseRevision)+'</small><span>当前</span></a><p>本版使用这个固定底模，不新增或导入自定义宝宝模型。</p></section>'+
  '<details class="m40-fold"><summary>'+icon('settings')+'<span>发型与肤色<small>当前内置角色的外观固定</small></span>'+icon('chevron-down')+'</summary><p>暂不提供发型和肤色修改，不会影响现有衣物的模型版本。</p></details>'+
- '<details class="m40-fold"><summary>'+icon('stage')+'<span>导入预制模型<small>已有衣物继续使用原骨架</small></span>'+icon('chevron-down')+'</summary><p>暂无可导入的兼容宝宝模型，独立候选不进入版本列表。</p></details>'+
  '<details class="m40-fold"><summary>'+icon('camera')+'<span>参考照片个性化<small>需单独授权</small></span>'+icon('chevron-down')+'</summary><p>这项功能尚未开放，不会读取或上传孩子的照片。</p></details>'+
  '<div class="m40-status">'+tx(status)+'</div><div class="m40-warning">更新体型后，衣物需重新适配。</div>'+
  btn('去试穿查看当前版本','/try-on?avatarVersionId='+encodeURIComponent(baseRevision),'primary m40-use');
