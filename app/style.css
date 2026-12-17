@@ -1327,6 +1327,9 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m22-draft-cover span{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:24px;background:#d6e7eb;color:#2b6177;font-size:clamp(12px,3.55vw,16px);font-weight:820}
 .m22-draft-cover span img{width:16px;height:16px}
 .m22-draft-cover>img{width:min(28%,110px);height:clamp(65px,21vw,96px);object-fit:contain}
+.m22-draft-cover>.m22-draft-unavailable{display:grid;place-items:center;min-height:clamp(65px,21vw,96px);width:min(36%,126px);border-radius:7px;background:#f3e4d2;color:#72594e;text-align:center;padding:4px}
+.m22-m23-cover-error small{font-size:clamp(11px,3.3vw,14px);padding-inline:3px;overflow-wrap:anywhere}
+
 .m22-isbn-note{color:#295c70;font-size:12px;margin:0 4px;overflow-wrap:anywhere}
 .m22-main .book-choice{position:relative;background:#fff9f2;border:1px solid #efddcc;border-radius:18px;margin:0 2px;padding:9px 10px;box-shadow:0 3px 7px #683b2723}
 .m22-main .book-choice.selected{background:#fff5ef;border:2px solid #e8a4a3;box-shadow:inset 0 0 0 1px #f1c4bc,0 3px 7px #683b2733;padding:8px 9px}
@@ -2095,7 +2098,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 .m36-more{padding:7px 9px}.m36-more summary{display:grid;grid-template-columns:20px minmax(0,1fr) 16px;align-items:center;min-height:44px;gap:5px;font-weight:830;cursor:pointer;list-style:none}
 .m36-more summary::-webkit-details-marker{display:none}.m36-more[open] summary img{transform:rotate(180deg)}.m36-more summary img{width:16px;height:16px}
 .m36-more>div{padding:5px 9px 6px;border-radius:9px;background:#f9eee4;color:#6f584c}.m36-more p{font-size:12px;margin:1px 0 0;line-height:1.38}
-.m36-more .m36-order-delete{border:none;background:none;color:#a6392e;padding:1px 0;min-height:31px;font-size:14px}
+.m36-more .m36-order-delete{border:none;background:none;color:#a6392e;padding:1px 0;min-height:44px;margin-block-start:9px;font-size:14px}
 .m36-alert,.m36-empty,.m36-panel [data-m36-panel-status]{background:#fff3e8;color:#804e38;padding:6px 9px;border-radius:9px;font-size:13px;margin:0}
 .m36-panel [data-m36-reload="refund"]{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px;color:#295970;text-decoration:underline;white-space:nowrap}
 .m36-main [hidden]{display:none!important}

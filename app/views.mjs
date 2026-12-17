@@ -1148,7 +1148,7 @@ function matches({id,url:u,canEdit=true}){
  };
  const cards=options.map(makeCard).join(''),other=hits.filter(x=>!x.selectable),clues=other.map((x,i)=>makeCard(x,options.length+i)).join('');
  return header+`<p class="m22-note">ⓘ ${d.editionNeedsReview?'旧版资料待复核，请对照手中这本书。':'请对照手中的书，不会自动入库。'}</p>`+
- (d.photo?`<section class="m22-draft-cover"><span>${icon('camera')} ${tx(coverKind)}</span>${img(d.photo,'草稿封面')}</section>`:'')+
+ (d.photo?`<section class="m22-draft-cover"><span>${icon('camera')} ${tx(coverKind)}</span>${img(d.photo,'草稿封面','m22-draft-photo')}</section>`:'')+
  (q.verified?`<p class="m22-isbn-note">已核验 ISBN：${tx(q.verified)}。只可选用同版。</p>`:q.isbn?`<p class="m22-isbn-note">查询 ISBN：${tx(q.isbn)}。请与实物核对。</p>`:'')+
  (conflictingSearch?'<p class="m22-isbn-note" data-m22-search-conflict>未采用搜索的 ISBN '+tx(searchISBN)+'；仍以已核验 ISBN 为准。要更正实物 ISBN，请选「都不是，手动录入」。</p>':'')+
  (ambiguous&&!h?'<p class="m22-isbn-note" data-m22-ambiguous>仅凭书名无法确认是哪一版，请按你手里的书选择。</p>':'')+
