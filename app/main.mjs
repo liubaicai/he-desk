@@ -16,7 +16,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,purchaseHistoryReceipt,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,readingHistoryReceipt,probeReadingDeletion,probeWearDeletion,wearHistoryReceipt,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,purchaseHistoryReceipt,refundHistoryReceipt,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,readingHistoryReceipt,probeReadingDeletion,probeWearDeletion,wearHistoryReceipt,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -615,6 +615,7 @@ window.addEventListener('popstate',event=>{
  const readingForm=context?.page?.id==='M30'&&app.querySelector('form[data-form=reading]');
  const wearForm=context?.page?.id==='M17'&&app.querySelector('form[data-form=wear]');
  const purchaseForm=context?.page?.id==='M35'&&app.querySelector('#m35-editor');
+ const refundPage=context?.page?.id==='M36'&&context.url.searchParams.get('panel')==='refund-new';
  const weatherForm=context?.page?.id==='M18'&&app.querySelector('form[data-form=weather]');
  const photoCapturePage=context?.page?.id==='M21'&&camera.kind==='books'||context?.page?.id==='M10'&&camera.kind==='garments';
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
@@ -656,6 +657,9 @@ window.addEventListener('popstate',event=>{
  }else if(purchaseForm&&next.url.href!==context.url.href){
   const snapshot=keepPurchaseHistory(purchaseForm);
   historyEditorMemory=snapshot?historyValues('purchase',snapshot):null;
+ }else if(refundPage&&next.url.href!==context.url.href){
+  const snapshot=keepRefundHistory();
+  historyEditorMemory=snapshot?historyValues('refund',snapshot):null;
  }else if(weatherForm&&next.url.href!==context.url.href){
   const snapshot=!explicit&&keepWeatherHistory(weatherForm);
   historyEditorMemory=snapshot?historyValues('weather',snapshot):null;
@@ -672,7 +676,7 @@ window.addEventListener('popstate',event=>{
   if(['M10','M21'].includes(next.page?.id))photoCaptureReturn=captureHeld.values;
  }
  const held=historyEditorMemory;
- let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,purchaseReturn,weatherReturn;
+ let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,purchaseReturn,refundReturn,weatherReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -685,6 +689,7 @@ window.addEventListener('popstate',event=>{
   if(held.kind==='reading'&&next.page?.id==='M30')readingReturn=held.values;
   if(held.kind==='wear'&&next.page?.id==='M17')wearReturn=held.values;
   if(held.kind==='purchase'&&next.page?.id==='M35')purchaseReturn=held.values;
+  if(held.kind==='refund'&&next.page?.id==='M36'&&held.values.id===next.id)refundReturn=held.values;
   if(held.kind==='weather'&&next.page?.id==='M18')weatherReturn=held.values;
   if(held.kind==='outfit'&&next.page?.id==='M15'&&held.values.key===editorKey(next)){
    const latest=next.id?one('outfits',next.id):null;
@@ -711,6 +716,8 @@ window.addEventListener('popstate',event=>{
   restoreWearHistory(wearReturn);
  if(purchaseReturn&&context?.page?.id==='M35'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restorePurchaseHistory(purchaseReturn);
+ if(refundReturn&&context?.page?.id==='M36'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreRefundHistory(refundReturn);
  if(weatherReturn&&context?.page?.id==='M18'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreWeatherHistory(weatherReturn);
  if(photoCaptureReturn&&['M10','M21'].includes(context?.page?.id)&&context.url.href===captureHeld.href&&captureHeld.session===userFlow.session&&captureHeld.scope===tabScope())
@@ -2399,7 +2406,8 @@ function mayLeaveObservationPage(){
  return !dirty||confirm('观察还有未保存的内容或照片，要离开这页吗？');
 }
 function mayLeaveRefundPage(link){
- if(context.page?.id!=='M36'||link.hasAttribute('data-m36-reload'))return true;
+ if(context.page?.id!=='M36'||link.hasAttribute('data-m36-reload')||
+    context.m36HistoryReceipt&&link.matches('[data-m36-history-found],[data-m36-history-latest]'))return true;
  const form=app.querySelector('form[data-form=refund]');
  if(!form)return true;
  if(form.dataset.saving||form.dataset.refreshing){pop('正在处理这笔退款，请等结果。');return false;}
@@ -4626,6 +4634,8 @@ app.addEventListener('change',ev=>{const f=ev.target.closest('#m35-editor');if(!
 app.addEventListener('click',ev=>{
  const check=ev.target.closest('[data-m35-history-check]');
  if(check){ev.preventDefault();void verifyPurchaseHistory(check);return;}
+ const checkRefund=ev.target.closest('[data-m36-history-check]');
+ if(checkRefund){ev.preventDefault();void verifyRefundHistory(checkRefund);return;}
  const refresh=ev.target.closest('[data-m36-reload]');
  if(refresh){
   ev.preventDefault();ev.stopImmediatePropagation();
@@ -4791,6 +4801,67 @@ async function savePurchaseEditor(f,o,id){
   for(const field of locked)field.disabled=false;
  }
 }
+const refundHistoryFields=['refund','refundDate','reason','lineId'];
+function refundHistoryInputs(form){
+ return Object.fromEntries(refundHistoryFields.map(name=>[name,form.elements.namedItem(name).value]));
+}
+function keepRefundHistory(){
+ const form=app.querySelector('form[data-form=refund]'),held=context.m36HistoryReceipt||form?.m36LastAttempt;
+ if(!held||context.id!==held.id||form?.dataset.key||!/^[A-Za-z0-9_-]{1,64}$/.test(held.key)||
+    form&&form.dataset.intent!==held.key)return null;
+ return !form||form.dataset.saving||form.dataset.rev!==held.revision?held:{...held,values:refundHistoryInputs(form)};
+}
+function restoreRefundHistory(held){
+ const form=app.querySelector('form[data-form=refund]');
+ if(form&&(form.dataset.key||form.dataset.id!==held.id))return;
+ const container=form||app.querySelector('#m36-panel')||app.querySelector('main');
+ if(!container)return;
+ const status=form?.querySelector('[data-m36-panel-status]')||document.createElement('p');
+ status.dataset.m36HistoryStatus='';status.setAttribute('role','status');status.hidden=false;
+ if(!status.parentElement)container.prepend(status);
+ status.textContent='上次退款尚未确认。先核对原退款，不会重复登记。';
+ const button=document.createElement('button');button.type='button';button.className='btn';button.dataset.m36HistoryCheck='';
+ button.textContent='核对上次退款';status.after(button);
+ context.m36HistoryReceipt=held;
+ if(!form)return;
+ form.dataset.intent=held.key;form.dataset.m36ReceiptPending='';
+ form.querySelector('[type=submit]').disabled=true;
+ const line=form.elements.lineId;
+ if(form.dataset.rev===held.revision&&[...line.options].some(o=>o.value===held.values.lineId&&!o.disabled)){
+  for(const name of refundHistoryFields)form.elements[name].value=held.values[name];
+  syncNativePeriod(form.elements.refundDate);
+ }
+ form.m36ReceiptFields=refundHistoryFields.map(name=>form.elements[name]).filter(field=>!field.disabled);
+ form.m36ReceiptFields.forEach(field=>{field.disabled=true;});
+}
+async function verifyRefundHistory(button){
+ const before=context,held=before.m36HistoryReceipt,session=userFlow.session;
+ if(before.page?.id!=='M36'||!held||button.disabled)return;
+ const form=button.closest('form[data-form=refund]'),status=button.previousElementSibling;
+ const active=()=>context===before&&userFlow.session===session&&status.isConnected&&before.m36HistoryReceipt===held;
+ const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+ button.disabled=true;status.textContent='正在核对退款，不会再次提交…';
+ try{
+  const result=await refundHistoryReceipt(held.id,held.key,scope,active);
+  if(!active())return;
+  if(result.found){
+   const link=document.createElement('a');link.className='btn';link.dataset.m36HistoryFound='';
+   link.href=purchaseDetailURL(held.id,before.url,{refundId:refundEventId(held.id,held.key)});link.textContent='查看已保存的原退款';button.replaceWith(link);
+   status.textContent='已找到原退款，不会重复登记。';
+  }else if(result.neverCreated&&form&&String(baseRev(result.purchase))===form.dataset.rev){
+   delete before.m36HistoryReceipt;delete form.dataset.m36ReceiptPending;form.m36LastAttempt=held;
+   form.m36ReceiptFields.forEach(field=>{field.disabled=false;});delete form.m36ReceiptFields;
+   form.querySelector('[type=submit]').disabled=false;button.remove();
+   status.textContent='未查到已保存的退款。核对退款对象和金额后可用原编号继续保存。';
+  }else{
+   const link=document.createElement('a');link.className='btn';
+   if(result.purchase){link.href=purchaseDetailURL(held.id,before.url);link.dataset.m36HistoryLatest='';link.textContent='查看最新购买与退款';button.replaceWith(link);}else button.remove();
+   status.textContent=result.neverCreated?'原购买已有更新，未登记这笔退款。请先核对最新的可退金额。':
+    '原购买或退款已不在账本中，没有重新登记。';
+  }
+ }catch{if(active())status.textContent='暂时无法核对，未重复提交。请重试核对。';}
+ finally{if(button.isConnected)button.disabled=false;}
+}
 async function refreshRefundPanel(link){
  const f=link.closest('form[data-form=refund]'),before=context,session=userFlow.session;
  if(!f||before.page?.id!=='M36'||f.dataset.id!==before.id||f.dataset.saving||f.dataset.refreshing)return;
@@ -4816,7 +4887,7 @@ async function refreshRefundPanel(link){
  }finally{delete f.dataset.refreshing;if(link.isConnected)link.removeAttribute('aria-busy');}
 }
 async function saveRefundPanel(f,o,id){
- if(f.dataset.saving)return;
+ if(f.dataset.saving||context.m36HistoryReceipt)return;
  if(f.dataset.refreshing){pop('正在读取可退金额，核对完再保存。');return;}
  const before=context,current=one('purchases',id),status=f.querySelector('[data-m36-panel-status]'),locked=[],session=userFlow.session;
  const active=()=>before===context&&f.isConnected&&session===userFlow.session;
@@ -4829,6 +4900,7 @@ async function saveRefundPanel(f,o,id){
   if(!amount||!isoDate(o.refundDate))throw Error('请输入大于零的退款金额和实际退款日期。');
   const option=refundBudget(current,prior).find(v=>v.id===lineId);
   if(!option||option.limit==null||amount>option.limit)throw Error('退款金额不能超过这笔购买或该物品剩余可退金额。');
+  if(!editing)f.m36LastAttempt={id,key,revision:f.dataset.rev,values:refundHistoryInputs(f)};
   f.dataset.saving='yes';f.setAttribute('aria-busy','true');
   status.hidden=false;status.textContent='正在保存这笔退款，请稍等。';
   for(const field of f.elements)if('disabled' in field&&!field.disabled){locked.push(field);field.disabled=true;}

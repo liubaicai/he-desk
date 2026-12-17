@@ -395,6 +395,20 @@ export async function probeRefundDeletion(attempt,active){
  else current.purchases=(prior||[]).some(x=>x.id===row.id)?prior.map(x=>x.id===row.id?row:x):[row,...(prior||[])];
  return {gone,absent:!gone&&!refundHistory(row).some(x=>x.key===attempt.key),revision:row?._rev??1};
 }
+export async function refundHistoryReceipt(id,key,captureScope,active){
+ const current=live,scope=recordScope,prior=current.purchases;
+ const r=await fetch('/api/records/purchases/'+encodeURIComponent(id)+'/refunds/'+encodeURIComponent(key),{
+  cache:'no-store',headers:{'X-He-Capture-Scope':captureScope},signal:deadlineSignal(8000)});
+ if(!r.ok)throw Error('不能核对退款');
+ const {purchase,found,neverCreated}=await r.json();
+ if(!active()||live!==current||scope!==recordScope||prior!==current.purchases)throw Error('小屋或账目已变化');
+ if(purchase!==null&&(purchase?.id!==id||purchase.demo||purchase.deleted||purchase.archived))throw Error('不能核对退款');
+ const exists=!!purchase&&refundHistory(purchase).some(row=>row.key===key);
+ if(found!==exists)throw Error('不能核对退款编号');
+ if(purchase)current.purchases=[purchase,...(prior||[]).filter(x=>x.id!==id)];
+ else if(prior?.some(x=>x.id===id&&!x.demo))current.purchases=prior.filter(x=>x.id!==id);
+ return {purchase,found:exists,neverCreated:!!purchase&&!exists&&neverCreated===true};
+}
 export async function purchaseHistoryReceipt(id,captureScope,active){
  const current=live,scope=recordScope,prior=current.purchases;
  const r=await fetch('/api/records/purchases/'+encodeURIComponent(id),{

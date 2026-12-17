@@ -292,6 +292,15 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         return json(res,200,{ids:results.map(x=>x.id),rows:results,created:count});
       }
       const refundRoute=/^\/api\/records\/purchases\/([a-zA-Z0-9_-]{1,100})\/refunds\/([a-zA-Z0-9_-]{1,64})$/.exec(p);
+      if(refundRoute&&req.method==='GET'){
+        const expected=JSON.stringify([mode,access?.id,family.local?null:access?.home]);
+        if(req.headers['x-he-capture-scope']!==expected||!['admin','editor'].includes(access?.role))
+          return json(res,403,{error:'小屋会话或编辑权限已变更'});
+        const [,id,key]=refundRoute,row=stored(scope,'purchases',id);
+        const purchase=row&&!row.deleted&&!row.archived?row:null;
+        const refund=purchase?refundHistory(purchase).find(r=>r.key===key):null;
+        return json(res,200,{purchase,found:!!refund,neverCreated:!!purchase&&!refund&&!getRefundCreation.get(scope,id,key)});
+      }
       if(refundRoute&&['PUT','DELETE'].includes(req.method)){
         const [,id,key]=refundRoute,expected=req.headers['if-match'];
         if(!/^"\d+"$/.test(expected||''))return json(res,428,{error:'请先读取最新购买记录。'});

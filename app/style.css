@@ -3593,3 +3593,5 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m48-main :is(.m48-clear-empty,.m48-small-items){min-height:44px}
 
 .m35-form[data-m35-receipt-pending] .m35-save:disabled{background:#e9dfd4;color:#725d4f;box-shadow:none;cursor:default}
+
+.m36-panel form[data-m36-receipt-pending] [type=submit]:disabled{background:#e9dfd4;color:#725d4f;box-shadow:none;cursor:default}
