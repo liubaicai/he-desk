@@ -2285,7 +2285,7 @@ function purchaseLedger({url:u,canEdit,canExport}){
    <div class="m34-date-pair">${nativeDateField('起始日','from',f.from,{allowManual:true})}${nativeDateField('截止日','to',f.to,{allowManual:true})}</div>
    <button type="submit" name="op" value="range" class="btn">查看日期范围</button>
    ${btn('全部日期',set({from:'',to:''}),'tiny')}
-   <small data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>
+   <small id="m34-date-status" data-m34-date-status role="status">${f.invalid?'日期范围无效，请重新选择。':''}</small>
   </form></details>`;
  const top=`<header class="m34-head"><a href="${tx(overviewBackURL(u.searchParams))}" aria-label="返回花费账本">${icon('back')}</a><h1>购买与退款</h1>
   ${media('decorations/m34-shelf-original.webp','m34-art')}${media('decorations/m34-whale-frame-original.webp','m34-whale-frame')}</header>`;

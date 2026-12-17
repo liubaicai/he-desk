@@ -5497,6 +5497,21 @@ async function downloadReport(f,o){
  }
 }
 const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!=='displayScale'&&k!=='motion'));
+function dateFilterIssue(f,values,startLabel,endLabel){
+ const {from,to}=f.elements;
+ for(const field of [from,to]){field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}
+ if(from.validity.badInput||values.from&&!isoDate(values.from))return {field:from,message:'请填写有效的'+startLabel+'。'};
+ if(to.validity.badInput||values.to&&!isoDate(values.to))return {field:to,message:'请填写有效的'+endLabel+'。'};
+ if(values.from&&values.to&&values.from>values.to)return {field:to,message:endLabel+'不能早于'+startLabel+'。'};
+ return null;
+}
+function flagDateFilter(issue,status){
+ status.hidden=false;
+ status.textContent=issue.message+'已保留原筛选。';
+ issue.field.setAttribute('aria-invalid','true');
+ issue.field.setAttribute('aria-describedby',status.id);
+ issue.field.focus();
+}
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
@@ -5794,13 +5809,8 @@ async function submitted(e){
  if(m==='reading-filter'){
   const status=f.querySelector('[data-m29-date-error]');
   if(status){
-   const {from,to}=f.elements;
-   for(const field of [from,to]){field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}
-   const invalid=o.from&&!isoDate(o.from)?from:o.to&&(!isoDate(o.to)||o.from&&o.from>o.to)?to:null;
-   if(invalid){
-    status.hidden=false;status.textContent=invalid===to&&o.from>o.to?'结束日期不能早于开始日期。已保留原筛选。':'请输入有效日期。已保留原筛选。';
-    invalid.setAttribute('aria-invalid','true');invalid.setAttribute('aria-describedby',status.id);invalid.focus();return;
-   }
+   const issue=dateFilterIssue(f,o,'开始日期','结束日期');
+   if(issue){flagDateFilter(issue,status);return;}
    status.hidden=true;
   }
   const p=new URLSearchParams(context.url.search);
@@ -5828,8 +5838,9 @@ async function submitted(e){
    const dates=transactionQuery(new URLSearchParams({period:'month',month:o.month}));
    go(transactionPath({...current,from:dates.from,to:dates.to}));return;
   }
+  const issue=dateFilterIssue(f,o,'起始日','截止日');
+  if(issue){flagDateFilter(issue,status);return;}
   const dates=transactionQuery(new URLSearchParams({from:o.from,to:o.to}));
-  if(dates.invalid){status.textContent='起始日不能晚于截止日，请核对日期。';return;}
   go(transactionPath({...current,from:dates.from,to:dates.to}));return;
  }
  if(m==='growth-month'){const u=new URL(location.href);o.month?u.searchParams.set('month',o.month):u.searchParams.delete('month');go(timelinePath(u.searchParams));return;}
