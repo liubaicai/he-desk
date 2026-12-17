@@ -5402,6 +5402,12 @@ function reportScope(o){
  const kind=o.format==='csv'?'CSV 报表，不含照片':o.assets==='media'?'ZIP 记录和照片':o.assets==='list'?'JSON 记录和图片清单，不含照片':'JSON 记录，不含照片';
  return dates+' · '+kind+((o.from||o.to)&&o.format!=='csv'&&['list','media'].includes(o.assets)?' · 只含所选记录关联的照片':'');
 }
+function reportDateIssue(f,o){
+ for(const [key,name] of [['from','开始日期'],['to','结束日期']])
+  if(f.elements[key]?.validity.badInput||o[key]&&!isoDate(o[key]))return {key,message:'请填写有效的'+name+'，例如 2026-06-01。'};
+ if(o.from&&o.to&&o.from>o.to)return {key:'to',message:'结束日期不能早于开始日期。请修改其中一个日期。'};
+ return null;
+}
 function updateReportScope(f){
  const scope=f.querySelector('[data-m45-scope]');if(!scope)return;
  const options=Object.fromEntries(new FormData(f)),dates=f.querySelector('[data-m45-dates]');
@@ -5409,21 +5415,25 @@ function updateReportScope(f){
   const label=f.querySelector('[data-m45-date-text="'+field+'"]');
   if(label)label.textContent=readingDateText(options[field]);
  }
- const invalid=options.from&&options.to&&options.from>options.to;
- if(dates)dates.textContent=invalid?'请核对范围':reportDates(options);
+ const issue=reportDateIssue(f,options);
+ if(dates)dates.textContent=issue?'请核对范围':reportDates(options);
  const includesOriginals=options.format==='json'&&options.assets==='media';
- scope.textContent=invalid?'结束日期不能早于开始日期。':'当前选项：'+reportScope(options)+'。'+(includesOriginals?'原图可能保留拍摄地点等信息，分享前请核对。':'');
+ scope.textContent=issue?issue.message:'当前选项：'+reportScope(options)+'。'+(includesOriginals?'原图可能保留拍摄地点等信息，分享前请核对。':'');
 }
 const exportScope=session=>JSON.stringify([session.account?.id,session.mode==='local'?null:session.account?.home]);
-function reportDateError(f,invalid=false){
- const line=f.querySelector('#m45-date-error'),to=f.elements.to;
- if(!line||!to)return;
- line.hidden=!invalid;
- if(invalid){
+function reportDateError(f,issue=null){
+ const line=f.querySelector('#m45-date-error');
+ if(!line)return;
+ for(const key of ['from','to']){
+  f.elements[key]?.removeAttribute('aria-invalid');
+  f.elements[key]?.removeAttribute('aria-describedby');
+ }
+ line.hidden=!issue;
+ if(issue){
+  line.textContent=issue.message;
   f.querySelector('.m45-export-range').open=true;updateReportScope(f);
-  to.setAttribute('aria-invalid','true');to.setAttribute('aria-describedby',line.id);to.focus();
- }else{
-  to.removeAttribute('aria-invalid');to.removeAttribute('aria-describedby');
+  const field=f.elements[issue.key];
+  field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',line.id);field.focus();
  }
 }
 function paintRecentExport(form,{options,format,detailCount},restored=false){
@@ -5839,7 +5849,7 @@ async function submitted(e){
  if(m==='search'){let u=new URL(location.href);if(context.page?.id==='M22')u.searchParams.delete('pick');if(['/books','/bookshelf','/wardrobe/items'].includes(u.pathname))u.searchParams.delete('page');o.q.trim()?u.searchParams.set('q',o.q.trim()):u.searchParams.delete('q');go(u.pathname+u.search,{replace:true});return;}
  if(m==='export-records'){
   if(f.dataset.exportBusy)return;
-  if(o.from&&o.to&&o.from>o.to){reportDateError(f,true);return;}
+  const issue=reportDateIssue(f,o);if(issue){reportDateError(f,issue);return;}
   reportDateError(f);await downloadReport(f,o);return;
  }
  const button=m==='catalog-lookup'?e.submitter||f.querySelector('[type=submit]'):m==='book'?e.submitter||f.querySelector('.m23-submit'):m==='garment'?e.submitter||f.querySelector('.m11-confirm'):['garment-batch','set-member'].includes(m)?null:(f.querySelector('button[type=submit]')||f.querySelector('button'));if(button)button.disabled=true;

@@ -3143,6 +3143,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m45-date-box input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:16px}
 .m45-date-box input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
 .m45-date-box .icon{width:14px;height:14px;flex:none}
+.data-form .m45-date-manual{width:100%;min-width:0;min-height:44px;font-size:16px}
 
 .m46-cleanup [data-m46-count]{font-size:.75rem;color:#556c61;line-height:1.3}
 

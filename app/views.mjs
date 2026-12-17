@@ -63,15 +63,16 @@ const garmentURL=x=>'/wardrobe/items/'+x.id, bookURL=x=>(x.format==='set'?'/book
 const linkRows=(rows)=>rows.map(r=>item(...r)).join('');
 
 function dataSettings(){
- const dateField=(label,key)=>'<label class="field">'+label+'<span class="m45-date-box"><span aria-hidden="true" data-m45-date-text="'+key+'">请选择日期</span>'+icon('chevron-down')+
+ const manual=!setupNativeDate();
+ const dateField=(label,key)=>manual?'<label class="field">'+label+'<input class="m45-date-manual" type="text" name="'+key+'" placeholder="YYYY-MM-DD" maxlength="10" aria-label="'+label+'"></label>':'<label class="field">'+label+'<span class="m45-date-box"><span aria-hidden="true" data-m45-date-text="'+key+'">请选择日期</span>'+icon('chevron-down')+
   '<input type="date" name="'+key+'" aria-label="'+label+'"></span></label>';
  const band=(mark,title,subtitle,cls='')=>`<div class="data-band ${cls}"><i aria-hidden="true">${mark}</i><div><h2>${title}</h2><small>${subtitle}</small></div>${cls==='warm'?media('decorations/m45-export-recent-original.webp','m45-recent-art'):''}</div>`;
  return '<header class="m45-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>数据导出与备份</h1>'+img(A+'decorations/m45-wordmark-original.webp','小鲸成长屋','m45-brand')+media('decorations/m45-export-shelf-original.webp','m45-shelf-art')+'</header>'+
  card(band('↓','导出家庭数据','将小屋记录保存为本地文件','m45-band-export')+
- `<form class="data-form" data-form="export-records">
+ `<form class="data-form" data-form="export-records" novalidate>
  <fieldset class="data-options"><legend class="visuallyhidden">导出格式</legend><span aria-hidden="true">导出格式</span><label><input type="radio" name="format" value="json" checked> JSON</label><label><input type="radio" name="format" value="csv"> CSV</label></fieldset>
  ${select('附加内容','assets',[['none','不附加'],['list','图片清单（JSON）'],['media','照片和记录（ZIP）']],'none')}
- <details class="data-range m45-export-range"><summary><span>日期范围</span><small><b data-m45-dates>全部时间</b>${icon('chevron-down')}</small></summary><div class="spread">${dateField('开始日期','from')}${dateField('结束日期','to')}</div><small>限定日期时，不含没有日期的记录。</small><span id="m45-date-error" class="m45-date-error" role="alert" hidden>结束日期不能早于开始日期。请修改其中一个日期。</span></details>
+ <details class="data-range m45-export-range"><summary><span>日期范围</span><small><b data-m45-dates>全部时间</b>${icon('chevron-down')}</small></summary><div class="spread">${dateField('开始日期','from')}${dateField('结束日期','to')}</div><small>${manual?'日期格式：年-月-日，例如 2026-06-01。':''}限定日期时，不含没有日期的记录。</small><span id="m45-date-error" class="m45-date-error" role="alert" hidden></span></details>
  <p class="m45-scope" data-m45-scope>当前选项：全部时间 · JSON 记录，不含照片。</p><div class="m45-export-actions"><button type="submit" class="btn primary" aria-controls="m45-export-status">↓ 生成并下载</button><button type="button" data-action="m45-cancel" class="btn m45-cancel" aria-controls="m45-export-status" hidden>取消本次下载</button></div>
  <small>指定日期时，只导出所选记录关联的现有照片；不限日期时包含可导出的全部家庭照片。照片包内含原图与预览（最多 24 MiB、500 张）。文件含私密资料；不包含模型和账号，不能用于恢复整库。</small>
  </form>`,'data-card')+
