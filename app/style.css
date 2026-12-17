@@ -2729,6 +2729,16 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m53-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:345px){.m53-row{grid-template-columns:74px minmax(0,1fr);gap:5px}.m53-cover{width:74px}}
 
+/* M53: leave room for the exact wishlist status, note and reference amount. */
+[data-scale=large] .m53-title h2{font-size:19px}
+[data-scale=large] .m53-tags{flex-wrap:wrap}
+[data-scale=large] .m53-tags small,[data-scale=large] :is(.m53-note,.m53-price){font-size:16px}
+[data-scale=large] .m53-actions .btn{font-size:15px;line-height:1.25;white-space:normal}
+@media(max-width:345px){
+ [data-scale=large] .m53-row{grid-template-columns:68px minmax(0,1fr)}
+ [data-scale=large] .m53-cover{width:68px}
+}
+
 /* Optional M18 hourly forecasts: the manual outing form stays separate. */
 .m18-forecast{padding:6px 8px;border-radius:13px;background:#f2f9fa}
 .m18-forecast-query{min-height:44px}
