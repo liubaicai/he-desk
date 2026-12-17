@@ -3446,6 +3446,7 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m18-date-box input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .m18-date-box input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
 .m18-date-box .icon{width:16px;height:16px;flex:none}
+.m18-row .field .m18-date-manual{width:100%;min-width:0;border-radius:11px;border:1px solid #eadaca;background:#fcf6ee;padding-inline:8px}
 .m18-location summary,.m18-fields .m18-manual summary{align-content:center;min-height:44px}
 
 /* M32: let parents reach the observation inputs without precision taps. */

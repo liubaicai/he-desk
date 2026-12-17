@@ -6671,7 +6671,7 @@ async function fetchM18Forecast(button){
   }
   return;
  }
- if(!date){discardDisplay();tell('请先选择日期。');return;}
+ if(!isoDate(date)){discardDisplay();tell('请先填写有效的出行日期。');return;}
  const period=form.elements.period.value,shown=form.m18ForecastDisplay;
  const age=Date.now()-shown?.at;
  const keep=shown?.city===city&&shown?.date===date&&shown?.period===period&&age>=-60000&&age<=6*60*60000&&!!output.querySelector('.m18-forecast-hours');
