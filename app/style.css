@@ -3766,3 +3766,5 @@ form[data-m24-custody-paused] [type=submit]:disabled{background:#e9dfd4;color:#7
 .m19-items .m19-related-note{display:block;margin:0 4px 6px;color:#604e46;line-height:1.42}
 
 .m19-items:not([open]) .m19-related-note{display:none}
+
+.m26-results [id^="m26-evidence-exact-"]:target{outline:2px solid #75a5b2;outline-offset:2px;scroll-margin-top:14px}

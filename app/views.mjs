@@ -807,7 +807,7 @@ function bookEdit({id,url:u,canEdit=true}){
 const historicalBook=id=>one('books',id)||list('books',{archive:true}).find(x=>x.id===id);
 const versionReads=subject=>editionReading(subject,list('reading'),{childId:state.settings.childId});
 const readingHistoryLink=(id,extra={})=>'/reading-logs?'+new URLSearchParams({bookId:id,...extra});
-const checkEvidenceGroups=['editions','members','topics'];
+const checkEvidenceGroups=['exact','editions','members','topics'];
 function checkEvidenceName(group,id){
  return checkEvidenceGroups.includes(group)&&/^[A-Za-z0-9_-]{1,100}$/.test(id||'')?'m26-evidence-'+group+'-'+id:'';
 }
@@ -822,7 +822,7 @@ function checkBack(u){
  const draft=one('drafts',p.get('draftId'));
  const back=bookDraftEvidenceURL('/books/check',safe,draft);
  const origins=p.getAll('checkEvidenceRow'),origin=origins[0]||'';
- const m=/^m26-evidence-(editions|members|topics)-([A-Za-z0-9_-]{1,100})$/.exec(origin);
+ const m=/^m26-evidence-(exact|editions|members|topics)-([A-Za-z0-9_-]{1,100})$/.exec(origin);
  if(origins.length!==1||!m||u.pathname!=='/books/'+m[2]&&u.pathname!=='/book-sets/'+m[2])return back;
  const catalog=list('editions'),candidate=draft?null:catalog.find(b=>b.id===safe.get('candidateId'));
  const results=checkBookGroups(list('books'),list('books',{archive:true}),catalog,bookCheckQuery(safe,draft,candidate));
@@ -1217,15 +1217,17 @@ function duplicates({url:u,canEdit=true}){
  };
  const wishScope=!p.has('draftId')&&p.getAll('showCopies').length===1&&p.get('showCopies')==='1'&&wishlistCheckContext(p);
  const wishCopy=wishScope&&one('wishlist',wishScope.id),wishCopyISBN=wishlistExactISBN(wishCopy);
- const openCopies=!!wishCopy&&wishCopy.status!=='已购买'&&!!q.isbn&&q.isbn===wishCopyISBN;
- const first=exact[0]?.book;
- const firstBlock=first?`<section class="m26-match"><span class="m26-badge">✓ 同版已有</span>
+ const copyAnchor=h=>h?checkEvidenceAnchor('exact',h.book.id,exact):'';
+ const selectedCopy=exact.slice(1).some(h=>copyAnchor(h)&&u.hash==='#'+copyAnchor(h));
+ const openCopies=selectedCopy||!!wishCopy&&wishCopy.status!=='已购买'&&!!q.isbn&&q.isbn===wishCopyISBN;
+ const first=exact[0]?.book,firstAnchor=copyAnchor(exact[0]);
+ const firstBlock=first?`<section class="m26-match"${firstAnchor?' id="'+tx(firstAnchor)+'"':''}><span class="m26-badge">✓ 同版已有</span>
    <div class="m26-book">${img(first.photo,first.name,'m26-cover')||'<span class="m26-cover m26-fallback" role="img" aria-label="封面待补">▤</span>'}
    <div><h2>《${tx(first.name.replace(/^《|》$/g,''))}》</h2><p>作者：${tx([first.author,first.translator].filter(Boolean).join(' · ')||'待补')}</p>
    <p>出版社：${tx(first.publisher||'待补')}</p><p>版本：${tx([first.medium,first.edition].filter(Boolean).join(' · ')||'待核实')}</p>
    <p>ISBN：${tx(first.isbn)}</p><b class="m26-proof">✓ 证据：同版 ISBN 一致</b></div></div>
    <div class="m26-stock">${media('decorations/decoration-little-book.svg')}<span>我的藏书：已有 ${exact.length} ${exact.every(h=>h.book.format==='set')?'套':exact.every(h=>h.book.format!=='set')?'册':'份'}${exact.some(h=>bookInventory(h.book)==='借出')?'（含借出）':'（同一版本）'}<br><small data-m26-shown-stock>当前展示${first.format==='set'?'套装':'副本'}：${tx([bookInventory(first),copyLabels.get(first.id)].filter(Boolean).join(' · '))}</small></span>${btn('查看藏书 ›',detail(first),'tiny')}</div>
-   ${exact.length>1?`<details class="m26-copies"${openCopies?' open':''}><summary>查看其它同版记录</summary>${exact.slice(1).map(h=>row(h)).join('')}</details>`:''}</section>`:'';
+   ${exact.length>1?`<details class="m26-copies"${openCopies?' open':''}><summary>查看其它同版记录</summary>${exact.slice(1).map(h=>row(h,copyAnchor(h))).join('')}</details>`:''}</section>`:'';
  const other=editions.length+members.length+topics.length+history.length;
  const similar=valid&&!draft&&!candidate&&!q.isbn&&!exact.length&&!other?nearbyBookTitles(active,q.name):[];
  const hintTitles=titleHintPanel(similar,'这不是同版或持有证据。选中只填入搜索框。');
