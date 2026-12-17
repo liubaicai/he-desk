@@ -2154,6 +2154,18 @@ main.m37-main{max-width:580px;margin:auto;padding:0 10px 28px;gap:5px;color:#263
 .m38-footer-art:last-child{mask-image:linear-gradient(to top,#000 75%,transparent),linear-gradient(to left,#000 85%,transparent)}
 @media(max-width:345px){.m38-family{padding-inline:8px;gap:6px}.m38-family strong{font-size:15px}.m38-house small{font-size:11px}.m38-house>.m38-avatar{width:36px;height:36px}.m38-scene-shelf,.m38-scene-toy{opacity:.72}}
 
+[data-scale=large] .m38-head h1{font-size:28px}
+[data-scale=large] .m38-family strong{font-size:19px}
+[data-scale=large] .m38-family small{font-size:15px}
+[data-scale=large] .m38-group h2,[data-scale=large] .m38-more summary{font-size:19px}
+[data-scale=large] .m38-rows a{font-size:19px;gap:10px}
+[data-scale=large] .m38-rows a span,[data-scale=large] .m38-more summary span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:345px){
+ [data-scale=large] .m38-family{grid-template-columns:minmax(0,1fr);gap:5px}
+ [data-scale=large] .m38-child{border-left:0;border-top:1px solid #ddc7b7;padding:4px 0 0}
+ [data-scale=large] .m38-house>.m38-avatar{width:42px;height:42px}
+}
+
 /* M39 · Child details and dated measurements */
 .m39-main{min-height:100dvh;min-width:0;gap:10px;padding:0 12px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at center top,#fffbf5,#faede4 70%);color:#244357}
 .m39-head{display:flex;align-items:center;gap:12px;min-height:47px;position:relative;z-index:1}
@@ -2374,6 +2386,13 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 [data-scale=large] .m43-fields :is(.field input,.field select,.m43-city-trigger){font-size:17px}
 [data-scale=large] .m43-fields p,[data-scale=large] .m43-foot,[data-scale=large] .m43-info{font-size:15px}
 [data-scale=large] .m43-save{font-size:22px}
+@media(max-width:345px){
+ [data-scale=large] .m43-section summary:has(>small){display:grid;grid-template-columns:28px minmax(0,1fr) 16px;column-gap:9px;row-gap:2px;padding-block:5px}
+ [data-scale=large] .m43-section summary:has(>small) .m43-group-icon{grid-area:1/1/3/2}
+ [data-scale=large] .m43-section summary:has(>small)>strong{grid-area:1/2/2/3}
+ [data-scale=large] .m43-section summary>small{grid-area:2/2/3/3}
+ [data-scale=large] .m43-section summary:has(>small)>.icon:last-child{grid-area:1/3/3/4}
+}
 
 
 /* M44 · Unconfigured AI and explicit per-purpose disclosures */
