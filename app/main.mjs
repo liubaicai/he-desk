@@ -655,6 +655,8 @@ window.addEventListener('popstate',event=>{
  }else if(childProfileForm&&next.url.href!==context.url.href){
   const snapshot=keepChildProfileHistory(childProfileForm);
   historyEditorMemory=snapshot?historyValues('child-profile',snapshot):null;
+ }else if(context.page?.id==='M24'&&next.url.href!==context.url.href&&(context.m24CustodyHistory||context.m24CustodyDraft)){
+  historyEditorMemory=historyValues('book-custody',context.m24CustodyHistory||context.m24CustodyDraft);
  }else if(readingForm&&next.url.href!==context.url.href){
   const snapshot=keepReadingHistory(readingForm);
   historyEditorMemory=snapshot?historyValues('reading',snapshot):null;
@@ -687,7 +689,7 @@ window.addEventListener('popstate',event=>{
   if(['M10','M21'].includes(next.page?.id))photoCaptureReturn=captureHeld.values;
  }
  const held=historyEditorMemory;
- let garmentIntakeReturn,observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,purchaseReturn,refundReturn,weatherReturn;
+ let garmentIntakeReturn,observationReturn,bookReturn,preferencesReturn,childProfileReturn,custodyReturn,readingReturn,wearReturn,purchaseReturn,refundReturn,weatherReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -698,6 +700,7 @@ window.addEventListener('popstate',event=>{
   if(held.kind==='book'&&next.page?.id==='M23'&&held.values.id===next.id)bookReturn=held.values;
   if(held.kind==='preferences'&&next.page?.id==='M43')preferencesReturn=held.values;
   if(held.kind==='child-profile'&&next.page?.id==='M39')childProfileReturn=held.values;
+  if(held.kind==='book-custody'&&next.page?.id==='M24'&&held.values.id===next.id)custodyReturn=held.values;
   if(held.kind==='reading'&&next.page?.id==='M30')readingReturn=held.values;
   if(held.kind==='wear'&&next.page?.id==='M17')wearReturn=held.values;
   if(held.kind==='purchase'&&next.page?.id==='M35')purchaseReturn=held.values;
@@ -724,6 +727,8 @@ window.addEventListener('popstate',event=>{
   restorePreferenceHistory(preferencesReturn);
  if(childProfileReturn&&context?.page?.id==='M39'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreChildProfileHistory(childProfileReturn);
+ if(custodyReturn&&context?.page?.id==='M24'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreCustodyHistory(custodyReturn);
  if(readingReturn&&context?.page?.id==='M30'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreReadingHistory(readingReturn);
  if(wearReturn&&context?.page?.id==='M17'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
@@ -2620,6 +2625,52 @@ function mayLeaveChildProfile(){
  return !(childFormEdits(profile,childProfileFields).length||childFormEdits(measurement,childMeasurementFields).length)||
   confirm('宝宝资料或测量还有未保存的改动，要离开吗？');
 }
+function restoreCustodyHistory(held){
+ const before=context,form=app.querySelector('form[data-form=book-custody]');
+ if(before.id!==held.id||userFlow.session.account?.role==='viewer')return;
+ const parent=form||app.querySelector('main');if(!parent)return;
+ const section=document.createElement('section');section.className='notice';section.dataset.m24CustodyHistory='';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ status.textContent='上次借还操作尚未收到确认。先核对这一册，不会再提交。';
+ const check=document.createElement('button');check.type='button';check.className='btn';
+ check.dataset.action='m24-custody-history-check';check.textContent='核对这册图书';
+ section.append(status,check);
+ if(form){
+  before.m24CustodyResume=pauseSubmittedInputs(form);form.removeAttribute('aria-busy');
+  form.dataset.m24CustodyPaused='';form.closest('details').open=true;
+ }
+ before.m24CustodyHistory=held;parent.prepend(section);
+}
+async function verifyCustodyHistory(button){
+ const before=context,held=before.m24CustodyHistory,session=userFlow.session;
+ if(before.page?.id!=='M24'||!held||button.disabled||session.account?.role==='viewer')return;
+ const status=button.previousElementSibling,form=button.closest('form[data-form=book-custody]');
+ const active=()=>context===before&&userFlow.session===session&&before.m24CustodyHistory===held&&status.isConnected;
+ const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+ button.disabled=true;status.textContent='正在只读核对这册图书，不会再次登记…';
+ try{
+  await refreshExactBooks([held.id],active,captureScope);
+  if(!active())return;
+  const latest=one('books',held.id),usable=latest&&!latest.archived&&!latest.deleted&&!latest.demo;
+  if(usable&&latest._rev===held.revision&&form&&Number(form.elements.expected.value)===held.revision){
+   before.m24CustodyResume?.();delete before.m24CustodyResume;delete before.m24CustodyHistory;delete before.m24CustodyDraft;
+   delete form.dataset.m24CustodyPaused;button.remove();
+   form.elements.loanNote.value=held.note;
+   status.textContent='未查到上次登记。备注已恢复，可核对后手动保存。';return;
+  }
+  const saved=usable&&latest._rev===held.revision+1&&Object.entries(held.patch).every(([key,value])=>latest[key]===value);
+  render();
+  const parent=app.querySelector('form[data-form=book-custody]')||app.querySelector('main');
+  if(!parent)return;
+  const result=document.createElement('p');result.className='notice';result.dataset.m24CustodyHistoryResult='';result.setAttribute('role','status');
+  result.textContent=saved?'已核对这册图书的借还状态，没有再次登记。':
+   usable?'这册的状态已变化，已显示最新资料，没有覆盖。':'这册已不在当前书架，没有重新登记。';
+  parent.prepend(result);
+  if(parent.closest('details'))parent.closest('details').open=true;
+  result.tabIndex=-1;result.focus({preventScroll:true});result.scrollIntoView({block:'nearest'});
+ }catch{if(active())status.textContent='暂不能核对这一册。没有再次提交，请重试核对。';}
+ finally{if(button.isConnected)button.disabled=false;}
+}
 function mayLeaveCustodyPage(){
  if(context.page?.id!=='M24')return true;
  const loan=app.querySelector('form[data-form=book-custody]');
@@ -3276,6 +3327,7 @@ async function click(e){
    }
    break;
   }
+  case 'm24-custody-history-check':await verifyCustodyHistory(b);break;
   case 'm23-intake-history-check':await verifyBookIntakeHistory(b);break;
   case 'm23-intake-history-open':{
    const marker=context.m23IntakeHistory;
@@ -5381,6 +5433,7 @@ async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
  if(m==='preferences'&&f.m43HistoryReceipt||m==='weather'&&f.m18HistoryReceipt||m==='book'&&context.m23IntakeHistory||m==='garment'&&f.intakeCheck)return;
+ if(m==='book-custody'&&context.m24CustodyHistory)return;
  if(m==='m53-notes'){
   const x=one('wishlist',id),before=context,session=userFlow.session;
   if(!x||before.page?.id!=='M53'||session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;
@@ -6000,6 +6053,7 @@ async function submitted(e){
  }
  if(m==='book-custody'){
   const scope=context,book=one('books',id),action=o.action;
+  if(scope.m24CustodyHistory)return;
   if(scope.page?.id!=='M24'||scope.id!==id||!book||book.format==='set'||custodyPending===scope||userFlow.session.account?.role==='viewer')return;
   const stock=bookInventory(book);
   if(!['loan','return'].includes(action)||(action==='return')!==(stock==='借出'))throw Error('库存状态已变化，请刷新图书');
@@ -6008,6 +6062,7 @@ async function submitted(e){
   const patch={...bookStates(book,{inventoryStatus:action==='loan'?'借出':'在家'}),...custody};
   const session=userFlow.session,active=()=>context===scope&&session===userFlow.session&&f.isConnected;
   const expected=Number(o.expected),canReadBack=!book.demo&&expected===book._rev&&Number.isSafeInteger(expected);
+  if(canReadBack)scope.m24CustodyDraft={id,note:loanNote,revision:expected,patch};
   custodyPending=scope;const resume=pauseSubmittedInputs(f);
   try{
    let saved;
