@@ -741,7 +741,7 @@ function bookEdit({id,url:u,canEdit=true}){
  const wishSource=fresh&&!shelf&&b?.wishlistId&&wishlistCheckContext(u.searchParams);
  const wishBack=wishSource&&wishSource.id===b.wishlistId?wishlistCheckReturn(u.searchParams):'';
  const catalogBack=fresh&&!shelf&&catalogDraftBack(u.searchParams,b);
- const back=fresh?(shelf?bookDraftShelfBack(shelf,id):catalogBack||wishBack||bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,b)):booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)});
+ const back=fresh?(shelf?bookDraftShelfBack(shelf,id):catalogBack||wishBack||bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,b)):(catalogCopyPageURL('/books/'+encodeURIComponent(id),u.searchParams,b)||booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)}));
  if(!canEdit)return heading('确认图书信息')+blank('只读成员不能编辑图书',btn('回书架','/bookshelf','capture-return'));
  if(!b||fresh&&b.kind!=='books')return heading('确认图书信息')+blank('没有可编辑的图书',shelf?btn('返回草稿箱',bookDraftShelfBack(shelf),'capture-return'):btn('返回图书管理','/books','capture-return'));
  const logo=media('brand/wordmark-zh-light.svg','m23-brand-mark');
@@ -868,7 +868,7 @@ function catalogEvidenceReturn(params){
  return {id:scope.id,step:scope.step,href:'/catalog/books/'+encodeURIComponent(scope.id)+(q.size?'?'+q:'')};
 }
 const catalogCopyAnchor=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)?'m54-catalog-copy-'+id:'';
-function catalogCopyReturn(params,book){
+function catalogCopyOrigin(params,book){
  const allowed=['fromCatalogCopy','fromLocalISBN','fromRecommendation','wishDetail'],keys=[...params.keys()];
  if(!book||book.archived||book.deleted||keys.some(k=>!allowed.includes(k))||new Set(keys).size!==keys.length)return '';
  const id=params.get('fromCatalogCopy'),edition=id&&one('editions',id),isbn=isbnKey(edition?.isbn);
@@ -878,8 +878,23 @@ function catalogCopyReturn(params,book){
  const discovery=recommendationReturnParams(params.getAll('fromRecommendation'),'discover');
  if(discovery)q.set('fromRecommendation',String(discovery));
  const wish=catalogWishParam(params,edition);if(wish)q.set('wishDetail',wish);
+ return {id,q};
+}
+function catalogCopyReturn(params,book){
+ const origin=catalogCopyOrigin(params,book);
+ if(!origin)return '';
  const anchor=catalogCopyAnchor(book.id);
- return '/catalog/books/'+encodeURIComponent(id)+(q.size?'?'+q:'')+(anchor?'#'+anchor:'');
+ return '/catalog/books/'+encodeURIComponent(origin.id)+(origin.q.size?'?'+origin.q:'')+(anchor?'#'+anchor:'');
+}
+export function catalogCopyPageURL(path,params,book){
+ if(!book||book.format==='set')return '';
+ const detail='/books/'+encodeURIComponent(book.id);
+ if(path!==detail&&path!==detail+'/edit')return '';
+ const origin=catalogCopyOrigin(params,book);
+ if(!origin)return '';
+ const q=new URLSearchParams({fromCatalogCopy:origin.id});
+ for(const [k,v] of origin.q)q.set(k,v);
+ return path+'?'+q;
 }
 function readingCoverReturn(params,book){
  const origin=readingCoverOriginParams(params);
@@ -941,7 +956,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const cover=b.demo===true&&id==='demo-ocean-whale'&&b.photo===A+'samples/books/sample-book-ocean-whale-design.webp'
   ?A+'samples/books/sample-book-ocean-whale-detail-design.webp':b.photo;
  const fold=(title,kind,content,anchor='')=>`<details class="m24-fold"${anchor?' id="'+anchor+'"'+(u.hash==='#'+anchor?' open':''):''}><summary>${icon(kind)}<span>${title}</span>${icon('chevron-down')}</summary><div>${content}</div></details>`;
- return mast(writable?btn('编辑',booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
+ return mast(writable?btn('编辑',catalogCopyPageURL('/books/'+key+'/edit',q,b)||booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
  `<section class="m24-hero">
  ${media('decorations/m24-detail-vine-original.webp','m24-plant')}${media('backgrounds/bg-book-detail-original-shelf.webp','m24-plush')}
  <div class="m24-cover-wrap">${media('backgrounds/bg-book-detail-original-pedestal.webp','m24-pedestal')}${img(cover,b.name,'m24-cover')}<div class="m24-cover m24-empty"${pic(b.photo)?' hidden':''}>${icon('book-closed')}<span data-m24-cover-message>封面待补</span></div></div>

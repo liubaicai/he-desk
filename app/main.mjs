@@ -20,7 +20,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,purchaseInventoryContext,childMeasurementDateField,weatherHelpText} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,catalogCopyPageURL,purchaseInventoryContext,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,setupBirthIsValid,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -4666,11 +4666,12 @@ async function saveBookEditor(f,data,mode){
    const origins=scope.url.searchParams,from=bookListOrigin(origins);
    const ledger=(!fresh&&(origins.has('fromPurchaseItem')||origins.has('fromBackfill')));
    const readingCover=!fresh&&row.format!=='set'&&readingCoverOriginParams(origins);
+   const catalogueCopy=!fresh&&catalogCopyPageURL(path,origins,row);
    const entry=fresh&&!bookDraftShelf(origins)&&bookIntakeReturn(origins),fromTask=fresh&&!entry&&!bookDraftShelf(origins)&&taskIntakeReturn(origins);
    go(linked?path+'?'+new URLSearchParams({from:'wishlist',wishId:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{}),...(wish.shelf===undefined?{}:{wishShelf:wish.shelf})}):
     entry?booksURL(path,new URL(entry,scope.url.origin).searchParams,{from:entry.startsWith('/bookshelf')?'shelf':'books'}):
      fromTask?path+'?'+new URLSearchParams({captureTasks:fromTask}):
-     from||ledger||readingCover?booksURL(path,origins,{from}):path);
+     catalogueCopy||(from||ledger||readingCover?booksURL(path,origins,{from}):path));
   }
  }catch(e){
   if(context!==scope)return;
