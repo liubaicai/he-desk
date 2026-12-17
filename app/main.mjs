@@ -657,6 +657,8 @@ window.addEventListener('popstate',event=>{
   historyEditorMemory=snapshot?historyValues('child-profile',snapshot):null;
  }else if(context.page?.id==='M24'&&next.url.href!==context.url.href&&(context.m24CustodyHistory||context.m24CustodyDraft)){
   historyEditorMemory=historyValues('book-custody',context.m24CustodyHistory||context.m24CustodyDraft);
+ }else if(context.page?.id==='M19'&&next.url.href!==context.url.href&&(context.m19HistoryReceipt||context.m19HistoryDraft)){
+  historyEditorMemory=historyValues('reminder-ack',context.m19HistoryReceipt||context.m19HistoryDraft);
  }else if(readingForm&&next.url.href!==context.url.href){
   const snapshot=keepReadingHistory(readingForm);
   historyEditorMemory=snapshot?historyValues('reading',snapshot):null;
@@ -689,7 +691,7 @@ window.addEventListener('popstate',event=>{
   if(['M10','M21'].includes(next.page?.id))photoCaptureReturn=captureHeld.values;
  }
  const held=historyEditorMemory;
- let garmentIntakeReturn,observationReturn,bookReturn,preferencesReturn,childProfileReturn,custodyReturn,readingReturn,wearReturn,purchaseReturn,refundReturn,weatherReturn;
+ let garmentIntakeReturn,observationReturn,bookReturn,preferencesReturn,childProfileReturn,custodyReturn,reminderReturn,readingReturn,wearReturn,purchaseReturn,refundReturn,weatherReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
@@ -701,6 +703,7 @@ window.addEventListener('popstate',event=>{
   if(held.kind==='preferences'&&next.page?.id==='M43')preferencesReturn=held.values;
   if(held.kind==='child-profile'&&next.page?.id==='M39')childProfileReturn=held.values;
   if(held.kind==='book-custody'&&next.page?.id==='M24'&&held.values.id===next.id)custodyReturn=held.values;
+  if(held.kind==='reminder-ack'&&next.page?.id==='M19')reminderReturn=held.values;
   if(held.kind==='reading'&&next.page?.id==='M30')readingReturn=held.values;
   if(held.kind==='wear'&&next.page?.id==='M17')wearReturn=held.values;
   if(held.kind==='purchase'&&next.page?.id==='M35')purchaseReturn=held.values;
@@ -729,6 +732,8 @@ window.addEventListener('popstate',event=>{
   restoreChildProfileHistory(childProfileReturn);
  if(custodyReturn&&context?.page?.id==='M24'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreCustodyHistory(custodyReturn);
+ if(reminderReturn&&context?.page?.id==='M19'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreReminderHistory(reminderReturn);
  if(readingReturn&&context?.page?.id==='M30'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreReadingHistory(readingReturn);
  if(wearReturn&&context?.page?.id==='M17'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
@@ -2671,6 +2676,45 @@ async function verifyCustodyHistory(button){
  }catch{if(active())status.textContent='暂不能核对这一册。没有再次提交，请重试核对。';}
  finally{if(button.isConnected)button.disabled=false;}
 }
+function restoreReminderHistory(held){
+ const page=context,main=app.querySelector('.m19-main');
+ if(!main||page.page?.id!=='M19'||userFlow.session.account?.role==='viewer')return;
+ const box=document.createElement('section');box.className='notice';box.dataset.m19HistoryReceipt='';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ const check=document.createElement('button');check.type='button';check.className='btn';
+ check.dataset.action='m19-history-check';check.textContent='核对原提醒';
+ status.textContent='「'+held.title+'」的上次处理尚未确认。下面仍是离开前的状态，先核对，不会重复提交。';
+ box.append(status,check);const tabs=main.querySelector('.m19-tabs');if(tabs)tabs.after(box);else main.prepend(box);
+ main.dataset.busy='history';
+ for(const b of main.querySelectorAll('[data-action=alert-handled],[data-action=alert-snooze],[data-action=alert-clear]'))b.disabled=true;
+ page.m19HistoryReceipt=held;
+}
+async function verifyReminderHistory(button){
+ const before=context,held=before.m19HistoryReceipt,session=userFlow.session,child=state.settings.childId||'home';
+ if(before.page?.id!=='M19'||!held||button.disabled||session.account?.role==='viewer')return;
+ const status=button.previousElementSibling,active=()=>context===before&&userFlow.session===session&&before.m19HistoryReceipt===held&&
+  (state.settings.childId||'home')===child&&status.isConnected;
+ button.disabled=true;status.textContent='正在只读核对提醒与当前衣物条件…';
+ try{
+  await refreshReminderInputs(deadlineSignal(6500),active);
+  if(!active())return;
+  const hit=one('reminders',held.id);
+  const latest=wardrobeAlerts(list('garments'),state.settings,list('reminders'),day()).find(row=>row.id===held.id);
+  const condition=latest?.fingerprint===held.fingerprint;
+  const matched=condition&&(held.kind==='clear'?!hit&&latest.state==='pending':
+   hit&&(hit._rev??1)===held.revision+1&&hit.fingerprint===held.fingerprint&&hit.state===held.state&&
+    (hit.until||null)===held.until&&latest.state===held.state);
+  const missing=held.kind==='ack'&&condition&&latest.state==='pending'&&(hit?hit._rev??1:0)===held.revision;
+  render();
+  const main=app.querySelector('.m19-main');if(!main)return;
+  const result=document.createElement('p');result.dataset.m19HistoryResult='';result.className='notice';result.setAttribute('role','status');
+  result.textContent='「'+held.title+'」'+(matched?
+   (held.kind==='clear'?'已恢复待处理。':held.state==='done'?'已标记为已处理。':'已暂缓。')+'核对没有重新提交。':
+   missing?'暂未查到这次处理，仍待处理，可手动处理。':'的条件或状态有变化，已显示最新提醒，没有覆盖。');
+  const tabs=main.querySelector('.m19-tabs');if(tabs)tabs.after(result);else main.prepend(result);
+ }catch{if(active())status.textContent='暂不能核对原提醒。没有重新提交，请重试核对。';}
+ finally{if(button.isConnected)button.disabled=false;}
+}
 function mayLeaveCustodyPage(){
  if(context.page?.id!=='M24')return true;
  const loan=app.querySelector('form[data-form=book-custody]');
@@ -3925,6 +3969,7 @@ async function click(e){
    modal('暂缓多久？',`<p>同一提醒的依据变化时，会重新提醒。库存和洗护记录不会跟着修改。</p><div class="actions m19-postpone">${[1,3,7].map(n=>control('暂缓 '+n+' 天','alert-snooze-confirm',v+':'+n,n===1?'primary':'')).join('')}</div>`);
    break;
   }
+  case 'm19-history-check':await verifyReminderHistory(b);break;
   case 'alert-clear-check':{
   const check=context.reminderClearCheck;
   if(check?.session===userFlow.session&&check.key===v)await verifyClearedReminder(context,check);
@@ -3952,10 +3997,12 @@ async function click(e){
     if(a==='alert-clear'){
      if(!old)return;
      clearing={key,fingerprint:row.fingerprint,revision:old._rev??1,session};
+     scope.m19HistoryDraft={id:key,title:row.title,fingerprint:row.fingerprint,revision:clearing.revision,kind:'clear'};
      await remove('reminders',old,{optimistic:true,signal:deadlineSignal(8000)});
     }
     else if(row.state==='pending'){
      attempted={id:key,_rev:old?old._rev??1:0,fingerprint:row.fingerprint,state:snooze?'snoozed':'done',until};
+     scope.m19HistoryDraft={id:key,title:row.title,fingerprint:row.fingerprint,revision:attempted._rev,kind:'ack',state:attempted.state,until};
      await save('reminders',attempted,{optimistic:true,signal:deadlineSignal(12000)});
     }
     if(active()){render();pop(outcome);}
