@@ -395,6 +395,18 @@ export async function probeRefundDeletion(attempt,active){
  else current.purchases=(prior||[]).some(x=>x.id===row.id)?prior.map(x=>x.id===row.id?row:x):[row,...(prior||[])];
  return {gone,absent:!gone&&!refundHistory(row).some(x=>x.key===attempt.key),revision:row?._rev??1};
 }
+export async function purchaseHistoryReceipt(id,captureScope,active){
+ const current=live,scope=recordScope,prior=current.purchases;
+ const r=await fetch('/api/records/purchases/'+encodeURIComponent(id),{
+  cache:'no-store',headers:{'X-He-Capture-Scope':captureScope},signal:deadlineSignal(8000)});
+ if(!r.ok)throw Error('不能核对账目');
+ const {purchase,neverCreated}=await r.json();
+ if(!active()||live!==current||scope!==recordScope||prior!==current.purchases)throw Error('小屋或账目已变化');
+ if(purchase!==null&&purchase?.id!==id)throw Error('不能核对账目');
+ const found=purchase&&!purchase.demo&&!purchase.deleted&&!purchase.archived?purchase:null;
+ current.purchases=found?[found,...(prior||[]).filter(x=>x.id!==id)]:(prior||[]).filter(x=>x.id!==id);
+ return {purchase:found,neverCreated:purchase===null&&neverCreated===true};
+}
 export async function purchaseReadback(attempt,stillHere,captureScope){
  const current=live,scope=recordScope,prior=current.purchases;
  const hit=await exactScopedReceipt('purchases','purchase',attempt.id,captureScope,deadlineSignal(8000));

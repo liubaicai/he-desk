@@ -478,6 +478,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           if(m[1]==='observations')return json(res,200,{observation:record,neverCreated:!row&&!getObservationCreation.get(scope,m[2])});
           if(m[1]==='reading')return json(res,200,{reading:record,neverCreated:!row&&!getReadingCreation.get(scope,m[2])});
           if(m[1]==='wear')return json(res,200,{wear:record,neverCreated:!row&&!getWearCreation.get(scope,m[2])});
+          if(m[1]==='purchases')return json(res,200,{purchase:record,neverCreated:!row&&!getPurchaseCreation.get(scope,m[2])});
           if(m[1]==='drafts'&&row)res.setHeader('X-He-Draft-Saved-At',row.updated);
           return json(res,200,{[key]:record&&m[1]==='garments'?model.project(scope,record):record});
         }
