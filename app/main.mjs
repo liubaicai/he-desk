@@ -625,7 +625,9 @@ window.addEventListener('popstate',event=>{
   const saved=editor.inventory?one('drafts',garmentEditDraftId(editor.id)):null;
   historyEditorMemory=!f.dataset.saving&&hasUnsavedGarmentEditor(f,editor,saved)?historyValues('garment',keepEditor(f,editor)):null;
  }else if(outfitForm&&next.url.href!==context.url.href){
-  if(explicit||outfit.busy||outfitForm.querySelector('fieldset')?.disabled)historyEditorMemory=null;
+  if(!explicit&&!outfit.prior&&outfit.creationAttempt){
+   historyEditorMemory=historyValues('outfit',{...keepOutfitHistory(outfit),creationAttempt:outfit.creationAttempt,historyReceipt:true});
+  }else if(explicit||outfit.busy||outfitForm.querySelector('fieldset')?.disabled)historyEditorMemory=null;
   else{
    readOutfitFields(outfit);
    historyEditorMemory=outfitInputChanged(outfit)?historyValues('outfit',keepOutfitHistory(outfit)):null;
@@ -700,7 +702,7 @@ window.addEventListener('popstate',event=>{
    if(!next.id||latest){
     const stale=held.values.stale||outfitRevision(latest)!==outfitRevision(held.values.prior);
     outfitMemory={...held.values,stale,
-     issue:stale?'搭配已从另一页更新，已恢复你的输入，请先核对。':'已恢复本页未保存的搭配，衣柜和穿着记录未改动。'};
+     issue:held.values.historyReceipt?'':stale?'搭配已从另一页更新，已恢复你的输入，请先核对。':'已恢复本页未保存的搭配，衣柜和穿着记录未改动。'};
    }
   }
  }
@@ -2205,7 +2207,7 @@ function editOutfitView(c){
  return outfitMemory;
 }
 function readOutfitFields(e,f=app.querySelector('#m15-editor')){
- if(!e||!f||f.querySelector('fieldset')?.disabled)return;
+ if(!e||!f||e.historyReceipt||f.querySelector('fieldset')?.disabled)return;
  e.fields=outfitFields(Object.fromEntries(new FormData(f)));
  e.more=f.querySelector('[data-m15-more]').open;e.notesOpen=f.querySelector('[data-m15-notes]').open;
 }
@@ -2295,9 +2297,43 @@ async function reloadOutfitEdit(b){
  finally{b.disabled=false;}
 }
 const outfitWriteScope=session=>JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+function savedNewOutfitDestination(url,saved){
+ const garmentFrom=outfitCreateGarmentOrigin(url),garmentId=url.searchParams.get('garmentId'),id=encodeURIComponent(saved.id);
+ const origin=outfitListOrigin(url)||(garmentFrom&&outfitIds(saved).includes(garmentId)?'/outfits?'+new URLSearchParams({garmentId,garmentFrom}):'');
+ return {origin,detail:'/outfits/'+id+(garmentFrom&&origin?'?'+new URLSearchParams({outfitList:origin}):outfitSource(url))};
+}
+async function verifyOutfitHistory(button){
+ const before=context,e=before.outfitEditor,session=userFlow.session,attempt=e?.creationAttempt;
+ if(before.page?.id!=='M15'||before.id||!e?.historyReceipt||!attempt||session.account?.role==='viewer'||button.disabled)return;
+ const status=app.querySelector('[data-m15-history-status]'),child=state.settings.childId||'home';
+ if(attempt.scope!==outfitWriteScope(session)||e.wearer!==child)return;
+ const active=()=>context===before&&userFlow.session===session&&e.historyReceipt&&e.creationAttempt===attempt&&
+  (state.settings.childId||'home')===child;
+ button.disabled=true;status.textContent='正在只读核对原搭配，不会再次保存…';
+ try{
+  const saved=await outfitCreationReceipt(attempt,active,{readback:true,signal:deadlineSignal(8000)});
+  if(!active())return;
+  if(saved){
+   e.historyTarget=savedNewOutfitDestination(before.url,saved).detail;
+   button.dataset.action='m15-history-open';button.textContent='查看已保存的搭配';
+   status.textContent='已找到原搭配，没有重新创建。';
+  }else{
+   delete e.historyReceipt;
+   e.issue='未查到上次保存。保留原衣物和名称，核对后可用原编号手动保存。';
+   repaintOutfit();
+  }
+ }catch(error){
+  if(!active())return;
+  if(error.status===409){
+   e.historyTarget=outfitListOrigin(before.url)||'/outfits';
+   button.dataset.action='m15-history-open';button.textContent='查看搭配收藏';
+   status.textContent='原搭配可能已更改或移除，没有重新创建。';
+  }else status.textContent='暂时无法核对原搭配。没有再次保存，请重试核对。';
+ }finally{if(button.isConnected)button.disabled=false;}
+}
 async function saveOutfitEdit(f,intent){
  const current=context,e=current.outfitEditor;
- if(!e||e.busy||userFlow.session.account?.role==='viewer')return;
+ if(!e||e.busy||e.historyReceipt||userFlow.session.account?.role==='viewer')return;
  readOutfitFields(e,f);
  if(e.stale){placeOutfitNotice(e);return;}
  if(!current.id&&e.wearer!==(state.settings.childId||'home')){e.issue='宝宝资料已变化，请重新打开搭配后保存。';placeOutfitNotice(e);return;}
@@ -2322,9 +2358,7 @@ async function saveOutfitEdit(f,intent){
   }
   if(!active())return;
   outfitMemory=null;
-  const id=encodeURIComponent(saved.id),garmentFrom=outfitCreateGarmentOrigin(current.url),garmentId=current.url.searchParams.get('garmentId');
-  const origin=outfitListOrigin(current.url)||(garmentFrom&&outfitIds(saved).includes(garmentId)?'/outfits?'+new URLSearchParams({garmentId,garmentFrom}):'');
-  const detail='/outfits/'+id+(garmentFrom&&origin?'?'+new URLSearchParams({outfitList:origin}):outfitSource(current.url));
+  const {origin,detail}=savedNewOutfitDestination(current.url,saved);
   if(intent==='try'){
    try{await refreshOutfits(active,deadlineSignal(8000));}
    catch{if(active()){go(detail);pop('搭配已保存，未能核对当前可穿衣物，先不打开试穿。');}return;}
@@ -2840,6 +2874,14 @@ async function click(e){
   case 'm41-reload-members':if(context.page?.id==='M41'&&b.closest('[data-form=family-role]'))render();break;
   case 'close':if(mayCloseSheet())sheet.close();break;
   case 'outfit-favorite':await favoriteOutfit(b,v);break;
+  case 'm15-history-check':await verifyOutfitHistory(b);break;
+  case 'm15-history-open':{
+   const editor=context.outfitEditor;
+   if(context.page?.id==='M15'&&editor?.historyReceipt&&editor.historyTarget&&
+      editor.creationAttempt?.scope===outfitWriteScope(userFlow.session)&&editor.wearer===(state.settings.childId||'home'))
+    go(editor.historyTarget);
+   break;
+  }
   case 'm15-pick':await openOutfitPicker(b,v);break;
   case 'm15-select':pickOutfitPiece(v);break;
   case 'm15-confirm-choice':pickOutfitPiece(v,true);break;

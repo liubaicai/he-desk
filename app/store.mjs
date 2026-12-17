@@ -597,10 +597,10 @@ export async function garmentIntakeReceipt(attempt,active,{readback=false}={}){
  current.garments=[row,...(prior||[]).filter(x=>x.id!==row.id)];
  return row;
 }
-export async function outfitCreationReceipt(attempt,active,{readback=false}={}){
+export async function outfitCreationReceipt(attempt,active,{readback=false,signal}={}){
  const current=live,prior=current.outfits;
  const r=await fetch('/api/records/outfits/'+encodeURIComponent(attempt.id),{
-  cache:'no-store',headers:{'x-he-outfit-scope':attempt.scope,'x-he-outfit-intent':attempt.token,...(readback?{}:{'content-type':'application/json','if-match':'"0"'})},
+  cache:'no-store',signal,headers:{'x-he-outfit-scope':attempt.scope,'x-he-outfit-intent':attempt.token,...(readback?{}:{'content-type':'application/json','if-match':'"0"'})},
   ...(readback?{}:{method:'PUT',body:JSON.stringify({...attempt.payload,id:attempt.id,_rev:0,outfitCreation:1})})
  });
  const data=await r.json().catch(()=>null);

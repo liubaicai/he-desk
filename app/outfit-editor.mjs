@@ -54,8 +54,9 @@ export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
  const threePiece=show.length===3&&show.every((piece,i)=>piece.slot===['top','bottom','shoes'][i]);
  const knownSeason=f.season&&!seasons.includes(f.season)?[f.season]:[];
  const ready=bad?'有 '+bad+' 件不可穿':z.length?'当前可穿':'还没选择';
- return top+`<form data-form="outfit" id="m15-editor" data-id="${tx(id||'')}">
-  <fieldset class="m15-fields" ${canEdit?'':'disabled'}>
+ return top+`<form data-form="outfit" id="m15-editor" data-id="${tx(id||'')}" ${e.historyReceipt?'data-m15-history-pending':''}>
+  ${e.historyReceipt?'<section class="m15-status"><p role="status" data-m15-history-status>上次保存的搭配尚未确认。先核对，不会重复创建。</p>'+ctrl('核对上次保存','m15-history-check','','btn')+'</section>':''}
+  <fieldset class="m15-fields" ${canEdit&&!e.historyReceipt?'':'disabled'}>
    <label class="m15-name"><span>搭配名称</span><input name="name" value="${tx(f.name)}" placeholder="给这套搭配起个名字" required maxlength="80"></label>
    <div class="m15-tags">
     <label class="m15-season">${asset('decorations/decoration-flower.svg')}<span class="visuallyhidden">适合季节</span><select name="season">${['',...seasons,...knownSeason].map(x=>`<option value="${tx(x)}"${x===f.season?' selected':''}>${tx(x||'季节不限')}</option>`).join('')}</select></label>
@@ -81,7 +82,7 @@ export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
     <label class="field">备注<textarea name="notes" rows="2" maxlength="600" placeholder="可留空">${tx(f.notes)}</textarea></label></div>
    </details>
   </fieldset>
-  ${canEdit?`<footer class="m15-bottom"><button class="btn primary" type="submit" value="save">${m15Icon('save')}保存搭配</button><button class="btn m15-test" type="submit" value="try">${m15Icon('hang')}保存后试穿</button></footer>`:'<p class="notice">当前角色只能查看，不能修改搭配。</p>'}
+  ${canEdit?`<footer class="m15-bottom"><button class="btn primary" type="submit" value="save" ${e.historyReceipt?'disabled':''}>${m15Icon('save')}保存搭配</button><button class="btn m15-test" type="submit" value="try" ${e.historyReceipt?'disabled':''}>${m15Icon('hang')}保存后试穿</button></footer>`:'<p class="notice">当前角色只能查看，不能修改搭配。</p>'}
  </form>`;
 }
 

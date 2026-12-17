@@ -3676,3 +3676,5 @@ form[data-m43-history-pending] .m43-save:disabled{background:#e9dfd4;color:#725d
 form[data-m18-history-pending] .m18-generate:disabled{background:#e9dfd4;color:#725d4f;box-shadow:none;cursor:default}
 
 form[data-m39-history-pending] [type=submit]:disabled{background:#e9dfd4;color:#725d4f;box-shadow:none;cursor:default}
+
+form[data-m15-history-pending] .m15-bottom [type=submit]:disabled{background:#e9dfd4;color:#725d4f;box-shadow:none;cursor:default}
