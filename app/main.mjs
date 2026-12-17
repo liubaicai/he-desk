@@ -1004,15 +1004,23 @@ function photoStatus(c,key){
 function keepPhotoCaptureHistory(){
  const target=camera.target;
  if(!target||target.mode==='missing'||camera.busy||camera.uncertainDraft||camera.uncertainRetake)return null;
- const picked=Object.values(camera.pending).some(photo=>!photo.saved)||Object.keys(camera.uploads).length>0;
- // Retain only a notice marker, never a File, blob URL, recognized text, or draft write.
- return picked?{kind:camera.kind,mode:target.mode,id:target.row?.id||'',hadTitle:!!camera.coverTitle}:null;
+ const slots=captureSlots(camera.kind).map(([key])=>key)
+  .filter(key=>camera.pending[key]&&!camera.pending[key].saved||camera.uploads[key]);
+ // Keep only slot names, never a File, blob URL, recognized text, or draft write.
+ return slots.length?{kind:camera.kind,mode:target.mode,id:target.row?.id||'',slots,
+  resume:slots.includes(camera.slot)?camera.slot:slots[0],hadTitle:!!camera.coverTitle}:null;
 }
 function restorePhotoCaptureHistoryNotice(held){
  const target=camera.target,notice=app.querySelector('[data-m10-status]');
  if(!notice||camera.kind!==held.kind||target?.mode!==held.mode||(target.row?.id||'')!==held.id)return;
- notice.textContent=held.hadTitle?'先前选的封面和暂用书名未存草稿，请重新选图或直接输入书名。':
-  '先前选的照片未存草稿，请重新选择。已保存的照片不受影响。';
+ const slots=captureSlots(camera.kind).filter(([key])=>held.slots?.includes(key));
+ if(!slots.length)return;
+ camera.slot=(slots.find(([key])=>key===held.resume)||slots[0])[0];
+ const extra=camera.kind==='books'&&app.querySelector('.m21-more');
+ if(extra&&camera.slot!=='photo')extra.open=true;
+ showPhoto();
+ notice.textContent='先前选的'+slots.map(([,label])=>label).join('、')+'照片未存草稿，请重新选择。已保存的照片不受影响。'+
+  (held.hadTitle?'暂用书名也没有保存，可重新选封面或直接填写。':'');
 }
 function intakeWordsAvailable(c){
  const row=c.target?.row;
