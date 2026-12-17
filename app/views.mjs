@@ -1790,7 +1790,12 @@ function reading({id,url:u,canEdit=true,canExport=false}){
  const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?tx(displayBookTitle(name)):tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${sameDay}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
  const theme=r?readingGrowthTheme(r,r.bookId&&target&&!target.archived?target:null):target?.tag;
  const growthTarget=observationTheme(theme);
- const themeLink=growthTarget?btn(growthIcon(growthTarget.tag)+tx(theme),growthNode(growthTarget.tag,growthTarget.observationFocus),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
+ const savedNode=growthTarget&&new URL(growthNode(growthTarget.tag,growthTarget.observationFocus),u.origin);
+ if(savedNode&&!editing&&r&&timelineAnchor('reading',r.id)){
+  savedNode.searchParams.set('fromReading',r.id);
+  savedNode.searchParams.set('readingSource',readingGrowthSource(u,r.id).toString());
+ }
+ const themeLink=savedNode?btn(growthIcon(growthTarget.tag)+tx(theme),savedNode.pathname+savedNode.search,'tiny m30-theme-link'):'<span>未关联成长主题</span>';
  const meaning=(label,v)=>`<div><dt>${label}</dt><dd>${tx(v||'未记录')}</dd></div>`;
  if(r&&(!canEdit||q.get('mode')==='view')){
   const date=isoDate(r.date)?'<div><dt>共读日期</dt><dd><time datetime="'+tx(r.date)+'">'+tx(readingDateText(r.date))+'</time></dd></div>':meaning('共读日期',r.date?'日期待核对':'');
@@ -1950,6 +1955,32 @@ function growthObservationReturn(u,theme,focus){
  if(String(clean)!==String(new URLSearchParams(origins[0])))return '';
  return observedLink(observation,clean);
 }
+function readingGrowthSource(u,id){
+ const q=new URLSearchParams(),node=growthNodeReturn(u);
+ if(node)return growthNodeParams(u,u.searchParams.get('nodeId'));
+ if(growthTimelineReturn(u)){
+  const filters=timelineFilters(u.searchParams),evidence=timelineEvidenceParams(u.searchParams);
+  for(const [k,v] of filters)q.set(k,v);
+  q.set('fromGrowth','timeline');
+  if(evidence.get('evidenceKind')==='reading'&&evidence.get('evidenceId')===id)for(const [k,v] of evidence)q.set(k,v);
+  return q;
+ }
+ if(growthTreeReturn(u)){q.set('fromGrowth','tree');return q;}
+ const histories=u.searchParams.getAll('history');
+ if(histories.length===1&&readingHistoryReturn(histories[0],id))q.set('history',histories[0]);
+ return q;
+}
+function growthReadingReturn(u,events,tag,focus){
+ const markers=u.searchParams.getAll('fromReading'),origins=u.searchParams.getAll('readingSource');
+ if(markers.length!==1||!timelineAnchor('reading',markers[0])||origins.length!==1||origins[0].length>1600)return '';
+ const row=events.find(e=>e.kind==='reading'&&e.id===markers[0]&&e.tag===tag&&(!focus||e.growthFocus===focus));
+ if(!row)return '';
+ const source=new URL(readingLink(row),u.origin);source.search=origins[0];
+ const clean=readingGrowthSource(source,row.id);
+ if(String(clean)!==String(new URLSearchParams(origins[0])))return '';
+ clean.set('mode','view');
+ return source.pathname+'?'+clean;
+}
 function growthDetail({id,url:u,canEdit}){
  const focus=observationNodeFocus(u.searchParams,id);
  const parentQ=growthNodeParams(u,id);parentQ.delete('focus');parentQ.delete('nodeId');
@@ -1957,11 +1988,12 @@ function growthDetail({id,url:u,canEdit}){
  const timelineBack=growthTimelineReturn(u),originRow=timelineEvidenceParams(u.searchParams),data=growthData();
  const timelineRowValid=!timelineBack.includes('#')||timelineGroups(data.events,u.searchParams,canEdit).some(([,rows])=>
   rows.some(row=>row.kind===originRow.get('evidenceKind')&&row.id===originRow.get('evidenceId')));
- const back=fromObservation||(focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):
+ const fromReading=growthReadingReturn(u,data.events,id,focus);
+ const back=fromObservation||fromReading||(focus?growthNode(id)+(parentQ.size?'?'+parentQ:''):
   (timelineRowValid?timelineBack:timelinePath(u.searchParams))||'/growth');
  const focusQ=new URLSearchParams(parentQ);focusQ.set('focus','自然观察');
  const focusHref=growthNode(id)+'?'+focusQ;
- const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="${fromObservation?'返回家长观察':'返回成长来源'}">${icon('back')}</a><b>${tx(title)}</b></header>`;
+ const mast=(title)=>`<header class="m31-head"><a href="${tx(back)}" aria-label="${fromObservation?'返回家长观察':fromReading?'返回共读记录':'返回成长来源'}">${icon('back')}</a><b>${tx(title)}</b></header>`;
  if(!hasGrowthTheme(id))return mast('成长节点')+blank('没有这个主题',btn('回成长树','/growth','primary'));
  const node=data.nodes.find(n=>n.tag===id),[,,,parentMeaning]=growthItems[growthThemes.indexOf(id)];
  const title=focus||id,meaning=focus==='自然观察'?'留意身边植物与季节的变化。':parentMeaning;
