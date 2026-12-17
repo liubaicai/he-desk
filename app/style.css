@@ -2725,6 +2725,10 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 [data-ledger-restricted] .btn{min-height:44px;min-width:44px}
 .m51-help-book{width:clamp(36px,13vw,48px);height:38px;object-fit:contain;flex:none;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse,#000 65%,transparent 100%);pointer-events:none}
 @media(max-width:345px){.m51-hero h1{font-size:20px}.m51-hero p{margin-inline:5px}}
+.m51-hero-reference~.m51-actions{gap:14px;margin-inline:4px}
+.m51-hero-reference~.m51-actions .btn{min-height:clamp(48px,13.35vw,52px);font-size:clamp(18px,5.65vw,22px)}
+.m51-hero-reference~.m51-actions .primary{background:#347791;border-color:#347791}
+.m51-hero-reference~.m51-help-reference{min-height:clamp(51px,15.4vw,60px);margin:8px 4px 0;font-size:clamp(15px,4.35vw,17px)}
 .m51-head-reference{gap:2px;background:transparent}.m51-head-reference b{font-size:clamp(16px,4.9vw,20px);font-weight:850}.m51-hero-reference h1{font-size:clamp(23px,7.7vw,29px);font-weight:850}
 
 /* M52 · Drafts saved without touching inventory */
