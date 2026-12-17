@@ -2288,8 +2288,9 @@ function purchaseLedger({url:u,canEdit,canExport}){
  const top=`<header class="m34-head"><a href="${tx(overviewBackURL(u.searchParams))}" aria-label="返回花费账本">${icon('back')}</a><h1>购买与退款</h1>
   ${media('decorations/m34-shelf-original.webp','m34-art')}${media('decorations/m34-whale-frame-original.webp','m34-whale-frame')}</header>`;
  const total=(label,score,k)=>`<div><b>${label}</b><strong data-m34-${k}="${f.invalid?'':score}">${f.invalid?'·':shownYuan(score)}</strong></div>`;
- const shortTotals=!f.invalid&&[stats.paid,stats.refund,stats.net].every(n=>shownYuan(n).length<=5);
- const counts=`<section class="m34-total${shortTotals?' m34-total-illustrated':''}" aria-label="筛选结果合计">${total('实付',stats.paid,'paid')}${total('退款',stats.refund,'refund')}${total('净投入',stats.net,'net')}${shortTotals?media('decorations/m34-summary-bear-original.webp','m34-summary-bear'):''}</section>`;
+ const longestTotal=f.invalid?0:Math.max(...[stats.paid,stats.refund,stats.net].map(n=>shownYuan(n).length));
+ const shortTotals=longestTotal>0&&longestTotal<=5;
+ const counts=`<section class="m34-total${shortTotals?' m34-total-illustrated':''}"${longestTotal>=8?' data-m34-money-stack':''}${longestTotal>=16?' data-m34-money-wide':''} aria-label="筛选结果合计">${total('实付',stats.paid,'paid')}${total('退款',stats.refund,'refund')}${total('净投入',stats.net,'net')}${shortTotals?media('decorations/m34-summary-bear-original.webp','m34-summary-bear'):''}</section>`;
  const clearSearch=new URL(u);clearSearch.searchParams.delete('q');
  const controls=`<section class="m34-filter" aria-label="筛选流水">
   <form data-form="m34-search" role="search" class="m34-search"><label class="visuallyhidden" for="m34-q">搜索物品或渠道</label>${f.q?`<a class="m34-clear-search" href="${tx(clearSearch.pathname+clearSearch.search)}" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>`:''}<input id="m34-q" name="q" type="search" maxlength="140" value="${tx(f.q)}" placeholder="搜索物品或渠道（如：绘本、淘宝）"><button type="submit" aria-label="搜索">${icon('search')}</button></form>
