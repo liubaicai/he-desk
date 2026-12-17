@@ -643,7 +643,7 @@ window.addEventListener('popstate',event=>{
   const snapshot=bookForm.getAttribute('aria-busy')!=='true'&&!bookForm.dataset.refreshing&&keepBookHistory(bookForm);
   historyEditorMemory=snapshot?historyValues('book',snapshot):null;
  }else if(preferencesForm&&next.url.href!==context.url.href){
-  const snapshot=!preferencesForm.dataset.saving&&keepPreferenceHistory(preferencesForm);
+  const snapshot=preferencesForm.dataset.saving?preferencesForm.m43ReceiptDraft:keepPreferenceHistory(preferencesForm);
   historyEditorMemory=snapshot?historyValues('preferences',snapshot):null;
  }else if(childProfileForm&&next.url.href!==context.url.href){
   const snapshot=!context.m39Saving&&keepChildProfileHistory(childProfileForm);
@@ -801,18 +801,28 @@ function showPreferenceCity(form,city){
  trigger.setAttribute('aria-label',city?'选择天气城市，当前 '+city:'选择天气城市');
 }
 function keepPreferenceHistory(form){
- if(form.m43SaveAttempted)return null;
+ return form.m43HistoryReceipt||form.m43ReceiptDraft||(!form.m43SaveAttempted?preferenceHistoryInputs(form):null);
+}
+function preferenceHistoryInputs(form){
  const initial=Object.fromEntries(JSON.parse(form.dataset.m43Initial||'[]'));
  const edited=editorSnapshot(form).filter(([name,value])=>Object.hasOwn(initial,name)&&typeof value==='string'&&initial[name]!==value);
  return edited.length?{initial,edited,childId:form.dataset.child,revision:form.dataset.revision,panels:[...form.querySelectorAll('.m43-section[open]')].map(x=>x.id)}:null;
 }
 function restorePreferenceHistory(held){
  const form=app.querySelector('form[data-form=preferences]');
- if(!form||form.dataset.child!==held.childId)return;
+ if(!form||form.dataset.child!==held.childId)return false;
  const status=form.querySelector('[data-m43-save-status]');
+ if(held.receipt){
+  const button=document.createElement('button');button.type='button';button.className='btn';
+  button.dataset.action='m43-history-check';button.textContent='核对上次保存';
+  form.m43HistoryReceipt=held;form.dataset.m43HistoryPending='';form.m43ResumeHistory=pauseSubmittedInputs(form);
+  form.removeAttribute('aria-busy');
+  status.hidden=false;status.textContent='上次保存的家庭偏好尚未确认。先核对，不会再提交。';status.after(button);
+  return;
+ }
  const initial=Object.fromEntries(JSON.parse(form.dataset.m43Initial||'[]'));
  if(form.dataset.revision!==held.revision||JSON.stringify(initial)!==JSON.stringify(held.initial)){
-  status.hidden=false;status.textContent='偏好已在别处更新，未恢复旧的未保存修改。';return;
+  status.hidden=false;status.textContent='偏好已在别处更新，未恢复旧的未保存修改。';return false;
  }
  for(const [name,value] of held.edited){
   const field=form.elements.namedItem(name);
@@ -823,7 +833,36 @@ function restorePreferenceHistory(held){
   if(name==='motion')document.documentElement.dataset.motion=field.value;
  }
  for(const section of form.querySelectorAll('.m43-section'))section.open=held.panels.includes(section.id);
- status.hidden=false;status.textContent='已恢复页面输入，偏好尚未保存。';
+ status.hidden=false;status.textContent='已恢复页面输入，偏好尚未保存。';return true;
+}
+async function verifyPreferenceHistory(button){
+ const form=button.closest('form[data-form=preferences]'),held=form?.m43HistoryReceipt,before=context,session=userFlow.session;
+ if(before.page?.id!=='M43'||!held?.receipt||button.disabled)return;
+ const {childId,revision,values}=held.receipt;
+ const active=()=>context===before&&userFlow.session===session&&form.isConnected&&form.m43HistoryReceipt===held;
+ const status=form.querySelector('[data-m43-save-status]');
+ const scope=householdReadScope(session),headers=scope?{'x-he-record-scope':scope}:{};
+ status.textContent='正在只读核对家庭偏好，不会再次提交…';button.disabled=true;
+ try{
+  const response=await fetch('/api/records/child/preferences',{cache:'no-store',headers,signal:deadlineSignal(5000)});
+  if(!response.ok)throw Error('无法核对家庭偏好');
+  const checked=await response.json();
+  if(!active())return;
+  if(checked?.childId!==childId||!Number.isInteger(checked.revision)||!checked.values)
+   throw Error('无法核对家庭偏好');
+  if(checked.revision===revision&&Number(form.dataset.revision)===revision){
+   form.m43ResumeHistory?.();delete form.m43ResumeHistory;delete form.m43HistoryReceipt;delete form.dataset.m43HistoryPending;
+   delete form.m43ReceiptDraft;delete form.m43SaveAttempted;button.remove();
+   const restored=restorePreferenceHistory({...held,receipt:null});
+   status.textContent=restored?'未查到上次保存。已恢复输入，请核对后手动保存。':'未查到上次保存，当前输入已有变化，请重新核对后保存。';
+  }else{
+   const match=checked.revision===revision+1&&Object.entries(values).every(([key,value])=>JSON.stringify(checked.values[key])===JSON.stringify(value));
+   button.dataset.action='m43-history-reload';button.textContent='载入最新偏好';
+   status.textContent=match?'已找到上次保存的家庭偏好。载入只读取；此设备的显示选项可再单独核对。':
+    '家庭偏好已在别处更新。载入最新值，不会覆盖。';
+  }
+ }catch{if(active())status.textContent='暂时无法核对家庭偏好。没有重新提交，请重试核对。';}
+ finally{if(button.isConnected)button.disabled=false;}
 }
 const manualPreferenceCities=['北京','上海','广州','深圳','杭州','成都','武汉','南京','天津','重庆','西安','苏州'];
 function openPreferenceCity(trigger){
@@ -3105,6 +3144,12 @@ async function click(e){
    }
    break;
   }
+  case 'm43-history-check':await verifyPreferenceHistory(b);break;
+  case 'm43-history-reload':{
+   const form=b.closest('form[data-form=preferences]');
+   if(context.page?.id==='M43'&&form?.m43HistoryReceipt)location.reload();
+   break;
+  }
   case 'm17-history-check':{
    const f=b.closest('form[data-form=wear]'),marker=f?.m17HistoryReceipt,scope=context,session=userFlow.session;
    if(scope.page?.id!=='M17'||!marker||b.disabled)return;
@@ -5104,6 +5149,7 @@ const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
+ if(m==='preferences'&&f.m43HistoryReceipt)return;
  if(m==='m53-notes'){
   const x=one('wishlist',id),before=context,session=userFlow.session;
   if(!x||before.page?.id!=='M53'||session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;
@@ -6103,7 +6149,7 @@ async function submitted(e){
    }finally{resume?.();}
   }
   else if(m==='preferences'){
-   if(f.dataset.saving)return;
+   if(f.dataset.saving||f.m43HistoryReceipt)return;
    const expected=context,session=userFlow.session,account=session.account,shared=sharedPreferenceFields(data),status=f.querySelector('[data-m43-save-status]');
    const initial=Object.fromEntries(JSON.parse(f.dataset.m43Initial||'[]'));
    const mode=userFlow.session.mode;
@@ -6112,11 +6158,13 @@ async function submitted(e){
    let resume,deviceSaved,recovered=false;
    try{
     if(account?.role!=='viewer'&&JSON.stringify(shared)!==f.dataset.m43Shared){
+     const draft=preferenceHistoryInputs(f);
      f.dataset.saving='yes';resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存家庭偏好，请稍等。';
      const household=householdReadScope(session),scopeHeaders=household?{'x-he-record-scope':household}:{};
      const childId=f.dataset.child,revision=Number(f.dataset.revision),values=childPreferences(shared,{local:mode==='local'});
      const url='/api/records/child/preferences';
+     if(draft&&values)f.m43ReceiptDraft={...draft,receipt:{childId,revision,values}};
      try{
       f.m43SaveAttempted=true;
       const r=await fetch(url,{method:'POST',signal:deadlineSignal(10000),headers:{'content-type':'application/json',...scopeHeaders},body:JSON.stringify({...shared,childId,revision})});
@@ -6138,7 +6186,8 @@ async function submitted(e){
        throw Error('家庭偏好已有其他更新，无法确认本次保存，请重新载入后核对');
       recovered=true;
      }
-     if(active())deviceSaved=saveDeviceDisplayEdits(account?.id,initial,o);
+     if(!active())return;
+     deviceSaved=saveDeviceDisplayEdits(account?.id,initial,o);
      try{await reloadFamily(deadlineSignal(11000));}
      catch{
       if(context===expected){
