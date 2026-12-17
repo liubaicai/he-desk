@@ -2624,19 +2624,21 @@ function remindersPage({url:u,canEdit=true}){
  const head='<div class="m19-head">'+control(icon('back')+'<span class="visuallyhidden">返回</span>','back','','m19-back')+
  '<h1>'+media('decorations/m19-reminder-bell-original.webp','m19-bell')+'提醒中心</h1>'+btn('规则',reminderPreferencesLink(status,type),'m19-rules')+'</div>';
  const cards=rows.map(x=>{
-  const s=x.stats,tag=x.kind==='size'?'尺码':x.kind==='laundry'?'洗护影响':x.type==='temporary'?'暂不可穿':'库存短缺';
+  const s=x.stats,laundry=x.kind==='laundry',waitingOnly=laundry&&x.items.length>0&&x.items.every(({id})=>one('garments',id)?.care==='待洗');
+  const tag=x.kind==='size'?'尺码':laundry?(waitingOnly?'待洗影响':'洗护影响'):x.type==='temporary'?'暂不可穿':'库存短缺';
+  const compact=laundry&&x.state==='pending'&&x.items.length>0;
   const title=x.kind==='laundry'?'暂时不够穿':x.title;
   const summary=x.kind==='laundry'?x.category+' · 待洗或晾晒 '+s.dirty+' 件':x.kind==='size'?x.summary:'可穿 '+s.ready+' 件 · 最低 '+s.target+' 件';
   return `<details name="m19-cards" class="m19-card kind-${x.kind}" data-alert-card data-alert-id="${x.id}" data-alert-title="${tx(x.title)}" data-alert-state="${x.state}" data-alert-fp="${tx(x.fingerprint)}" ${x===first?'open':''}>
    <summary>${art(x)}<span class="m19-summary"><span class="m19-title"><b>${tx(title)}</b><small>${tag}</small></span><span class="m19-sub">${tx(summary)}</span></span>${icon('chevron-down')}</summary>
    <div class="m19-card-body">
     <div class="m19-evidence">${art(x,true)}<div>
-    ${s?`<p><b>${tx(x.category)}</b>共 <strong>${s.fit}</strong> 件合身，${s.dirty?`<strong>${s.dirty}</strong> 件待洗或晾晒，`:''}可穿 <strong>${s.ready}</strong> 件</p><p class="m19-limit">ⓘ 低于设置的 <strong>${s.target}</strong> 件</p>`:
+    ${s?`<p><b>${tx(x.category)}</b>共 <strong>${s.fit}</strong> 件合身，${s.dirty?`<strong>${s.dirty}</strong> 件${waitingOnly?'待洗':'待洗或晾晒'}，`:''}可穿 <strong>${s.ready}</strong> 件</p><p class="m19-limit">ⓘ 低于设置的 <strong>${s.target}</strong> 件</p>`:
     `<p>${tx(x.summary)}${x.reviewDays?' · 复查间隔 '+x.reviewDays+' 天':''}</p>`}
-    <small>${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):x.state==='done'?' · 本次已处理':''}</small>
+    ${compact?'':`<small>${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):x.state==='done'?' · 本次已处理':''}</small>`}
     </div></div>
-    ${x.items.length?`<details class="m19-items" id="m19-related-${x.id}"${x===returned?' open':''}><summary>相关衣物 ${x.items.length} 件</summary><div>${x.items.map(g=>btn(tx(g.name),reminderGarmentLink(g.id,x.id,status,type),'tiny')).join('')}</div></details>`:''}
-    <div class="m19-controls">${btn(wardrobeGlyph('hanger')+' '+x.label,reminderWardrobeLink(x.id,status,type),'primary m19-related')}${canEdit?(x.state==='pending'?control(reminderMark(true)+' 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
+    ${x.items.length?`<details class="m19-items" id="m19-related-${x.id}"${x===returned?' open':''}><summary>相关衣物 ${x.items.length} 件</summary>${compact?'<small class="m19-related-note">'+tx(x.explanation)+'</small>':''}<div>${x.items.map(g=>btn(tx(g.name),reminderGarmentLink(g.id,x.id,status,type),'tiny')).join('')}</div></details>`:''}
+    <div class="m19-controls">${btn(captureIcon('shirt')+' '+x.label,reminderWardrobeLink(x.id,status,type),'primary m19-related')}${canEdit?(x.state==='pending'?control(reminderMark(true)+' 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
    </div>
   </details>`;
  }).join('');

@@ -3685,3 +3685,7 @@ form[data-m23-intake-history] .m23-submit:disabled{background:#e9dfd4;color:#725
 form[data-m11-history-pending] [type=submit]:disabled{background:#e9dfd4;color:#725d4f;box-shadow:none;cursor:default}
 
 form[data-m24-custody-paused] [type=submit]:disabled{background:#e9dfd4;color:#725d4f;box-shadow:none;cursor:default}
+
+.m19-items .m19-related-note{display:block;margin:0 4px 6px;color:#604e46;line-height:1.42}
+
+.m19-items:not([open]) .m19-related-note{display:none}
