@@ -2745,6 +2745,14 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m49-card:has(.m49-delete) h2{background:#fde7df;color:#933e31}
 @media(max-width:345px){.m49-head b{font-size:19px}.m49-identity>.family-avatar{width:49px;height:49px}}
 
+[data-scale=large] .m49-head b{font-size:25px}
+[data-scale=large] .m49-identity h1{font-size:24px}
+[data-scale=large] :is(.m49-identity p,.m49-hint,.m49-foot,.m49-danger-note){font-size:15px}
+[data-scale=large] .m49-card h2{font-size:18px}
+[data-scale=large] :is(.m49-row strong,.m49-nick summary strong,.m49-device strong,.m49-details summary,.m49-link,.m49-email-change,.m49-signout-others.btn){font-size:17px}
+[data-scale=large] :is(.m49-row>span,.m49-value,.m49-device small){font-size:15px;min-width:0;overflow-wrap:anywhere}
+[data-scale=large] :is(.m49-verified,.m49-device-current){font-size:13px}
+
 /* M53 · Wishlist separated from actual inventory and spending */
 .m53-main{min-height:100dvh;min-width:0;gap:8px;padding:0 10px calc(17px + env(safe-area-inset-bottom));background:#fcf1e8;color:#443429}
 .m53-head{position:relative;z-index:1;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:27px 44px;align-items:center;gap:1px 3px;padding-top:5px}
