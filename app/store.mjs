@@ -292,6 +292,16 @@ export async function probeReadingDeletion(attempt,active){
  }
  return {absent:false,revision:row.archived?null:row._rev??1};
 }
+export async function readingHistoryReceipt(id,scope,active){
+ const current=live,prior=current.reading;
+ const r=await fetch('/api/records/reading/'+encodeURIComponent(id),{cache:'no-store',signal:deadlineSignal(5000),headers:{'x-he-capture-scope':scope}});
+ if(!r.ok)throw Error('暂不能核对原共读');
+ const {reading,neverCreated}=await r.json();
+ if(!active()||current!==live||prior!==current.reading||reading!==null&&reading?.id!==id)throw Error('当前共读或小屋已变化');
+ const found=reading&&!reading.deleted&&!reading.archived?reading:null;
+ current.reading=[...(found?[found]:[]),...(prior||[]).filter(row=>row.id!==id)];
+ return {reading:found,neverCreated:reading===null&&neverCreated===true};
+}
 export async function readingEditReadback(attempt,values,stillHere,captureScope){
  const current=live,account=recordScope,prior=current.reading,priorEditions=current.editions,signal=deadlineSignal(8000);
  const active=()=>stillHere()&&live===current&&recordScope===account&&current.reading===prior;

@@ -16,7 +16,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,readingHistoryReceipt,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2516,7 +2516,7 @@ async function click(e){
    }
   }
   if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
-  if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link')){
+  if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link,[data-m30-found]')){
    const f=app.querySelector('form[data-form=reading]');
    if(f?.getAttribute('aria-busy')==='true'){pop('正在保存共读记录，请等结果。');return;}
    if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
@@ -3032,8 +3032,31 @@ async function click(e){
   }
   case 'm30-refresh':{
    const f=b.closest('[data-form=reading]');
-   if(!f||b.disabled||f.dataset.saving||f.m30Deleting||f.m30DeleteCheck||f.m30Reloading||
-      !confirm('成功载入最新版后会放弃本页未保存的改动，确定继续？'))return;
+   if(!f||b.disabled||f.dataset.saving||f.m30Deleting||f.m30DeleteCheck||f.m30Reloading)return;
+   if(f.m30HistoryReceipt){
+    const before=context,session=userFlow.session,marker=f.m30HistoryReceipt;
+    const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+    const active=()=>context===before&&session===userFlow.session&&f.isConnected&&f.m30HistoryReceipt===marker;
+    b.disabled=true;reportReading(f,'正在核对上次保存，不会重复提交…');
+    try{
+     const {reading,neverCreated}=await readingHistoryReceipt(marker.id,scope,active);
+     if(!active())return;
+     f.querySelector('[data-m30-found]')?.remove();
+     if(reading){
+      const q=new URLSearchParams({mode:'view',history:readingListReturn(before.url.searchParams.get('history'))||'/reading-logs'});
+      if(growthNodeReturn(before.url))for(const [k,v] of growthNodeParams(before.url,before.url.searchParams.get('nodeId')))q.set(k,v);
+      const link=document.createElement('a');link.className='btn tiny';link.dataset.m30Found='';
+      link.href='/reading-logs/'+encodeURIComponent(reading.id)+'?'+q;link.textContent='查看已保存的共读';b.after(link);
+      b.hidden=true;reportReading(f,'已找到这个编号的共读。当前输入不会自动保存。');
+     }else if(neverCreated){
+      delete f.m30HistoryReceipt;delete f.dataset.conflict;f.querySelector('button[type=submit]').disabled=false;
+      b.hidden=true;reportReading(f,'还没找到已保存的共读。可以继续填写，再用原编号保存。');
+     }else{b.hidden=true;reportReading(f,'这个编号的共读已不在记录中。不会自动重新创建。');}
+    }catch{if(active())reportReading(f,'暂不能核对上次保存。当前输入保留，请再试一次。',true);}
+    finally{if(b.isConnected)b.disabled=false;}
+    return;
+   }
+   if(!confirm('成功载入最新版后会放弃本页未保存的改动，确定继续？'))return;
    const before=context,session=userFlow.session,locked=[...f.elements,...app.querySelectorAll('.m30-delete')].filter(e=>'disabled'in e&&!e.disabled);
    const active=()=>context===before&&session===userFlow.session&&f.isConnected;
    f.m30Reloading=true;f.setAttribute('aria-busy','true');for(const field of locked)field.disabled=true;
@@ -4358,7 +4381,16 @@ function readingHistoryEdition(form){
  return JSON.stringify([source,selected?.value,selected?.dataset.editionKey]);
 }
 function keepReadingHistory(form){
+ const id=form.dataset.requestId,receiptId=!form.dataset.id&&id&&/^[A-Za-z0-9_-]{1,100}$/.test(id)&&
+  (form.m30HistoryReceipt?.id===id||form.m30SaveAttempted)?id:null;
+ if(receiptId){
+  const content=form.m30HistoryReceipt?readingHistoryInputs(form):form.m30ReceiptDraft;
+  return {id:'',...content,receiptId};
+ }
  if(form.dataset.saving||form.getAttribute('aria-busy')==='true'||form.dataset.conflict||form.m30SaveAttempted||form.pendingEdition||form.m30Deleting||form.m30DeleteCheck||form.m30Reloading)return null;
+ return readingHistoryInputs(form);
+}
+function readingHistoryInputs(form){
  const initial=JSON.parse(form.dataset.m30Initial||'[]'),current=editorSnapshot(form);
  const a=Object.fromEntries(initial),b=Object.fromEntries(current);
  if(!initial.length||Object.keys({...a,...b}).some(k=>!readingHistoryFields.includes(k)&&a[k]!==b[k]))return null;
@@ -4369,10 +4401,10 @@ function keepReadingHistory(form){
 function restoreReadingHistory(held){
  const form=app.querySelector('form[data-form=reading]');
  if(!form||form.dataset.id!==held.id)return;
- if(form.dataset.rev!==held.revision||form.dataset.m30Initial!==JSON.stringify(held.initial)||readingHistoryEdition(form)!==held.edition){
-  reportReading(form,'共读记录或书目已在别处更新，未恢复旧的未保存修改。');return;
- }
- for(const [name,value] of held.edited){
+ const check=held.receiptId&&!form.dataset.id;
+ const matched=Array.isArray(held.edited)&&form.dataset.rev===held.revision&&form.dataset.m30Initial===JSON.stringify(held.initial)&&readingHistoryEdition(form)===held.edition;
+ if(!matched&&!check){reportReading(form,'共读记录或书目已在别处更新，未恢复旧的未保存修改。');return;}
+ for(const [name,value] of matched?held.edited:[]){
   const field=form.elements.namedItem(name);
   if(!field||field.disabled)continue;
   if(name==='progress'||name==='mood')for(const input of field)input.checked=input.value===value;
@@ -4381,13 +4413,19 @@ function restoreReadingHistory(held){
    const date=form.querySelector('[data-m30-date]');if(date)date.textContent=readingDateText(field.value);
   }
  }
- [...form.querySelectorAll('.m30-fold')].forEach((section,index)=>{section.open=!!held.panels[index];});
- reportReading(form,'已恢复共读输入，尚未保存。');
+ if(matched)[...form.querySelectorAll('.m30-fold')].forEach((section,index)=>{section.open=!!held.panels[index];});
+ if(check){
+  form.dataset.requestId=held.receiptId;form.m30HistoryReceipt={id:held.receiptId};
+  reportReading(form,'上次尝试保存的共读尚未核对。请先核对上次保存，不会重复提交。',true);
+ }else reportReading(form,'已恢复共读输入，尚未保存。');
 }
 function reportReading(form,message,conflict=false){
  const status=form.querySelector('[data-m30-status]'),refresh=form.querySelector('[data-action=m30-refresh]');
  if(status){status.hidden=false;status.textContent=message;}
- if(conflict&&refresh){refresh.hidden=false;form.dataset.conflict='yes';form.querySelector('button[type=submit]').disabled=true;}
+ if(conflict&&refresh){
+  refresh.hidden=false;refresh.textContent=form.m30HistoryReceipt?'核对上次保存':'载入最新记录';
+  form.dataset.conflict='yes';form.querySelector('button[type=submit]').disabled=true;
+ }
 }
 function syncM39TemporalField(input){
  const f=input.form;
@@ -5717,6 +5755,7 @@ async function submitted(e){
    let resume;
    const confirmEdition=f.querySelector('[data-action=m30-accept-edition]');
    if(f.m30Deleting||f.m30DeleteCheck){reportReading(f,'请先核对删除结果，当前输入仍保留。');return;}
+   if(f.m30HistoryReceipt){reportReading(f,'请先核对上次保存，不会重复提交。',true);return;}
    if(f.m30Reloading){reportReading(f,'正在读取最新共读记录…');return;}
    if(f.pendingEdition){reportReading(f,'请先核对所选新版次；共读输入仍保留。');return;}
    reportReading(f,'正在保存共读记录…');
@@ -5734,6 +5773,7 @@ async function submitted(e){
     const changed=!previous||(outside?previous.editionId!==o.editionId:!!previous.editionId||previous.bookId!==o.bookId);
     const viewedEdition=changed?option?.dataset.editionKey:undefined;
     const recordId=id||(f.dataset.requestId||=uid());
+    if(!previous)f.m30ReceiptDraft=readingHistoryInputs(f);
     resume=pauseSubmittedInputs(f);
     const attempt={...previous,...values,id:recordId,readingEntry:1,source:readingSources[key],growthTheme:o.growthTheme,
      ...(viewedEdition!==undefined?{viewedEdition}:{}),

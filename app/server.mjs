@@ -476,6 +476,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
           const key={drafts:'draft',observations:'observation',garments:'garment',books:'book',reading:'reading',editions:'edition',wear:'wear',purchases:'purchase',wishlist:'wishlist'}[m[1]];
           const record=row?JSON.parse(row.data):null;
           if(m[1]==='observations')return json(res,200,{observation:record,neverCreated:!row&&!getObservationCreation.get(scope,m[2])});
+          if(m[1]==='reading')return json(res,200,{reading:record,neverCreated:!row&&!getReadingCreation.get(scope,m[2])});
           if(m[1]==='drafts'&&row)res.setHeader('X-He-Draft-Saved-At',row.updated);
           return json(res,200,{[key]:record&&m[1]==='garments'?model.project(scope,record):record});
         }
