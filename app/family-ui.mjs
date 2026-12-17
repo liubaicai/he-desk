@@ -95,6 +95,8 @@ function nativeTemporalInput(type){
 }
 export const setupNativeMonth=()=>nativeTemporalInput('month');
 export const setupNativeDate=()=>nativeTemporalInput('date');
+export const manualRecordDate=(value,{id='',label='',describedBy=''}={})=>
+ `<input class="date-text-fallback record-date-text" type="text" name="date"${id?' id="'+tx(id)+'"':''}${label?' aria-label="'+tx(label)+'"':''}${describedBy?' aria-describedby="'+tx(describedBy)+'"':''} value="${tx(value)}" placeholder="YYYY-MM-DD" title="日期格式：年-月-日" maxlength="10" required>`;
 export function setupStep(c){
  const d=setupDraft(),requested=c.url.searchParams.get('step'),i=setupSteps.indexOf(requested);
  const hasBirth=setupBirthIsValid(d.birth);

@@ -5,6 +5,7 @@ import {photoAssetBack} from './asset-origin.mjs';
 import {editorThumb,m15Icon} from './outfit-editor.mjs';
 import {readingDateText} from './book-history.mjs';
 import {isoDate} from './ledger.mjs';
+import {setupNativeDate,manualRecordDate} from './family-ui.mjs';
 
 const paths={edit:'<path d="m14 5 5 5M3 21l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20z"/>',pin:'<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',therm:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0Z"/><path d="M12 10v7"/>',wash:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 8h18M7 5.5h.1m3 0h.1"/><circle cx="12" cy="14.5" r="3.8"/>',check:'<path d="m4 12 5 5L20 6"/>',snow:'<path d="M12 2v20M3 7l18 10M21 7 3 17M9 4l3 3 3-3M9 20l3-3 3 3"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',next:'<path d="m9 5 7 7-7 7"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/>'};
 const icon=(n)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[n]+'</svg>';
@@ -49,7 +50,8 @@ function historicMeta(x){
 }
 function metaFields(x){
  const today=day(),date=x.date||today,legacyFuture=date>today;
- return '<div class="m17-meta-fields"><label>日期<span class="m17-datebox"><span data-m17-date aria-hidden="true">'+tx(readingDateText(date))+'</span>'+icon('next')+'<input type="date" name="date" aria-label="穿着日期" required'+(legacyFuture?'':' max="'+today+'"')+' value="'+tx(date)+'"'+(legacyFuture?' aria-describedby="m17-date-help"':'')+'></span>'+(legacyFuture?'<small id="m17-date-help">原日期晚于今天。可保留原日期更正备注；要改日期或标记待洗，请选今天或更早（北京时间）。</small>':'')+'</label><label>搭配标题<input type="text" name="name" maxlength="80" required value="'+tx(x.name||'今天这套衣服')+'"></label><label>场景<input type="text" maxlength="60" name="scene" value="'+tx(x.scene||'')+'" placeholder="例如：户外 · 公园"></label><label>备注<textarea name="notes" rows="2" maxlength="600">'+tx(x.notes||'')+'</textarea></label></div>';
+ const dateField=setupNativeDate()?'<span class="m17-datebox"><span data-m17-date aria-hidden="true">'+tx(readingDateText(date))+'</span>'+icon('next')+'<input type="date" name="date" aria-label="穿着日期" required'+(legacyFuture?'':' max="'+today+'"')+' value="'+tx(date)+'"'+(legacyFuture?' aria-describedby="m17-date-help"':'')+'></span>':manualRecordDate(date,{label:'穿着日期',describedBy:legacyFuture?'m17-date-help':''});
+ return '<div class="m17-meta-fields"><label>日期'+dateField+(legacyFuture?'<small id="m17-date-help">原日期晚于今天。可保留原日期更正备注；要改日期或标记待洗，请选今天或更早（北京时间）。</small>':'')+'</label><label>搭配标题<input type="text" name="name" maxlength="80" required value="'+tx(x.name||'今天这套衣服')+'"></label><label>场景<input type="text" maxlength="60" name="scene" value="'+tx(x.scene||'')+'" placeholder="例如：户外 · 公园"></label><label>备注<textarea name="notes" rows="2" maxlength="600">'+tx(x.notes||'')+'</textarea></label></div>';
 }
 const noRows=(label,action='')=>'<div class="m17-empty"><b>'+label+'</b>'+action+'</div>';
 export function wearView({url:u,id,canEdit=true,canExport=false,archiveReturn={}}){

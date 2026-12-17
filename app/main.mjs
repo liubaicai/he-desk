@@ -1349,7 +1349,7 @@ function observationStatus(message,reload=false){
  }
 }
 function observationFormDisplay(f){
- f.querySelector('[data-m32-date]').textContent=readingDateText(f.elements.date.value);
+ const date=f.querySelector('[data-m32-date]');if(date)date.textContent=readingDateText(f.elements.date.value);
  f.querySelector('[data-m32-count]').textContent=f.elements.notes.value.length+' / 200';
  const choice=f.elements.tag.value,theme=observationTheme(choice),link=f.querySelector('[data-m32-theme]');
  link.hidden=!theme;f.querySelector('[data-m32-no-theme]').hidden=!link.hidden;
@@ -1380,6 +1380,7 @@ async function saveObservation(f){
  if(editing&&!prev){observationStatus('这条观察已不存在。');return;}
  const input=observationDraft(f),notes=input.notes.trim(),theme=observationTheme(input.tag);
  const name=input.name.trim()||notes.split(/\n/)[0].slice(0,100).replace(/[\uD800-\uDBFF]$/,'');
+ if(!isoDate(input.date)){observationStatus('请填写有效的观察日期。');f.elements.date.focus();return;}
  if(!name||!validObservation(input,theme)){observationStatus('请填写生活事件、日期、主题与记录状态。');return;}
  if(notes.length>200&&notes!==(prev?.notes||'').trim()){observationStatus('生活事件请缩短到 200 字以内。');return;}
  if(Object.keys(c.uploads).length){observationStatus('照片还在处理，完成后再保存。');return;}
@@ -6426,6 +6427,7 @@ async function submitted(e){
    if(!old&&f.dataset.child!==(state.settings.childId||'home')){fail('宝宝资料已变化，请重新打开穿着记录后再保存。');return;}
    if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
    const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
+   if(!isoDate(o.date)){fail('请填写有效的穿着日期。');f.elements.date.closest('details')?.setAttribute('open','');f.elements.date.focus();return;}
    if(o.date>day()&&(!old||o.date!==old.date||laundry.length)){fail('穿着日期不能晚于今天（北京时间）；请核对日期后再保存或标记待洗');return;}
    const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid());
    if(!old)f.m17ReceiptDraft=wearHistoryInputs(f)||{skippedLaundry:laundry.length>0};

@@ -1,7 +1,7 @@
 import {assetBack,recordPhotoAssetBack,avatarAssetBack} from './asset-origin.mjs';
 import {taskIntakeReturn,homePendingBack} from './task-origin.mjs';
 import {localPhotoAccept} from './local-photo-input.mjs';
-import {displaySetupMonth,setupNativeMonth,setupNativeDate} from './family-ui.mjs';
+import {displaySetupMonth,setupNativeMonth,setupNativeDate,manualRecordDate} from './family-ui.mjs';
 import {languages,feelings,preferenceTabs} from './preferences.mjs';
 import {childProfile,childDimensions,measurementKeys} from './child-profile.mjs';
 import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,recordRevision,priceGap,dateGap,purchaseInBackfillQueue,directBackfillEditReturn} from './price-backfill.mjs';
@@ -1829,7 +1829,7 @@ function reading({id,url:u,canEdit=true,canExport=false}){
  const progress=`<fieldset class="m30-progress"><legend>${icon('book-open')} 阅读进度</legend><div>${radio('progress',readingProgress,r?.progress)}</div></fieldset>`;
  const emptyDuration=typeof r?.minutes==='number'&&r.minutes>0?r.minutes:'';
  const growthChoice=r&&Object.hasOwn(r,'growthTheme')?r.growthTheme:'inherit';
- const body=`<div class="m30-date">${m29Glyph('date')}<label class="field">共读日期<span class="m30-datebox"><span aria-hidden="true" data-m30-date>${readingDateText(r?.date||day())}</span>${icon('chevron-down')}<input type="date" name="date" value="${tx(r?.date||day())}" required></span></label></div>${progress}${mood}`+
+ const body=`<div class="m30-date">${m29Glyph('date')}<label class="field">共读日期${setupNativeDate()?`<span class="m30-datebox"><span aria-hidden="true" data-m30-date>${readingDateText(r?.date||day())}</span>${icon('chevron-down')}<input type="date" name="date" value="${tx(r?.date||day())}" required></span>`:manualRecordDate(r?.date||day(),{label:'共读日期'})}</label></div>${progress}${mood}`+
   `<div class="m30-clear"><button type="button" data-action="m30-clear" data-value="progress">清除进度</button><button type="button" data-action="m30-clear" data-value="mood">清除喜好</button></div>`+
   picker('时长与陪读者 <small>· 选填</small>',m30Symbol('clock'),field('时长（分钟，可留空）','minutes',emptyDuration,'number','min="1" max="1440"')+field('陪读者','caregiver',r?.caregiver,'text','maxlength="40" placeholder="如：妈妈陪读"'))+
   picker('家长评价 <small>· 选填</small>',m30Symbol('pencil'),area('家长评价','parentReview',r?.parentReview))+
@@ -2046,7 +2046,7 @@ function growthObservation({id,url:u,canEdit,canExport=false}){
  const text=o?.notes||o?.name||'',sourceTitle=o?.notes?o.name:'';
  const radio=(key,label,mark)=>`<label><input type="radio" name="evidence" value="${key}"${o?.evidence===key?' checked':''} required><span>${mark} ${label}</span></label>`;
  return header+(observationOrdinal?'<p class="m32-tip" data-m32-same-day>'+tx(observationOrdinal)+' · 编辑原观察</p>':'')+`<form data-form="observation" data-id="${tx(o?.id||'')}" data-revision="${o?o._rev||1:0}" class="m32-editor">
-   <div class="m32-line m32-section">${m29Glyph('date')}<label for="m32-date">日期</label><div class="m32-date"><span data-m32-date aria-hidden="true">${readingDateText(o?.date||day())}</span>${icon('chevron-down')}<input id="m32-date" type="date" name="date" value="${tx(o?.date||day())}" required></div></div>
+   <div class="m32-line m32-section">${m29Glyph('date')}<label for="m32-date">日期</label>${setupNativeDate()?`<div class="m32-date"><span data-m32-date aria-hidden="true">${readingDateText(o?.date||day())}</span>${icon('chevron-down')}<input id="m32-date" type="date" name="date" value="${tx(o?.date||day())}" required></div>`:manualRecordDate(o?.date||day(),{id:'m32-date'})}</div>
    <div class="m32-line m32-section">${media('decorations/decoration-leaf.svg')}<label for="m32-tag">主题</label><div class="m32-tag"><select id="m32-tag" name="tag" required><option value="">请选择主题</option>${observationChoices.map(t=>`<option value="${tx(t)}"${t===selected?' selected':''}>${tx(t)}</option>`).join('')}</select>${icon('chevron-down')}</div></div>
    <fieldset class="m32-section m32-choice"><legend class="visuallyhidden">记录状态</legend><span class="m32-caption">${media('decorations/m32-status-flag-original.webp')}<b>记录状态</b></span><div>${radio('tried','尝试过','<i aria-hidden="true">✓</i>')}${radio('observed','观察到',media('decorations/m32-status-binocular-original.webp'))}</div></fieldset>
    <section class="m32-section m32-event"><label for="m32-event" class="m32-caption">${m30Symbol('pencil')}<b>生活事件</b><small>（发生了什么）</small></label><div>
