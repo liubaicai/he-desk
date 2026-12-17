@@ -464,6 +464,10 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m05-hero h2{font-size:17px}.m05-hero strong{display:block;font-size:clamp(26px,9.8vw,42px);line-height:1.05;font-variant-numeric:tabular-nums;color:#275971;overflow-wrap:anywhere}
 .m05-net-rays::after{content:"";display:inline-block;vertical-align:top;margin-inline-start:4px;width:17px;height:18px;background:url('/assets/decorations/m05-net-original-rays.webp') center/contain no-repeat;pointer-events:none}
 .m05-hero small{line-height:1.15;margin-top:2px;display:block;color:#5d594f}.m05-hero small span{padding-inline:3px}
+.m05-hero small b,.m05-hero strong[data-net]{white-space:nowrap}
+.m05-hero small b{font-weight:inherit}
+.m05-hero[data-m05-long-net] strong{font-size:clamp(21px,6.3vw,33px)}
+.m05-hero[data-m05-wide-net] strong{font-size:clamp(18px,5.4vw,27px)}
 .m05-whale{position:absolute;z-index:1;right:0;bottom:0;width:min(56%,245px);height:auto;max-height:100%;object-fit:contain;object-position:right bottom;mask-image:linear-gradient(90deg,transparent 0%,#000 23%);pointer-events:none}
 .m05-waves{position:absolute;z-index:0;inset:auto 0 0;width:100%;height:27px;pointer-events:none}
 .m05-chart-card{padding:7px 9px;background:#fffaf4}
@@ -477,6 +481,13 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m05-legend-row{display:grid;grid-template-columns:14px minmax(34px,1fr) minmax(0,auto);align-items:center;gap:6px;padding:3px 4px;color:#23445c}
 .m05-legend-row i{width:12px;height:12px;border-radius:3px;background:#5d9fbd}.m05-legend-row i.book{background:#f0ad8b}
 .m05-legend-row b{text-align:right;font-size:clamp(13px,4.5vw,17px);overflow-wrap:anywhere}
+.m05-chart.with-ring[data-m05-long-legend]{grid-template-columns:minmax(0,1fr);gap:6px}
+.m05-chart[data-m05-long-legend] .m05-legend-row b,.m05-ring-total b{white-space:nowrap}
+.m05-ring-total{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin:1px 4px;color:#264f63;font-size:14px}
+.m05-ring-total b{font-variant-numeric:tabular-nums;font-size:clamp(15px,4.6vw,19px)}
+.m05-chart[data-m05-wide-legend] .m05-legend-row{grid-template-columns:14px minmax(0,1fr)}
+.m05-chart[data-m05-wide-legend] .m05-legend-row b{grid-column:2}
+[data-scale=large] .m05-ring-total{font-size:17px}
 .m05-chart-caption{font-size:12px;color:#795949}.m05-chart[data-ledger-chart=signed] .m05-legend-row{background:#fff0e8;border-radius:7px}
 .m05-section{display:flex;align-items:center;justify-content:space-between;margin:1px 1px -3px}
 .m05-section h2{display:flex;align-items:center;gap:5px;font-size:16px;color:#233f54}.m05-section h2 img{width:17px;height:17px}
