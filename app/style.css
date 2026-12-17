@@ -2827,6 +2827,11 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m54-decision-reasons li:first-child::marker{color:#d9933e}
 [data-scale=large] .m54-decision{padding-inline-end:9px}
 [data-scale=large] .m54-decision::after{display:none}
+[data-scale=large] .m54-hero :is(p,small,span),[data-scale=large] .m54-band,[data-scale=large] .m54-card :is(p,small),[data-scale=large] .m54-decision-reasons,[data-scale=large] .m54-summary .catalog-toc{font-size:16px}
+[data-scale=large] .m54-card :is(h2,summary){font-size:18px}
+[data-scale=large] .m54-copy-choices .btn,[data-scale=large] .m54-copy-single .btn{font-size:16px}
+[data-scale=large] .m54-hero small{overflow-wrap:anywhere}
+
 .m54-overlap{background:#fff0d3;border-color:#fae7b9}
 .m54-overlap .btn,.m54-actions .btn{min-width:44px;min-height:44px}
 
