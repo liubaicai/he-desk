@@ -9,8 +9,8 @@ export const uid = () => {
   throw Error('这里暂不能创建新记录。请在支持此功能的浏览器里用可信 HTTPS 打开。');
  return globalThis.crypto.randomUUID();
 };
-const referenceBookCovers=new Set(['ocean-whale','moon-boat','forest-music']);
-// Only the bundled demonstration books use the covers painted for M20.
+const referenceBookCovers=new Set(['ocean-whale','moon-boat','forest-music','four-seasons']);
+// Only the bundled demonstration books use covers cut from the reference designs.
 export const bookPic = p => A+'samples/books/sample-book-'+p+(referenceBookCovers.has(p)?'-design.webp':'-thumb.webp');
 const titledDemoPhotos=new Set([...referenceBookCovers].map(bookPic));
 export const demoCoverShowsTitle=book=>book?.demo===true&&titledDemoPhotos.has(book.photo);
