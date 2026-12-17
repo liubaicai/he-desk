@@ -559,7 +559,12 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m08-main{padding:4px 13px calc(75px + env(safe-area-inset-bottom));gap:10px;background:linear-gradient(180deg,#fbf5ed 30%,#f3dfca 74%,#fff9f0);min-height:calc(100dvh - 58px)}
 .m08-glyph{width:22px;height:22px;flex:none}
 .m08-counts{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:9px}.m08-stat{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:4px;border-radius:17px;font-size:clamp(11px,3.55vw,15px);font-weight:780;text-align:center;background:#e6eff1;color:#285065}.m08-stat.wash{background:#f8e5e5;color:#884a51}.m08-stat b{font-size:clamp(18px,6vw,27px);line-height:1;font-variant-numeric:tabular-nums}.m08-stat .m08-glyph{width:clamp(22px,7vw,31px);height:auto}.m08-metric-art{width:clamp(28px,9vw,36px);height:auto;object-fit:contain;flex:none;pointer-events:none}
-.m08-periods{display:flex;gap:5px;overflow:auto;scrollbar-width:none;padding:1px 0 3px}.m08-periods .chip{flex:1;min-height:39px;padding:3px 8px;white-space:nowrap;border-color:#ecdfd0;background:#fdf8f0;color:#66564d;font-size:12px}.m08-periods img{width:15px;height:15px;object-fit:contain}.m08-periods .chip[aria-current=true]{background:#417e98;border-color:#417e98;color:white}.m08-periods .chip[aria-current=true] img{filter:brightness(0) invert(1)}
+.m08-periods{display:flex;gap:5px;overflow:auto;scrollbar-width:none}
+.m08-periods .chip{position:relative;isolation:isolate;flex:1;min-height:44px;padding:3px 8px;white-space:nowrap;border-color:transparent;background:transparent;color:#66564d;font-size:12px}
+.m08-periods .chip::before{content:"";position:absolute;z-index:-1;inset:2px -1px;border:1px solid #ecdfd0;border-radius:inherit;background:#fdf8f0;pointer-events:none}
+.m08-periods img{width:15px;height:15px;object-fit:contain}
+.m08-periods .chip[aria-current="true"]{background:transparent;border-color:transparent;color:#fff}
+.m08-periods .chip[aria-current="true"]::before{background:#417e98;border-color:#417e98}.m08-periods .chip[aria-current="true"] img{filter:brightness(0) invert(1)}
 .m08-active{display:flex;justify-content:space-between;gap:7px;padding:2px 5px;font-size:12px;color:#655046}.m08-active span{overflow-wrap:anywhere}.m08-active a{color:#38617b;text-decoration:underline;flex:none}
 .m08-cabinet{position:relative;isolation:isolate;padding:8px 8px 7px;border:1px solid #c99567;border-radius:19px;background:repeating-linear-gradient(89deg,#a5622e13 0 1px,#fff4cf00 1px 7px),linear-gradient(90deg,#d0a273,#f0d5b0 11%,#eac398 51%,#f3ddb8 93%,#ce9b69);box-shadow:inset 0 3px 1px #fff2d8,inset 0 -4px 5px #9b613850,0 6px 9px #9b6f454d}
 
