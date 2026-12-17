@@ -2421,10 +2421,19 @@ function purchaseDetail({id,url:u,canEdit}){
  ${set?.format==='set'&&set.setCount?'<b>'+tx(set.setCount)+' 册</b>':''}
  <p>${m35Glyph('calendar')} <span>购买日期：${tx(m36Date(x.date))}</span></p>${x.channel?'<small>渠道：'+tx(x.channel)+'</small>':''}</div>
  ${media('decorations/m36-purchase-shelf-original.webp','m36-shelf')}</section>`;
- const cost=`<section class="m36-cost"><div class="m36-cost-grid">
- <div><b>实付</b><strong data-m36-paid="${numeric?paid:''}">${x.gift?'礼物':numeric?fval(paid):paid==null?'待补':'待核对'}</strong></div>
- <div><b>累计退款</b><strong data-m36-refunded="${problem?'':refunded}">${problem?'待核对':fval(refunded)}</strong></div>
- <div><b>净投入</b><strong data-m36-net="${net??''}">${problem?'待核对':fval(net)}</strong></div></div>
+ const costLabels=[
+  ['实付','paid',numeric?paid:null,x.gift?'礼物':numeric?fval(paid):paid==null?'待补':'待核对'],
+  ['累计退款','refunded',problem?null:refunded,problem?'待核对':fval(refunded)],
+  ['净投入','net',net,problem?'待核对':fval(net)]
+ ];
+ const maxMoneyLength=Math.max(...costLabels.map(([, ,n,label])=>Number.isSafeInteger(n)?label.length:0));
+ // Tabular digits need a little more space than decimal and grouping separators.
+ const moneyEm=label=>[...label].reduce((em,c)=>em+(/[0-9]/.test(c)?0.66:c==='.'||c===','?0.36:0.76),0.15).toFixed(2);
+ const amounts=costLabels.map(([title,kind,n,label])=>
+  '<div><b>'+title+'</b><strong data-m36-'+kind+'="'+(n??'')+'"'+
+  (Number.isSafeInteger(n)?' data-m36-money'+(label.length>5?' data-m36-money-fit':'')+' style="--m36-money-em:'+moneyEm(label)+'"':'')+
+  '>'+tx(label)+'</strong></div>').join('');
+ const cost=`<section class="m36-cost"><div class="m36-cost-grid"${maxMoneyLength>=9?' data-m36-money-stack':''}${maxMoneyLength>=16?' data-m36-money-wide':''}>${amounts}</div>
  ${net!==null?'<div class="m36-math-row">'+media('decorations/m36-purchase-books-original.webp')+'<p class="m36-math">'+tx((paid/100).toString()+' − '+(refunded/100).toString()+' = '+(net/100).toString())+'</p>'+media('decorations/m36-purchase-bearbook-original.webp')+'</div>':''}
  ${x.discountNote||x.notes||x.beneficiary?'<small class="m36-purchase-note">'+tx([x.beneficiary?(x.beneficiary==='shared'?'家庭共享':x.beneficiaryName||'宝贝'):'',x.discountNote,x.notes].filter(Boolean).join(' · '))+'</small>':''}
  ${x.lines?.length&&purchaseUnallocated(x)>0?'<small class="m36-purchase-note">待分摊 '+fval(purchaseUnallocated(x))+'</small>':''}
