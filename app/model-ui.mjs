@@ -28,6 +28,11 @@ export function modelPage(c,data,g,canViewAssets=false){
  const configure=mode==='configure'||(!chosen&&!requested);
  const x=chosen&&resolveModel(g,chosen);
  const color=chosen?.color||'#6990ad';
+ const enhanced=flags=>[flags?.vision&&'识图',flags?.image&&'图像生成'].filter(Boolean).join('、');
+ const external=enhanced(data.enhancement);
+ const canGenerate=data.canWrite&&data.options.length&&g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/');
+ const photoVersion=chosen?.texture&&chosen.available;
+ const textureURL='/api/models/'+encodeURIComponent(g.id)+'/texture/'+encodeURIComponent(chosen?.id)+'/';
  const status=v=>v?.id===active?.id?'当前使用':v?.status==='approved'?'历史版本':v?.status==='held'?'已保留旧版':'待验收';
  const selected=avatar&&avatar!==baseRevision?{issue:'指定的宝宝版本不可用'}:x;
  return `<header class="m55-head"><a href="${tx(assetsBack||p.slice(0,-6))}" aria-label="${assetsBack?'返回照片与模型资产':'返回衣物详情'}">‹</a><h1>3D 衣物验收</h1><img src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><div class="m55-content">
@@ -36,14 +41,16 @@ export function modelPage(c,data,g,canViewAssets=false){
  (configure?`<section class="card stack"><h2>原始正背照片</h2><div class="photo-pair">${g.photo?img(g.photo,'衣物正面'):'<div class="notice">待补正面</div>'}${g.back?img(g.back,'衣物背面'):'<div class="notice">待补背面</div>'}</div>
  <small>${data.checked?'已核对当前两张原图':'需核对两张私有原图。旧缩略图不可作为原图。'} · ${tx(data.base)}</small>
  <div class="chips">${href('补拍照片','/wardrobe/items/new?update='+encodeURIComponent(g.id),'tiny')}${data.canWrite&&g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')&&!data.checked?act('核对正背原图','media-template',g.id,'primary tiny'):''}</div></section>`+
- (data.canWrite&&data.options.length?`<form class="card stack" data-form="model-prepare" data-id="${tx(g.id)}"><h2>选择版型和布料颜色</h2><label class="field">标准版型<select name="template">${data.options.map(([key,n])=>`<option value="${key}" ${key===chosen?.template?'selected':''}>${tx(n)}</option>`).join('')}</select></label>
- <label class="field model-color">布料颜色<input name="color" type="color" value="${color}"></label><p class="muted">仅调已有模板与颜色，原图用于核对，不从照片重建网格、印花、尺寸或被遮挡的部分。</p>
+  (canGenerate?`<section class="card stack"><h2>从照片生成 3D 贴图</h2><p>自动抠图、选择版型并提取主色。请将单件衣物平铺拍摄，正背面朝向一致，避免拍入人物。</p><small>${external?'已启用外部'+external+'，将发送去背景的正背面图片，服务商可能收费。':'仅在本地处理，不发送图片到外部。'}</small>${act('生成正背贴图','media-generate',g.id,'primary')}</section>`:'')+
+  (data.canWrite&&data.options.length?`<form class="card stack" data-form="model-prepare" data-id="${tx(g.id)}"><h2>选择版型和布料颜色</h2><label class="field">标准版型<select name="template">${data.options.map(([key,n])=>`<option value="${key}" ${key===chosen?.template?'selected':''}>${tx(n)}</option>`).join('')}</select></label>
+  <label class="field model-color">布料颜色<input name="color" type="color" value="${color}"></label><p class="muted">手动配置会创建纯色模板版本，不使用照片贴图。</p>
  <button class="btn primary" type="submit" ${data.checked?'':'disabled'}>保存待验收版本</button></form>`:note(data.options.length?'仅编辑成员可以配置模板。':'衣物类别没有已验证的 3D 模板，仍可二维试穿。')):
  (!chosen?note('找不到该衣物版本，当前试穿不受影响。'):
  `<div class="line between model-version-card"><b>${tx(chosen.tag)} · ${tx(getTemplate(chosen.template)?.label||'不可用模板')}</b>
  <span class="model-chip" style="--fabric:${color}"></span><span class="pillcount">${status(chosen)}</span></div>`+
  (selected?.issue?note(selected.issue+'。保持二维示意。'):'')+
- stageControls(selected?.model?[selected.model]:[],{review:true})+
+  stageControls(selected?.model?[selected.model]:[],{review:true})+
+  (photoVersion?`<section class="card stack"><h2>正背面贴图</h2><div class="photo-pair"><img src="${textureURL}front" alt="正面贴图"><img src="${textureURL}back" alt="背面贴图"></div><p>识别类别 · ${tx(chosen.category)}　主色 · ${tx(chosen.color)}</p><small>${chosen.enhanced.length?'外部增强 · '+enhanced(Object.fromEntries(chosen.enhanced.map(k=>[k,true]))):'本地处理'} · 轮廓为近似示意，无法判断合身程度。</small>${chosen.warnings.map(note).join('')}</section>`:'')+
  `<section class="m55-reference"><div><h2>适配宝宝模型</h2><p>${tx(data.base)} · 模板只作示意</p></div>${g.photo?`<figure>${img(g.photo,'衣物正面')}<figcaption>正面原图</figcaption></figure>`:''}${g.back?`<figure>${img(g.back,'衣物背面')}<figcaption>背面原图</figcaption></figure>`:''}</section>
  <details class="m55-check" open><summary>验收检查项</summary><ul><li>确认正面、侧面和背面的轮廓</li><li>对照两张原图，检查颜色与覆盖范围</li><li>观察是否有明显穿模或错位</li></ul></details>`+
  `<section class="card stack"><h2>当前与预览版本</h2><div class="two-cols"><div class="model-cell">当前使用<b>${active?tx(active.tag)+' · '+tx(active.color):'尚未启用'}</b></div><div class="model-cell">正在查看<b>${tx(chosen.tag)} · ${color}</b></div></div>

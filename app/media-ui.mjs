@@ -8,7 +8,7 @@ import {wardrobeOriginURL} from './wardrobe.mjs';
 import {taskListURL,homePendingBack,taskStatusFilters,taskTypeFilters,safeTaskChoice as safeChoice} from './task-origin.mjs';
 
 const label={queued:'排队中',running:'运行中',needs_review:'待确认',succeeded:'已完成',failed:'失败',cancel_requested:'正在取消',cancelled:'已取消'};
-const titles={'template-input':'3D 衣物素材核对','photo-check':'照片核对'};
+const titles={'template-input':'3D 衣物素材核对','photo-check':'照片核对','garment-ai':'3D 衣物贴图'};
 const assetKinds={garments:'衣物',books:'图书',drafts:'草稿',outfits:'搭配',wear:'穿着记录',reading:'共读',observations:'家长观察'};
 const button=(name,action,id='',cls='')=>`<button type="button" class="btn ${cls}" data-action="${action}" data-value="${tx(id)}">${name}</button>`;
 const link=(name,url,cls='')=>`<a href="${tx(url)}" class="btn ${cls}">${name}</a>`;
@@ -155,7 +155,7 @@ function tasks(rows,u,role){
  return '<div class="m47-brand"><img src="/assets/decorations/m47-brand-original.webp" alt="小鲸成长屋">'+art('m47-task-shelf-original')+'</div>'+
  '<header class="m47-head"><a class="m47-back" href="'+tx(fromAssets||fromPrivacy||fromToday||'/settings')+'" aria-label="'+(fromAssets?'返回照片与模型资产':fromPrivacy?'返回隐私设置':fromToday?'返回今日待办':'返回设置')+'">'+marks('back')+'</a><h1>任务中心</h1>'+button('刷新','media-refresh','','tiny')+'</header><small data-m47-synced></small>'+
  '<div class="m47-filters" aria-label="任务状态">'+groups.map(([k,n])=>'<a class="'+(x===k?'on':'')+'" '+(x===k?'aria-current="page"':'')+' href="'+tx(filterURL(source,'status',k))+'">'+n+' <span>'+scope.filter(j=>taskStatus(j,k)).length+'</span></a>').join('')+'</div>'+
- '<div class="m47-types">'+tabs(source,'type',[['','全部类型'],['photo-check','照片核对'],['template-input','3D 衣物素材']])+'</div>'+
+  '<div class="m47-types">'+tabs(source,'type',[['','全部类型'],['photo-check','照片核对'],['template-input','3D 素材'],['garment-ai','衣物贴图']])+'</div>'+
  (moved?'<section class="m47-filter-notice" role="status"><p>刚查看的任务现为「'+tx(label[moved.status]||'已更新')+'」，不在当前筛选中。</p>'+link('查看任务现在的位置',movedRoute,'tiny')+'</section>':'')+
  (result.map(j=>{
   const target=one(j.kind,j.target),intent=j.status==='needs_review'?(j.canManage?'去确认':'查看详情'):j.status==='succeeded'?'查看结果':j.status==='failed'?'查看问题':['queued','running','cancel_requested'].includes(j.status)?'查看进度':'查看详情';
@@ -211,15 +211,17 @@ function task(j,role,u){
  const book=j.kind==='drafts'&&j.draftKind==='books';
  const target=j.targetAvailable?(book?bookDraftContinuationLink('/books/drafts/'+id+'/matches',u.searchParams,one('drafts',j.target)):
   j.kind==='drafts'?garmentEditorURL(false,j.target,u.searchParams):wardrobeOriginURL('/wardrobe/items/'+id,u.searchParams)):null;
- const edit=j.canManage,processing=['queued','running'].includes(j.status),review=j.status==='needs_review'&&j.inputsCurrent,reviewed=j.status==='succeeded'&&j.inputsCurrent,tpl=j.type==='template-input';
+ const generated=j.type==='garment-ai';
+ const edit=j.canManage,processing=['queued','running'].includes(j.status),review=j.status==='needs_review'&&j.inputsCurrent,reviewed=j.status==='succeeded'&&j.inputsCurrent,tpl=generated||j.type==='template-input';
  const ready=review||reviewed;
  const modelURL=new URL(wardrobeOriginURL('/wardrobe/items/'+id+'/model',u.searchParams),u.origin);
- modelURL.searchParams.set('mode','configure');
+ modelURL.searchParams.set('mode',generated?'review':'configure');
+ if(generated)modelURL.searchParams.set('versionId',j.id);
  const pins=j.pins.map(x=>{const name=x.slot==='photo'?(book?'封面':'正面'):x.label;
   return `<figure>${cover(x.preview,name)}<figcaption>${tx(name)}</figcaption>${role==='admin'?'<a download class="m13-original" href="'+tx(x.preview.replace('/preview','/source'))+'">下载原图</a>':''}</figure>`;}).join('');
  const fallback=j.status==='cancelled'?'已停止，不会继续处理或发布结果。':j.status==='cancel_requested'?'已请求取消，需等任务显示「已取消」。':j.status==='failed'?'本次没有得到可确认的结果。':j.status==='succeeded'?'这是已完成的历史核对，不需要等待。':'任务在本地运行，完成后可回来查看。';
- const labelPrimary=tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
- const primary=tpl&&target&&ready?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
+ const labelPrimary=generated?'查看 3D 贴图版本':tpl?'查看并配置模板':j.kind==='drafts'?'继续手动填写':'返回衣物详情';
+ const primary=tpl&&target&&ready&&(!generated||role!=='viewer')?link(taskGlyph('tick')+labelPrimary,modelURL.pathname+modelURL.search,'primary m13-primary'):
    target?link(taskGlyph('tick')+(book?'继续确认书目':j.kind==='drafts'?'继续手动填写':'返回衣物详情'),target,'primary m13-primary'):'';
  const listBack=taskReturn(u,j),returnPath=listBack||taskDraftBack(u,j);
  const captureOrigin=u.searchParams.getAll('fromBookCapture'),garmentOrigin=u.searchParams.getAll('fromGarmentCapture');
@@ -233,7 +235,7 @@ function task(j,role,u){
    captureURL(u.searchParams,{draftId:j.target,slot:captureBack?garmentOrigin[0]:'photo'}):'';
  return taskHeader(listBack||captureBack||returnPath||target||'/tasks')+
  `<div class="m13-sync"><small data-m13-synced>尚未收到同步确认</small>${button('刷新状态','media-refresh','','tiny')}</div>`+
- `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
+ `<section class="m13-card m13-source"><div class="m13-banner">${taskGlyph(tpl?'coat':'image')}<div><h2>${generated?'3D 衣物贴图':tpl?'衣物 3D 素材核对':'照片核对'}</h2><small>${tx(j.targetAvailable?taskName(j):'原记录已不可用')}</small></div>${statePill(j)}<img src="/assets/decorations/decoration-cloud.svg" alt=""></div>
  <div class="m13-source-body"><h3 class="m13-tag">${taskGlyph('image')}原素材</h3>
  ${j.pins.length?`<div class="m13-inputs"><div class="m13-pins">${pins}</div>${j.base?`<div class="m13-base">${taskGlyph('cube')}<span>固定宝宝底模<strong>${tx(j.base)}</strong></span></div>`:''}</div>`:
  `<p class="m13-note">${j.status==='cancelled'?'任务已停止，此处不再展示原素材。':'此任务暂无可展示的照片。'}</p>`}
@@ -241,14 +243,14 @@ function task(j,role,u){
  ${timeline(j)}
  <section class="m13-card m13-result"><h2 class="m13-tag">${taskGlyph('cube')}处理结果</h2>
  <div class="m13-result-panel">${taskGlyph(tpl?'cube':'image')}<div><b>${ready?(tpl?'正背原图已核对':'照片已核对'):(label[j.status]||'状态待刷新')}</b><p role="status">${tx(j.step)}</p>${!j.inputsCurrent&&j.status==='succeeded'?'<small>这次结果仅供查阅，不再对应当前记录。</small>':''}</div></div>
- <p class="m13-caution">${ready?(tpl?'这里只核对素材，不会生成新网格或自动启用模型。':book?'这里只核对照片；请返回确认书名、ISBN 和版本。':'任务不会自动填写衣物资料。拍过标签时，可在确认页尝试本机读取尺码。'):fallback}</p>
+  <p class="m13-caution">${ready?(generated?'请由编辑成员检查正背贴图、版型和颜色，确认后才会用于试穿。':tpl?'这里只核对素材，不会生成新网格或自动启用模型。':book?'这里只核对照片；请返回确认书名、ISBN 和版本。':'任务不会自动填写衣物资料。拍过标签时，可在确认页尝试本机读取尺码。'):fallback}</p>
  ${!target?'<p class="m13-note">原记录已不可用，不能继续填写或发布此任务。</p>':''}</section>
  <div class="m13-actions">${recheck?link(taskGlyph('image')+'回拍照页重新核对',recheck,'primary m13-primary m13-recheck')+
   (target?link(book?'继续确认书目':'继续手动填写',target,'m13-secondary'):''):primary}
  ${tpl&&target&&ready?link('返回衣物详情',target,'m13-secondary'):''}
  ${edit&&processing?button('请求取消','media-cancel',j.id,'danger m13-secondary'):''}
  ${edit&&j.status==='failed'&&j.inputsCurrent?button('重试','media-retry',j.id,'m13-secondary'):''}
- ${edit&&review?button('确认素材核对完成','media-confirm',j.id,'m13-secondary'):''}
+  ${edit&&review&&!generated?button('确认素材核对完成','media-confirm',j.id,'m13-secondary'):''}
  ${link(taskGlyph('timer')+'稍后处理',returnPath||'/tasks','m13-secondary')}
  <p class="m13-note">离开页面后仍可返回查看</p>${tpl?'':'<img class="m13-corner-art left" src="/assets/decorations/m13-task-left-original.webp" alt=""><img class="m13-corner-art right" src="/assets/decorations/m13-task-right-original.webp" alt="">'}</div>`;
 }

@@ -19,13 +19,27 @@ export const templateSpec={
  'daisy-hat':{label:'雏菊遮阳帽',slot:'headwear',category:'帽子'}
 };
 export const isColor=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
-export const getTemplate=id=>Object.hasOwn(templateSpec,id)?templateSpec[id]:null;
+export const getTemplate=id=>typeof id==='string'&&Object.hasOwn(templateSpec,id)?templateSpec[id]:null;
+const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
+export function textureRoot(garment,version){
+ if(!validId(garment)||!validId(version))throw Error('衣物或版本编号无效');
+ return `/api/models/${garment}/texture/${version}/`;
+}
+export function garmentFit(fit){
+ const ratio=x=>Number.isFinite(x)?Math.max(.9,Math.min(1.1,x)):1;
+ return {width:ratio(fit?.width),length:ratio(fit?.length)};
+}
 export function resolveModel(g,explicit){
  const v=explicit||g?.modelVersion;
  if(v){
   const t=getTemplate(v.template);
   if(!t||!supportsGarmentBase(v.base)||t.category!==g.category||!isColor(v.color)||!v.available)return {issue:v.issue||'衣物版本与当前底模不兼容'};
-  return {model:{version:v.id,template:v.template,base:baseRevision,color:v.color,garment:g.id}};
+  const model={version:v.id,template:v.template,base:baseRevision,color:v.color,garment:g.id};
+  if(v.texture===true){
+   if(!validId(g.id)||!validId(v.id))return {issue:'衣物或版本编号无效'};
+   model.texture=true;model.fit=garmentFit(v.fit);
+  }
+  return {model};
  }
  const t=getTemplate(g?.model);
  if(t&&t.category===g.category)return {model:{template:g.model,base:baseRevision,garment:g.id}};

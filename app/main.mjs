@@ -1,33 +1,78 @@
 import {childPreferences} from './preferences.mjs';
 import {fittingRoom} from './views.mjs';
+// Include the dynamic Three.js import in the deadline. A stalled module fetch
+// cannot be cancelled by fetch signals, so gate its continuation as well.
+let moduleAttempt=0,stageRequest;
+async function stageLibrary(signal){
+ const attempt=moduleAttempt;
+ try{
+  const lib=await (attempt?import('./stage.mjs?retry='+attempt):import('./stage.mjs'));
+  signal.throwIfAborted();return lib;
+ }catch(error){if(!signal.aborted)moduleAttempt++;throw error;}
+}
+async function loadScene(request,slow,run){
+ const {signal}=request;
+ let last=performance.now(),percent,shown=-1;
+ const progress=value=>{last=performance.now();if(value!==undefined)percent=value;};
+ const started=last;
+ const timer=setInterval(()=>{
+  const now=performance.now();
+  if(now-last>=30000){request.abort(new DOMException('3D 加载超时','TimeoutError'));return;}
+  if(now-started>=6000&&percent!==shown){shown=percent;slow(percent);}
+ },500);
+ const cancelled=new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+ try{return await Promise.race([cancelled,run(signal,progress)]);}
+ catch(error){request.abort();throw error;}
+ finally{clearInterval(timer);}
+}
+const sceneProgress=p=>p===undefined?'3D 后台加载中':p===100?'正在准备衣物':'底模加载 '+p+'%';
 customElements.define('today-avatar',class extends HTMLElement {
- connectedCallback(){this.update(JSON.parse(this.dataset.models),this.dataset.label);}
+ connectedCallback(){
+  this.update(JSON.parse(this.dataset.models),this.dataset.label);
+  window.addEventListener('online',this.resume);
+ }
+ resume=()=>{if(this.retry&&!this.retry.hidden)this.retry.click();};
  async update(models,label){
-  const token=this.token=Symbol();
+  this.request?.abort();
+  const request=this.request=new AbortController();
   const status=this.querySelector('small');
-  status.textContent=this.avatar?'正在换装…':'正在加载 3D…';
-  try{
-   const {createTodayAvatar}=await import('./stage.mjs');
-   if(this.token!==token)return;
-   const first=!this.pending;
-   if(first)this.pending=createTodayAvatar(this,models);
-   const avatar=await this.pending;
-   if(!this.isConnected){if(first)avatar.dispose();return;}
-   if(this.token!==token)return;
-   this.avatar=avatar;
-   if(!first)await avatar.change(models);
-   if(this.token===token){
-    this.dataset.models=JSON.stringify(models);this.dataset.label=label;
-    status.textContent=label;
+  const retry=this.retry??=document.createElement('button');
+  retry.type='button';retry.textContent='重试 3D';retry.hidden=true;
+  retry.onclick=()=>this.update(models,label);
+  const show=message=>status.replaceChildren(message,retry);
+  if(!this.avatar&&this.closest('.room-stage')){
+   this.querySelector('.room-preview')?.remove();
+   const preview=document.createElement('div');preview.className='room-preview';
+   preview.setAttribute('aria-hidden','true');
+   for(const item of document.querySelectorAll('.room-panel .today-garment')){
+    const image=item.querySelector('img');
+    if(image)preview.append(image.cloneNode(false));
+    else{const name=document.createElement('span');name.textContent=item.textContent;preview.append(name);}
    }
+   if(preview.childElementCount)this.prepend(preview);
+  }
+  show(this.avatar?'正在换装…':'正在加载 3D…');
+  const slow=percent=>{
+   if(this.request!==request)return;
+   show(this.avatar?'换装较慢，保留上套':sceneProgress(percent));retry.hidden=false;
+  };
+  try{
+   const avatar=await loadScene(request,slow,async (signal,progress)=>{
+    if(this.avatar){await this.avatar.change(models,signal,progress);return this.avatar;}
+    const lib=await stageLibrary(signal);
+    return lib.createTodayAvatar(this,models,signal,progress);
+   });
+   if(this.request!==request){if(avatar!==this.avatar)avatar?.dispose();return;}
+   this.avatar=avatar;this.querySelector('.room-preview')?.remove();
+   this.dataset.models=JSON.stringify(models);this.dataset.label=label;
+   retry.hidden=true;status.textContent=label;
   }catch(error){
-   if(this.token!==token)return;
-   if(!this.avatar)this.pending=null;
+   if(this.request!==request)return;
    console.warn('今日形象加载失败',error);
-   status.textContent=this.avatar?'换装失败，仍显示上次穿搭':'3D 暂不可用';
+   show(this.avatar?'仍显示上次穿搭':error.name==='TimeoutError'?'3D 加载超时':'3D 暂不可用');retry.hidden=false;
   }
  }
- disconnectedCallback(){this.token=null;this.avatar?.dispose();this.avatar=null;this.pending=null;}
+ disconnectedCallback(){window.removeEventListener('online',this.resume);this.request?.abort();this.request=null;this.avatar?.dispose();this.avatar=null;}
 });
 import {taskIntakeReturn,homePendingBack} from './task-origin.mjs';
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
@@ -55,6 +100,7 @@ import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,l
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
 import {modelPage} from './model-ui.mjs';
+import {bindAISettings} from './garment-ai-settings.mjs';
 
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), notice=document.querySelector('#notice');
 installMobileKeyboard();
@@ -199,6 +245,27 @@ function brand(today=false,bookshelf=false,home=false,growth=false){
  if(home)return '<a class="brand today-brand-reference" href="/today"><img class="today-brand-whale" src="'+A+'decorations/m01-brand-whale-original.webp" alt=""><span><img class="today-brand-wordmark" src="'+A+'decorations/m01-brand-wordmark-original.webp" alt="小鲸成长屋"><small>把小日子收进小屋</small></span></a>';
  if(bookshelf)return '<a class="brand m03-brand-reference" href="/today" aria-label="小鲸成长屋，返回首页"><img src="'+A+'decorations/m03-wordmark-original.webp" alt="小鲸成长屋"></a>';
  return `<a class="brand" href="/today"><img src="${A}${today?'decorations/decoration-whale.svg':'brand/mark-light.svg'}" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
+async function showAIStatus(main){
+ const banner=main.querySelector('.m44-banner h2'),caption=main.querySelector('[data-ai-disclosure]');
+ try{
+  const flags=await info('garment-ai/status',undefined,deadlineSignal(6000));
+  if(caption)caption.dataset.revision=flags.revision;
+  const names=[flags.vision&&'识图',flags.image&&'图像生成'].filter(Boolean).join('、');
+  if(caption)caption.textContent=names?`已启用外部${names}，生成时会发送去背景的正背面。请只拍衣物。`:'请将衣物平铺，拍摄正背面。当前仅在本地处理。';
+  if(!banner)return;
+  banner.textContent=names?'已开启外部增强':'当前服务商：未配置或已关闭';
+  banner.nextElementSibling.textContent=names||'暂无云端处理授权，仅在本地处理衣物';
+  const rows=main.querySelectorAll('.m44-grant');
+  for(const [i,enabled] of [[0,flags.vision],[2,flags.image]]){
+   const row=rows[i],input=row.querySelector('input');input.checked=enabled;
+   input.setAttribute('aria-label',row.querySelector('h3').textContent+(enabled?'已启用':'已关闭'));
+   input.nextElementSibling.textContent=enabled?'已启用':'已关闭';
+   row.querySelector('.m44-grant-head small').textContent=enabled?'发送：衣物抠图':'发送：无';
+   const cells=row.querySelectorAll('dd');cells[0].textContent=enabled?'家庭管理员指定的服务':'未配置或已关闭';
+   cells[2].textContent='已发送内容的留存时间由服务商决定。';
+  }
+ }catch{if(banner)banner.textContent='暂时无法读取增强状态';}
+}
 function render(scroll=false,m46Selection){
  if(!manifest){startupFallback();return;}
  try{renderPage(scroll,m46Selection);startupBlocked=false;}catch{startupFallback('render');}
@@ -254,7 +321,7 @@ function renderPage(scroll=false,m46Selection){
  const editorCapture=context.page?.id==='M10'&&context.url.searchParams.get('editor')==='1';
  if(inEditor)context.editor=editorView(context);
  if(!inEditor&&!editorCapture||context.editor&&editorMemory?.key!==context.editor.key)editorMemory=null;
- stage?.dispose();stage=null;stageToken++;
+ stageRequest?.abort();stageRequest=null;stage?.dispose();stage=null;stageToken++;
  if(sheet.open)sheet.close();sheet.removeAttribute('aria-labelledby');
  if(isFamily(context)){
   const current=context;userFlow.page=null;
@@ -322,6 +389,8 @@ function renderPage(scroll=false,m46Selection){
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
  <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,weatherForecastEnabled:manifest.weatherForecast===true,forecastCities:manifest.forecastCities,catalogLookupAvailable:manifest.catalogLookupAvailable===true,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
  if(shelfPage)bindShelfThemeRail();
+ if(m38)bindAISettings(app);
+ if(m44||m11)void showAIStatus(app.querySelector('main'));
  if(m21)updateBookPhotoJob(camera);
  if(context.page?.id==='M18'){
   const f=app.querySelector('form[data-form=weather]');
@@ -2162,10 +2231,10 @@ async function mediaAction(a,v,b){
    reviewPhotoCleanup([x]);
    return;
   }
-  if(a==='media-template'){
+  if(a==='media-template'||a==='media-generate'){
    const scope=context;
    try{
-    const j=await info('jobs',{type:'template-input',kind:'garments',target:v});
+    const j=await info('jobs',{type:a==='media-generate'?'garment-ai':'template-input',kind:'garments',target:v,regenerate:true,revision:mediaRows?.enhancement?.revision??null});
     if(context===scope)go(wardrobeOriginURL('/tasks/'+encodeURIComponent(j.id),scope.url.searchParams));
    }catch(e){if(context===scope)pop(e.message);}
    return;
@@ -4129,17 +4198,28 @@ async function click(e){
   case 'open-stage': {
    if(stage)return;const anchor=document.querySelector('#tryon-stage');if(!anchor)return;
    const opt=JSON.parse(anchor.dataset.models);if(!opt.length){pop('当前衣服没有兼容的模板，继续使用二维预览。');return;}
-   const token=++stageToken;b.disabled=true;b.textContent='正在加载…';
+   stageRequest?.abort();
+   const request=stageRequest=new AbortController(),token=++stageToken;
+   const hint=document.querySelector('#stage-hint');
+   const original=hint.dataset.original??=hint.textContent;
+   b.disabled=true;b.textContent='正在加载…';hint.textContent=original;
+   const slow=percent=>{
+    if(token!==stageToken||!anchor.isConnected)return;
+    hint.textContent=sceneProgress(percent)+'，可继续查看二维预览。';
+    b.disabled=false;b.textContent='重试 3D';
+   };
    try {
-    const lib=await import('./stage.mjs');
-    const c=await lib.createStage(anchor,opt,{reducedMotion:document.documentElement.dataset.motion==='reduce',fixed:anchor.dataset.review==='yes'});
+    const c=await loadScene(request,slow,async (signal,progress)=>{
+     const lib=await stageLibrary(signal);
+     return lib.createStage(anchor,opt,{signal,progress,reducedMotion:document.documentElement.dataset.motion==='reduce',fixed:anchor.dataset.review==='yes'});
+    });
     if(token!==stageToken||!anchor.isConnected){c.dispose();return;}
-    stage=c;b.textContent='已打开 3D';
+    stage=c;b.disabled=true;b.textContent='已打开 3D';hint.textContent=original;
     const ready=document.querySelector('[data-model-enable]');if(ready)ready.disabled=false;
-   }catch(e){if(token===stageToken){
+   }catch(e){if(token===stageToken&&anchor.isConnected){
     b.disabled=false;b.textContent='重试 3D';
     anchor.querySelector('#stage-label').textContent='3D 未加载 · 保留二维示意';
-    document.querySelector('#stage-hint').textContent='版本、素材或图形设备未能加载，没有替换成其他模板。';
+    hint.textContent=e.name==='TimeoutError'?'加载超时，请在网络恢复后重试。':'版本、素材或图形设备未能加载，没有替换成其他模板。';
     pop('3D 暂不可用，仍可使用二维功能。');
    }}
    break;
@@ -4471,7 +4551,13 @@ async function saveEditor(f,values,intent){
    const to=new URL(wardrobeOriginURL(href,current.url.searchParams),location.origin);
    to.searchParams.set('garmentId',x.id);to.searchParams.set('editorReturn','1');
    go(to.pathname+to.search); 
-  }else if(configure)go(item+'/model?mode=configure');
+  }else if(configure){
+   try{
+    const revision=f.querySelector('[data-ai-disclosure]')?.dataset.revision??null;
+    const j=await info('jobs',{type:'garment-ai',kind:'garments',target:x.id,revision},deadlineSignal(8000));
+    if(active())go(wardrobeOriginURL('/tasks/'+encodeURIComponent(j.id),current.url.searchParams));
+   }catch(e){if(active()){go(item+'/model?mode=configure');pop('衣物已保存。'+e.message);}return;}
+  }
   else go(wardrobeOriginURL(item,current.url.searchParams));
   pop(cleanup||'衣物已保存');
  }catch(e){

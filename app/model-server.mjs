@@ -1,8 +1,14 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {processGarment} from './garment-process.mjs';
 import {baseRevision,baseHash,getTemplate,isColor,templateSpec,supportsGarmentBase} from './model-spec.mjs';
 const fault=(code,message)=>Object.assign(Error(message),{code});
 
-export function modelAPI(db,{family,get,media}){
+export function modelAPI(db,{family,get,media,ai}){
+ db.exec(`CREATE TABLE IF NOT EXISTS wardrobe_textures(scope TEXT NOT NULL,garment TEXT NOT NULL,version TEXT NOT NULL,
+   photo TEXT NOT NULL,reverse TEXT NOT NULL,front BLOB NOT NULL,back BLOB NOT NULL,details TEXT NOT NULL,PRIMARY KEY(scope,garment,version));
+  CREATE TRIGGER IF NOT EXISTS remove_derived_texture AFTER DELETE ON media BEGIN
+   DELETE FROM wardrobe_textures WHERE scope=OLD.scope AND (photo=OLD.id OR reverse=OLD.id);
+  END;`);
  db.exec(`CREATE TABLE IF NOT EXISTS wardrobe_versions(
   scope TEXT NOT NULL, garment TEXT NOT NULL,id TEXT NOT NULL,tag TEXT NOT NULL,template TEXT NOT NULL,
   color TEXT NOT NULL,base TEXT NOT NULL,pins TEXT NOT NULL,digest TEXT NOT NULL,
@@ -23,7 +29,24 @@ export function modelAPI(db,{family,get,media}){
  }
  function expose(s,g,v){
   const issue=compat(s,g,v);
-  return {id:v.id,tag:v.tag,template:v.template,color:v.color,base:v.base,status:v.status,available:!issue,issue,created:v.created};
+  const texture=q('SELECT details FROM wardrobe_textures WHERE scope=? AND garment=? AND version=?').get(s,g.id,v.id);
+  return {id:v.id,tag:v.tag,template:v.template,color:v.color,base:v.base,status:v.status,available:!issue,issue,created:v.created,
+   ...(texture?{texture:true,...JSON.parse(texture.details)}:{})};
+ }
+ async function generate(input){
+  const {job:{scope:s,target:id,id:v},pins}=input;
+  const result=await processGarment(input);
+  if(!result||!input.active())return;
+  const {template,color,front,back,details}=result;
+  const key=createHash('sha256').update('texture:'+v).digest('hex');
+  const tag='v'+(versions(s,id).length+1);
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   q('INSERT INTO wardrobe_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(s,id,v,tag,template,color,baseRevision,JSON.stringify(pins),key,'candidate',new Date().toISOString());
+   q('INSERT INTO wardrobe_textures VALUES (?,?,?,?,?,?,?,?)').run(s,id,v,pins.find(p=>p.slot==='photo').id,pins.find(p=>p.slot==='back').id,front,back,JSON.stringify(details));
+   media.finishAI(s,v,'needs_review',`${tag} · ${getTemplate(template).label} · 已生成正背贴图，请预览并确认启用。`);
+   db.exec('COMMIT');
+  }catch(e){db.exec('ROLLBACK');throw e;}
  }
  function project(scope,g){
   // Strip client-supplied projections. Only the version pointer may control active rendering.
@@ -42,19 +65,27 @@ export function modelAPI(db,{family,get,media}){
  }
  async function handle(p,req,res,body,json){
   if(!p.startsWith('/api/models'))return false;
-  const [,id,action]=/^\/api\/models\/([\w-]{1,100})(?:\/(prepare|activate|keep))?$/.exec(p)||[];
+  const [,id,action,textureId,side]=/^\/api\/models\/([\w-]{1,100})(?:\/(prepare|activate|keep|texture\/([\w-]{1,100})\/(front|back)))?$/.exec(p)||[];
   if(!id)throw fault(404,'没有找到衣物版本接口');
   const a=context(req),s=a.scope;
   const response=x=>{json(res,200,x);return true;};
   let g=garment(s,id);
   if(!g||g.archived||g.deleted)throw fault(404,'请先保存或恢复这件衣物');
+  if(textureId&&['GET','HEAD'].includes(req.method)){
+   const v=version(s,id,textureId);
+   if(req.headers['sec-fetch-site']==='cross-site'||!v||!a.write&&v.status!=='approved'||compat(s,g,v))throw fault(404,'纹理不可用');
+   const bytes=q(`SELECT ${side} AS bytes FROM wardrobe_textures WHERE scope=? AND garment=? AND version=?`).get(s,id,textureId)?.bytes;
+   if(!bytes)throw fault(404,'未找到衣物纹理');
+   res.writeHead(200,{'Content-Type':'image/png','Content-Length':bytes.length,'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
+   res.end(req.method==='HEAD'?undefined:bytes);return true;
+  }
   if(req.method==='GET'&&!action){
    const current=active(s,id),rows=versions(s,id);
-   return response({active:current,base:baseRevision,hash:baseHash,canWrite:a.write,
+   return response({active:current,base:baseRevision,hash:baseHash,canWrite:a.write,enhancement:{...ai.enabled(s),revision:ai.revision(s)},
     checked:!!media.readyTemplate(s,id),versions:rows.filter(v=>a.write||v.status==='approved').map(v=>expose(s,g,v)),
     options:Object.entries(templateSpec).filter(([,t])=>t.category===g.category).map(([key,t])=>[key,t.label])});
   }
-  if(req.method!=='POST'||!action)throw fault(405,'操作不支持');
+  if(req.method!=='POST'||!action||textureId)throw fault(405,'操作不支持');
   if(!a.write)throw fault(403,'只有编辑或管理员可以修改模型版本');
   if(!req.headers['content-type']?.startsWith('application/json'))throw fault(415,'需要 JSON 设置');
   const data=await body(req),now=context(req);
@@ -78,6 +109,7 @@ export function modelAPI(db,{family,get,media}){
   if(!v)throw fault(404,'没有找到这件衣物的版本');
   if(action==='keep'){
    if(v.status==='candidate')q("UPDATE wardrobe_versions SET status='held' WHERE scope=? AND garment=? AND id=?").run(s,id,v.id);
+   media.finishAI(s,v.id,'succeeded','已保留旧版');
    return response({active:active(s,id)});
   }
   if(data.reviewed!==true)throw fault(400,'请明确确认验收后再启用');
@@ -88,9 +120,10 @@ export function modelAPI(db,{family,get,media}){
   try{
    q("UPDATE wardrobe_versions SET status='approved' WHERE scope=? AND garment=? AND id=?").run(s,id,v.id);
    q('INSERT INTO wardrobe_active VALUES (?,?,?) ON CONFLICT(scope,garment) DO UPDATE SET version=excluded.version').run(s,id,v.id);
+   media.finishAI(s,v.id,'succeeded','已验收并启用照片贴图版本');
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
   return response({active:v.id});
  }
- return {handle,project,clear(s,id){q('DELETE FROM wardrobe_active WHERE scope=? AND garment=?').run(s,id);q('DELETE FROM wardrobe_versions WHERE scope=? AND garment=?').run(s,id);}};
+ return {handle,project,generate,clear(s,id){q('DELETE FROM wardrobe_textures WHERE scope=? AND garment=?').run(s,id);q('DELETE FROM wardrobe_active WHERE scope=? AND garment=?').run(s,id);q('DELETE FROM wardrobe_versions WHERE scope=? AND garment=?').run(s,id);}};
 }

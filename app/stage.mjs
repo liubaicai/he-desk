@@ -2,28 +2,39 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {createWardrobe,planOutfit} from '/assets/models/try-on/wardrobe-v1/wardrobe.mjs';
-import {assetDir as dir,baseHash,baseRevision,getTemplate,isColor} from './model-spec.mjs';
+import {assetDir as dir,baseHash,baseRevision,getTemplate,isColor,textureRoot} from './model-spec.mjs';
+import {preparePhoto} from './garment-texture.mjs';
 
 const loader=new GLTFLoader();
 let manifest,baseBytes;
-function readBase(file){
- if(!baseBytes)baseBytes=(async()=>{
-  // On LAN HTTP, use Fetch integrity when Web Crypto is unavailable.
-  const nativeDigest=globalThis.crypto?.subtle?.digest;
-  const init={};
-  if(!nativeDigest){
-   if(!('integrity' in Request.prototype))throw Error('浏览器不支持底模完整性校验');
-   init.integrity='sha256-'+btoa(String.fromCharCode(...baseHash.match(/../g).map(x=>parseInt(x,16))));
-  }
-  const r=await fetch(dir+file+'?v='+baseHash,init);
-  if(!r.ok)throw Error('固定的宝宝底模下载失败');
-  const b=await r.arrayBuffer();
-  if(nativeDigest){
-   const sum=await crypto.subtle.digest('SHA-256',b);
-   if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==baseHash)throw Error('宝宝底模版本不一致');
-  }
-  return b;
- })().catch(e=>{baseBytes=null;throw e;});
+// Content-Length describes the gzip payload. Fetch streams decoded bytes.
+async function modelBytes(file,signal,progress,base=false){
+ const r=await fetch(dir+file,{signal});
+ if(!r.ok)throw Error('模型下载失败');
+ const size=Number(r.headers.get('X-Model-Bytes'));
+ if(!r.body||!Number.isSafeInteger(size)||size<=0||size>32*1024*1024)return r.arrayBuffer();
+ const bytes=new Uint8Array(size),reader=r.body.getReader();
+ let offset=0;
+ for(;;){
+  const {done,value}=await reader.read();
+  if(done)break;
+  bytes.set(value,offset);offset+=value.length;
+  progress?.(base?Math.floor(100*offset/size):undefined);
+ }
+ if(offset!==size)throw Error('模型文件不完整');
+ return bytes.buffer;
+}
+async function readBase(signal,progress){
+ if(!baseBytes){
+  // Fetch integrity buffers the entire response on LAN HTTP. Verify the same
+  // hash locally after streaming, before any GLB data reaches the parser.
+  const [b,hashes]=await Promise.all([modelBytes('base.glb?v='+baseHash,signal,progress,true),
+   globalThis.crypto?.subtle?null:import('/vendor/hashes/sha2.js')]);
+  const sum=hashes?hashes.sha256(new Uint8Array(b)):await crypto.subtle.digest('SHA-256',b);
+  if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==baseHash)throw Error('宝宝底模版本不一致');
+  signal?.throwIfAborted();
+  baseBytes=b;
+ }
  return baseBytes;
 }
 // The portrait and its UVs ship together in the verified GLB.
@@ -35,16 +46,17 @@ function prepareFace(scene,renderer){
  map.needsUpdate=true;
  return 'embedded';
 }
-export function createTodayAvatar(el,items){
+export function createTodayAvatar(el,items,signal,progress){
  if(!items.length&&el.dataset.example==='true')items=['cardigan','floral-skirt','mary-jane'].map(template=>({template,base:baseRevision}));
- return createStage(el,items,{preview:true,reducedMotion:document.documentElement.dataset.motion==='reduce'});
+ return createStage(el,items,{signal,progress,preview:true,reducedMotion:document.documentElement.dataset.motion==='reduce'});
 }
 function plan(m,options,preview){
  if(!preview&&!options?.length)throw Error('当前没有可用的模板');
  const outfit={},byTemplate=new Map();
  for(const x of options){
   const t=getTemplate(x?.template),slot=t?.slot;
-  if(!slot||x.base!==baseRevision||m.templates[x.template]?.slot!==slot||x.version&&!isColor(x.color))throw Error('有衣物版本与当前底模不兼容');
+  if(!slot||x.base!==baseRevision||m.templates[x.template]?.slot!==slot||(x.version||x.texture===true)&&!isColor(x.color))throw Error('有衣物版本与当前底模不兼容');
+  if(x.texture===true)textureRoot(x.garment,x.version);
   if(outfit[slot])throw Error('同一槽位只能试穿一件');
   outfit[slot]=x.template;byTemplate.set(x.template,x);
  }
@@ -52,21 +64,58 @@ function plan(m,options,preview){
  if(!visible.length&&!preview)throw Error('当前没有可显示的衣物模板');
  return {visible,outfit,byTemplate};
 }
-export async function createStage(el,options,{reducedMotion=false,fixed=false,preview=false}={}){
- const m=manifest??=await fetch(dir+'manifest.json').then(r=>{if(!r.ok)throw Error('缺少模板清单');return r.json();});
- const initial=plan(m,options,preview);
+export async function createStage(el,options,{signal,progress,reducedMotion=false,fixed=false,preview=false}={}){
+ // Fetch the verified base alongside the manifest. Do not occupy a WebGL
+ // context while a slow connection is still downloading the public files.
+ const loading=new Map();
+ async function load(id,m,request,onBytes){
+  if(loading.has(id))return loading.get(id);
+  const bytes=await modelBytes(m.templates[id].file,request,onBytes);
+  request?.throwIfAborted();
+  const result=await loader.parseAsync(bytes,dir);
+  request?.throwIfAborted();
+  loading.set(id,result);
+  return result;
+ }
+ const [base,m]=await Promise.all([
+  readBase(signal,progress).then(b=>{signal?.throwIfAborted();return loader.parseAsync(b,dir);}),
+  (async()=>{
+   const m=manifest??=await fetch(dir+'manifest.json',{signal}).then(r=>{if(!r.ok)throw Error('缺少模板清单');return r.json();});
+   const initial=plan(m,options,preview);
+   await Promise.all(initial.visible.map(id=>load(id,m,signal,progress)));
+   return m;
+  })()
+ ]);
+ signal?.throwIfAborted();
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- let disposed=false,frame,resize,controls;
+ let disposed=false,frame,resize,controls,pending,scene,isolated=false;
+ const photos=new Map(),parts=new Map();
+ function resetPhoto(id){
+  for(const {mesh,material} of parts.get(id))mesh.material=material;
+  photos.get(id)?.dispose();photos.delete(id);
+ }
+ function release(){
+  disposed=true;pending?.abort();cancelAnimationFrame(frame);resize?.disconnect();controls?.dispose();
+  for(const id of photos.keys())resetPhoto(id);
+  const resources=new Set();
+  scene?.traverse(o=>{
+   if(o.geometry)resources.add(o.geometry);
+   if(o.skeleton)resources.add(o.skeleton);
+   for(const mat of [o.material].flat().filter(Boolean)){
+    for(const v of Object.values(mat))if(v?.isTexture)resources.add(v);
+    resources.add(mat);
+   }
+  });
+  for(const resource of resources)resource.dispose();
+  renderer.dispose();renderer.domElement.remove();
+  for(const key of ['mounted','azimuth','facing','faceSource','presentation'])delete el.dataset[key];
+ }
  try{
-  const loading=new Map(),defaults=new Map();
-  let outfit,revision=0;
-  function load(id){
-   if(!loading.has(id))loading.set(id,loader.loadAsync(dir+m.templates[id].file).catch(error=>{loading.delete(id);throw error;}));
-   return loading.get(id);
-  }
-  const [base]=await Promise.all([readBase(m.base).then(b=>loader.parseAsync(b,dir)),...initial.visible.map(load)]);
+  const defaults=new Map();
+  let outfit;
   const faceSource=prepareFace(base.scene,renderer);
-  const scene=new T.Scene(),manager=createWardrobe(base.scene,m),baseMeshes=[],meshSets=new Map();
+  scene=new T.Scene();
+  const manager=createWardrobe(base.scene,m),baseMeshes=[];
   base.scene.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)baseMeshes.push(o);});
   // The portrait and knit textures carry some baked lighting.
   scene.add(base.scene,new T.HemisphereLight(0xfffaf4,0xe6d5cc,1.48));
@@ -102,39 +151,67 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false,pr
   resize=new ResizeObserver(size);resize.observe(renderer.domElement);size();
   const mixer=new T.AnimationMixer(base.scene);
   const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!fixed&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();
-  async function dress({visible,outfit:next,byTemplate}){
-   const request=++revision;
-   const garments=await Promise.all(visible.map(load));
-   if(disposed||request!==revision)return;
+  async function dress(items,request,onBytes){
+   if(disposed)return;
+   pending?.abort();pending=new AbortController();
+   const controller=pending,{signal}=controller;
+   request?.throwIfAborted();
+   request?.addEventListener('abort',()=>controller.abort(),{once:true});
+   const {visible,outfit:next,byTemplate}=plan(m,items,preview);
+   const garments=await Promise.all(visible.map(id=>load(id,m,signal,onBytes)));
+   if(signal.aborted)return;
    visible.forEach((id,i)=>{
-    if(!meshSets.has(id)){
+    if(!parts.has(id)){
      const meshes=[];
      garments[i].scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
      manager.add(id,garments[i].scene);
-     meshSets.set(id,meshes);
+     if(isolated)for(const o of baseMeshes)o.visible=false;
+     parts.set(id,meshes.map(mesh=>({mesh,geometry:mesh.geometry,material:mesh.material})));
      defaults.set(id,meshes.flatMap(o=>[o.material].flat()).filter(mat=>mat.color).map(mat=>[mat,mat.color.clone()]));
     }
-    const x=byTemplate.get(id);
-    if(x.color)manager.setFabric(id,{color:x.color});
+   });
+   const prepared=new Map();
+   const results=await Promise.allSettled(visible.map(async id=>{
+    const model=byTemplate.get(id),spec=m.templates[id];
+    if(!defaults.get(id).some(([mat])=>mat.name===spec.fabric))throw Error('衣物布料不可用');
+    if(model.texture===true)prepared.set(id,await preparePhoto(model,parts.get(id),spec,signal));
+   }));
+   const failed=results.find(r=>r.status==='rejected');
+   if(signal.aborted||failed){
+    for(const photo of prepared.values())photo.dispose();
+    if(!signal.aborted)throw failed.reason;
+    return;
+   }
+   for(const id of photos.keys())resetPhoto(id);
+   visible.forEach(id=>{
+    const x=byTemplate.get(id),photo=prepared.get(id);
+    if(photo){
+     photos.set(id,photo);
+     parts.get(id).forEach(({mesh},i)=>mesh.material=photo.materials[i]);
+    }else if(x.color)manager.setFabric(id,{color:x.color});
     else for(const [mat,color] of defaults.get(id))mat.color.copy(color);
    });
    manager.setOutfit(next);outfit=next;
+   if(isolated)for(const o of baseMeshes)o.visible=false;
    const mounted=visible.map(id=>{
-    const x=byTemplate.get(id),meshes=meshSets.get(id).filter(o=>o.visible),color=meshes.flatMap(o=>[o.material].flat()).find(mat=>mat.name===m.templates[id].fabric)?.color;
-    if(!meshes.length||x.color&&'#'+color?.getHexString()!==x.color)throw Error('未装载预期的布料或网格');
-    return {template:id,version:x.version||null,base:baseRevision,color:color?'#'+color.getHexString():null,meshes:meshes.length};
+    const x=byTemplate.get(id),meshes=parts.get(id).filter(({mesh})=>mesh.visible);
+    const color=meshes.flatMap(({mesh})=>[mesh.material].flat()).find(mat=>mat.name===m.templates[id].fabric)?.color;
+    if(!meshes.length||x.color&&'#'+color?.getHexString()!==x.color.toLowerCase())throw Error('未装载预期的布料或网格');
+    return {template:id,version:x.version||null,base:baseRevision,color:color?'#'+color.getHexString():null,meshes:meshes.length,...(photos.has(id)?{texture:true}:{})};
    });
    renderer.render(scene,camera);
    el.dataset.mounted=JSON.stringify(mounted);el.dataset.faceSource=faceSource;
+   if(!preview)el.querySelector('#stage-label').textContent=photos.size?'可旋转 3D · 照片贴图':'可旋转 3D · 模板示意';
   }
-  await dress(initial);
+  await dress(options,signal);
+  signal?.throwIfAborted();
   if(!preview){
    el.querySelector('.fallback-stage').hidden=true;
-   el.querySelector('#stage-label').textContent='可旋转 3D · 模板示意';
   }
   el.classList.add('live');el.prepend(renderer.domElement);
   renderer.domElement.setAttribute('aria-label','拖动旋转试穿形象');
   function isolate(on){
+   isolated=on;
    manager.setOutfit(outfit);
    if(on)for(const o of baseMeshes)o.visible=false;
    el.dataset.presentation=on?'garment':'avatar';
@@ -143,10 +220,6 @@ export async function createStage(el,options,{reducedMotion=false,fixed=false,pr
   let last=performance.now();
   const tick=now=>{if(disposed)return;mixer.update(Math.min(.067,(now-last)/1000));last=now;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(tick);};
   frame=requestAnimationFrame(tick);
-  return {angle,isolate,change:items=>dress(plan(m,items,preview)),dispose(){
-   disposed=true;cancelAnimationFrame(frame);resize.disconnect();controls.dispose();mixer.stopAllAction();
-   scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat().filter(Boolean)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});
-   renderer.dispose();renderer.domElement.remove();delete el.dataset.mounted;delete el.dataset.azimuth;delete el.dataset.facing;delete el.dataset.faceSource;
-  }};
- }catch(e){resize?.disconnect();controls?.dispose();renderer.dispose();throw e;}
+  return {angle,isolate,change:dress,dispose(){if(!disposed){mixer.stopAllAction();release();}}};
+ }catch(e){release();throw e;}
 }

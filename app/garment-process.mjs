@@ -1,0 +1,52 @@
+import {execFile} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import sharp from 'sharp';
+import {templateSpec,isColor} from './model-spec.mjs';
+
+const dir=fileURLToPath(new URL('../scripts/garment-ai/',import.meta.url));
+const templates=Object.entries(templateSpec).map(([id,{category,label}])=>({id,category,label}));
+const issue=message=>Object.assign(Error(message),{publicMessage:message});
+
+async function normalized(bytes){
+ // Bound decoded memory, honour phone rotation, discard EXIF and GPS before inference.
+ try{
+  const image=sharp(bytes,{limitInputPixels:64_000_000});
+  if(!['jpeg','webp','png'].includes((await image.metadata()).format))throw Error();
+  return (await image.rotate().resize(1536,1536,{fit:'inside',withoutEnlargement:true}).png().toBuffer()).toString('base64');
+ }catch{throw issue('照片无法解码或过大，请补拍清楚的正背面照片。');}
+}
+function infer(input,signal){
+ return new Promise((resolve,reject)=>{
+  const worker=execFile(dir+'.venv/bin/python',[dir+'process.py'],{signal,timeout:120000,maxBuffer:4*1024*1024,
+   env:{PATH:process.env.PATH,HOME:process.env.HOME,LANG:'C.UTF-8',OMP_NUM_THREADS:'4',OPENBLAS_NUM_THREADS:'1'}},(error,stdout)=>{
+   if(error)return reject(issue(error.code==='ENOENT'?'尚未安装本地衣物处理服务，请运行 npm run setup:garment-ai。':'本地处理未完成，请检查照片或本地模型后重试。'));
+   try{resolve(JSON.parse(stdout));}catch{reject(issue('本地模型输出异常，请检查安装。'));}
+  });
+  worker.stdin.on('error',()=>{}); // The exit callback handles early worker failures.
+  worker.stdin.end(JSON.stringify(input));
+ });
+}
+export async function processGarment({read,garment,signal,active,enhance,progress}){
+ const compatible=templates.filter(t=>t.category===garment.category);
+ if(!compatible.length)throw issue('该类别暂时没有适配的 3D 版型，可继续用二维试穿。');
+ const front=await normalized(read('photo')),back=await normalized(read('back'));
+ if(!active())return;
+ progress('正在本地抠图、识别版型并提取正背纹理');
+ let result=await infer({front,back,category:garment.category,name:garment.name,templates},signal);
+ if(!active())return;
+ if(enhance&&!result.safeToEnhance)result.warnings.push('背景分离不可靠，已跳过外部增强。');
+ else if(enhance){
+  progress('正在使用已开启的外部模型增强衣物贴图或识别结果');
+  try{result=await enhance(result,compatible);}catch{result.warnings.push('外部增强不可用，已保留本地结果。');}
+ }
+ if(!active())return;
+ const {color,template,fit,category,warnings,enhanced=[]}=result;
+ if(!compatible.some(t=>t.id===template)||!isColor(color)||![fit?.width,fit?.length].every(x=>Number.isFinite(x)&&x>=.9&&x<=1.1))throw issue('未能匹配当前类别，请核对衣物类别或手动配置模板。');
+ const texture=async value=>{
+  const bytes=Buffer.from(value,'base64');
+  const {format,hasAlpha}=await sharp(bytes,{limitInputPixels:2048**2}).metadata();
+  if(format!=='png'||!hasAlpha||bytes.length>4*1024*1024)throw issue('纹理无效，请重试。');
+  return bytes;
+ };
+ return {color,template,front:await texture(result.front),back:await texture(result.back),details:{fit,category,warnings,enhanced}};
+}

@@ -1199,7 +1199,29 @@ test('static text and the public page manifest negotiate gzip without compressin
  assert.equal(uncompressed.headers.get('vary'),'Accept-Encoding');
  assert(Number(pages.headers.get('content-length'))<Number(uncompressed.headers.get('content-length')));
  assert.deepEqual(await pages.json(),await uncompressed.json());
- await records.arrayBuffer();
+  await records.arrayBuffer();
+ });
+
+test('versioned 3D base keeps its digest and uses a compressed immutable cache',async t=>{
+ const app=await createApp({file:':memory:'});
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+ t.after(()=>new Promise(resolve=>app.close(resolve)));
+ const base='http://127.0.0.1:'+app.address().port+assetDir+'base.glb';
+ const url=base+'?v='+baseHash;
+ const res=await fetch(url,{headers:{'accept-encoding':'gzip'}});
+ assert.match(res.headers.get('cache-control'),/immutable/);
+ assert.equal(res.headers.get('vary'),'Accept-Encoding');
+ assert.equal(res.headers.get('content-encoding'),'gzip');
+ const {createHash}=await import('node:crypto');
+ const bytes=await res.arrayBuffer();
+ assert.equal(bytes.byteLength,Number(res.headers.get('x-model-bytes')));
+ assert(Number(res.headers.get('content-length'))<bytes.byteLength);
+ assert.equal(createHash('sha256').update(new Uint8Array(bytes)).digest('hex'),baseHash);
+ assert.equal((await fetch(url,{headers:{'accept-encoding':'gzip','if-none-match':res.headers.get('etag')}})).status,304);
+ const plain=await fetch(base,{method:'HEAD',headers:{'accept-encoding':'identity'}});
+ assert.doesNotMatch(plain.headers.get('cache-control'),/immutable/);
+ assert.equal(plain.headers.get('content-encoding'),null);
+ assert.equal(Number(plain.headers.get('content-length')),bytes.byteLength);
 });
 
 test('optional weather requests use only rounded public centers for the preference cities',async()=>{

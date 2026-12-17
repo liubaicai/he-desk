@@ -20,6 +20,8 @@ import { DatabaseSync } from 'node:sqlite';
 import {familyAPI,sendmail} from './family-server.mjs';
 import {mediaAPI} from './media-server.mjs';
 import {modelAPI} from './model-server.mjs';
+import {assetDir,baseHash} from './model-spec.mjs';
+import {garmentAI} from './garment-ai-server.mjs';
 import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
 import {exportAPI} from './export-server.mjs';
 import {isbnKey,candidates,bookStates,catalogWishlistMatch} from './books.mjs';
@@ -127,15 +129,18 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       for(const item of starterGarments())put.run('garments',item.id,JSON.stringify(item),new Date().toISOString());
     }
   }});
-  const media=mediaAPI(db,{family,all,put,get,delay:jobDelay,timer:jobTimer});
+  const ai=garmentAI(db,{family});
+  const media=mediaAPI(db,{family,all,put,get,ai,generate:input=>model.generate(input),delay:jobDelay,timer:jobTimer});
   const lookup=catalogAPI(family,catalogLookup);
-  const model=modelAPI(db,{family,get,media});
+  const model=modelAPI(db,{family,get,media,ai});
   const exportData=exportAPI(db,family,all);
   const coverResources=coverOCRResources(root,acceptsGzip);
   // This manifest has route descriptions and public capability flags only.
   // Do not use its compression path for user-scoped APIs.
   const publicPageManifest=Buffer.from(JSON.stringify({...catalog,...(weatherForecast?{weatherForecast:true,forecastCities}:{}),...(catalogLookup?{catalogLookupAvailable:true}:{})}));
   let compressedPageManifest;
+  // Only the bundled, public GLBs share compression work across requests.
+  const modelBodies=new Map();
   const server=serverFactory(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -169,6 +174,13 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!family.local&&req.headers.origin!==allowed)return json(res,403,{error:'请求来源不正确'});
       }
       if(exportData(p,u,req,res,json))return;
+      if(p==='/api/garment-ai/status'&&req.method==='GET'){
+        const actor=family.session(req);
+        if(!actor||!family.local&&!actor.home)return json(res,403,{error:'请从小屋查看设置'});
+        const scope=pref(actor.home);
+        return json(res,200,{...ai.enabled(scope),revision:ai.revision(scope)});
+      }
+      if(await ai.handle(p,req,res,body,json))return;
       if(await family.handle(p,req,res,body,json))return;
       if(await media.handle(p,req,res,body,json))return;
       if(await model.handle(p,req,res,body,json))return;
@@ -986,13 +998,31 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       else if(p.startsWith('/vendor/isbn-decoder'))return json(res,404,{error:'资源不存在'});
       else if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/cover-ocr.mjs','/app/local-photo-input.mjs','/app/photo-container.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs','/app/asset-origin.mjs','/app/task-origin.mjs','/app/settings-origin.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/garment-texture.mjs','/app/garment-ai-settings.mjs','/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/cover-ocr.mjs','/app/local-photo-input.mjs','/app/photo-container.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs','/app/asset-origin.mjs','/app/task-origin.mjs','/app/settings-origin.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(malformedBrowser||p!=='/'&&!routes.some(r=>r.rx.test(p)))code=404;
       }
       const mime=types[extname(target)]||(p==='/vendor/isbn-decoder-license.txt'?'text/plain; charset=utf-8':null);
       const st=await stat(target);if(!st.isFile())return json(res,404,{error:'文件不存在'});
+      if(p.startsWith(assetDir)&&/^[a-z0-9-]+\.glb$/.test(p.slice(assetDir.length))){
+        const gzip=acceptsGzip(req.headers['accept-encoding']);
+        const key=st.mtimeMs+':'+st.size;
+        let entry=modelBodies.get(target);
+        if(entry?.key!==key){
+          entry={key};modelBodies.set(target,entry);
+          entry.data=readFile(target).then(bytes=>({bytes,hash:createHash('sha256').update(bytes).digest('hex')}))
+            .catch(error=>{if(modelBodies.get(target)===entry)modelBodies.delete(target);throw error;});
+        }
+        const {bytes,hash}=await entry.data;
+        const immutable=hash===baseHash&&u.searchParams.get('v')===hash;
+        const tag='"'+hash+(gzip?'-gzip':'')+'"';
+        const headers={'Cache-Control':immutable?'public, max-age=31536000, immutable':'public, max-age=3600',Vary:'Accept-Encoding',ETag:tag,'X-Model-Bytes':bytes.length};
+        if(req.headers['if-none-match']===tag){res.writeHead(304,headers);return res.end();}
+        const body=gzip?await(entry.compressed??=gzipStatic(bytes,{level:4}).catch(error=>{entry.compressed=null;throw error;})):bytes;
+        res.writeHead(200,{...headers,'Content-Type':mime,'Content-Length':body.length,...(gzip?{'Content-Encoding':'gzip'}:{})});
+        return res.end(req.method==='HEAD'?undefined:body);
+      }
       const canCacheTestCode=staticCacheSeconds>0&&(pre==='/app/'||pre==='/vendor/three/');
       const cache=pre==='/assets/'?'public, max-age=3600':canCacheTestCode?'public, max-age='+staticCacheSeconds:'no-cache';
       // Negotiate only public static text here. Private API and photo responses

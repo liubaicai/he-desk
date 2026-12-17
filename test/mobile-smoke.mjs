@@ -125,6 +125,23 @@ try{
  assert.deepEqual(installSizes,[[192,192,'image/png'],[512,512,'image/png']]);
  assert(await js('document.querySelector("link[rel=apple-touch-icon]").href.endsWith("/assets/brand/mobile-install-192.png")&&navigator.serviceWorker.controller===null'));
  await wait('!!document.querySelector(".room-stage today-avatar.live canvas")',22000);
+ // Stall a garment during a cold load. Keep the selected pieces visible,
+ // cancel the old request on retry and never mount two renderers.
+ const injection=await c('Page.addScriptToEvaluateOnNewDocument',{source:`{
+  const original=window.fetch;
+  window.fetch=(url,init)=>{
+   if(!window.stalled&&String(url).endsWith('.glb')){
+    window.stalled=true;
+    return new Promise((_,reject)=>init.signal.addEventListener('abort',()=>{window.wasAborted=true;reject(init.signal.reason);},{once:true}));
+   }
+   return original(url,init);
+  };
+ }`});
+ await c('Page.reload');
+ await wait('window.stalled&&!!document.querySelector(".room-preview>*")&&!!document.querySelector("today-avatar button:not([hidden])")',18000);
+ await c('Page.removeScriptToEvaluateOnNewDocument',injection);
+ await click('today-avatar button');
+ await wait('window.wasAborted&&document.querySelectorAll("today-avatar.live canvas").length===1&&!document.querySelector(".room-preview")',22000);
  await open('/try-on?view=flat','我的衣柜');
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));

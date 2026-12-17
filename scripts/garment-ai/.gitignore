@@ -1,0 +1,8 @@
+/.tools/
+/.python/
+/.cache/
+/.venv/
+/__pycache__/
+/u2netp.onnx
+/u2netp.tmp
+/mobilenetv2-12-int8.onnx

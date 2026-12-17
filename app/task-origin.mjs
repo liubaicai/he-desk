@@ -2,7 +2,7 @@ import {assetBack} from './asset-origin.mjs';
 import {privacyOriginPath} from './settings-origin.mjs';
 
 export const taskStatusFilters=['','active','queued','running','needs_review','failed','done','succeeded','cancelled','cancel_requested'];
-export const taskTypeFilters=['','photo-check','template-input'];
+export const taskTypeFilters=['','photo-check','template-input','garment-ai'];
 export const safeTaskChoice=(all,s)=>all.includes(s)?s:'';
 export function homePendingBack(params){
  const origins=params.getAll('fromToday');

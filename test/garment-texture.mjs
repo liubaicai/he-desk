@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createServer} from 'node:http';
+import {chromiumBin} from './chromium-bin.mjs';
+import {resolveModel,baseRevision,textureRoot} from '../app/model-spec.mjs';
+
+const v={template:'long-sleeve',id:'v1',base:baseRevision,color:'#00ff00',available:true,texture:true,fit:{width:20,length:-2},front:'https://example.org/file'};
+const g={id:'g1',category:'上装',modelVersion:v};
+test('only local photo references and bounded numeric fit pass through resolution',()=>{
+ assert.deepEqual(resolveModel(g).model,{garment:'g1',version:'v1',template:v.template,color:v.color,base:v.base,texture:true,fit:{width:1.1,length:.9}});
+ for(const id of ['..','a/b','%2f','//example.org','?v=1',null]){
+  assert(resolveModel(g,{...v,id}).issue);
+  assert.throws(()=>textureRoot(id,v.id));
+ }
+ assert(!('texture' in resolveModel(g,{...v,texture:v.front}).model));
+});
+
+// Run in a real WebGL context. Use asymmetric swatches and a clear strip to
+// distinguish the two photographs, projection orientation and fabric fallback.
+async function exercise(model){
+ const errors=[];console.error=(...args)=>errors.push(args.join(' '));
+ const {createStage}=await import('/app/stage.mjs');
+ const el=document.querySelector('section'),original=window.fetch,urls=[];
+ const png=async color=>{
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,128,128);
+  ctx.clearRect(32,0,20,128);
+  return new Promise(resolve=>canvas.toBlob(resolve));
+ };
+ const front=await png('#ff0000'),back=await png('#0000ff');
+ const bitmaps=[],decode=window.createImageBitmap.bind(window);
+ window.createImageBitmap=async(...args)=>{
+  const image=await decode(...args);
+  if(image.width===128&&image.height===128&&args.length===1)bitmaps.push(image);
+  return image;
+ };
+ window.fetch=async (url,options)=>{
+  if(typeof url!=='string'||!url.startsWith('/api/models/'))return original(url,options);
+  urls.push(url);
+  if(options.redirect!=='error'||options.mode!=='same-origin')throw Error('unsafe request');
+  if(url.endsWith('missing/back'))return new Response(null,{status:404});
+  return new Response(url.endsWith('front')!==url.includes('/swapped/')?front:back);
+ };
+ model.fit={width:1.1,length:1.1};
+ const stage=await createStage(el,[model],{fixed:true});
+ const canvas=el.querySelector('canvas'),gl=canvas.getContext('webgl2');
+ function sample(angle){
+  stage.angle(angle);stage.isolate(true);
+  const pixels=new Uint8Array(canvas.width*canvas.height*4);
+  gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  const counts={red:0,blue:0,left:0,right:0,area:0};
+  for(let i=0;i<pixels.length;i+=4){
+   const [r,g,b,a]=pixels.subarray(i,i+4);
+   if(a<128)continue;
+   counts.area++;
+   if(r>150&&g<80&&b<80)counts.red++;
+   if(b>150&&r<80&&g<80)counts.blue++;
+   if(g>150&&r<80&&b<80)counts[(i/4)%canvas.width<canvas.width/2?'left':'right']++;
+  }
+  return counts;
+ }
+ const first=sample(0),reverse=sample(180),side=sample(90);
+ let rejected=false;
+ try{await stage.change([{...model,version:'missing'}]);}catch{rejected=true;}
+ const afterFail=sample(0);
+ await stage.change([{...model,version:'swapped'}]);
+ const swapped=sample(0);
+ await stage.change([{...model,fit:{width:.9,length:.9}}]);
+ const narrow=sample(0);
+ await stage.change([{...model,texture:false}]);
+ const plain=sample(0);
+ for(const template of ['short-sleeve','cardigan','puffer','skirt','floral-skirt','trousers','mary-jane','canvas-sneaker','knit-beanie','daisy-hat']){
+  await stage.change([{...model,template}]);
+  const a=sample(0),b=sample(180);
+  if(errors.length||!a.red||!b.blue)throw Error('missing projection on '+template+JSON.stringify({a,b,first,reverse,errors:errors.slice(0,2)}));
+ }
+ const stale=stage.change([model]);
+ await stage.change([{...model,version:'last',texture:false}]);await stale;
+ const last=JSON.parse(el.dataset.mounted)[0];
+ await stage.change([{...model,version:'hidden'},{...model,template:'puffer'}]);
+ stage.dispose();
+ const released=bitmaps.length>20&&bitmaps.every(bitmap=>bitmap.width===0);
+ return {urls,first,reverse,side,rejected,afterFail,swapped,narrow,plain,last,released,clean:!el.dataset.mounted&&!el.querySelector('canvas')};
+}
+
+test('real GLBs project both sides, fit, restore and dispose', {timeout:60000},async t=>{
+ const profile=await mkdtemp(join(tmpdir(),'garment-stage-'));
+ const {promise,resolve,reject}=Promise.withResolvers();
+ const server=createServer(async(req,res)=>{
+  const path=new URL(req.url,'http://localhost').pathname;
+  if(path==='/result'){
+   let data='';for await(const chunk of req)data+=chunk;
+   res.end();resolve(JSON.parse(data));return;
+  }
+  if(path==='/'){
+   res.setHeader('Content-Type','text/html');
+   res.end(`<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>canvas,section{width:384px;height:512px}</style><section><div class="fallback-stage"></div><span id="stage-label"></span></section>
+   <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/":"/three/"}}</script>
+   <script type="module">const report=x=>fetch('/result',{method:'POST',body:JSON.stringify(x)});
+   (${exercise})(${JSON.stringify(resolveModel(g).model)}).then(report,e=>report({error:String(e)+' '+e.stack}));</script>`);
+   return;
+  }
+  const prefix=path.startsWith('/assets/models/')?'public':path.startsWith('/three/')?'node_modules':/^\/app\/(stage|model-spec|garment-texture)\.mjs$/.test(path)?'.':null;
+  if(prefix)try{
+   const bytes=await readFile(prefix+path);
+   res.setHeader('Content-Type',path.endsWith('.glb')?'model/gltf-binary':path.endsWith('.json')?'application/json':'text/javascript');
+   res.end(bytes);return;
+  }catch{}
+  res.writeHead(404);res.end();
+ });
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+ const browser=spawn(chromiumBin(),['--headless=new','--disable-background-networking','--no-proxy-server','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--user-data-dir='+profile,...(process.platform==='linux'?['--no-sandbox']:[]),'http://127.0.0.1:'+server.address().port],{stdio:'ignore'});
+ const exited=new Promise(ok=>browser.once('close',ok));
+ browser.once('error',reject);browser.once('exit',code=>reject(Error('Browser exited '+code)));
+ t.after(async()=>{
+  server.close();browser.kill();await exited;
+  assert.equal(profile.startsWith(join(tmpdir(),'garment-stage-')),true);
+  await rm(profile,{recursive:true,force:true,maxRetries:5});
+ });
+ const r=await promise;
+ assert(!r.error,r.error);t.diagnostic(JSON.stringify(r.first)+' / '+JSON.stringify(r.reverse));
+ assert.deepEqual(r.urls.slice(0,2),['/api/models/g1/texture/v1/front','/api/models/g1/texture/v1/back']);
+ assert(r.first.red>1000&&r.first.blue<100&&r.reverse.blue>1000&&r.reverse.red<100);
+ // A few pixels of the opposite side can be visible through the neck and cuffs.
+ for(const view of [r.first,r.reverse])assert(view.left>1000&&view.left>50*view.right);
+ assert(r.side.red>100&&r.side.blue>100);
+ assert(r.rejected);assert.deepEqual(r.afterFail,r.first);
+ assert(r.swapped.blue>1000&&r.swapped.red<100);
+ assert(!r.urls.some(url=>url.includes('/hidden/')));assert(r.released);
+ t.diagnostic(JSON.stringify({narrow:r.narrow,plain:r.plain,side:r.side}));
+ assert(r.narrow.area<r.first.area);assert.equal(r.plain.red+r.plain.blue,0);
+ assert.equal(r.last.version,'last');assert(!r.last.texture);assert(r.clean);
+});

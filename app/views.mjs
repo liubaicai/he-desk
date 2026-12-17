@@ -8,6 +8,7 @@ import {backfillQueues,linePayment,linkedBookPurchase,bookPurchaseCanReturn,reco
 import {editionReading,lastBookReaction,filterReading,readingMoods,readingListReturn,readingSelection,readingSources,readingSourceKey,readingProgress,readingDateText,homeReadingChoices,physicalCopyReading,bookEditReadingReturn,bookSetReadingReturn,todayReadingReturn,readingEditionKey,readingEditionLabel,childReading,sameDayReadingOrdinals} from './book-history.mjs';
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
+import {aiSettingsHTML} from './garment-ai-settings.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
@@ -94,21 +95,21 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
   ...(catalogLookupAvailable?[['馆外书目 · Open Library','主动查找馆外书目时只查询你提交的 ISBN，不发送封面照片、书架或共读记录。','馆外书目','/books/recommendations?mode=discover']]:[])
  ];
  const rows=[
-  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','提取衣物信息','不向外部服务发送衣物照片。提交保存后，原图和预览才进入当前小屋。可在衣物编辑中主动从已保存的标签本机读尺码，点选只填表。',canRecord?'手动录入衣物':'','/wardrobe/items/new'],
+  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','版型和主色','默认在本地处理。开启识图增强后，仅在生成衣物贴图时发送抠图后的正背面，请勿拍入人脸或个人信息。',canRecord?'录入衣物':'','/wardrobe/items/new'],
   ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码和买前查重的封面读字在设备上运行，不上传选中的照片。',canRecord?'扫码或手动录入':'','/books/new'],
-  ['衣物 3D 生成','decorations/decoration-little-book.svg','衣物模型','不外发衣物原图、宝宝模型或尺寸。现有换装使用部署端已有的材质和模板。','查看内置试穿','/try-on'],
+  ['衣物 3D 生成','decorations/decoration-little-book.svg','增强纹理','开启图像生成后，会将抠图后的正背面分别交给所选服务处理。不会发送标签、宝宝模型或尺寸。','查看内置试穿','/try-on'],
   ['宝宝参考照片处理','decorations/decoration-whale.svg','个性化模型','不向外部模型供应商发送参考照片。内置试穿可不使用宝宝照片。','查看当前宝宝形象','/avatar']
  ];
  const mark=(k)=>icon(k);
  const link=(label,href,key)=>'<a href="'+href+'">'+mark(key)+'<span>'+label+'</span>'+mark('chevron-right')+'</a>';
  return '<header class="m44-head"><a href="/settings" aria-label="返回设置">'+mark('back')+'</a><h1>隐私与 AI 授权</h1>'+img(A+'decorations/m44-wordmark-original.webp','小鲸成长屋','m44-brand')+'</header>'+
  '<section class="m44-banner">'+media('decorations/m44-privacy-original.webp','m44-original-art')+
- '<span class="m44-banner-mark" aria-hidden="true">!</span><div><h2>当前服务商：未配置</h2><p>暂无云端处理授权</p></div></section>'+
+  '<span class="m44-banner-mark" aria-hidden="true">!</span><div><h2>正在核对外部增强</h2><p>默认在本地处理</p></div></section>'+
  '<section class="m44-grants" aria-label="用途授权">'+rows.map(([title,file,purpose,body,alternative,href])=>'<article class="m44-grant"><div class="m44-grant-head">'+media(file,'m44-cover')+'<div><h3>'+title+'</h3><small>'+mark('upload')+'发送：无</small><small>'+mark('info')+'用途：'+purpose+'</small></div><span class="m44-grant-state"><input type="checkbox" role="switch" disabled aria-label="'+title+'未启用，当前未接入"><small aria-hidden="true">未接入</small></span></div>'+
  '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
  (optionalSources.length?'<section class="m44-withdraw m44-optional-sources"><h2>已启用的外部查询</h2><p>以下不是 AI 照片处理，打开此页不会发起查询。</p>'+
   optionalSources.map(([title,body,label,href])=>'<details><summary>'+title+'</summary><p>'+body+'</p>'+(canRecord?btn(label,href,'tiny m44-alternate'):'')+'</details>').join('')+'</section>':'')+
- '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>当前没有可撤回的云端授权，也不会启动新的外部处理任务。部署端已有任务可在后台任务页查看。</p></section>'+
+  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>管理员可在设置中的「衣物建模 · 外部增强」分别关闭识图和图像生成。关闭后停止新的发送，已发出的图片无法撤回，留存时间由相应服务商决定。</p></section>'+
  '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets?fromPrivacy=1','camera')+link('查看任务','/tasks?fromPrivacy=1','settings'):'')+
  link('账号和注销','/settings/account?fromPrivacy=1','observation')+'</section>'+btn('查看隐私说明','/help?article=privacy&from=privacy#privacy','primary m44-privacy-link')+
  '<footer class="m44-footer">'+media('decorations/m44-footer-books-original.webp','m44-footer-art')+
@@ -449,9 +450,10 @@ function garmentEdit({id,url:u,canEdit,editor}){
  ${section('实测尺寸',measurements.some(k=>row[k]!=null&&row[k]!=='')?'已填写':'选填','ruler',measurements.map((k,i)=>field(['衣长（厘米）','胸宽（厘米）','袖长（厘米）'][i],k,row[k]??'','number','min="1" max="200" step="0.1"')).join(''))}
  ${section('购买信息',purchased?linePayment(purchased,'garments',id,yuan):'价格未知','cart',purchasePanel)}
  ${section('照片与图案','','album',field('图案','pattern',row.pattern)+area('备注','notes',row.notes)+`<div class="actions"><a class="btn tiny m11-secondary" data-editor-retake href="${tx(cameraURL(e.photo&&!e.back?'back':'photo'))}">补拍正背面或标签</a><a class="btn tiny" data-editor-retake href="${tx(cameraURL('label'))}">${e.label?'查看或更换标签':'补拍标签'}</a>${typeof e.label==='string'&&e.label.startsWith('/api/media/')?control('本机读尺码','m11-read-label','','tiny m11-secondary m11-label-trigger'):''}</div>`)}
- <label class="m11-next">${editorGlyph('cube')}<span>保存后配置 3D</span><input type="checkbox" name="configure" ${editor?.configure?'checked':''}></label>
+  <label class="m11-next">${editorGlyph('cube')}<span>保存后生成 3D 贴图</span><input type="checkbox" name="configure" ${editor?.configure?'checked':''}></label>
+  <small data-ai-disclosure>需要正背面原图。若已开启外部增强，会发送抠图后的衣物图片。</small>
  <button class="btn primary m11-confirm" type="submit" value="confirm"><span aria-hidden="true">✓</span>确认保存</button>
- <p class="m11-caption">未接入自动识别，不确定的信息可稍后补。${demo()?' · M11 演示数据':''}</p></form>`;
+  <p class="m11-caption">生成后可在后台任务预览并确认启用。${demo()?' · M11 演示数据':''}</p></form>`;
 }
 export const m52DraftSource=wardrobeDraftSource;
 const m52DraftAnchor=id=>'draft-row-'+encodeURIComponent(id);
@@ -3013,7 +3015,8 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  '<a class="m38-house" href="/settings/account">'+media('decorations/prop-whale-plush.webp','m38-avatar m38-house-avatar')+'<span><strong'+(wideHouseName?' class="m38-name-wide"':'')+'><span class="m38-house-name">'+tx(household)+'</span>'+settingsMark('home')+'</strong><small>'+tx(local?parent:'家长：'+parent)+'</small></span></a>'+
  '<a class="m38-child" href="/settings/children/home"><span><small>当前孩子</small><strong>'+avatar+tx(child)+'</strong></span></a></section>'+
  group('宝宝与家庭','family','baby',[['宝宝资料','/settings/children/home','identity'],['宝宝形象','/avatar','whale'],['家庭成员','/settings/family','family']])+
- group('使用偏好','heart','prefs',[['偏好与提醒','/settings/preferences','bell'],['隐私与 AI 授权','/settings/privacy','shield']])+
+  group('使用偏好','heart','prefs',[['偏好与提醒','/settings/preferences','bell'],['隐私与 AI 授权','/settings/privacy','shield']])+
+  (local||account?.role==='admin'?aiSettingsHTML():'')+
  group('数据管理','database','data',[...(canExport?[['导出与备份','/settings/data','download'],['照片与模型','/settings/assets','photo']]:[]),['后台任务','/tasks','settings']])+
  '<details class="m38-more"><summary>'+settingsMark('book')+'<span>归档与帮助</span>'+settingsMark('down')+'</summary><div class="m38-rows">'+[['成长收藏箱与归档','/archive','book'],...(canEdit?[['录入草稿','/drafts','draft']]:[]),['家长账号与安全','/settings/account','identity'],['帮助与产品说明','/help','book']].map(row).join('')+'</div></details>'+
  (demoMode?'<small class="m38-caption">M38 · 演示数据</small>':'')+
@@ -3414,7 +3417,7 @@ function helpPage({url,settingsIdentity,appVersion}){
   ['children','baby','可以新增或切换宝宝吗？','当前版本只记录一个宝宝，暂不支持新增、切换或在宝宝之间转交衣物。不建议用修改昵称或出生月份的方式代替切换：已有测量和记录仍归当前宝宝。家庭成员是登录的家长，不等同于宝宝资料。']
  ];
  const legal=[
-  ['privacy','observation','隐私政策','照片和记录保存在小屋服务；家庭成员按角色访问获准资料。未配置外部图像识别或宝宝照片处理。逐时预报默认关闭；如果主动查询，只发送城市中心的粗略坐标及日期。仅邮箱模式发送验证码。邀请链接由家长手动分享，不发送给陌生人。'],
+  ['privacy','observation','隐私政策','照片和记录保存在小屋服务，家庭成员按角色访问。衣物建模默认本地处理，管理员开启外部增强后，会在生成时发送抠图后的正背衣物图。逐时预报默认关闭，主动查询时只发送城市中心的粗略坐标及日期。仅邮箱模式发送验证码。邀请链接由家长手动分享。'],
   ['terms','book-open','服务条款','请只添加你有权保存和分享的记录或图片。小屋用于家庭记录与搭配示意，不提供医疗、教育测评或尺寸保证。账号或家庭权限问题由小屋管理员协助。']
  ];
  const feedback=['feedback','compare','版本与反馈','可复制不含个人资料的诊断摘要，不会自动发送。'];
