@@ -326,6 +326,25 @@ export async function readingEditReadback(attempt,values,stillHere,captureScope)
  if(newEdition)current.editions=[newEdition,...(priorEditions||[]).filter(x=>x.id!==newEdition.id)];
  return hit;
 }
+export async function wearHistoryReceipt(id,captureScope,stillHere){
+ const current=live,scope=recordScope,prior=current.wear,garments=current.garments,signal=deadlineSignal(5500);
+ const active=()=>stillHere()&&current===live&&scope===recordScope&&current.wear===prior&&current.garments===garments;
+ const r=await fetch('/api/records/wear/'+encodeURIComponent(id),{cache:'no-store',signal,headers:{'x-he-capture-scope':captureScope}});
+ if(!r.ok)throw Error('暂不能核对原穿着');
+ const {wear,neverCreated}=await r.json();
+ if(!active()||wear!==null&&wear?.id!==id)throw Error('小屋或穿着记录已变化');
+ const found=wear&&!wear.deleted&&!wear.archived?wear:null;
+ const affected=[...new Set((Array.isArray(found?.laundryGarmentIds)?found.laundryGarmentIds:[]).filter(key=>typeof key==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(key)))];
+ let latest,careFresh=true;
+ if(affected.length){
+  try{latest=await Promise.all(affected.map(key=>exactScopedReceipt('garments','garment',key,captureScope,signal)));}
+  catch{careFresh=false;}
+ }
+ if(!active())throw Error('小屋或穿着记录已变化');
+ current.wear=[...(found?[found]:[]),...(prior||[]).filter(row=>row.id!==id)];
+ if(latest){const ids=new Set(affected);current.garments=[...latest.filter(Boolean),...(garments||[]).filter(row=>!ids.has(row.id))];}
+ return {wear:found,neverCreated:wear===null&&neverCreated===true,careFresh};
+}
 export async function probeWearDeletion(attempt,active){
  const current=live,scope=recordScope,prior=live.wear;
  const row=await exactScopedReceipt('wear','wear',attempt.id,attempt.scope,deadlineSignal(3500));

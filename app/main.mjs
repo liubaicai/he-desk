@@ -16,7 +16,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,readingHistoryReceipt,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,readingHistoryReceipt,probeReadingDeletion,probeWearDeletion,wearHistoryReceipt,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -2331,7 +2331,16 @@ function navigateOutfitFilters(u){
 }
 const wearHistoryFields=['date','name','scene','feedback','notes'];
 function keepWearHistory(form){
- if(!form.dataset.id||form.dataset.saving||form.getAttribute('aria-busy')==='true'||form.m17SaveAttempted)return null;
+ const id=form.dataset.requestId;
+ const busy=form.dataset.saving||form.getAttribute('aria-busy')==='true';
+ if(!form.dataset.id&&id&&/^[A-Za-z0-9_-]{1,100}$/.test(id)&&(form.m17SaveAttempted||form.m17HistoryReceipt?.id===id)){
+  const held=busy?form.m17ReceiptDraft:wearHistoryInputs(form);
+  return {id:'',childId:form.dataset.child,...held,receiptId:id};
+ }
+ if(!form.dataset.id||busy||form.m17SaveAttempted)return null;
+ return wearHistoryInputs(form);
+}
+function wearHistoryInputs(form){
  const initial=JSON.parse(form.dataset.m17Initial||'[]'),now=editorSnapshot(form);
  const stable=rows=>rows.filter(([key])=>!wearHistoryFields.includes(key)&&key!=='laundry');
  if(!initial.length||JSON.stringify(stable(initial))!==JSON.stringify(stable(now)))return null;
@@ -2347,18 +2356,23 @@ function restoreWearHistory(held){
  if(!form||form.dataset.id!==held.id||form.dataset.child!==held.childId)return;
  const line=form.querySelector('[data-m17-status]');
  line.hidden=false;
- if(form.dataset.revision!==held.revision||form.dataset.m17Initial!==JSON.stringify(held.initial)){
-  line.textContent='穿着记录已在别处更新，未恢复旧的未保存修改。';return;
- }
- for(const [key,value] of held.edits){
+ const check=held.receiptId&&!form.dataset.id;
+ const matched=Array.isArray(held.edits)&&form.dataset.revision===held.revision&&form.dataset.m17Initial===JSON.stringify(held.initial);
+ if(!matched&&!check){line.textContent='穿着记录已在别处更新，未恢复旧的未保存修改。';return;}
+ for(const [key,value] of matched?held.edits:[]){
   const field=form.elements.namedItem(key);
   if(!field||field.disabled)continue;
   if(key==='feedback')for(const option of field)option.checked=option.value===value;
   else field.value=value;
   if(key==='date')syncM17Date(field);
  }
- [...form.querySelectorAll('details')].forEach((details,index)=>{details.open=!!held.panels[index];});
- line.textContent=held.skippedLaundry?'记录尚未保存；待洗选择未恢复，请重新勾选。':'已恢复穿着记录输入，尚未保存。';
+ if(matched)[...form.querySelectorAll('details')].forEach((details,index)=>{details.open=!!held.panels[index];});
+ if(check){
+  form.dataset.requestId=held.receiptId;form.m17HistoryReceipt={id:held.receiptId,skippedLaundry:!!held.skippedLaundry};
+  const button=document.createElement('button');button.type='button';button.className='btn';button.dataset.action='m17-history-check';button.textContent='核对上次保存';
+  form.querySelector('[type=submit]').disabled=true;line.after(button);
+  line.textContent='上次保存的穿着记录尚未核对。请先核对，不会重复保存或修改洗护。';
+ }else line.textContent=held.skippedLaundry?'记录尚未保存；待洗选择未恢复，请重新勾选。':'已恢复穿着记录输入，尚未保存。';
 }
 function mayLeaveWearPage(){
  if(context.page?.id!=='M17')return true;
@@ -3074,6 +3088,30 @@ async function click(e){
     f.m30Reloading=false;
     if(f.isConnected){f.removeAttribute('aria-busy');for(const field of locked)field.disabled=false;}
    }
+   break;
+  }
+  case 'm17-history-check':{
+   const f=b.closest('form[data-form=wear]'),marker=f?.m17HistoryReceipt,scope=context,session=userFlow.session;
+   if(scope.page?.id!=='M17'||!marker||b.disabled)return;
+   const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   const active=()=>scope===context&&session===userFlow.session&&f.isConnected&&f.m17HistoryReceipt===marker;
+   const line=f.querySelector('[data-m17-status]');line.hidden=false;line.textContent='正在核对穿着和洗护，不会重新提交…';b.disabled=true;
+   try{
+    const {wear,neverCreated,careFresh}=await wearHistoryReceipt(marker.id,captureScope,active);
+    if(!active())return;
+    f.querySelector('[data-m17-found]')?.remove();
+    if(wear){
+     const q=scope.url.searchParams,back=new URL(wearPath({source:q.get('outfitId'),garment:q.get('garmentId'),outfitList:outfitListOrigin(scope.url),garmentFrom:garmentDetailOriginReturn(q)}),scope.url);
+     const link=document.createElement('a');link.className='btn tiny';link.dataset.m17Found='';
+     link.href='/wear-logs/'+encodeURIComponent(wear.id)+back.search+'#wear-detail';link.textContent='查看已保存的穿着记录';
+     b.replaceWith(link);
+     line.textContent=careFresh?'已找到这个编号的穿着记录，不会重复修改洗护。':'已找到这个编号的穿着记录；暂未读到最新洗护状态。';
+    }else if(neverCreated){
+     delete f.m17HistoryReceipt;b.remove();f.querySelector('[type=submit]').disabled=false;
+     line.textContent='还没有查到已保存的记录，可用原编号继续保存。'+(marker.skippedLaundry?'请重新勾选需要待洗的衣物。':'');
+    }else{b.remove();line.textContent='这个编号的穿着记录已不在列表中。不会自动重新创建。';}
+   }catch{if(active())line.textContent='暂不能核对原穿着，请重试。没有重复修改洗护。';}
+   finally{if(b.isConnected)b.disabled=false;}
    break;
   }
   case 'm32-refresh': await loadObservation(b);break;
@@ -5853,13 +5891,16 @@ async function submitted(e){
    const active=()=>context===scope&&session===userFlow.session&&f.isConnected;
    const row=f.querySelector('[data-m17-status]');
    const fail=(message)=>{row.hidden=false;row.textContent=message;row.scrollIntoView({block:'nearest'});};
+   if(f.m17HistoryReceipt){fail('请先核对上次保存，不会重复保存或修改洗护。');return;}
    row.hidden=true;
    if(id&&!old){fail('这条穿着记录已不存在');return;}
    if(!old&&f.dataset.child!==(state.settings.childId||'home')){fail('宝宝资料已变化，请重新打开穿着记录后再保存。');return;}
    if(!ids.length&&!old){fail('请选择本次实际穿过的衣物');return;}
    const laundry=[...f.querySelectorAll('[name=laundry]:checked:not(:disabled)')].map(input=>({id:input.value,revision:Number(input.dataset.revision)}));
    if(o.date>day()&&(!old||o.date!==old.date||laundry.length)){fail('穿着日期不能晚于今天（北京时间）；请核对日期后再保存或标记待洗');return;}
-   const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid()),resume=pauseSubmittedInputs(f);
+   const source=q.get('outfitId')||'',recordId=id||(f.dataset.requestId||=uid());
+   if(!old)f.m17ReceiptDraft=wearHistoryInputs(f)||{skippedLaundry:laundry.length>0};
+   const resume=pauseSubmittedInputs(f);
    row.hidden=false;row.textContent='正在保存穿着记录，请稍等。';
    try{
     const attempt={...old,...o,id:recordId,_rev:Number(f.dataset.revision),garmentIds:ids,laundry,wearEntry:1,...(!old?{sourceOutfitId:source,wearToday:q.get('today')==='1',childId:f.dataset.child}:{})};
