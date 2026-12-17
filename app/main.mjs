@@ -1681,14 +1681,16 @@ async function saveStep(f,next){
  }
  const active=context, initial=userFlow.session, status=f.querySelector('.m07-status'), edit={...userFlow.setupEdits};
  const data={...setupDraft(),...edit,finish:next==='done'};let confirmed=false,checked=false;
+ const sameSetup=()=>userFlow.session===initial&&(context===active||context.page?.id==='M07');
+ const sameAccount=()=>userFlow.session.mode===initial.mode&&userFlow.session.account?.id===initial.account?.id;
  setupBusy=true;setupFinishing=next==='done';updateSetupBusy();status.textContent=next==='done'?'正在建立小屋…':'正在保存草稿…';
  try{
   let d;
   try{d=await familyRequest('setup',data,deadlineSignal(10000),accountContextHeaders(initial.account?.id));}
   catch(error){
-   if(!data.finish||error.status&&error.status<500&&error.status!==409||context!==active)throw error;
+   if(!data.finish||error.status&&error.status<500&&error.status!==409||!sameSetup())throw error;
    const current=await familyRequest('session',undefined,deadlineSignal(8000)).catch(()=>null);
-   if(context!==active)return;
+   if(!sameSetup())return;
    if(!initial.account?.id||initial.account.home||current?.mode!==initial.mode||current.account?.id!==initial.account.id||!current.account.home)throw error;
    userFlow.session=current;checked=true;
   }
@@ -1701,8 +1703,10 @@ async function saveStep(f,next){
     saveDeviceDisplay(initial.account?.id,data);
     await reloadFamily(deadlineSignal(11000));
    }
-   if(userFlow.session.mode!==initial.mode||userFlow.session.account?.id!==initial.account?.id)return;
-   if(context===active){go('/today',{replace:true});pop(checked?'已打开当前小屋，请核对刚才填写的资料。':'小屋已经准备好了');}else render();
+   if(!sameAccount())return;
+   if(context===active||context.page?.id==='M07'){
+    go('/today',{replace:true});pop(checked?'已打开当前小屋，请核对刚才填写的资料。':'小屋已经准备好了');
+   }else render();
   }else{
    userFlow.session.draft=d.draft;
    // Do not drop input typed while a slow server was saving the earlier values.
@@ -1713,7 +1717,7 @@ async function saveStep(f,next){
    }
   }
  }catch(e){
-  if(confirmed&&context===active){
+  if(confirmed&&sameAccount()&&(context===active||context.page?.id==='M07')){
    history.replaceState({internal:true},'','/today');
    startupFallback('offline');
    const confirmedStatus=document.createElement('p');
@@ -1722,6 +1726,10 @@ async function saveStep(f,next){
    confirmedStatus.textContent='小屋已建立，暂时没能载入首页。重新加载只会读取资料。';
    app.querySelector('main').prepend(confirmedStatus);
   }else if(!confirmed&&f.isConnected)status.textContent=e.message+'，可以重试';
+  else if(!confirmed&&data.finish&&sameSetup()){
+   const currentStatus=app.querySelector('.m07-status');
+   if(currentStatus)currentStatus.textContent='未查到已建立的小屋，填写仍保留。可返回最后一步继续。';
+  }
  }
  finally{setupFinishing=false;setupBusy=false;updateSetupBusy();}
 }
