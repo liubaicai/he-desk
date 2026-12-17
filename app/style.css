@@ -2672,6 +2672,9 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m50-footer-links a{flex-direction:column;justify-content:center;text-align:center;gap:3px;min-height:53px;padding:4px 2px;font-size:clamp(10px,3.3vw,13px)}
 .m50-footer-mark{width:22px;height:22px;object-fit:contain;pointer-events:none}
 .m50-section h2{margin:0 0 5px;font-size:17px}
+.m50-empty-search{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;padding:7px;background:#fff8f0;border:1px solid #ebd9ca;border-radius:12px}
+.m50-empty-search .btn{min-width:44px;min-height:44px}
+
 .m50-item{border-radius:12px;border:1px solid #ebd9ca;margin:4px 0;overflow:hidden;background:#fff8f0}
 .m50-item summary{list-style:none;display:flex;align-items:center;gap:7px;padding:4px 7px;min-height:44px;font-weight:750;cursor:pointer}
 .m50-item summary::-webkit-details-marker{display:none}

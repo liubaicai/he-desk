@@ -3341,7 +3341,7 @@ function helpPage({url,settingsIdentity,appVersion}){
  return header+'<section class="m50-hero">'+media('decorations/m50-help-whale-original.webp','m50-whale')+'<small class="m50-home-mark">'+icon('nav-today-active')+'小鲸成长屋</small><h2>一起把小屋<span>用得更顺手。</span></h2><p>拍照、换装、记账、共读和数据说明。</p></section>'+
  '<form class="m50-search" action="/help" method="GET">'+Object.entries(helpOrigin()).map(([key,value])=>'<input type="hidden" name="'+tx(key)+'" value="'+tx(value)+'">').join('')+icon('search')+'<input name="q" aria-label="搜索使用问题" maxlength="70" placeholder="搜索使用问题" value="'+tx(q)+'">'+(q?'<a class="m50-clear" href="'+tx(helpPath(''))+'" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>':'')+'<button class="btn tiny" type="submit">搜索</button></form>'+
  '<div class="m50-quick">'+quick('photo','拍照小技巧','camera','衣物、图书拍摄更清晰')+quick('try-on','3D 试穿说明','tryon','直观地看模板搭配')+'</div>'+
- '<section class="m50-section"><h2>'+(q?'搜索结果 · '+matches.length+' 条':'常见问题')+'</h2>'+(matches.map(draw).join('')||'<p>没有找到匹配的问题。'+btn('查看全部帮助',helpPath(''),'tiny')+'</p>')+'</section>'+
+ '<section class="m50-section"><h2>'+(q?'搜索结果 · '+matches.length+' 条':'常见问题')+'</h2>'+(matches.map(draw).join('')||'<div class="m50-empty-search"><p>没有找到匹配的问题。</p>'+btn('查看全部帮助',helpPath(''),'tiny')+'</div>')+'</section>'+
  '<div class="m50-footer-links">'+jump('privacy','隐私政策')+jump('terms','服务条款')+jump('version','版本说明')+jump('feedback','反馈问题')+'</div>'+
  ((!q&&(article==='version'||article==='feedback'))?'<section class="m50-section m50-feedback" id="'+article+'"><h2>'+feedback[2]+'</h2>'+diagnosticBody(feedback[3])+'</section>':'');
 }
