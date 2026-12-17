@@ -862,6 +862,7 @@ function catalogEvidenceReturn(params){
  const wish=catalogWishParam(params,edition);if(wish)q.set('wishDetail',wish);
  return {id:scope.id,step:scope.step,href:'/catalog/books/'+encodeURIComponent(scope.id)+(q.size?'?'+q:'')};
 }
+const catalogCopyAnchor=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)?'m54-catalog-copy-'+id:'';
 function catalogCopyReturn(params,book){
  const allowed=['fromCatalogCopy','fromLocalISBN','fromRecommendation','wishDetail'],keys=[...params.keys()];
  if(!book||book.archived||book.deleted||keys.some(k=>!allowed.includes(k))||new Set(keys).size!==keys.length)return '';
@@ -872,7 +873,8 @@ function catalogCopyReturn(params,book){
  const discovery=recommendationReturnParams(params.getAll('fromRecommendation'),'discover');
  if(discovery)q.set('fromRecommendation',String(discovery));
  const wish=catalogWishParam(params,edition);if(wish)q.set('wishDetail',wish);
- return '/catalog/books/'+encodeURIComponent(id)+(q.size?'?'+q:'');
+ const anchor=catalogCopyAnchor(book.id);
+ return '/catalog/books/'+encodeURIComponent(id)+(q.size?'?'+q:'')+(anchor?'#'+anchor:'');
 }
 function readingCoverReturn(params,book){
  const origin=readingCoverOriginParams(params);
@@ -1694,11 +1696,12 @@ function catalogDetail({id,url,canEdit}){
   ...(discoveryOrigin?{fromRecommendation:String(discoveryOrigin)}:{}),...wishScope});
  const labelFor=book=>[book.name,book.format==='set'?'套装':book.position||bookInventory(book)].filter(Boolean).join(' · ');
  const copyLink=book=>bookPath(book)+'?'+origin;
- const overlap=matches.length===1?btn('查看同 ISBN 藏书',copyLink(matches[0]),'tiny'):
+ const copyTarget=(book,cls='')=>{const anchor=catalogCopyAnchor(book.id),active=anchor&&url.hash==='#'+anchor; const classes=[cls,active?'m54-copy-returned':''].filter(Boolean).join(' ');return (anchor?' id="'+anchor+'"':'')+(classes?' class="'+classes+'"':'');};
+ const overlap=matches.length===1?'<div'+copyTarget(matches[0],'m54-copy-single')+'>'+btn('查看同 ISBN 藏书',copyLink(matches[0]),'tiny')+'</div>':
   matches.length?'<ul class="m54-copy-choices">'+matches.map(book=>{
    const label=labelFor(book),duplicate=matches.filter(x=>labelFor(x)===label),short=book.id.slice(-6);
    const suffix=duplicate.length>1?' · 记录 '+(duplicate.filter(x=>x.id.slice(-6)===short).length===1?short:book.id):'';
-   return '<li>'+btn(tx(label+suffix),copyLink(book),'tiny')+'</li>';
+   return '<li'+copyTarget(book)+'>'+btn(tx(label+suffix),copyLink(book),'tiny')+'</li>';
   }).join('')+'</ul>':'';
  const proof=e.catalogEvidence,manualFields=proof?.manualFields?.map(k=>({name:'书名',author:'作者',publisher:'出版社',edition:'版本'})[k]).filter(Boolean)||[];
  const src=proof?.isbn===isbnKey(e.isbn)&&/^https:\/\/openlibrary\.org\/books\/OL[0-9]+M(?:\/|$)/.test(e.sourceUrl||'')?'<a href="'+tx(e.sourceUrl)+'" rel="noreferrer" target="_blank">查看原书目</a>':'';

@@ -2745,6 +2745,8 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
  
 /* M54 · local-first catalogue detail */
 .m54-copy-choices{display:grid;gap:5px;list-style:none;margin:5px 0 0;padding:0}
+[id^="m54-catalog-copy-"]{scroll-margin-block:14px}
+.m54-overlap .m54-copy-returned>.btn{outline:2px solid #478094;outline-offset:2px}
 .m54-copy-choices .btn{display:flex;justify-content:flex-start;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:left}
 #app:has(.m54-head){background:linear-gradient(#ebf8ff,#f9fcf7 34%,#fff9ef)}
 .m54-head{display:grid;grid-template-columns:40px minmax(0,1fr) 49px;align-items:center;gap:8px;margin:6px 0 14px;color:#22506c}
