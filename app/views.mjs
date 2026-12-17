@@ -2909,7 +2909,9 @@ function childSettings({id,url,canEdit}){
   const title='更正 '+(known?row.date:'日期未知')+(duplicate?' 的第 '+order+' 条测量':' 的测量');
   return '<div class="m39-history-row"><div class="m39-history-head"><span class="m39-history-date">'+date+ordinal+'</span><button type="button" class="btn tiny m39-revise" data-action="m39-revise" data-value="'+tx(row.id)+'" aria-label="'+tx(title)+'">更正</button></div><div class="m39-values">'+dimensions(row)+'</div></div>';
  };
- const last=sorted[0]||profile,head=isoDate(last.date)?'最近测量 · '+readingDateText(last.date):profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
+ const last=sorted[0]||profile,knownLast=isoDate(last.date);
+ const heading=knownLast?'最近测量 · <time datetime="'+tx(last.date)+'">'+tx(readingDateText(last.date))+'</time>':profile.height||profile.weight?'初始数据 · 未记录日期':'最近测量';
+ const ruler='<svg class="m39-ruler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 14-14a1 1 0 0 1 1.4 0l3.6 3.6a1 1 0 0 1 0 1.4L8 22a1 1 0 0 1-1.4 0L3 18.4a1 1 0 0 1 0-1.4ZM6 14l2 2m1-5 2 2m1-5 2 2m1-5 2 2"/></svg>';
  const dimensions=(row,mode)=>measurementKeys.map((k,i)=>{
   if(mode==='top'&&i>=2||mode==='more'&&i<2)return '';
   const entry=mode?(sorted.find(m=>m[k]!=null&&m[k]!=='')||profile):row;
@@ -2927,7 +2929,7 @@ function childSettings({id,url,canEdit}){
   (nativeMonth?'<span class="m39-period-picker"><span data-m39-birth aria-hidden="true">'+tx(displaySetupMonth(profile.birth))+'</span>'+icon('chevron-down')+'<input required type="month" name="birth" aria-label="出生月份" max="'+day().slice(0,7)+'" value="'+tx(profile.birth)+'"></span>':
    '<input required type="text" name="birth" pattern="(?:19|20|21)[0-9]{2}-(0[1-9]|1[0-2])" maxlength="7" placeholder="YYYY-MM" aria-describedby="m39-birth-format" value="'+tx(profile.birth)+'">')+
   '</label><small id="m39-birth-format"'+(nativeMonth?'':' role="status" data-m39-birth-help="无需精确生日。格式：年-月，例如 2024-06"')+'>无需精确生日'+(nativeMonth?'':'。格式：年-月，例如 2024-06')+'</small>':'<small>出生月份和测量记录不向只读成员展示。</small>')+'</div></form>'+
- (canEdit?'<section class="m39-measure"><h2>'+tx(head)+'</h2><div class="m39-values">'+(dimensions(last,'top')||'<p>还没有身高、体重数据。</p>')+'</div><p class="m39-optional">测量自愿填写，不会覆盖已启用的模型。</p>'+
+ (canEdit?'<section class="m39-measure"><h2>'+ruler+'<span>'+heading+'</span></h2><div class="m39-values">'+(dimensions(last,'top')||'<p>还没有身高、体重数据。</p>')+'</div><p class="m39-optional">测量自愿填写，不会覆盖已启用的模型。</p>'+
  '<details id="m39-add"><summary>'+icon('add')+'新增测量</summary><form data-form="m39-measure"'+host+'><label>测量日期'+childMeasurementDateField(day())+'</label>'+
  measurementKeys.map((k,i)=>'<label>'+childDimensions[i].join('（')+'）<input name="'+k+'" inputmode="decimal" placeholder="选填"></label>').join('')+
  '<button class="btn primary" type="submit">保存测量</button></form></details></section>'+

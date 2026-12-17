@@ -1638,7 +1638,7 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
 [data-scale=large] .m29-title>span:not(.arrow),[data-scale=large] .m29-badges span{font-size:14px}
 [data-scale=large] .m29-meta,[data-scale=large] .m29-scope,[data-scale=large] .m29-day h2{font-size:15px}
 [data-scale=large] .m29-item .m29-artwork{width:clamp(51px,16vw,67px)}
-[data-scale=large] .m29-scope .btn{min-height:44px}
+.m29-scope .btn,.m29-filter-body .btn{min-height:44px}
 
 /* M30: common date and progress up front; keep optional notes folded. */
 .m30-main{display:grid;gap:8px;padding:0 12px 12px;min-height:100dvh;align-content:start;color:#244354;background:radial-gradient(ellipse at 54% 17%,#fffcf7 44%,transparent 89%),linear-gradient(145deg,#f5e7d5,#faf0e4)}
@@ -2240,7 +2240,11 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m39-value-copy{min-width:0;overflow-wrap:anywhere}
 .m39-save span{font-size:20px}
 @media(max-width:345px){.m39-measure .m39-values>span{gap:4px;padding-inline:7px}.m39-stat-art{width:29px}.m39-measure .m39-values strong{font-size:23px}}
-.m39-measure h2{padding:10px 12px}
+.m39-measure h2{display:flex;align-items:center;gap:7px;padding:10px 29px 10px 12px;position:relative;line-height:1.35}
+.m39-measure h2 .m39-ruler{width:20px;height:20px;flex:none;color:#e9f5fb}
+.m39-measure h2>span{min-width:0;overflow-wrap:anywhere}
+.m39-measure h2::after{content:"";position:absolute;inset-inline-end:13px;top:8px;width:2px;height:8px;border-radius:2px;background:#f8d98e;transform:rotate(32deg);box-shadow:5px 0 #f8d98e;pointer-events:none}
+[data-scale=large] .m39-measure h2{font-size:18px}
 .m39-measure .m39-optional{font-size:12px;text-align:center;color:#526876;margin:2px 7px 7px}
 .m39-measure details{border-top:0;padding-bottom:9px}
 .m39-measure details summary,.m39-save{background:linear-gradient(160deg,#5898ab,#367c95);color:white;border-radius:24px;justify-content:center}
