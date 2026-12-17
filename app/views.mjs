@@ -3354,6 +3354,7 @@ function draftBox({url,canEdit,settingsIdentity}){
  };
  return head+'<div class="m52-tabs" aria-label="草稿类型">'+tab('','全部')+tab('garment','衣物')+tab('book','图书')+'</div>'+
  '<section class="m52-hero">'+icon('observation')+'<div><h2>'+(visible.some(confirmed)?'已入库的衣物可以直接查看。':'未确认的草稿，还不会入库。')+'</h2><p class="m52-count">'+(type?(type==='book'?'图书':'衣物')+' '+visible.length+' 份 · 全部 '+all.length+' 份':all.length+' 份已保存草稿')+'</p></div></section>'+
+ '<section class="m52-recovery notice" data-m52-recovery hidden><span data-m52-recovery-status role="status"></span>'+control('重新核对草稿箱','m52-refresh','','tiny')+'</section>'+
  (manage?'<p class="m52-manage-note">仅处理当前显示的草稿。丢弃前会单独确认，不会删除衣物或图书。</p>':'')+
  (visible.length?visible.map(row).join(''):type&&all.length?
   blank('当前类型没有草稿','<div class="m52-empty-actions">'+btn('查看全部草稿',draftList('',manage),'primary m52-clear-empty')+'</div>'):

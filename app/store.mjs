@@ -560,6 +560,15 @@ export async function refreshDraftReturn(id,scope,active,kind='garments'){
  const draft=await refreshExactDraft(id,scope,active,deadlineSignal(1500));
  return draft&&!draft.deleted&&!draft.archived&&draft.kind===kind?draft:null;
 }
+export async function refreshDraftBox(active){
+ const current=live,scope=recordScope,keys=['drafts','garments','draftLastSaved'];
+ const prior=keys.map(key=>current[key]),records=await readRecords(deadlineSignal(4000));
+ if(!active()||current!==live||scope!==recordScope||keys.some((key,i)=>current[key]!==prior[i]))
+  throw Error('当前草稿箱已经变化');
+ if(!records||typeof records!=='object'||Array.isArray(records)||keys.slice(0,2).some(key=>Object.hasOwn(records,key)&&!Array.isArray(records[key])))
+  throw Error('没有读到有效的草稿箱');
+ current.drafts=records.drafts||[];current.garments=records.garments||[];current.draftLastSaved=records.draftLastSaved||{};
+}
 export async function discardedDraftReadback(id,scope,active){
  const draft=await refreshExactDraft(id,scope,active,deadlineSignal(8000));
  return draft===null;

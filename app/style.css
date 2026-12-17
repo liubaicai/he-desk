@@ -2615,6 +2615,9 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m52-head:has(.m52-manage) .m52-shelf{top:7px}
 .m52-head .m52-manage{grid-area:2/3;align-self:end;width:auto;min-width:44px;padding-inline:6px;color:#376b82;font-size:14px;font-weight:750;text-decoration:none;border-radius:12px}
 .m52-head:has(.m52-manage) .m52-brand{grid-column:1/-1}
+.m52-recovery[hidden]{display:none}
+.m52-recovery:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.m52-recovery .btn{min-height:44px;min-width:44px}
 .m52-manage-note{margin:0 0 1px;padding:0 7px;font-size:12px;color:#64503f}
 .m52-row-content:has(.m52-row-manage)>h2{padding-inline-end:0}
 .m52-brand{grid-area:1/1/2/3;justify-self:center;width:min(39%,137px);height:26px;object-fit:contain}

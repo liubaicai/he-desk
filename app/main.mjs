@@ -16,7 +16,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,probeReadingDeletion,probeWearDeletion,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -3046,6 +3046,17 @@ async function click(e){
    const boxes=[...document.querySelectorAll('input[name=selected]')],next=boxes.some(x=>!x.checked);
    boxes.forEach(x=>x.checked=next);updateSelection();break;
   }
+  case 'm52-refresh':{
+   const before=context,session=userFlow.session,box=app.querySelector('[data-m52-recovery]');
+   const status=box?.querySelector('[data-m52-recovery-status]');
+   if(before.page?.id!=='M52'||session.account?.role==='viewer'||!box||box.hidden||!status||b.disabled)return;
+   const active=()=>context===before&&session===userFlow.session&&box.isConnected;
+   b.disabled=true;b.setAttribute('aria-busy','true');status.textContent='正在重新核对草稿箱…';
+   try{await refreshDraftBox(active);if(active()){render(false);pop('已重新核对草稿箱，没有再次丢弃或改动库存。');}}
+   catch{if(active())status.textContent='仍无法读取最新草稿。保留上次列表，可以再试一次。';}
+   finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
+   break;
+  }
   case 'delete-draft':{
    const d=one('drafts',v),before=context,session=userFlow.session;
    if(!d||before.page?.id!=='M52'||session.account?.role==='viewer'||b.disabled)return;
@@ -3065,7 +3076,14 @@ async function click(e){
      try{
       if(draftBoxVisible())pop('正在核对原草稿，不会重复提交。');
       absent=await discardedDraftReadback(v,scope,sameSession);
-     }catch{if(draftBoxVisible())pop('暂不能确认丢弃，请先刷新草稿箱核对。');return;}
+     }catch{
+      if(draftBoxVisible()){
+       const box=app.querySelector('[data-m52-recovery]');
+       if(box){box.hidden=false;box.querySelector('[data-m52-recovery-status]').textContent='暂不能确认丢弃。仍显示上次读取的草稿。';}
+       else pop('暂不能确认丢弃，请重新核对草稿箱。');
+      }
+      return;
+     }
      if(!draftBoxVisible())return;
      render(false);
      pop(absent?'原草稿已不在箱里，库存没有变化。':e.status===409?'草稿已变化，没有丢弃。请查看最新内容。':'草稿还在，没有确认丢弃。可核对后再试。');
