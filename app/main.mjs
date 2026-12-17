@@ -138,6 +138,12 @@ function startupFallback(errorKind='offline'){
 function tab(path){return /^(\/wardrobe|\/try-on|\/outfits|\/wear-logs)/.test(path)?'wardrobe':/^(\/book|\/reading|\/catalog)/.test(path)?'bookshelf':path.startsWith('/growth')?'growth':path.startsWith('/spending')?'spending':'today';}
 function clearInviteShare(){userFlow.inviteId=null;userFlow.inviteLink=null;userFlow.inviteExpires=null;}
 function pop(s){notice.textContent=s;notice.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('show'),3000);}
+function showDraftRecheck(message,target=null){
+ const box=context?.page?.id==='M52'&&app.querySelector('[data-m52-recovery]');
+ if(!box){pop(message);return;}
+ context.m52RecheckTarget=target;
+ box.hidden=false;box.querySelector('[data-m52-recovery-status]').textContent=message;
+}
 function go(href,{replace=false,m46Selection}={}){
  const to=new URL(href,location.href);if(to.origin!==location.origin)return;
  historyEditorMemory=null;photoCaptureHistoryMemory=null;discardHistoryEditor=null;
@@ -2506,7 +2512,7 @@ async function click(e){
     const draft=await refreshDraftReturn(id,scope,active,kind);
     if(active())go(back(shelf,!editDraft||isGarmentEditDraft(draft,current.id)?draft?.id:''));
 
-   }catch{if(active()){go(back(shelf));pop('暂未能核对原草稿的位置。');}}
+   }catch{if(active()){go(back(shelf));showDraftRecheck('暂未能核对原草稿的位置。仍显示上次读取的草稿。',{id,kind,...(editDraft?{garmentId:current.id}:{})});}}
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
    return;
   }
@@ -2515,11 +2521,11 @@ async function click(e){
    if(!source||link.getAttribute('aria-busy')==='true')return;
    const active=()=>context===current&&link.isConnected&&outfitWriteScope(userFlow.session)===scope&&['admin','editor'].includes(userFlow.session.account?.role);
    link.setAttribute('aria-busy','true');
+   const editDraft=garmentEditDraftSource(current.url.searchParams,current.id),id=editDraft||current.id,kind=editDraft?'garmentedit':'garments';
    try{
-    const editDraft=garmentEditDraftSource(current.url.searchParams,current.id);
-    const draft=await refreshDraftReturn(editDraft||current.id,scope,active,editDraft?'garmentedit':'garments');
+    const draft=await refreshDraftReturn(id,scope,active,kind);
     if(active())go(m52DraftBack(source,!editDraft||isGarmentEditDraft(draft,current.id)?draft?.id:''));
-   }catch{if(active()){go(m52DraftBack(source));pop('暂未能核对原草稿的位置。');}}
+   }catch{if(active()){go(m52DraftBack(source));showDraftRecheck('暂未能核对原草稿的位置。仍显示上次读取的草稿。',{id,kind,...(editDraft?{garmentId:current.id}:{})});}}
    finally{if(link.isConnected)link.removeAttribute('aria-busy');}
    return;
   }
@@ -3050,10 +3056,18 @@ async function click(e){
    const before=context,session=userFlow.session,box=app.querySelector('[data-m52-recovery]');
    const status=box?.querySelector('[data-m52-recovery-status]');
    if(before.page?.id!=='M52'||session.account?.role==='viewer'||!box||box.hidden||!status||b.disabled)return;
-   const active=()=>context===before&&session===userFlow.session&&box.isConnected;
+   const wanted=before.m52RecheckTarget;
+   const active=()=>context===before&&session===userFlow.session&&box.isConnected&&before.m52RecheckTarget===wanted;
    b.disabled=true;b.setAttribute('aria-busy','true');status.textContent='正在重新核对草稿箱…';
-   try{await refreshDraftBox(active);if(active()){render(false);pop('已重新核对草稿箱，没有再次丢弃或改动库存。');}}
-   catch{if(active())status.textContent='仍无法读取最新草稿。保留上次列表，可以再试一次。';}
+   try{
+    await refreshDraftBox(active);
+    if(!active())return;
+    const row=wanted&&one('drafts',wanted.id),found=!!row&&row.kind===wanted.kind&&(!wanted.garmentId||isGarmentEditDraft(row,wanted.garmentId));
+    render(false);
+    const exact=found&&document.getElementById('draft-row-'+encodeURIComponent(wanted.id));
+    if(exact){exact.scrollIntoView({block:'center'});exact.querySelector('.m52-next')?.focus({preventScroll:true});}
+    pop(wanted?(exact?'已重新核对，并回到原草稿。':'已重新核对，原草稿已不在当前列表。'):'已重新核对草稿箱，没有再次丢弃或改动库存。');
+   }catch{if(active())status.textContent='仍无法读取最新草稿。保留上次列表，可以再试一次。';}
    finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
    break;
   }
@@ -3077,11 +3091,7 @@ async function click(e){
       if(draftBoxVisible())pop('正在核对原草稿，不会重复提交。');
       absent=await discardedDraftReadback(v,scope,sameSession);
      }catch{
-      if(draftBoxVisible()){
-       const box=app.querySelector('[data-m52-recovery]');
-       if(box){box.hidden=false;box.querySelector('[data-m52-recovery-status]').textContent='暂不能确认丢弃。仍显示上次读取的草稿。';}
-       else pop('暂不能确认丢弃，请重新核对草稿箱。');
-      }
+      if(draftBoxVisible())showDraftRecheck('暂不能确认丢弃。仍显示上次读取的草稿。');
       return;
      }
      if(!draftBoxVisible())return;
