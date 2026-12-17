@@ -646,7 +646,7 @@ window.addEventListener('popstate',event=>{
   const snapshot=preferencesForm.dataset.saving?preferencesForm.m43ReceiptDraft:keepPreferenceHistory(preferencesForm);
   historyEditorMemory=snapshot?historyValues('preferences',snapshot):null;
  }else if(childProfileForm&&next.url.href!==context.url.href){
-  const snapshot=!context.m39Saving&&keepChildProfileHistory(childProfileForm);
+  const snapshot=keepChildProfileHistory(childProfileForm);
   historyEditorMemory=snapshot?historyValues('child-profile',snapshot):null;
  }else if(readingForm&&next.url.href!==context.url.href){
   const snapshot=keepReadingHistory(readingForm);
@@ -2465,9 +2465,16 @@ function childFormEdits(form,names){
  }).map(field=>[field.name,field.value]);
 }
 const childProfileFields=['nickname','birth','avatarPreset'],childMeasurementFields=['date',...measurementKeys];
+const m39ProfileAppearance=row=>JSON.stringify(childProfileFields.map(key=>row[key]));
 function keepChildProfileHistory(profile){
  const measurement=app.querySelector('#m39-add form');
- if(!measurement||profile.m39ProfileReceipt||measurement.m39Receipt||measurement.dataset.intent)return null;
+ if(!measurement)return null;
+ const pending=measurement.m39HistoryReceipt?.receipt||measurement.m39HistoryDraft;
+ if(pending&&pending.childId===profile.dataset.child){
+  return {childId:pending.childId,revision:profile.dataset.revision,edits:childFormEdits(profile,childProfileFields),
+   avatarOpen:!!profile.querySelector('.m39-avatar-edit[open]'),receipt:pending};
+ }
+ if(context.m39Saving||profile.m39ProfileReceipt||measurement.m39Receipt||measurement.dataset.intent)return null;
  const edits=childFormEdits(profile,childProfileFields),measure=childFormEdits(measurement,childMeasurementFields);
  if(!edits.length&&!measure.length)return null;
  if(measure.length&&!measure.some(([name])=>name==='date'))measure.push(['date',measurement.elements.date.value]);
@@ -2478,6 +2485,20 @@ function restoreChildProfileHistory(held){
  const profile=app.querySelector('#m39-profile'),measurement=app.querySelector('#m39-add form');
  if(!profile||!measurement||profile.dataset.child!==held.childId||measurement.dataset.child!==held.childId)return;
  const status=document.createElement('p');status.className='notice';status.dataset.m39HistoryState='';status.setAttribute('role','status');
+ if(held.receipt){
+  const receipt=held.receipt;
+  const appearance=m39ProfileAppearance(childProfile(state.settings));
+  if(appearance===receipt.appearance)restoreSiblingChildFields(profile,held.edits,held.avatarOpen);
+  const check=document.createElement('button');check.type='button';check.className='btn';
+  check.dataset.action='m39-history-check';check.textContent='核对上次测量';
+  const fields=[...measurement.elements].filter(field=>field.matches('input,select,textarea,button')&&!field.disabled);
+  for(const field of fields)field.disabled=true;
+  measurement.m39HistoryReceipt=held;measurement.m39HistoryFields=fields;measurement.dataset.m39HistoryPending='';
+  measurement.dataset.intent=receipt.attempt.id;
+  measurement.closest('details').open=true;
+  status.textContent='上次测量尚未收到确认。先核对原记录，不会重复登记。';measurement.prepend(status,check);
+  return;
+ }
  profile.prepend(status);
  if(profile.dataset.revision!==held.revision||measurement.dataset.revision!==held.revision){
   status.textContent='宝宝资料或测量已在别处更新，未恢复旧的未保存修改。';return;
@@ -2491,6 +2512,55 @@ function restoreChildProfileHistory(held){
  if(avatars)avatars.open=held.avatarOpen;
  measurement.closest('details').open=held.measurementOpen;
  status.textContent='已恢复页面输入，资料和测量都未自动保存。';
+}
+function restoreSiblingChildFields(profile,edits,avatarOpen){
+ for(const [key,value] of edits){
+  const field=profile.elements.namedItem(key);
+  if(field&&!field.disabled){field.value=value;syncM39TemporalField(field);}
+ }
+ const avatar=profile.querySelector('.m39-avatar-edit');if(avatar)avatar.open=avatarOpen;
+}
+async function verifyMeasurementHistory(button){
+ const form=button.closest('form[data-form=m39-measure]'),held=form?.m39HistoryReceipt,before=context,session=userFlow.session;
+ if(before.page?.id!=='M39'||!held?.receipt||button.disabled)return;
+ const {scope,childId,revision,attempt,appearance}=held.receipt,profile=app.querySelector('#m39-profile');
+ const currentScope=()=>JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home,childProfile(state.settings).id]);
+ if(session.account?.role==='viewer'||currentScope()!==scope||!profile)return;
+ const active=()=>before===context&&userFlow.session===session&&form.isConnected&&form.m39HistoryReceipt===held&&currentScope()===scope;
+ const status=form.querySelector('[data-m39-history-state]');
+ button.disabled=true;status.textContent='正在只读核对原测量，不会替你再次提交…';
+ try{
+  const ready=await loadEditorChildProfile(scope,childId,active,deadlineSignal(6500));
+  if(!active())return;
+  if(!ready)throw Error('无法核对原测量');
+  const latest=childProfile(state.settings),saved=latest.history.find(row=>row.id===attempt.id);
+  if(!saved&&latest.revision===revision&&String(revision)===form.dataset.revision){
+   for(const field of form.m39HistoryFields)field.disabled=false;
+   delete form.m39HistoryFields;delete form.m39HistoryReceipt;delete form.m39HistoryDraft;delete form.dataset.m39HistoryPending;
+   for(const key of childMeasurementFields){
+    const field=form.elements.namedItem(key);
+    if(field&&!field.disabled&&attempt[key]!=null){field.value=attempt[key];syncM39TemporalField(field);}
+   }
+   button.remove();status.textContent='未查到已保存的测量。已恢复输入，可复用原编号手动保存。';return;
+  }
+  const edits=childFormEdits(profile,childProfileFields),avatarOpen=!!profile.querySelector('.m39-avatar-edit[open]');
+  render();
+  const next=app.querySelector('#m39-profile');
+  if(!next||next.dataset.child!==childId)return;
+  if(m39ProfileAppearance(latest)===appearance)restoreSiblingChildFields(next,edits,avatarOpen);
+  const notice=document.createElement('p');notice.className='notice';notice.setAttribute('role','status');notice.dataset.m39HistoryState='';
+  notice.textContent=saved?'已核对：这条测量已在历史里，没有再次登记。':'宝宝资料或测量已有别处更新，未自动补记或覆盖。';
+  next.prepend(notice);
+  if(saved){
+   const history=app.querySelector('#m39-history');
+   const matching=[...history?.querySelectorAll('[data-action=m39-revise]')||[]].find(x=>x.dataset.value===attempt.id);
+   if(matching){
+    history.open=true;const row=matching.closest('.m39-history-row');row.tabIndex=-1;
+    row.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});
+   }
+  }
+ }catch{if(active())status.textContent='暂时无法核对原测量，没有重复登记。请重试核对。';}
+ finally{if(button.isConnected)button.disabled=false;}
 }
 function mayLeaveChildProfile(){
  if(context.page?.id!=='M39')return true;
@@ -3148,6 +3218,7 @@ async function click(e){
    }
    break;
   }
+  case 'm39-history-check':await verifyMeasurementHistory(b);break;
   case 'm43-history-check':await verifyPreferenceHistory(b);break;
   case 'm43-history-reload':{
    const form=b.closest('form[data-form=preferences]');
@@ -5290,10 +5361,10 @@ async function submitted(e){
   return;
  }
  if(['m39-profile','m39-measure','m39-measure-revise'].includes(m)){
-  if(f.dataset.saving)return;
+  if(f.dataset.saving||f.m39HistoryReceipt)return;
   if(context.m39Saving){pop('正在保存宝宝资料或测量，请等结果。');return;}
   const newMeasurement=m==='m39-profile'?app.querySelector('#m39-add form[data-form=m39-measure]'):null;
-  if(newMeasurement?.m39Receipt){pop('请先核对上次的测量保存结果。');return;}
+  if(newMeasurement?.m39Receipt||newMeasurement?.m39HistoryReceipt){pop('请先核对上次的测量保存结果。');return;}
   const birth=f.elements.birth;
   if(m==='m39-profile'&&birth?.type==='text'&&!setupBirthIsValid(birth.value)){
    birth.setAttribute('aria-invalid','true');
@@ -5314,6 +5385,8 @@ async function submitted(e){
   const active=()=>context===target&&userFlow.session===session&&childProfile(state.settings).id===before.id;
   const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home,before.id]);
   const payload={...o,action:correction?'measurement-revise':measurement?'measurement':'profile',childId:f.dataset.child,revision:Number(f.dataset.revision),...(measurement?{measurementId:f.dataset.intent}:{})};
+  const historyAttempt=measurement&&!correction&&measurementInput(payload);
+  if(historyAttempt)f.m39HistoryDraft={scope,childId:before.id,revision:before.revision,attempt:historyAttempt,appearance:m39ProfileAppearance(before)};
   const report=message=>{if(context!==target)return;const line=f.querySelector('[data-m39-revise-status]');if(line)line.textContent=message;pop(message);};
   try{
    let recovered;
