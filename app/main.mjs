@@ -621,7 +621,10 @@ window.addEventListener('popstate',event=>{
  const explicit=discardHistoryEditor===context;discardHistoryEditor=null;
  // Keep one in-document history snapshot only, scoped to this edit URL and family.
  const historyValues=(kind,values)=>({kind,scope:tabScope(),session:userFlow.session,href:context.url.href,values});
- if(f&&next.url.href!==context.url.href){
+ const pendingIntake=context.m11HistoryIntake||f?.m11IntakeDraft;
+ if(pendingIntake&&context.page?.id==='M11'&&next.url.href!==context.url.href){
+  historyEditorMemory=historyValues('garment-intake',pendingIntake);
+ }else if(f&&next.url.href!==context.url.href){
   const saved=editor.inventory?one('drafts',garmentEditDraftId(editor.id)):null;
   historyEditorMemory=!f.dataset.saving&&hasUnsavedGarmentEditor(f,editor,saved)?historyValues('garment',keepEditor(f,editor)):null;
  }else if(outfitForm&&next.url.href!==context.url.href){
@@ -684,12 +687,13 @@ window.addEventListener('popstate',event=>{
   if(['M10','M21'].includes(next.page?.id))photoCaptureReturn=captureHeld.values;
  }
  const held=historyEditorMemory;
- let observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,purchaseReturn,refundReturn,weatherReturn;
+ let garmentIntakeReturn,observationReturn,bookReturn,preferencesReturn,childProfileReturn,readingReturn,wearReturn,purchaseReturn,refundReturn,weatherReturn;
  if(held&&(held.session!==userFlow.session||held.scope!==tabScope()))historyEditorMemory=null;
  else if(held&&next.url.href===held.href){
   historyEditorMemory=null;
   if(held.kind==='garment'&&next.page?.id==='M11'&&held.values.key===editKey(next.url.pathname.startsWith('/wardrobe/items/'),next.id))
    editorMemory={...held.values,resumedHistory:true};
+  if(held.kind==='garment-intake'&&next.page?.id==='M11'&&held.values.attempt.id===next.id)garmentIntakeReturn=held.values;
   if(held.kind==='observation'&&next.page?.id==='M32'&&held.values.id===(next.id||''))observationReturn=held.values;
   if(held.kind==='book'&&next.page?.id==='M23'&&held.values.id===next.id)bookReturn=held.values;
   if(held.kind==='preferences'&&next.page?.id==='M43')preferencesReturn=held.values;
@@ -710,6 +714,8 @@ window.addEventListener('popstate',event=>{
  }
  render(true);
  if(mediaPosition&&context?.page?.id===mediaPosition.page&&context.url.href===next.url.href)context.mediaHistoryScroll=mediaPosition;
+ if(garmentIntakeReturn&&context?.page?.id==='M11'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
+  restoreGarmentIntakeHistory(garmentIntakeReturn);
  if(observationReturn&&context?.page?.id==='M32'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreObservationHistory(observationReturn);
  if(bookReturn&&context?.page?.id==='M23'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
@@ -4168,7 +4174,25 @@ async function addWish(x,scope,{edition=false}={}){
   return {created:false,record};
  }
 }
-function showGarmentIntakeCheck(f,current,attempt,active,notice='这次入库没有收到确认。本页没有清理草稿，先核对，不会重复写入。'){
+function restoreGarmentIntakeHistory(held){
+ const before=context,session=userFlow.session,{attempt,childId}=held;
+ if(before.id!==attempt.id||!['admin','editor'].includes(session.account?.role)||outfitWriteScope(session)!==attempt.scope||
+    (state.settings.childId||'home')!==childId)return;
+ const form=app.querySelector('#m11-editor');
+ if(form&&form.dataset.id!==attempt.id)return;
+ const panel=form||document.createElement('section');
+ if(!form){
+  const status=document.createElement('div');status.className='m11-editor-status';status.setAttribute('role','status');
+  panel.append(status);app.querySelector('main')?.prepend(panel);
+ }else{
+  form.intakeCheck=attempt;form.dataset.conflict='yes';form.dataset.m11HistoryPending='';
+  for(const field of form.elements)if(field.type==='submit')field.disabled=true;
+ }
+ before.m11HistoryIntake=held;
+ const active=()=>before===context&&session===userFlow.session&&panel.isConnected&&(state.settings.childId||'home')===childId;
+ showGarmentIntakeCheck(panel,before,attempt,active,'上次衣物入库尚未收到确认。先只读核对，不会重复写入或清理草稿。',{history:true});
+}
+function showGarmentIntakeCheck(f,current,attempt,active,notice='这次入库没有收到确认。本页没有清理草稿，先核对，不会重复写入。',{history=false}={}){
  setEditorStatus(f,notice);
  const line=f.querySelector('.m11-editor-status'),check=document.createElement('button');
  check.type='button';check.className='btn tiny';check.dataset.m11IntakeCheck='';check.textContent='核对原衣物';
@@ -4176,17 +4200,19 @@ function showGarmentIntakeCheck(f,current,attempt,active,notice='这次入库没
   if(!active()||check.disabled)return;
   check.disabled=true;
   try{
-   const row=await garmentIntakeReceipt(attempt,active,{readback:true});
+   const row=await garmentIntakeReceipt(attempt,active,{readback:true,signal:deadlineSignal(7000)});
    if(!active())return;
    if(!row){
-    setEditorStatus(f,'暂未查到这次入库。本页没有清理草稿，可返回草稿箱核对。');
-    const drafts=document.createElement('a');drafts.className='btn tiny';drafts.href='/drafts';drafts.textContent='前往草稿箱';line.append(drafts);drafts.focus();return;
+    setEditorStatus(f,history?'暂未查到这次入库。核对没有再次提交，请返回草稿箱继续。':'暂未查到这次入库。本页没有清理草稿，可返回草稿箱核对。');
+    const drafts=document.createElement('a');drafts.className='btn tiny';
+    const source=history?m52DraftSource(current.url.searchParams):'';
+    drafts.href=source?m52DraftBack(source,attempt.id):'/drafts';drafts.textContent='前往草稿箱';line.append(drafts);drafts.focus();return;
    }
-   setEditorStatus(f,'已确认这件衣物入库。本页没有清理草稿，可打开原衣物。');
+   setEditorStatus(f,history?'已确认原衣物入库。核对没有再次写入，可打开原衣物。':'已确认这件衣物入库。本页没有清理草稿，可打开原衣物。');
    const open=document.createElement('a');open.className='btn tiny';open.dataset.m11IntakeOpen='';
    open.href=wardrobeOriginURL('/wardrobe/items/'+encodeURIComponent(row.id),current.url.searchParams);
    open.textContent='打开原衣物';line.append(open);open.focus();
-  }catch{if(active())showGarmentIntakeCheck(f,current,attempt,active,'无法确认这次入库，可能是连接或衣物已变化。不会覆盖，请从衣柜或草稿箱核对。');}
+  }catch{if(active())showGarmentIntakeCheck(f,current,attempt,active,'无法确认这次入库，可能是连接或衣物已变化。不会覆盖，请从衣柜或草稿箱核对。',{history});}
  };
  line.append(check);
 }
@@ -4242,6 +4268,7 @@ async function saveEditor(f,values,intent){
   if(inventory)x=await save('garments',{...source,...patch,id,_rev:revision},{optimistic:true,signal:deadlineSignal(10000)});
   else{
    const attempt={id,scope,token:uid(),payload:{...source,...patch,id,_rev:0,assignedChildId:childId}};
+   f.m11IntakeDraft={attempt,childId};
    try{x=await garmentIntakeReceipt(attempt,active);}
    catch(e){
     if(!active())return;
@@ -5345,7 +5372,7 @@ const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
- if(m==='preferences'&&f.m43HistoryReceipt||m==='weather'&&f.m18HistoryReceipt||m==='book'&&context.m23IntakeHistory)return;
+ if(m==='preferences'&&f.m43HistoryReceipt||m==='weather'&&f.m18HistoryReceipt||m==='book'&&context.m23IntakeHistory||m==='garment'&&f.intakeCheck)return;
  if(m==='m53-notes'){
   const x=one('wishlist',id),before=context,session=userFlow.session;
   if(!x||before.page?.id!=='M53'||session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;

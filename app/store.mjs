@@ -579,10 +579,10 @@ export async function save(kind,x,{optimistic=false,signal,scoped=true}={}){
  return record;
 }
 // The same draft ID can exist in another household or survive a lost intake response.
-export async function garmentIntakeReceipt(attempt,active,{readback=false}={}){
+export async function garmentIntakeReceipt(attempt,active,{readback=false,signal}={}){
  const current=live, prior=current.garments;
  const headers={'x-he-capture-scope':attempt.scope,'x-he-garment-intent':attempt.token};
- const response=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),readback?{cache:'no-store',headers}:{
+ const response=await fetch('/api/records/garments/'+encodeURIComponent(attempt.id),readback?{cache:'no-store',headers,signal}:{
   method:'PUT',headers:{...headers,'content-type':'application/json','if-match':'"0"'},body:JSON.stringify(attempt.payload)
  });
  if(!active()||current!==live||prior!==current.garments)throw Error('小屋或衣物已变化，请回衣柜核对。');
