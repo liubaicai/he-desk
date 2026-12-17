@@ -618,8 +618,11 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m09-filters .actions{grid-column:1/-1}
 .m09-filters .actions .btn{min-height:44px}
 .m09-scope{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0}
-.m09-scope .chips{min-width:0;gap:5px}.m09-scope .chip{font-size:12px;padding-inline:11px;background:#fff6eb;border-color:#ead6c8}
-.m09-scope .chip.on{background:#d7e7ec;color:#33576a;border-color:#d2e2e8}
+.m09-scope .chips{min-width:0;gap:5px}
+.m09-scope .chip{position:relative;isolation:isolate;min-height:44px;font-size:12px;padding-inline:11px;background:transparent;border-color:transparent}
+.m09-scope .chip::before{content:"";position:absolute;z-index:-1;inset:4px -1px;border-radius:inherit;border:1px solid #ead6c8;background:#fff6eb;pointer-events:none}
+.m09-scope .chip.on{color:#33576a;background:transparent;border-color:transparent}
+.m09-scope .chip.on::before{background:#d7e7ec;border-color:#d2e2e8}
 .m09-scope [data-count]{white-space:nowrap;color:#387087;border-left:1px solid #e5d2c6;padding-left:7px;font-size:12px}
 .m09-note{position:relative;overflow:hidden;min-height:41px;background:linear-gradient(100deg,#e9f0f1,#e6ecef);border:0;color:#37566b;font-weight:700;padding-right:92px}
 .m09-note img{position:absolute;right:0;bottom:0;width:90px;height:auto;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 15%)}
