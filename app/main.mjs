@@ -20,7 +20,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,bookCopyEditorURL,purchaseInventoryContext,childMeasurementDateField,weatherHelpText} from './views.mjs';
+import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,bookCaptureWordsControls,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,bookCopyEditorURL,purchaseInventoryContext,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,setupBirthIsValid,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -1210,9 +1210,15 @@ function showPhoto(){
   }
  }else if(c.kind==='books'){
   frame.innerHTML=bookCaptureFrame(key,src,status,!!c.issues[key],frame.dataset.bookDemo==='true',
-   intakeWordsAvailable(c),c.coverTitle?.photo===c.pending.photo?c.coverTitle?.text:'',
    canRevertCapturePhoto(c,key)?(c.source[key]?'撤回后仍显示已保存的照片。':'不会保存这次选中的照片。'):'');
   frame.setAttribute('aria-busy',String(!!c.uploads[key]));
+  const words=app.querySelector('[data-m21-cover-words]');
+  if(words){
+   const available=!!src&&intakeWordsAvailable(c);
+   const content=available?bookCaptureWordsControls(c.coverTitle?.photo===c.pending.photo?c.coverTitle?.text:''):'';
+   words.hidden=!available;
+   if(words.innerHTML!==content)words.innerHTML=content;
+  }
   for(const b of document.querySelectorAll('.m21-main [data-action=capture-slot]:not([data-value=isbn])')){
    const item=b.dataset.value,pending=!!(c.pending[item]||c.uploads[item]),saved=!!c.source[item]&&!pending;
    b.classList.toggle('on',key===item);b.classList.toggle('filled',saved);b.setAttribute('aria-pressed',String(key===item));

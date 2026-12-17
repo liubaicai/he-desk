@@ -3455,6 +3455,10 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 .m26-local-cover [data-cover-ocr-results]{display:flex;gap:5px;flex-wrap:wrap}
 
 .m21-cover-text{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:7px 8px;background:#edf4f3;color:#405c65}
+.m21-cover-text[hidden]{display:none}
+.m21-main>.m21-cover-text{margin:0 4px;border-radius:12px}
+.m21-main:has(.m21-selected-media.is-cover) .m21-more{margin-block:4px 9px}
+.m21-main:has(.m21-selected-media.is-cover) .m21-sources{margin-bottom:7px}
 .m21-cover-text small{font-size:12px}
 .m21-cover-text .btn,.m21-title-option{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
