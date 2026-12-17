@@ -2685,6 +2685,7 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m51-hero h1{margin:5px 0;font-size:23px;line-height:1.2;color:#294d62}.m51-hero p{margin:8px 16px;color:#5d6b75;font-size:14px}
 .m51-actions{display:grid;gap:9px;margin:3px 0 7px}
 .m51-actions .btn,.m51-help{min-height:44px;font-size:16px;font-weight:750}
+.m51-actions .m51-return-reference{border-color:#4385a0;color:#30718d;background:#fffaf3;border-radius:14px}
 .m51-help{display:flex;gap:7px;color:#34556a;border:0;background:#f8e6d4;text-decoration:none}
 .m51-help-reference{align-items:center;text-align:start;background:#faecde}
 .m51-help-reference span:not(.arrow){flex:1;min-width:0;border-inline-start:1px solid #edc6a4;padding-inline-start:8px}

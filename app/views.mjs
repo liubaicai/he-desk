@@ -3206,7 +3206,7 @@ function unavailable({url,startup=false,errorKind,settingsIdentity,sourceAllowed
  '<section class="m51-hero'+(kind==='missing'?' m51-hero-reference':'')+'">'+(kind==='missing'?'<div class="m51-art m51-art-reference" aria-hidden="true"><img alt="" src="/assets/decorations/m51-missing-original.webp" width="744" height="445"></div>':'<div class="m51-art" aria-hidden="true">'+media('decorations/prop-whale-plush.webp','m51-whale')+media('decorations/prop-pothos-thumb.webp','m51-plant')+'<div class="m51-door"><b>'+(kind==='forbidden'?'403':kind==='render'?'异常':'离线')+'</b></div></div>')+'<h1>'+data[0]+'</h1><p>'+data[1]+'</p></section>'+
  '<div class="m51-actions">'+(['offline','render'].includes(kind)?(kind==='offline'&&source?'<a class="btn primary" data-native href="'+tx(source)+'">返回原页面重试</a>':control(noOfflineSource?'重试打开小屋':'重新加载','m51-retry',noOfflineSource?'today':'','primary')):
  kind==='forbidden'?(localForbidden?btn('回到今日小屋','/today','primary'):settingsIdentity?.mode==='mail'&&settingsIdentity.account?control('切换家长账号','family-switch',source,'primary'):btn('登录家长账号','/auth/login'+(source?'?returnTo='+encodeURIComponent(source):''),'primary')):
- btn('回到今日小屋','/today','primary'))+(source&&kind!=='offline'?btn('返回上一页',source,''):'')+
+ btn('回到今日小屋','/today','primary'))+(source&&kind!=='offline'?btn('返回上一页',source,kind==='missing'?'m51-return-reference':''):'')+
  (kind!=='missing'&&!localForbidden?btn('回到今日小屋','/today',''):'')+'</div>'+btn(kind==='missing'?media('decorations/m51-help-book-original.webp','m51-help-book')+'<span>需要帮助？查看使用说明</span>'+arrow:icon('book-open')+'需要帮助？查看使用说明','/help','m51-help'+(kind==='missing'?' m51-help-reference':''));
 }
 function fallback({page}){
