@@ -1958,6 +1958,13 @@ main.m22-main{position:relative;isolation:isolate;max-width:510px;margin:0 auto;
  [data-scale=large] .m34-row .m34-money{grid-column:3;grid-row:2;justify-self:end;max-width:100%}
  [data-scale=large] .m34-row .arrow{grid-column:4;grid-row:1/span 2;justify-self:end}
 }
+.m34-row[data-m34-row-money]{grid-template-columns:minmax(48px,.65fr) minmax(44px,.7fr) minmax(0,2fr) auto;row-gap:4px}
+.m34-row[data-m34-row-money] .m34-day{grid-column:1;grid-row:1}
+.m34-row[data-m34-row-money] .m34-thumb{grid-column:2;grid-row:1}
+.m34-row[data-m34-row-money] .m34-item{grid-column:3;grid-row:1}
+.m34-row[data-m34-row-money] .m34-money{grid-column:1/4;grid-row:2;justify-self:end;max-width:100%;white-space:nowrap}
+.m34-row[data-m34-row-money] .arrow{grid-column:4;grid-row:1/span 2;justify-self:end}
+
 /* M35: a single phone form with optional details below the primary decisions. */
 .m35-main{--m35-edge:12px;min-height:100dvh;padding:0 var(--m35-edge) calc(17px + env(safe-area-inset-bottom));gap:7px;color:#362722;background:linear-gradient(#fcf3eb,#fdf6ef)}
 .m35-head{min-height:53px;display:grid;grid-template-columns:38px minmax(0,1fr) 37px;align-items:center;padding:1px 1px 2px;isolation:isolate;text-align:center;background:none;position:relative}
@@ -3037,6 +3044,11 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
  [data-scale=large] .m05-row>.grow{grid-column:2;grid-row:1}
  [data-scale=large] .m05-row-money{grid-column:2;grid-row:2;justify-self:end;min-width:0;max-width:100%}
 }
+
+.m05-row[data-m05-row-money]{display:grid;grid-template-columns:46px minmax(0,1fr);row-gap:4px}
+.m05-row[data-m05-row-money]>:is(.icon,.m05-thumb){grid-column:1;grid-row:1}
+.m05-row[data-m05-row-money]>.grow{grid-column:2;grid-row:1}
+.m05-row[data-m05-row-money] .m05-row-money{grid-column:1/-1;grid-row:2;min-width:0;max-width:100%;justify-self:end;white-space:nowrap;text-align:end}
 
 /* M08 second pass: give cabinet search and clear separate, small-screen controls. */
 .m08-tools{display:flex;align-items:flex-start;gap:4px;position:relative}.m08-tools .m08-periods{flex:1;min-width:0}

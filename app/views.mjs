@@ -2213,12 +2213,12 @@ function spending({url:u,canEdit,canExport=canEdit}){
  <div class="m05-legend">${ring&&!compactCircle?'<p class="m05-ring-total">净投入 <b>'+tx(displayedNet)+'</b></p>':''}${category==='图书'?'':legend('衣物',v.clothes)}${category==='衣物'?'':legend('图书',v.books)}</div></div>`,'m05-chart-card')+
  `<div class="m05-section"><h2>${icon('wallet')} 最近购买</h2><a href="${tx(toTransactions())}">全部流水 ›</a></div>`+
  (recent.length?`<div class="m05-recent">${recent.map(x=>{
-   const title=x.gift?'礼物':yuan(x.amount);
+   const title=x.gift?'礼物':yuan(x.amount),refundText=validRefund(x)?yuan(refundedTotal(x)):'';
    const date=isoDate(x.date)?`<time datetime="${tx(x.date)}" title="${tx(readingDateText(x.date))}">${tx(period==='month'?x.date.slice(5):x.date)}</time>`:'日期待补';
-   return `<a class="m05-row" href="${tx(overviewPurchaseDetailURL(x.id,overview))}">
+   return `<a class="m05-row"${title.length>=9||refundText.length>=9?' data-m05-row-money':''} href="${tx(overviewPurchaseDetailURL(x.id,overview))}">
    ${img(purchaseThumb(x),'','m05-thumb')||icon(x.category==='图书'?'book-closed':'wallet')}
    <div class="grow"><h3>${tx(x.name)}</h3><small>${date}</small></div><div class="m05-row-money"><b>${title}</b>
-   ${validRefund(x)?`<small class="m05-refund">已退款 ${yuan(refundedTotal(x))}</small>`:''}</div></a>`;
+   ${refundText?`<small class="m05-refund">已退款 ${refundText}</small>`:''}</div></a>`;
  }).join('')}</div>`:noRecent)+
  `<div class="m05-meta"><a href="${tx(queryPath('/spending/missing-prices',q))}">◇ 待补价格 <b>${v.unknown}</b> 件</a><a href="${tx(toTransactions(new URLSearchParams({period:'all',kind:'gift',...(category?{category}:{})})))}">♧ 礼物 <b>${v.gifts}</b> 件</a></div>
  <p class="m05-source">仅统计衣物和图书；待补价格和礼物为所选分类全期。</p>`+
@@ -2267,11 +2267,12 @@ function purchaseLedger({url:u,canEdit,canExport}){
    refundLine=refundLineCache.get(x).get(e.refund.lineId)?.name||'';
   }
   const photo=purchaseThumb(x)||(x.garmentId?list('garments',{archive:true}).find(g=>g.id===x.garmentId)?.photo:x.bookId?historicalBook(x.bookId)?.photo:'');
-  return `<a class="m34-row m34-${kind}" href="${tx(href)}" data-m34-event="${tx(e.id)}" data-m34-amount="${amount??''}">
+  const label=amount===null?'':shownYuan(amount);
+  return `<a class="m34-row m34-${kind}"${label.length>=9?' data-m34-row-money':''} href="${tx(href)}" data-m34-event="${tx(e.id)}" data-m34-amount="${amount??''}">
    ${date?`<time class="m34-day" datetime="${tx(date)}">${spansYears?`<small class="m34-year">${tx(date.slice(0,4))}年</small>`:''}<b>${md(date)}</b><small>${dow(date)}</small></time>`:'<div class="m34-day"><b>日期待补</b></div>'}
    ${img(photo,'','m34-thumb')||`<span class="m34-thumb m34-placeholder">${fallback}</span>`}
    <div class="m34-item"><h3>${tx(x.name||'未命名物品')}</h3><span>${kind==='unknown'?'价格未知，不计入合计':m34Labels[kind]}</span>${refundLine?`<small class="m34-refund-line">${tx(refundLine)}</small>`:''}${x.channel?`<small>${tx(x.channel)}</small>`:''}</div>
-   ${amount===null?'':`<b class="m34-money">${shownYuan(amount)}</b>`}${arrow}</a>`;
+   ${label?`<b class="m34-money">${label}</b>`:''}${arrow}</a>`;
  };
  const index=stats.rows.filter(r=>r.kind!=='unknown'),missing=stats.rows.filter(r=>r.kind==='unknown');
  const hasPriorPayment=index.some(r=>r.kind==='refund'&&isoDate(r.x.date)&&
