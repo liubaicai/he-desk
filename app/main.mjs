@@ -641,8 +641,10 @@ window.addEventListener('popstate',event=>{
    keepObservationHistory(observationForm,receiptId&&camera.busy?recovering.input:undefined):null;
   const snapshot=receiptId?{id:'',revision:observationForm.dataset.revision,patch:{},...content,receiptId}:content;
   historyEditorMemory=snapshot?historyValues('observation',snapshot):null;
- }else if(bookForm&&next.url.href!==context.url.href){
-  const snapshot=bookForm.getAttribute('aria-busy')!=='true'&&!bookForm.dataset.refreshing&&keepBookHistory(bookForm);
+ }else if((bookForm||context.m23IntakeHistory)&&next.url.href!==context.url.href){
+  const held=context.m23IntakeHistory;
+  const snapshot=held?{...held,session:null,resume:null,target:null}:bookForm.m23IntakeReceipt||
+   (bookForm.getAttribute('aria-busy')!=='true'&&!bookForm.dataset.refreshing&&keepBookHistory(bookForm));
   historyEditorMemory=snapshot?historyValues('book',snapshot):null;
  }else if(preferencesForm&&next.url.href!==context.url.href){
   const snapshot=preferencesForm.dataset.saving?preferencesForm.m43ReceiptDraft:keepPreferenceHistory(preferencesForm);
@@ -711,7 +713,7 @@ window.addEventListener('popstate',event=>{
  if(observationReturn&&context?.page?.id==='M32'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restoreObservationHistory(observationReturn);
  if(bookReturn&&context?.page?.id==='M23'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
-  restoreBookHistory(bookReturn);
+  (bookReturn.receipt?restoreBookIntakeHistory:restoreBookHistory)(bookReturn);
  if(preferencesReturn&&context?.page?.id==='M43'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
   restorePreferenceHistory(preferencesReturn);
  if(childProfileReturn&&context?.page?.id==='M39'&&context.url.href===held.href&&held.session===userFlow.session&&held.scope===tabScope())
@@ -3260,6 +3262,12 @@ async function click(e){
    }
    break;
   }
+  case 'm23-intake-history-check':await verifyBookIntakeHistory(b);break;
+  case 'm23-intake-history-open':{
+   const marker=context.m23IntakeHistory;
+   if(context.page?.id==='M23'&&marker?.target&&marker.session===userFlow.session)go(marker.target);
+   break;
+  }
   case 'm39-history-check':await verifyMeasurementHistory(b);break;
   case 'm43-history-check':await verifyPreferenceHistory(b);break;
   case 'm43-history-reload':{
@@ -4351,6 +4359,66 @@ function restoreBookHistory(held){
   installBookEditorReview(f,{scope:context,session:userFlow.session,id:f.dataset.id,fresh:f.dataset.draft==='yes',initial,conflictBaseline:held.initial});
  }
 }
+function bookIntakeHistoryTarget(url,book,held){
+ const path=(book.format==='set'?'/book-sets/':'/books/')+encodeURIComponent(book.id),origins=url.searchParams;
+ const wish=!bookDraftShelf(origins)&&wishlistCheckContext(origins);
+ if(wish&&wish.id===held.wishlistId&&one('wishlist',wish.id)?.ownedId===book.id)
+  return path+'?'+new URLSearchParams({from:'wishlist',wishId:wish.id,...(wish.status?{wishStatus:wish.status}:{}),...(wish.term?{wishQ:wish.term}:{}),...(wish.shelf===undefined?{}:{wishShelf:wish.shelf})});
+ const entry=!bookDraftShelf(origins)&&bookIntakeReturn(origins),task=!entry&&!bookDraftShelf(origins)&&taskIntakeReturn(origins);
+ if(entry)return booksURL(path,new URL(entry,url.origin).searchParams,{from:entry.startsWith('/bookshelf')?'shelf':'books'});
+ if(task)return path+'?'+new URLSearchParams({captureTasks:task});
+ const from=bookListOrigin(origins);return from?booksURL(path,origins,{from}):path;
+}
+function restoreBookIntakeHistory(held){
+ const form=app.querySelector('#m23-editor');
+ if(context.id!==held.id||userFlow.session.account?.role==='viewer'||form&&(form.dataset.id!==held.id||form.dataset.draft!=='yes'))return;
+ const box=document.createElement('section');box.className='m23-status';box.dataset.m23IntakeHistory='';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ status.textContent='这份图书草稿的入库尚未确认。先核对，不会再次提交。';
+ const button=document.createElement('button');button.type='button';button.className='btn';button.dataset.action='m23-intake-history-check';
+ button.textContent='核对上次入库';box.append(status,button);
+ context.m23IntakeHistory={...held,session:userFlow.session};
+ if(form){
+  context.m23IntakeHistory.resume=pauseSubmittedInputs(form);form.removeAttribute('aria-busy');form.dataset.m23IntakeHistory='';
+  form.prepend(box);
+ }else app.querySelector('main')?.prepend(box);
+}
+async function verifyBookIntakeHistory(button){
+ const before=context,held=before.m23IntakeHistory,session=userFlow.session;
+ if(before.page?.id!=='M23'||!held?.receipt||button.disabled||held.session!==session)return;
+ const form=button.closest('#m23-editor'),status=button.previousElementSibling,id=held.id;
+ const active=()=>context===before&&userFlow.session===session&&before.m23IntakeHistory===held&&status.isConnected;
+ const defineLink=(target,label)=>{held.target=target;button.dataset.action='m23-intake-history-open';button.textContent=label;};
+ status.textContent='正在只读核对原图书和入库回执…';button.disabled=true;
+ try{
+  const row=await confirmBookDraft(id,held.receipt,active,{readbackOnly:true});
+  if(!active())return;
+  if(row){
+   defineLink(bookIntakeHistoryTarget(before.url,row,held),'查看已入库的图书');
+   status.textContent='已找到这份草稿入库的原图书，不会再登记图书或支出。';return;
+  }
+  const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+  await refreshExactBooks([id],active,scope);
+  if(!active())return;
+  const existing=one('books',id);
+  if(existing){
+   defineLink(bookIntakeHistoryTarget(before.url,existing,held),'查看同编号图书');
+   status.textContent='书架有这份编号的图书，但没能确认原回执。没有再次入库。';return;
+  }
+  const draft=await refreshDraftReturn(id,scope,active,'books');
+  if(!active())return;
+  if(!form||!draft||String(draft._rev??1)!==held.revision||form.dataset.rev!==held.revision){
+   defineLink(bookDraftShelfBack(bookDraftShelf(before.url.searchParams)||'book',draft?id:''),'查看最新图书草稿');
+   status.textContent='原草稿已变化或不在草稿箱，没有重新入库。';return;
+  }
+  held.resume?.();delete before.m23IntakeHistory;delete form.m23IntakeReceipt;delete form.dataset.m23IntakeHistory;
+  button.parentElement.remove();
+  restoreBookHistory({...held,receipt:null});
+  const panel=form.querySelector('.m23-status');panel.hidden=false;
+  panel.firstElementChild.textContent='未查到这次入库。已恢复这份草稿的输入，请核对后手动确认。';
+ }catch{if(active())status.textContent='暂时无法核对这份草稿。没有再次提交，请重试核对。';}
+ finally{if(button.isConnected)button.disabled=false;}
+}
 function installBookEditorReview(f,{scope,session,id,fresh,initial,conflictBaseline=initial}){
  const box=f.querySelector('.m23-status'),status=box.firstElementChild,reload=box.querySelector('[data-m23-refresh]');
  const report=text=>{box.hidden=false;status.textContent=text;};
@@ -4408,6 +4476,7 @@ async function saveBookEditor(f,data,mode){
  if(source!=='none'&&f.elements.purchaseDate.validity.badInput){report('请填写有效的购买日期，或留空待补。');f.elements.purchaseDate.focus();return;}
  const members=fresh&&fields.format==='set'?[...(form.memberNames||'').split(/\n/).map(n=>n.trim()).filter(Boolean).map(name=>({name,summary:subject?.members?.find(m=>!m.bookId&&m.name===name)?.summary||''})),
     ...data.getAll('linkedCopy').map(bookId=>({bookId,summary:subject?.members?.find(m=>m.bookId===bookId)?.summary||''}))]:[];
+ const historyDraft=keepBookHistory(f)||{id,draft:f.dataset.draft,revision:f.dataset.rev,initial,changes:{},view:bookEditorViewState(f)};
  const resume=pauseSubmittedInputs(f);
  report(mode==='draft'?'正在保存图书草稿，请稍等。':'正在保存图书资料，请稍等。');
  try{
@@ -4425,10 +4494,14 @@ async function saveBookEditor(f,data,mode){
     return saved;
    }
    const payload={revision:rev,fields,members,purchase};
+   f.m23IntakeReceipt={...historyDraft,receipt:payload,wishlistId:subject.wishlistId};
    try{row=await confirmBookDraft(id,payload,()=>context===scope);}
    catch(e){
     if(e.bookData?.reason!=='duplicate')throw e;
+    delete f.m23IntakeReceipt;
+    if(context!==scope)return;
     if(!confirm('书架有 '+e.bookData.count+' 条可能重复的记录（'+e.bookData.name+'）。确认登记为另一个副本？')){report('未保存，当前填写内容仍在。');return;}
+    f.m23IntakeReceipt={...historyDraft,receipt:payload,wishlistId:subject.wishlistId};
     row=await confirmBookDraft(id,{...payload,duplicate:e.bookData.token},()=>context===scope);
    }
   }else{
@@ -5272,7 +5345,7 @@ const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
- if(m==='preferences'&&f.m43HistoryReceipt||m==='weather'&&f.m18HistoryReceipt)return;
+ if(m==='preferences'&&f.m43HistoryReceipt||m==='weather'&&f.m18HistoryReceipt||m==='book'&&context.m23IntakeHistory)return;
  if(m==='m53-notes'){
   const x=one('wishlist',id),before=context,session=userFlow.session;
   if(!x||before.page?.id!=='M53'||session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;

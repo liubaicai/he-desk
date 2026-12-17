@@ -732,7 +732,7 @@ export async function refreshBookEditor(signal,active=()=>true){
  for(const k of ['books','drafts','wishlist','purchases','reading'])live[k]=rows[k]||[];
  live.draftLastSaved=rows.draftLastSaved||{};
 }
-export async function confirmBookDraft(id,input,active=()=>true){
+export async function confirmBookDraft(id,input,active=()=>true,{readbackOnly=false}={}){
  const current=live,scope=recordScope,path='/api/books/drafts/'+encodeURIComponent(id)+'/';
  const stillHere=()=>active()&&live===current&&recordScope===scope;
  const headers={'content-type':'application/json',...(scope?{'x-he-record-scope':scope}:{})};
@@ -744,9 +744,11 @@ export async function confirmBookDraft(id,input,active=()=>true){
   return {r,out};
  };
  let reply;
- try{reply=await request();}catch{/* an interrupted request may already have committed */}
+ try{reply=await request(readbackOnly);}catch{/* an interrupted request may already have committed */}
  if(!stillHere())throw Error('小屋已切换');
+ if(readbackOnly&&reply?.r.status===409&&reply.out?.reason==='unverified')return null;
  if(!reply||reply.r.status>=500||reply.r.ok&&!reply.out?.book){
+  if(readbackOnly)throw Error('暂未核对到这次入库，没有重新提交');
   let recovered;
   try{recovered=await request(true);}catch{}
   if(!stillHere())throw Error('小屋已切换');
