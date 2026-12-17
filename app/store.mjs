@@ -432,6 +432,19 @@ export async function purchaseReadback(attempt,stillHere,captureScope){
  current.purchases=[hit,...(prior||[]).filter(x=>x.id!==hit.id)];
  return hit;
 }
+export async function weatherHistoryReceipt(kind,values,revision,captureScope,active){
+ const current=live,scope=recordScope,prior=current.weather;
+ const hit=await exactScopedReceipt('weather','weather',kind,captureScope,deadlineSignal(7000));
+ if(!active()||current!==live||scope!==recordScope||current.weather!==prior)throw Error('小屋或天气记录已变化');
+ if(hit!==null&&hit?.id!==kind)throw Error('无法核对天气记录');
+ const liveRow=hit&&!hit.archived&&!hit.deleted?hit:null;
+ const actual=liveRow?(liveRow._rev??1):0;
+ const state=!hit&&revision===0||liveRow&&actual===revision?'not-written':
+  liveRow&&actual===revision+1&&Object.entries(values).every(([key,value])=>liveRow[key]===value)?'saved':'changed';
+ const rows=(prior||[]).filter(x=>x.id!==kind);
+ current.weather=liveRow?[liveRow,...rows]:rows;
+ return state;
+}
 export async function weatherReadback(id,values,revision,stillHere){
  const current=live,prior=current.weather;
  const response=await fetch('/api/records',{cache:'no-store',signal:deadlineSignal(8000)});

@@ -16,7 +16,7 @@ import {captureTarget,captureSlot,captureSlots,bookExtrasStatus,garmentSlots,gar
 import {ledgerQuery,validMonth,validYear,transactionQuery,transactionPath,transactionParams,transactionReturn,purchaseHas,purchaseCents,moneyInput,purchaseLineLimit,purchaseChildId,ledgerCategories,refundHistory,refundIssue,isoDate,refundEventId,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,overviewPurchaseBack,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
 import {growthBack,growthNode,growthNodeParams,growthNodeReturn,growthTimelineReturn,growthTreeReturn,timelinePath,timelineFilters,observationOutsideTimeline,observationTypes,observationTheme,observationThemeChoice,observationNodeFocus} from './growth.mjs';
 import {readBookEditor,bookEditorMembers,bookEditorInventory,editSetMember} from './book-editor.mjs';
-import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,purchaseHistoryReceipt,refundHistoryReceipt,probePurchaseDeletion,probeRefundDeletion,refundReadback,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,readingHistoryReceipt,probeReadingDeletion,probeWearDeletion,wearHistoryReceipt,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
+import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bookSetReadback,changePurchaseRefund,savePriceBackfill,refreshWishlist,refreshExactBookSource,refreshBookEditor,refreshBookCheck,confirmBookDraft,saveBookEditorRow,refreshReadingInputs,refreshGrowthInputs,observationReadback,probeObservationDeletion,weatherReadback,purchaseReadback,purchaseHistoryReceipt,refundHistoryReceipt,probePurchaseDeletion,probeRefundDeletion,refundReadback,weatherHistoryReceipt,refreshExactWishlistNote,garmentCareReadback,garmentFitReadback,archiveRestoreReadback,bookCustodyReadback,readingEditReadback,readingHistoryReceipt,probeReadingDeletion,probeWearDeletion,wearHistoryReceipt,wearEditReadback,measurementReadback,profileReadback,applyChildSaveReceipt,hasEditorChildProfile,loadEditorChildProfile,refreshCleanupRecords,refreshHouseholdLabel,refreshGarments,refreshPurchases,refreshExactPurchase,refreshPriceBackfill,refreshReminderInputs,refreshBooks,refreshExactBooks,refreshEditorRows,refreshOutfits,setOutfitFavorite,outfitFavoriteReadback,save,garmentIntakeReceipt,outfitCreationReceipt,refreshDraftReturn,refreshDraftBox,discardedDraftReadback,captureDraftReadback,captureGarmentReadback,remove,list,one,state,A,tx,day,uid,pic} from './store.mjs';
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
@@ -661,8 +661,12 @@ window.addEventListener('popstate',event=>{
   const snapshot=keepRefundHistory();
   historyEditorMemory=snapshot?historyValues('refund',snapshot):null;
  }else if(weatherForm&&next.url.href!==context.url.href){
-  const snapshot=!explicit&&keepWeatherHistory(weatherForm);
-  historyEditorMemory=snapshot?historyValues('weather',snapshot):null;
+  const returningPending=historyEditorMemory?.kind==='weather'&&historyEditorMemory.href===next.url.href&&
+   historyEditorMemory.session===userFlow.session&&historyEditorMemory.scope===tabScope()&&historyEditorMemory.values.receipt;
+  if(!returningPending){
+   const snapshot=!explicit&&keepWeatherHistory(weatherForm);
+   historyEditorMemory=snapshot?historyValues('weather',snapshot):null;
+  }
  }
  if(photoCapturePage&&next.url.href!==context.url.href){
   const capture=keepPhotoCaptureHistory();
@@ -3665,6 +3669,12 @@ async function click(e){
    finally{if(b.isConnected)b.disabled=false;}break;
   }
   case 'm43-city':openPreferenceCity(b);return;
+  case 'm18-history-check':return verifyWeatherHistory(b);
+  case 'm18-history-open':{
+   const form=b.closest('form[data-form=weather]'),held=form?.m18HistoryReceipt;
+   if(context.page?.id==='M18'&&held?.receipt?.kind)go('/weather'+(held.receipt.kind==='plan'?'?plan=1':''),{replace:true});
+   break;
+  }
   case 'weather-forecast':return fetchM18Forecast(b);
   case 'weather-forecast-use':return useM18ForecastTemperature();
   case 'weather-city':{
@@ -5149,7 +5159,7 @@ const sharedPreferenceFields=data=>Object.fromEntries([...data].filter(([k])=>k!
 async function submitted(e){
  const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const data=new FormData(f),o=Object.fromEntries(data),id=f.dataset.id||null,m=f.dataset.form;
  if(m==='family-invite'&&userFlow.invitePending.has(inviteScope()))return;
- if(m==='preferences'&&f.m43HistoryReceipt)return;
+ if(m==='preferences'&&f.m43HistoryReceipt||m==='weather'&&f.m18HistoryReceipt)return;
  if(m==='m53-notes'){
   const x=one('wishlist',id),before=context,session=userFlow.session;
   if(!x||before.page?.id!=='M53'||session.account?.role==='viewer'||baseRev(x)!==Number(f.dataset.revision)||f.dataset.saving)return;
@@ -6118,9 +6128,11 @@ async function submitted(e){
      if(!o.date)throw Error('请选择出行日期');
      w=weatherInput(o,today);kind=weatherKind(w,today);
      if(!kind)throw Error('请为今天或未来计划填写天气');
+     const draft=weatherHistoryInputs(f,true);
+     rev=Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev);
+     f.m18ReceiptDraft={id:f.dataset.id,receipt:{values:w,kind,revision:rev},draft};
      resume=pauseSubmittedInputs(f);
      status.hidden=false;status.textContent='正在保存手填天气并更新穿搭，请稍等。';
-     rev=Number(kind==='plan'?f.dataset.planRev:f.dataset.homeRev);
      f.m18SaveAttempted=true;
      await save('weather',{...w,id:kind,manualEntry:1,_rev:rev},{optimistic:true,signal:deadlineSignal(10000)});
     }catch(x){
@@ -6221,9 +6233,12 @@ function syncM18Date(f){
 function hasM18Edits(f){return !!f?.dataset.m18Initial&&f.dataset.m18Initial!==JSON.stringify([...new FormData(f)]);}
 const weatherHistoryFields=['date','period','minutes','activity','space','temp','rain'];
 function keepWeatherHistory(form){
+ return form.m18HistoryReceipt||form.m18ReceiptDraft||(!form.m18SaveAttempted?weatherHistoryInputs(form):null);
+}
+function weatherHistoryInputs(form,duringSubmit=false){
  const line=form.querySelector('[data-m18-status]');
  // Display-only forecasts are not part of the saved manual field snapshot.
- if(!hasM18Edits(form)||form.dataset.saving||form.m18SaveAttempted||form.m18CityBefore||
+ if(!hasM18Edits(form)||!duringSubmit&&form.dataset.saving||form.m18CityBefore||
     form.querySelector('.m18-fields')?.disabled||line?.dataset.m18ForecastApplied)return null;
  const initial=Object.fromEntries(JSON.parse(form.dataset.m18Initial)),current=Object.fromEntries(editorSnapshot(form));
  if(current.city!==initial.city)return null;
@@ -6235,8 +6250,19 @@ function restoreWeatherHistory(held){
  const form=app.querySelector('form[data-form=weather]');
  if(!form||form.dataset.id!==held.id||form.querySelector('.m18-fields')?.disabled)return;
  const status=form.querySelector('[data-m18-status]');
+ if(held.receipt){
+  const check=document.createElement('button');check.type='button';check.className='btn';
+  check.dataset.action='m18-history-check';check.textContent='核对上次保存';
+  const fields=[...form.elements].filter(x=>x.matches('input,select,textarea,button')&&!x.disabled);
+  for(const input of fields)input.disabled=true;
+  form.m18ReceiptFields=fields;form.m18HistoryReceipt=held;form.dataset.m18HistoryPending='';
+  for(const action of app.querySelectorAll('.weather-suggestion .m18-advice-action'))action.hidden=true;
+  const previous=app.querySelector('.weather-suggestion [data-m18-saved-advice]');if(previous)previous.hidden=false;
+  status.hidden=false;status.textContent='上次手填天气尚未确认。先核对，不会再次保存或更新家庭城市。';status.after(check);
+  return;
+ }
  if(form.dataset.homeRev!==held.homeRev||form.dataset.planRev!==held.planRev||form.dataset.m18Initial!==held.initial){
-  status.hidden=false;status.textContent='天气条件已在别处更新，未恢复旧的未保存修改。';return;
+  status.hidden=false;status.textContent='天气条件已在别处更新，未恢复旧的未保存修改。';return false;
  }
  for(const [key,value] of held.edits){
   const field=form.elements.namedItem(key);if(field&&!field.disabled)field.value=value;
@@ -6245,7 +6271,34 @@ function restoreWeatherHistory(held){
  form.dataset.period=form.elements.period.value;
  form.querySelector('.m18-manual').open=held.manualOpen;
  syncM18Date(form);syncM18Suggestion(form);
- status.hidden=false;status.textContent='已恢复手填条件，尚未保存；请核对后再生成建议。';
+ status.hidden=false;status.textContent='已恢复手填条件，尚未保存；请核对后再生成建议。';return true;
+}
+async function verifyWeatherHistory(button){
+ const form=button.closest('form[data-form=weather]'),held=form?.m18HistoryReceipt,before=context,session=userFlow.session;
+ if(before.page?.id!=='M18'||!held?.receipt||button.disabled)return;
+ const {kind,values,revision}=held.receipt;
+ const active=()=>context===before&&userFlow.session===session&&form.isConnected&&form.m18HistoryReceipt===held;
+ const captureScope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+ const status=form.querySelector('[data-m18-status]');
+ status.hidden=false;status.textContent='正在只读核对天气，不会重新保存…';button.disabled=true;
+ try{
+  const result=await weatherHistoryReceipt(kind,values,revision,captureScope,active);
+  if(!active())return;
+  const formRevision=Number(kind==='plan'?form.dataset.planRev:form.dataset.homeRev);
+  if(result==='not-written'&&formRevision===revision){
+   for(const input of form.m18ReceiptFields)input.disabled=false;
+   delete form.m18ReceiptFields;delete form.m18HistoryReceipt;delete form.m18ReceiptDraft;delete form.m18SaveAttempted;
+   delete form.dataset.m18HistoryPending;button.remove();
+   const restored=held.draft&&restoreWeatherHistory(held.draft);
+   if(!restored)syncM18Suggestion(form);
+   status.textContent=restored?'未查到上次保存。已恢复手填条件，请核对后重新生成。':
+    '未查到上次保存。请核对城市、日期和温度，再手动生成。';
+  }else{
+   button.dataset.action='m18-history-open';button.textContent=result==='saved'?'查看已保存的天气':'查看最新天气条件';
+   status.textContent=result==='saved'?'已找到上次手填的天气，不会重复保存。':'当前天气条件已变化，没有重复保存或覆盖。';
+  }
+ }catch{if(active())status.textContent='暂时无法核对手填天气。没有重复保存，请重试核对。';}
+ finally{if(button.isConnected)button.disabled=false;}
 }
 function syncM18Suggestion(f){
  if(!f||f.dataset.saving)return;
