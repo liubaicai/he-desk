@@ -31,12 +31,16 @@ npm run review:phone -- --lan 192.168.1.23
 npm run review:phone -- --lan 192.168.1.23 --cert review.pem --key review-key.pem --ca review-ca.pem --workflows --photo-probe
 ```
 
-- 证书必须包含实际访问的局域网 IP，手机也须信任其签发者；若 Node 已信任该签发者，可省略 `--ca`。遇到警告不要继续或关闭验证。私钥只留在启动电脑，不发送给手机或放进仓库。
+- 证书的 SAN 必须包含实际访问的局域网 IP，手机须独立信任其签发者。`--ca` 只让 Node 在初始化合成数据时校验本机服务，不会给手机添加信任，也不替代服务端中间证书；证书链由 `--cert` 提供，见 [Node.js TLS 文档](https://nodejs.org/docs/latest-v22.x/api/tls.html#tlscreatesecurecontextoptions)。如果 Node 已信任该签发者，可省略 `--ca`。遇到警告不要继续或关闭验证。私钥只留在启动电脑，不发送给手机或放进仓库。
 - `--workflows` 额外准备衣物／图书草稿、套装和本机照片核对任务。按终端列出的入口操作，所有记录仍在内存中；退出会清空。
 - `--photo-probe` 打开终端列出的「照片格式检查」，可先试相机、相册、HEIC 和取消选片。这个独立页不上传文件。选片能预览，不代表相机权限、方向或保存已经通过；保存另在合成小屋的录入页验证。
 - 如果还要走邀请与登录，加 `--family`。只使用终端列出的合成邮箱和验证码，脚本不会发真实邮件。登录后再在合成账户下走草稿、邀请和返回。
 
 已在本机对 HTTPS 证书做严格校验，并验证两种合成模式都能启动、加载可选流程及仅本页处理的照片检查页。这是启动验证，不代替手机上的镜头、HEIC 或权限验收。
+
+## 详细验收步骤
+
+[真机和合成场景验收清单](mobile-phone-review-checklist.md)包含 Android USB、中文衣标／书封、真实软键盘、HEIC 格式判断、保存结果与合成邀请。只需浏览和启动时，继续使用本页。
 
 ## 在 iPhone Safari 和 Android Chrome 各检查一遍
 
