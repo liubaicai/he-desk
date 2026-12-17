@@ -629,7 +629,13 @@ window.addEventListener('popstate',event=>{
    historyEditorMemory=outfitInputChanged(outfit)?historyValues('outfit',keepOutfitHistory(outfit)):null;
   }
  }else if(observationForm&&next.url.href!==context.url.href){
-  const snapshot=!camera.busy&&!observationForm.m32Uncertain&&!observationForm.dataset.conflict&&keepObservationHistory(observationForm);
+  const recovering=observationForm.m32HistoryReceipt||observationForm.m32Uncertain||
+   (observationForm.getAttribute('aria-busy')==='true'&&observationForm.m32Last);
+  const id=observationForm.dataset.requestId,receiptId=!observationForm.dataset.id&&id&&
+   /^[A-Za-z0-9_-]{1,100}$/.test(id)&&(recovering?.id===id||recovering?.next?.id===id)?id:null;
+  const content=receiptId||!camera.busy&&!observationForm.m32Uncertain&&!observationForm.dataset.conflict?
+   keepObservationHistory(observationForm,receiptId&&camera.busy?recovering.input:undefined):null;
+  const snapshot=receiptId?{id:'',revision:observationForm.dataset.revision,patch:{},...content,receiptId}:content;
   historyEditorMemory=snapshot?historyValues('observation',snapshot):null;
  }else if(bookForm&&next.url.href!==context.url.href){
   const snapshot=bookForm.getAttribute('aria-busy')!=='true'&&!bookForm.dataset.refreshing&&keepBookHistory(bookForm);
@@ -1220,8 +1226,8 @@ function observationDraft(form){
  for(const k of ['date','tag','evidence','notes','name','removePhoto'])row[k]=String(data.get(k)||'');
  return row;
 }
-function keepObservationHistory(form){
- const initial=form.m32Initial,now=observationDraft(form);
+function keepObservationHistory(form,now=observationDraft(form)){
+ const initial=form.m32Initial;
  if(!initial)return null;
  // Do not keep photo bytes, uploads or a pending request to remove an existing photo.
  const patch=Object.fromEntries(['date','tag','evidence','notes','name'].filter(k=>now[k]!==initial[k]).map(k=>[k,now[k]]));
@@ -1235,6 +1241,14 @@ function restoreObservationHistory(held){
  for(const [key,value] of Object.entries(held.patch))f.elements[key].value=value;
  f.elements.notes.maxLength=Math.max(200,f.elements.notes.value.length);
  observationFormDisplay(f);
+ if(held.receiptId&&!f.dataset.id){
+  f.dataset.requestId=held.receiptId;
+  f.m32HistoryReceipt={id:held.receiptId};
+  f.dataset.conflict='yes';f.querySelector('[type=submit]').disabled=true;
+  observationStatus('上次尝试保存的新观察尚未核对。请先核对上次保存，不会重复提交。'+
+   (held.replacementPhoto?'本页没有带回先前选的新照片。':''),true);
+  return;
+ }
  const stale=held.revision!==f.dataset.revision;
  if(stale){
   f.dataset.conflict='yes';f.querySelector('[type=submit]').disabled=true;
@@ -1253,7 +1267,8 @@ function observationStatus(message,reload=false){
  if(status){status.textContent=message;status.hidden=!message;}
  if(retry){
   retry.hidden=!reload;
-  retry.textContent=camera.observationDeleteCheck?'核对删除结果':'载入最新记录';
+  retry.textContent=camera.observationDeleteCheck?'核对删除结果':
+   app.querySelector('form[data-form=observation]')?.m32HistoryReceipt?'核对上次保存':'载入最新记录';
  }
 }
 function observationFormDisplay(f){
@@ -1367,6 +1382,26 @@ async function loadObservation(button){
   return;
  }
  try{
+  if(f?.m32HistoryReceipt?.id===id){
+   const receipt=f.m32HistoryReceipt,session=userFlow.session;
+   const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+   const active=()=>before===context&&c===camera&&session===userFlow.session&&f.m32HistoryReceipt===receipt;
+   observationStatus('正在核对上次保存，不会重复提交…',true);
+   const {observation:fresh,neverCreated}=await observationReadback(id,scope,active);
+   if(!active())return;
+   f.querySelector('[data-m32-found]')?.remove();
+   if(fresh){
+    const destination=new URLSearchParams(before.url.searchParams);destination.set('mode','view');
+    const link=document.createElement('a');link.dataset.m32Found='';link.className='btn tiny';
+    link.href='/growth/observations/'+encodeURIComponent(fresh.id)+'?'+destination;
+    link.textContent='查看已保存的观察';button.after(link);
+    observationStatus('已找到这个编号的观察。当前输入不会自动保存。');
+   }else if(neverCreated){
+    delete f.m32HistoryReceipt;delete f.dataset.conflict;f.querySelector('[type=submit]').disabled=false;
+    observationStatus('还没找到已保存的记录。可以继续填写，再用原编号保存。');
+   }else observationStatus('这个编号的观察已不在记录中。不会自动重新创建。');
+   return;
+  }
   const uncertain=f?.m32Uncertain;
   if(uncertain){
    const active=()=>before===context&&c===camera&&userFlow.session===uncertain.session;
