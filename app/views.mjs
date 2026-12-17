@@ -741,7 +741,7 @@ function bookEdit({id,url:u,canEdit=true}){
  const wishSource=fresh&&!shelf&&b?.wishlistId&&wishlistCheckContext(u.searchParams);
  const wishBack=wishSource&&wishSource.id===b.wishlistId?wishlistCheckReturn(u.searchParams):'';
  const catalogBack=fresh&&!shelf&&catalogDraftBack(u.searchParams,b);
- const back=fresh?(shelf?bookDraftShelfBack(shelf,id):catalogBack||wishBack||bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,b)):(catalogCopyPageURL('/books/'+encodeURIComponent(id),u.searchParams,b)||exactCheckCopyPageURL('/books/'+encodeURIComponent(id),u.searchParams,b)||booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)}));
+ const back=fresh?(shelf?bookDraftShelfBack(shelf,id):catalogBack||wishBack||bookDraftContinuationLink('/books/new?draftId='+encodeURIComponent(id),u.searchParams,b)):(bookCopyEditorURL('/books/'+encodeURIComponent(id),u.searchParams,b)||booksURL('/'+(b?.format==='set'?'book-sets/':'books/')+encodeURIComponent(id),u.searchParams,{from:bookListOrigin(u.searchParams)}));
  if(!canEdit)return heading('确认图书信息')+blank('只读成员不能编辑图书',btn('回书架','/bookshelf','capture-return'));
  if(!b||fresh&&b.kind!=='books')return heading('确认图书信息')+blank('没有可编辑的图书',shelf?btn('返回草稿箱',bookDraftShelfBack(shelf),'capture-return'):btn('返回图书管理','/books','capture-return'));
  const logo=media('brand/wordmark-zh-light.svg','m23-brand-mark');
@@ -828,7 +828,7 @@ function checkBack(u){
  const results=checkBookGroups(list('books'),list('books',{archive:true}),catalog,bookCheckQuery(safe,draft,candidate));
  return checkEvidenceAnchor(m[1],m[2],results[m[1]])===origin?back+'#'+origin:back;
 }
-export function exactCheckCopyPageURL(path,params,book){
+function exactCheckCopyPageURL(path,params,book){
  if(!book||book.format==='set'||book.archived||book.deleted)return '';
  const detail='/books/'+encodeURIComponent(book.id),markers=params.getAll('checkEvidenceRow'),marker=checkEvidenceName('exact',book.id);
  if(path!==detail&&path!==detail+'/edit'||params.getAll('from').length!==1||params.get('from')!=='check'||
@@ -871,6 +871,23 @@ function wishlistBookReturn(p,book){
  if(catalogOrigin?.params.get('wishEntry')===id)for(const [k,v] of catalogOrigin.params)q.set(k,v);
  return '/books/wishlist'+(q.size?'?'+q:'')+(wishlistInFilter(wish,status)?'#'+anchor:'');
 }
+function wishlistCopyPageURL(path,params,book){
+ if(!book||book.format==='set'||book.deleted||book.archived)return '';
+ const detail='/books/'+encodeURIComponent(book.id);
+ if(path!==detail&&path!==detail+'/edit')return '';
+ const back=wishlistBookReturn(params,book);
+ if(!back)return '';
+ const source=new URL(back,'https://local.invalid').searchParams;
+ const q=new URLSearchParams({from:params.get('from'),wishId:params.get('wishId')});
+ for(const [from,to] of [['q','wishQ'],['status','wishStatus'],['shelf','wishShelf']])
+  if(source.has(from))q.set(to,source.get(from));
+ for(const key of ['wishCatalog','wishEntry','wishCatalogLookup','wishCatalogRecommendation'])
+  if(source.has(key))q.set(key,source.get(key));
+ return path+'?'+q;
+}
+export function bookCopyEditorURL(path,params,book){
+ return catalogCopyPageURL(path,params,book)||exactCheckCopyPageURL(path,params,book)||wishlistCopyPageURL(path,params,book);
+}
 function catalogEvidenceReturn(params){
  const scope=catalogEvidenceContext(params),edition=scope&&one('editions',scope.id);
  if(!scope||!edition||edition.archived)return null;
@@ -900,7 +917,7 @@ function catalogCopyReturn(params,book){
  const anchor=catalogCopyAnchor(book.id);
  return '/catalog/books/'+encodeURIComponent(origin.id)+(origin.q.size?'?'+origin.q:'')+(anchor?'#'+anchor:'');
 }
-export function catalogCopyPageURL(path,params,book){
+function catalogCopyPageURL(path,params,book){
  if(!book||book.format==='set')return '';
  const detail='/books/'+encodeURIComponent(book.id);
  if(path!==detail&&path!==detail+'/edit')return '';
@@ -970,7 +987,7 @@ function bookDetail({id,url:u,canEdit=true,canExport}){
  const cover=b.demo===true&&id==='demo-ocean-whale'&&b.photo===A+'samples/books/sample-book-ocean-whale-design.webp'
   ?A+'samples/books/sample-book-ocean-whale-detail-design.webp':b.photo;
  const fold=(title,kind,content,anchor='')=>`<details class="m24-fold"${anchor?' id="'+anchor+'"'+(u.hash==='#'+anchor?' open':''):''}><summary>${icon(kind)}<span>${title}</span>${icon('chevron-down')}</summary><div>${content}</div></details>`;
- return mast(writable?btn('编辑',catalogCopyPageURL('/books/'+key+'/edit',q,b)||exactCheckCopyPageURL('/books/'+key+'/edit',q,b)||booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
+ return mast(writable?btn('编辑',bookCopyEditorURL('/books/'+key+'/edit',q,b)||booksURL('/books/'+key+'/edit',q,{from:bookListOrigin(q)}),'m24-edit'):'')+
  `<section class="m24-hero">
  ${media('decorations/m24-detail-vine-original.webp','m24-plant')}${media('backgrounds/bg-book-detail-original-shelf.webp','m24-plush')}
  <div class="m24-cover-wrap">${media('backgrounds/bg-book-detail-original-pedestal.webp','m24-pedestal')}${img(cover,b.name,'m24-cover')}<div class="m24-cover m24-empty"${pic(b.photo)?' hidden':''}>${icon('book-closed')}<span data-m24-cover-message>封面待补</span></div></div>
