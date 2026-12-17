@@ -1,7 +1,7 @@
 import {makeWeatherForecast,forecastCities} from '../app/weather-hourly.mjs';
 import {garmentSizeChoices} from '../app/cover-ocr.mjs';
 import {assetRecordSource,recordPhotoAssetBack,avatarAssetOrigin,avatarAssetBack} from '../app/asset-origin.mjs';
-import {tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL,garmentSearchMatcher} from '../app/wardrobe.mjs';
+import {categories,tryOnDetailLink,tryOnDetailReturn,wardrobeOriginURL,garmentSearchMatcher} from '../app/wardrobe.mjs';
 import * as shelfLinks from '../app/books.mjs';
 import {keyboardDockGap} from '../app/mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from '../app/main-tab-resume.mjs';
@@ -15,6 +15,33 @@ import {createApp} from '../app/server.mjs';
 import {assetDir,baseRevision,baseHash,templateSpec,resolveModel} from '../app/model-spec.mjs';
 import {transactionQuery,transactionReturn,purchaseTransactions} from '../app/ledger.mjs';
 import {spend} from '../app/store.mjs';
+
+test('local starter wardrobe covers every category and template without purchases or refill',async t=>{
+ const app=await createApp({file:':memory:',starterWardrobe:true});
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+ t.after(()=>app.close());
+ const base='http://127.0.0.1:'+app.address().port;
+ const setup=await fetch(base+'/api/family/setup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'测试小屋',nickname:'宝宝',birth:'2024-01',finish:true})});
+ assert.equal(setup.status,200);
+ const records=async()=> (await fetch(base+'/api/records')).json();
+ const {garments,purchases}=await records();
+ assert.equal(purchases,undefined);
+ assert.deepEqual(new Set(garments.map(g=>g.category)),new Set(categories));
+ const models=garments.filter(g=>g.model).map(g=>resolveModel(g).model.template);
+ assert.deepEqual(models.sort(),Object.keys(templateSpec).sort());
+ for(const g of garments){
+  assert(!g.demo&&!g.price&&g.care==='可穿');
+  const photo=await fetch(base+g.photo);
+  assert.equal(photo.status,200);assert.match(photo.headers.get('content-type'),/^image\//);
+  await photo.arrayBuffer();
+ }
+ const first=garments[0];
+ const removed=await fetch(base+'/api/records/garments/'+first.id,{method:'DELETE',headers:{'if-match':JSON.stringify(String(first._rev))}});
+ assert.equal(removed.status,200);
+ const remaining=(await records()).garments.filter(g=>!g.deleted);
+ assert.equal(remaining.length,garments.length-1);
+ assert(!remaining.some(g=>g.id===first.id));
+});
 
 test('wardrobe centimetre searches match the primary garment size without matching 190',()=>{
  const basic={name:'小熊外套',size:'90'},compound={name:'小熊外套',size:'90/52 A'},other={name:'小熊外套',size:'190cm'};

@@ -1,4 +1,34 @@
 import {childPreferences} from './preferences.mjs';
+import {fittingRoom} from './views.mjs';
+customElements.define('today-avatar',class extends HTMLElement {
+ connectedCallback(){this.update(JSON.parse(this.dataset.models),this.dataset.label);}
+ async update(models,label){
+  const token=this.token=Symbol();
+  const status=this.querySelector('small');
+  status.textContent=this.avatar?'正在换装…':'正在加载 3D…';
+  try{
+   const {createTodayAvatar}=await import('./stage.mjs');
+   if(this.token!==token)return;
+   const first=!this.pending;
+   if(first)this.pending=createTodayAvatar(this,models);
+   const avatar=await this.pending;
+   if(!this.isConnected){if(first)avatar.dispose();return;}
+   if(this.token!==token)return;
+   this.avatar=avatar;
+   if(!first)await avatar.change(models);
+   if(this.token===token){
+    this.dataset.models=JSON.stringify(models);this.dataset.label=label;
+    status.textContent=label;
+   }
+  }catch(error){
+   if(this.token!==token)return;
+   if(!this.avatar)this.pending=null;
+   console.warn('今日形象加载失败',error);
+   status.textContent=this.avatar?'换装失败，仍显示上次穿搭':'3D 暂不可用';
+  }
+ }
+ disconnectedCallback(){this.token=null;this.avatar?.dispose();this.avatar=null;this.pending=null;}
+});
 import {taskIntakeReturn,homePendingBack} from './task-origin.mjs';
 import {installMobileKeyboard} from './mobile-keyboard.mjs';
 import {createMainTabResume,mainTabScope,mainTabURL} from './main-tab-resume.mjs';
@@ -2437,14 +2467,8 @@ async function launchOutfitDetail(link){
   await refreshOutfits(()=>context===scope,deadlineSignal(8000));if(context!==scope)return;
   const row=one('outfits',id);
   if(!row){repaintOutfitDetail(scope,'.m16-back');pop('这套搭配已不存在');return;}
+  if(action==='try'){go(link.href);return;}
   const q=new URLSearchParams({outfitId:id}),r=tryOnSelection(q,k=>one('garments',k),()=>row,false);
-  if(action==='try'){
-   q.set('tryReturn','detail');
-   const listPath=outfitListOrigin(scope.url);
-   if(listPath)q.set('outfitList',listPath);
-   if(r.issue||!r.selection.length)q.set('replace','1');
-   go('/try-on?'+q);return;
-  }
   const currentIds=r.selection.map(x=>x.id);
   if(r.incompatible||!currentIds.length){
    repaintOutfitDetail(scope,'[data-m16-action=try]');pop('现在没有可直接记录的搭配，请先换件');return;
@@ -2748,7 +2772,56 @@ function mayLeaveBackfillPage(link){
  return !form.m37Initial||form.m37Initial===JSON.stringify([...snapshotPriceForm(form)])||
   confirm('待补记录还有未保存的选择或内容，要离开这页吗？');
 }
+app.addEventListener('change',e=>{
+ const pick=e.target.closest('.today-replace select');
+ if(pick)changeLook(pick);
+});
+async function changeLook(pick){
+ const panel=pick.closest('.room-panel'),scope=context,attempt=Symbol();
+ scope.pickAttempt=attempt;
+ const active=()=>context===scope&&scope.pickAttempt===attempt&&panel.isConnected;
+ const fields=[...panel.querySelectorAll('select')];
+ const [category,id]=pick.value.split(':');
+ const clear=new Set(category==='上装'?['外套']:[]);
+ if(id&&category==='连体衣'){clear.add('上装');clear.add('下装');}
+ if(id&&['上装','下装'].includes(category))clear.add('连体衣');
+ for(const field of fields)if(clear.has(field.value.split(':')[0]))field.selectedIndex=0;
+ const values=fields.map(s=>s.value);
+ const actions=panel.querySelector('.today-outfit-actions');
+ if(actions)actions.inert=true;
+ try{
+  await refreshOutfits(active,deadlineSignal(8000));
+  if(!active())return;
+  const u=new URL(location.href);
+  const origin=u.searchParams.get('outfitId')||u.searchParams.get('fromOutfit');
+  for(const key of ['pick','garmentId','outfitId','fromOutfit'])u.searchParams.delete(key);
+  if(pick.dataset.roomSet){
+   u.searchParams.set('live','1');u.searchParams.set('outfitId',pick.dataset.roomSet);
+  }else{
+   if(origin)u.searchParams.set('fromOutfit',origin);
+   for(const value of values)u.searchParams.append('pick',value);
+  }
+  const {panel:html,models,label}=fittingRoom(u,userFlow.session.account?.role!=='viewer');
+  history.replaceState(history.state,'',u);scope.url=u;
+  const focused=document.activeElement===pick,left=panel.querySelector('.room-sets')?.scrollLeft;
+  panel.outerHTML=html;
+  const strip=app.querySelector('.room-sets');
+  if(strip)strip.scrollLeft=left||0;
+  if(focused){
+   const target=pick.dataset.roomSet?strip?.querySelector('[aria-pressed=true]'):app.querySelectorAll('.today-replace select')[fields.indexOf(pick)];
+   target?.focus({preventScroll:true});
+  }
+  app.querySelector('today-avatar').update(models,label);
+ }catch(error){
+  if(!active())return;
+  for(const field of fields)field.value=[...field.options].find(o=>o.defaultSelected)?.value??field.options[0].value;
+  if(actions)actions.inert=false;
+  pop('暂时没能读取衣柜，没有换搭配。可重试。');
+ }
+}
 async function click(e){
+ const set=e.target.closest('[data-room-set]');
+ if(set)return changeLook(set);
  const link=e.target.closest('a[href]');
  if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
   e.preventDefault();pop('条件已改，重新生成后可操作。');return;
@@ -2784,17 +2857,6 @@ async function click(e){
    const f=app.querySelector('#m23-editor');
    if(f?.getAttribute('aria-busy')==='true'){pop('正在保存图书资料，请等结果。');return;}
    if(f?.dataset.initial&&f.dataset.initial!==JSON.stringify(editorSnapshot(f))&&!confirm('图书有未保存的资料，要离开这页吗？'))return;
-  }
-  if(context.page?.id==='M01'&&link.classList.contains('today-variant-option')){
-   const scope=context,attempt=Symbol(),href=link.pathname+link.search+link.hash;
-   const active=()=>context===scope&&scope.variantAttempt===attempt&&link.isConnected;
-   scope.variantAttempt=attempt;link.setAttribute('aria-busy','true');
-   try{
-    await refreshGarments(active,deadlineSignal(8000));
-    if(active())go(href);
-   }catch{if(active())pop('暂时没能读取衣柜，没有换搭配。可重试。');}
-   finally{if(link.isConnected)link.removeAttribute('aria-busy');}
-   return;
   }
   const quickRead=context.page?.id==='M01'&&link.matches('.today-read-btn')||
     context.page?.id==='M03'&&link.matches('.m03-reading a')||
@@ -2911,9 +2973,10 @@ async function click(e){
     const target=new URL('/try-on',location.href);target.searchParams.set('outfitId',id);
     const listPath=outfitListOrigin(new URL(link.href));
     if(listPath)target.searchParams.set('outfitList',listPath);
-    const result=tryOnSelection(target.searchParams,key=>one('garments',key),()=>row,false);
-    if(result.issue||!result.selection.length)target.searchParams.set('replace','1');
-    go(target.href);
+     const result=tryOnSelection(target.searchParams,key=>one('garments',key),()=>row,false);
+     if(result.issue||!result.selection.length)target.searchParams.set('replace','1');
+     else target.searchParams.set('live','1');
+     go(target.href);
    }catch{if(active())pop('没能核对当前可穿衣物，请重试');}
    finally{
     clearTimeout(showWait);current.outfitLaunching=false;
@@ -4066,11 +4129,6 @@ async function click(e){
   case 'open-stage': {
    if(stage)return;const anchor=document.querySelector('#tryon-stage');if(!anchor)return;
    const opt=JSON.parse(anchor.dataset.models);if(!opt.length){pop('当前衣服没有兼容的模板，继续使用二维预览。');return;}
-   if(!globalThis.isSecureContext||!globalThis.crypto?.subtle?.digest){
-    anchor.querySelector('#stage-label').textContent='二维搭配 · 3D 需安全连接';
-    document.querySelector('#stage-hint').textContent='通过 HTTPS 或本机地址打开，才能校验并加载 3D。';
-    return;
-   }
    const token=++stageToken;b.disabled=true;b.textContent='正在加载…';
    try {
     const lib=await import('./stage.mjs');
@@ -4269,9 +4327,10 @@ async function draft(kind,extra={},step='review'){
  }
 }
 async function wishDigest(value){
- const subtle=globalThis.crypto?.subtle;
- if(typeof subtle?.digest!=='function')throw Error('这里暂不能保存新的想读记录或草稿。请用可信 HTTPS 打开。');
- return new Uint8Array(await subtle.digest('SHA-256',new TextEncoder().encode(value)));
+ const bytes=new TextEncoder().encode(value),subtle=globalThis.crypto?.subtle;
+ if(typeof subtle?.digest==='function')return new Uint8Array(await subtle.digest('SHA-256',bytes));
+ const {sha256}=await import('/vendor/hashes/sha2.js');
+ return sha256(bytes);
 }
 async function addWish(x,scope,{edition=false}={}){
  if(edition){
@@ -5802,11 +5861,6 @@ async function submitted(e){
  if(m==='wear'&&(context.wearDeleting||context.wearDeleteCheck||context.wearDeleteChanged))return;
  if(['garment','wear','weather','book','reading'].includes(m)&&f.dataset.saving)return;
  if(['garment','wear','weather','book','reading'].includes(m))f.dataset.saving='yes';
- if(m==='today-pick'){
-  const u=new URL(location.href);u.searchParams.delete('pick');
-  for(const v of data.getAll('pick'))u.searchParams.append('pick',v);
-  u.hash='today-outfit';go(u.pathname+u.search+u.hash,{replace:true});return;
- }
  if(m==='spending-period'){
   const u=new URL(location.href),prior=ledgerQuery(u.searchParams,day()),period=o.period;
   if(!['month','year','all'].includes(period)||period==='month'&&!validMonth(o.month)||period==='year'&&!validYear(o.year))throw Error('请选择有效的账本月份或年份');

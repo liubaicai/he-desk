@@ -6,10 +6,11 @@ import {demoBook} from './store.mjs';
 import {weatherInput,localWeatherDay,weatherKind} from './advice.mjs';
 import {fitSnapshot,canWear,canMarkLaundry,garmentForChild} from './wardrobe.mjs';
 import {composeOutfit} from './outfits.mjs';
-import {demoGarment} from './demo-garments.mjs';
+import {demoGarment,starterGarments} from './demo-garments.mjs';
 import {validatePurchase,purchaseOrder,purchaseClaims,purchaseKinds,purchaseChildId,purchaseLines,purchaseUnallocated,refundHistory,refundIssue,refundLimit,isCents,isoDate,demoPurchaseRows,todayInHouse} from './ledger.mjs';
 import {hasGrowthTheme,observationTypes,observationTheme} from './growth.mjs';
 import { createServer } from 'node:http';
+import { BlockList, isIPv6 } from 'node:net';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { readFile, mkdir, stat } from 'node:fs/promises';
@@ -61,7 +62,7 @@ async function body(req) {
   for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
   try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
 }
-export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null,weatherForecast=null,serverFactory=createServer}={}) {
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',starterWardrobe=false,deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null,weatherForecast=null,serverFactory=createServer}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS refund_creations (scope TEXT NOT NULL,purchase TEXT NOT NULL,refund TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,purchase,refund))');
@@ -121,6 +122,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
     const kind=pref(scope)+'settings', old=get.get(kind,'home');
     const prior=old?JSON.parse(old.data):{};
     put.run(kind,'home',JSON.stringify({...prior,...form,id:'home',_rev:(prior._rev||0)+1}),new Date().toISOString());
+    // Home creation already runs in a transaction. Never refill on reads or renames.
+    if(starterWardrobe&&mode==='local'&&!scope&&!old&&form.demo===false&&!exact.get('garments')){
+      for(const item of starterGarments())put.run('garments',item.id,JSON.stringify(item),new Date().toISOString());
+    }
   }});
   const media=mediaAPI(db,{family,all,put,get,delay:jobDelay,timer:jobTimer});
   const lookup=catalogAPI(family,catalogLookup);
@@ -976,6 +981,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       const pre=Object.keys(prefixes).find(k=>p.startsWith(k));
       let target, code=200;
       if(p==='/vendor/isbn-decoder.js'){target=join(root,'node_modules/@zxing/library/umd/index.min.js');}
+      else if(/^\/vendor\/hashes\/(sha2|_md|_u64|utils)\.js$/.test(p))target=join(root,'node_modules/@noble/hashes',p.slice('/vendor/hashes/'.length));
       else if(p==='/vendor/isbn-decoder-license.txt'){target=join(root,'node_modules/@zxing/library/LICENSE');}
       else if(p.startsWith('/vendor/isbn-decoder'))return json(res,404,{error:'资源不存在'});
       else if(pre){
@@ -1013,13 +1019,22 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   server.on('close',()=>{media.close();db.close();});
   return server;
 }
+function lanServer(handler){
+  const lan=new BlockList();
+  for(const [network,bits] of [['127.0.0.0',8],['10.0.0.0',8],['172.16.0.0',12],['192.168.0.0',16],['100.64.0.0',10],['169.254.0.0',16]])lan.addSubnet(network,bits);
+  lan.addAddress('::1','ipv6');lan.addSubnet('fc00::',7,'ipv6');lan.addSubnet('fe80::',10,'ipv6');
+  return createServer((req,res)=>{
+    const peer=req.socket.remoteAddress;
+    if(!peer||!lan.check(peer,isIPv6(peer)?'ipv6':'ipv4'))return res.writeHead(403).end();
+    return handler(req,res);
+  });
+}
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const host=process.env.HOST||'127.0.0.1',mode=process.env.HE_DESK_MODE||'local';
   const publicOrigin=process.env.HE_DESK_PUBLIC_ORIGIN;
-  const loopback=['127.0.0.1','::1','localhost'].includes(host);
-  if(!loopback&&(mode!=='mail'||!publicOrigin?.startsWith('https://')))throw Error('非回环地址只允许配置 HTTPS 站点地址的邮箱模式');
-  if(publicOrigin&&new URL(publicOrigin).origin!==publicOrigin)throw Error('HE_DESK_PUBLIC_ORIGIN 必须是无尾斜杠的站点 origin');
-  const app=await createApp({mode,publicOrigin,catalogLookup:process.env.HE_DESK_CATALOG==='openlibrary'?makeCatalogLookup():null,weatherForecast:process.env.HE_DESK_WEATHER==='openmeteo'?makeWeatherForecast():null,secure:publicOrigin?.startsWith('https://'),deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
+  if(publicOrigin&&(!/^https?:\/\//.test(publicOrigin)||new URL(publicOrigin).origin!==publicOrigin))throw Error('HE_DESK_PUBLIC_ORIGIN 必须是无尾斜杠的 HTTP 或 HTTPS 站点 origin');
+  const secure=!!publicOrigin?.startsWith('https://');
+  const app=await createApp({mode,publicOrigin,starterWardrobe:process.argv.includes('--starter-wardrobe'),catalogLookup:process.env.HE_DESK_CATALOG==='openlibrary'?makeCatalogLookup():null,weatherForecast:process.env.HE_DESK_WEATHER==='openmeteo'?makeWeatherForecast():null,secure,serverFactory:secure&&mode==='mail'?createServer:lanServer,deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
   const port=Number(process.env.PORT || 4173);
   app.listen(port,host,()=>console.log(`小鲸成长屋 · ${host}:${port} · ${mode}`));
 }

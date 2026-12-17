@@ -118,23 +118,40 @@ const todayIcon=name=>'<svg aria-hidden="true" class="today-icon today-icon-'+na
  shirt:'<path d="M8 4.6 4.1 6l-2 4.1L6 12l1.2-2v8.5h9.6V10l1.1 2 3.9-1.9-2-4.1-3.9-1.4a4.1 4.1 0 0 1-7.9 0Z"/><path fill="none" stroke="#fff0e4" stroke-width="1" stroke-linecap="round" d="M8.4 5.2c.8 1.4 2 2.2 3.6 2.2s2.8-.8 3.6-2.2"/>',
  bell:'<path d="M18 10a6 6 0 0 0-12 0c0 4-1.3 5.6-2 6.5h16c-.7-.9-2-2.5-2-6.5ZM10 20a2 2 0 0 0 4 0M11 3h2"/>'
 }[name]||'')+'</svg>';
-function today({url:u,canEdit=true}){
+function currentLook(u,room=false){
  const child=state.settings.childId||'home',clothes=list('garments').filter(g=>garmentForChild(g,child));
- const garments=clothes.filter(g=>!garmentDisposition(g)),ready=garments.filter(canWear),books=list('books');
- const formerClothes=clothes.length!==garments.length||list('garments',{archive:true}).some(g=>garmentForChild(g,child));
- const date=day(),w=state.weather,dated=w?.date||w?.updated,when=dated===date?'手填':dated>date?'计划':'历史';
- const choices=new Map(u.searchParams.getAll('pick').map(x=>x.split(':')));
+ const garments=clothes.filter(g=>!garmentDisposition(g)),ready=garments.filter(canWear);
+ const date=day(),w=state.weather,dated=w?.date||w?.updated;
+ const p=u.searchParams,choices=new Map(p.getAll('pick').map(x=>x.split(':')));
  const todayWeather=w&&dated===date?outfitAdvice(garments,{...w,space:w.space||'室外',minutes:w.minutes||60,activity:w.activity||'日常'},state.settings,Object.fromEntries(choices)):null;
- const categories=['上装','下装','外套','鞋袜'];
  const onePiece=ready.some(g=>g.category==='连体衣')&&!['上装','下装'].every(k=>ready.some(g=>g.category===k));
- const use=onePiece?['连体衣','外套','鞋袜']:categories;
- const rows=todayWeather?.rows||use.flatMap(category=>{
+ const use=room?categories:[...(onePiece?['连体衣']:['上装','下装']),'外套','鞋袜','帽子'];
+ const {getGarment,getOutfit}=tryOnWardrobe(garments,id=>one('outfits',id),child);
+ const source=room&&(p.has('outfitId')||p.has('garmentId'))?tryOnSelection(p,getGarment,getOutfit,false):null;
+ if(source){
+  choices.clear();
+  if(!source.incompatible)for(const g of source.selection)choices.set(g.category,g.id);
+ }
+ const slots=use.flatMap(category=>{
   const available=ready.filter(g=>g.category===category);
-  const item=available.find(g=>g.id===choices.get(category))||available[0];
-  return item?[{category,item,alternatives:available.filter(g=>g.id!==item.id)}]:[];
+  if(!available.length)return [];
+  const defaultOn=(onePiece?category==='连体衣':['上装','下装'].includes(category))||category==='鞋袜'||(!['其他','连体衣'].includes(category)&&!ready.some(g=>['上装','下装','连体衣','鞋袜'].includes(g.category)));
+  const suggested=todayWeather?todayWeather.rows.find(r=>r.category===category)?.item:(defaultOn?available[0]:null);
+  const pick=choices.get(category);
+  const item=source||choices.has(category)?available.find(g=>g.id===pick):suggested;
+  return [{category,item,available}];
  });
- const ids=rows.map(({item:g})=>g.id).join(','),idsQuery='?ids='+encodeURIComponent(ids);
- const has3d=rows.length>0&&rows.every(({item:g})=>resolveModel(g).model);
+ const rows=slots.filter(r=>r.item);
+ const models=rows.map(({item})=>resolveModel(item).model).filter(Boolean);
+ const label=!room&&!slots.length?'3D 示例':models.length<rows.length?'仅展示有 3D 版型的单品':'拖动旋转';
+ const avatar=`<today-avatar data-models="${tx(JSON.stringify(models))}" data-example="${!room&&!slots.length}" data-label="${label}"><small role="status">正在加载 3D…</small></today-avatar>`;
+ const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
+ return {child,clothes,garments,date,w,dated,choices,todayWeather,slots,rows,models,label,avatar,styleRows,source,getGarment,getOutfit};
+}
+function today({url:u,canEdit=true}){
+ const {child,clothes,garments,date,w,dated,todayWeather,slots,avatar,styleRows}=currentLook(u);
+ const books=list('books'),when=dated===date?'手填':dated>date?'计划':'历史';
+ const formerClothes=clothes.length!==garments.length||list('garments',{archive:true}).some(g=>garmentForChild(g,child));
  const {ready:readable,latest,counts}=homeReadingChoices(books,list('reading'),{childId:state.settings.childId,asOf:date});
  const book=latest||readable.values().next().value,reads=counts.get(book?.id)||0;
  const pending=wardrobeAlerts(garments,state.settings,list('reminders'),date).filter(x=>x.state==='pending');
@@ -160,36 +177,16 @@ function today({url:u,canEdit=true}){
  const header=`<div class="today-title"><h1>今天，也在好好长大。<span aria-hidden="true">♥</span></h1>${btn(weatherMark+weatherChip,'/weather','tiny today-weather')}</div>`;
  const illustrated=demo();
  const intro=illustrated?'samples/scenes/sample-hero-toddler.webp':'backgrounds/bg-nursery-room-mobile.webp';
- const hero=`<div class="today-hero${illustrated?'':' today-hero-room'}"><img src="${A+intro}" alt="${illustrated?'演示场景中的卡通女孩':'小屋插画'}" width="${illustrated?941:480}" height="${illustrated?586:360}">${canEdit?'<details class="today-add"><summary>'+icon('camera')+' 拍照录入</summary><div>'+btn('拍衣物','/wardrobe/items/new','tiny')+btn('拍图书','/books/new','tiny')+'</div></details>':''}</div>`;
+ const hero=`<div class="today-hero${illustrated?'':' today-hero-room'}"><img src="${A+intro}" alt="${illustrated?'演示场景中的卡通女孩':'小屋插画'}" width="${illustrated?941:480}" height="${illustrated?586:360}">
+ ${avatar}
+ ${canEdit?'<details class="today-add"><summary>'+icon('camera')+' 拍照录入</summary><div>'+btn('拍衣物','/wardrobe/items/new','tiny')+btn('拍图书','/books/new','tiny')+'</div></details>':''}</div>`;
  const outfitSource=todayWeather?'按今天手填天气选搭':dated&&dated!==date?'未用旧天气 · 手工搭配':'从可穿衣物选搭';
- const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
- const preview=new URL(u);preview.hash='today-outfit';
- const complete=todayWeather?todayWeather.ready:rows.some(r=>r.category==='连体衣')||['上装','下装'].every(k=>rows.some(r=>r.category===k));
- const variants=[];
- if(complete){
-  // Offer one compatible same-slot replacement per category before a second choice in any slot.
-  for(const rank of [0,1])for(const row of rows){
-   const alt=row.alternatives[rank];
-   if(!alt||variants.length>=2)continue;
-   const pick=new URL(preview);
-   pick.searchParams.delete('pick');
-   for(const current of rows)pick.searchParams.append('pick',current.category+':'+(current===row?alt:current.item).id);
-   variants.push(btn('换'+tx(row.category)+'：'+tx(alt.name),pick.pathname+pick.search+pick.hash,'tiny today-variant-option'));
-  }
- }
- const unavailablePick=[...choices].some(([slot,id])=>id&&['上装','下装','连体衣','外套','鞋袜'].includes(slot)&&!rows.some(r=>r.category===slot&&r.item.id===id));
- const ways=variants.length?'<section class="today-variants" aria-label="备选二维搭配"><h3>同样条件下，还可以这样穿</h3><div>'+variants.join('')+'</div></section>':'';
+ const tryParams=new URLSearchParams({from:'today'});
+ for(const {category,item} of slots)tryParams.append('pick',category+':'+(item?.id||''));
  const styleBlock=card(`<div class="today-card-label"><h2>${todayIcon('shirt')}今日穿搭</h2>${note(outfitSource,'/weather')}</div>
- ${ids?`<div class="today-strip"><div class="today-items">${styleRows}</div>${btn('看看这套穿搭 ›',preview.pathname+preview.search+preview.hash,'primary tiny today-look')}</div>`:
+ ${slots.length?`<div class="today-strip"><div class="today-items">${styleRows||'未选择单品'}</div>${btn('更换穿搭','/try-on?'+tryParams,'primary tiny today-look')}</div>`:
   `<div class="today-empty"><p>${garments.length?'没有合身可穿的衣物':formerClothes?'目前没有在用衣物':'还没录入衣物'}</p>${btn(garments.length?'查看衣柜':canEdit?'拍照录入':'查看衣柜',!garments.length&&canEdit?'/wardrobe/items/new':'/wardrobe','tiny')}</div>`}
- ${ids?`<details class="today-outfit" id="today-outfit" ${u.hash==='#today-outfit'?'open':''}><summary>二维搭配与操作</summary>
- <p class="muted">${tx(rows.map(({item:g})=>g.name).join(' · '))}</p>
- ${todayWeather?.missing.length?note('还缺：'+tx(todayWeather.missing.join('、')),'/wardrobe/items'):''}
- ${unavailablePick?note('之前选的单品已不可用，已按当前库存更新搭配。'):''}
- ${ways}
- ${rows.some(r=>r.alternatives.length)?`<form class="today-replace" data-form="today-pick">${rows.map(({category,item,alternatives})=>select(category,'pick',[item,...alternatives].map(g=>[category+':'+g.id,g.name]),category+':'+item.id)).join('')}
- <button class="btn tiny" type="submit">应用换件</button></form>`:''}
- <div class="today-outfit-actions">${canEdit?btn('记录穿着','/wear-logs/new'+idsQuery,'primary tiny')+btn('收藏为搭配','/outfits/new'+idsQuery,'tiny'):''}${has3d?btn('可选 3D 试穿','/try-on'+idsQuery,'tiny'):''}</div></details>`:''}`,'today-card today-clothes');
+ ${todayWeather?.missing.length?note('还缺：'+tx(todayWeather.missing.join('、')),'/wardrobe/items'):''}`,'today-card today-clothes');
  const originalDemoCover=book?.demo===true&&book.id==='demo-animal-friends'&&book.photo===A+'samples/books/sample-book-animal-friends-thumb.webp';
  const readingCover=originalDemoCover?A+'samples/books/sample-book-animal-friends-today-original.webp':book?.photo;
  const reading=card(`<div class="today-reading${originalDemoCover?' today-reading-design-cover':''}" id="today-reading">
@@ -324,13 +321,6 @@ export function captureFrame(slot,src,status='',error=false,revert='',persisted=
   (revert?'<div class="m10-revert">'+control('撤回这张新照片','m10-revert-photo',slot,'tiny')+'<small>'+tx(revert)+'</small></div>':'');
  return `<div class="m10-frame-empty">${captureIcon(slot==='label'?'tag':'shirt')}<h2>${title}</h2><small>${slot==='photo'?'先拍正面，背面可稍后补拍':'请使用同一件衣服'}</small></div>`+notice;
 }
-function previewCreationNotice(kind){
- const crypto=globalThis.crypto;
- const available=kind==='wishlist'?typeof crypto?.subtle?.digest==='function':typeof crypto?.randomUUID==='function';
- if(available)return '';
- const subject=kind==='garments'?'衣物草稿':kind==='books'?'图书草稿':'想读记录';
- return '<p class="mobile-preview-notice" role="note"><strong>当前地址不能新建'+subject+'。</strong> '+(kind==='wishlist'?'仍可查看清单。':'仍可挑选照片并预览。')+' 要保存新记录，请用可信 HTTPS 地址打开。</p>';
-}
 function wardrobeIntakeReturn(params){
  const from=params.getAll('from');
  if(!from.length)return tryCaptureOrigin(params);
@@ -349,7 +339,6 @@ function garmentCapture({url:u,canEdit}){
  const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">照片已保存</small></button>`;
  return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':taskBack?'返回任务中心':back.startsWith('/try-on?')?'返回试穿':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
  ${scope.mode==='edit'?'<span></span>':control('存草稿','capture-save','garments','m10-save tiny')}</div>
- ${scope.mode==='new'?previewCreationNotice('garments'):''}
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
  <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'',false,'',!!row?.[slot])}</div>
  <div class="m10-shortcuts">${shortcut('back','补拍背面 · 可稍后','shirt')}${shortcut('label','拍摄标签','tag')}</div>
@@ -387,7 +376,6 @@ function bookCapture({url:u,canEdit}){
  return `<header class="m21-title"><a class="m21-back" href="${shelf?bookDraftShelfBack(shelf,row?.id):row?(fromWish||fromCatalog)?bookDraftContinuationLink(pathForDraft(row.id,'review'),u.searchParams,row):tx(sourceShelf||'/drafts'):tx(sourceShelf||'/bookshelf')}" ${shelf&&row?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':sourceShelf?.startsWith('/bookshelf')?'返回书架':sourceShelf?.startsWith('/tasks')?'返回任务中心':sourceShelf?'返回图书管理':'返回'}">${icon('chevron-right')}</a><h1>录入一本书</h1>
  <a class="m21-brand" href="/today">${img(A+'decorations/m21-wordmark-original.webp','小鲸成长屋')}</a>
  ${control('存草稿','capture-save','books','m21-save tiny')}</header>
- ${scope.mode==='new'?previewCreationNotice('books'):''}
  <div class="m21-demo">${demo()?'<small>M21 · 演示数据</small>':''}</div>
  <div class="m21-tabs" aria-label="选择录入方式">
  <button type="button" class="btn${slot==='photo'?' on':''}${row?.photo?' filled':''}" data-action="capture-slot" data-value="photo" data-slot-label="拍封面" aria-label="拍封面，${row?.photo?'照片已保存':'未选照片'}" aria-pressed="${slot==='photo'}">${captureIcon('camera')} 拍封面<span data-book-dot aria-hidden="true">${row?.photo?' ✓':''}</span></button>
@@ -571,7 +559,7 @@ function garmentDetail({id,url:u,canEdit,canExport}){
  const tryActions=g.lifecycle&&g.lifecycle!=='在用'?
   garmentDisposition(g)?btn('在收藏箱查看','/archive?type=garments&reason='+garmentDisposition(g)+'#'+archiveRowId('garments',id),'primary'):'<p>这件衣物已退出在用库存，不参与试穿和搭配。</p>':
   !tryOnWearable(g)?`<div class="m12-try-check"><p><b>暂不能用于试穿和搭配</b><span>${tx(reason)}</span></p>${canEdit?btn('核对衣物状态',wardrobeOriginURL(path+'/edit',p,{side:back?'back':''})+(categorized?'#m11-wear-check':'#m11-basic-check'),'m12-check-status'):''}</div>`:
-  btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded,'primary')+(canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?'+new URLSearchParams({garmentId:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})})):'');
+  btn(glyph('category')+'去试穿','/try-on?garmentId='+encoded+'&live=1','primary')+(canEdit?btn(glyph('cloth')+'加入搭配','/outfits/new?'+new URLSearchParams({garmentId:id,garmentFrom:wardrobeOriginURL(garmentURL(g),p,{side:back?'back':''})})):'');
  return title+
  `<section class="m12-hero"><div class="m12-props" aria-hidden="true">${media('decorations/m12-cabinet-original.webp','m12-cabinet-art')}${media('decorations/m12-basket-original.webp','m12-basket-art')}</div>
  <div class="m12-product">${photo}</div><div class="m12-ident"><h2>${tx(g.name)}</h2><div class="m12-toggle"><a href="${tx(detail(false))}" ${back?'':'aria-current="true"'}>正面</a><a href="${tx(detail(true))}" ${back?'aria-current="true"':''}>背面</a></div>${picture?'<span class="m12-photo-hint">点按照片放大</span>':''}${g.lifecycle&&g.lifecycle!=='在用'?`<small>${tx(g.lifecycle)}</small>`:''}</div></section>
@@ -1739,7 +1727,6 @@ function wishlist({url:u,canEdit}){
  (typed?'<a href="'+tx(clearSearch)+'" aria-label="清除搜索词"><span aria-hidden="true">×</span></a>':'')+'</form>'+
  '<div class="m53-tabs" aria-label="收藏状态">'+tabs+'</div>'+
  (rows.length?rows.map(row).join(''):blank('还没有符合条件的收藏'))+
- (canEdit?previewCreationNotice('wishlist'):'')+
  (canEdit?'<details class="m53-add" '+(u.searchParams.has('title')||u.searchParams.has('isbn')?'open':'')+'><summary>手动加入想读</summary>'+
  form('wishlist-new',null,field('要加入的书名','name',(u.searchParams.get('title')||'').slice(0,140),'text','required maxlength="160"')+select('主题','tag',[['','未定'],...themes])+field('ISBN（可不填）','isbn',isbnKey(u.searchParams.get('isbn')))+area('想读理由','notes'),'＋ 手动加入想读')+'</details>':'')+
  '<p class="m53-foot"><span class="m53-foot-label">'+editorGlyph('info')+'<span>收藏不会计入藏书或花费。</span></span>'+btn('看看家中推荐',readingPicks,'tiny')+'</p>';
@@ -2592,7 +2579,39 @@ function purchaseDetail({id,url:u,canEdit}){
  <p class="m36-caption">${demo()?'M36 · 演示数据':'仅记录退款，不会向商家发起退款'}</p>`;
 }
 
+export function fittingRoom(u,canEdit){
+ const {slots,rows,models,label,avatar,styleRows,choices,source,getGarment,getOutfit}=currentLook(u,true);
+ const p=u.searchParams,cabinet=tryCabinetOrigin(p)||'/wardrobe';
+ const detail=p.get('returnDetail'),origin=p.get('outfitId')||p.get('fromOutfit');
+ const back=detail&&getOutfit(detail)?'/outfits/'+encodeURIComponent(detail)+outfitSource(u):p.get('from')==='today'?'/today':outfitListOrigin(u)||cabinet;
+ const ids=rows.map(r=>r.item.id),idsQuery='?ids='+encodeURIComponent(ids.join(','));
+ const wear=origin&&getOutfit(origin)?wearPath({create:true,ids,source:origin,today:true,outfitList:outfitListOrigin(u)}):'/wear-logs/new'+idsQuery;
+ const unavailable=[...choices].some(([slot,id])=>id&&!rows.some(r=>r.category===slot&&r.item.id===id));
+ const saved=list('outfits').filter(x=>getOutfit(x.id)).map(x=>{
+  const {selection,issue}=tryOnSelection(new URLSearchParams({outfitId:x.id}),getGarment,getOutfit,false);
+  const selected=x.id===p.get('outfitId'),title=tx(x.name||'未命名搭配');
+  if(issue||!selection.length)return `<a class="room-set" href="/try-on?outfitId=${encodeURIComponent(x.id)}&amp;replace=1"><b>${title}</b><small>查看替代</small></a>`;
+  return `<button type="button" class="room-set" data-room-set="${tx(x.id)}" aria-pressed="${selected}"><b>${title}</b><small>${selection.length} 件 · ${selected?'已穿上':'一键换装'}</small></button>`;
+ }).join('');
+ const selectors=slots.map(({category,item,available})=>{
+  const options=available.map(g=>[category+':'+g.id,g.name+(resolveModel(g).model?'':'（仅二维）')]);
+  return select(category,'pick',[[category+':','不穿戴'],...options],category+':'+(item?.id||''));
+ }).join('');
+ const panel=`<section class="room-panel" id="outfit">
+  <div class="room-title"><h2>我的搭配</h2>${btn('搭配列表 ›',outfitListOrigin(u)||'/outfits','tiny')}</div>
+  ${saved?`<div class="room-sets">${saved}</div>`:'<p class="muted">还没有搭配，选好单品后就能收藏。</p>'}
+  ${source?.issue?note(tx(source.issue)):unavailable?note('之前选的单品已不可用，已按当前库存更新搭配。'):''}
+  <div class="room-title"><h2>选择单品</h2><small>${rows.length?'已选 '+rows.length+' 件':'基础穿搭'}</small></div>
+  ${selectors?`<div class="today-replace">${selectors}</div>`:note('暂无可穿的单品，去衣柜看看',cabinet)}
+  ${rows.length?`<div class="today-items">${styleRows}</div>`:''}
+  ${canEdit&&rows.length?`<div class="today-outfit-actions">${btn('记录穿着',wear,'primary')+btn('收藏为搭配','/outfits/new'+idsQuery)}</div>`:''}</section>`;
+ const header=`<div class="room-head"><a class="back" href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>试穿</h1>${btn('我的衣柜',cabinet,'tiny')}</div>`;
+ return {panel,models,label,html:header+`<div class="room-stage">${avatar}</div>`+panel};
+}
 function tryon({url:u,canEdit=true}){
+ const p=u.searchParams;
+ if(!['avatarVersionId','ids','replace','view'].some(key=>p.has(key))&&
+    (p.get('live')==='1'||!p.has('garmentId')&&!p.has('outfitId')))return fittingRoom(u,canEdit).html;
  const {inventory,getGarment,getOutfit}=tryOnWardrobe(list('garments'),id=>one('outfits',id),state.settings.childId||'home');
  const versions=u.searchParams.getAll('avatarVersionId'),avatar=versions.length>1?'':(versions[0]??null);
  const current=tryOnSelection(u.searchParams,getGarment,getOutfit,demo());
@@ -2876,7 +2895,7 @@ function outfitCollection({url:u,canEdit=true}){
     <div class="m14-card-top"><h2><a href="/outfits/${id}${returnParam}">${tx(x.name||'未命名搭配')}</a></h2>${heartControl}</div>
     <span class="m14-badge">${media('decorations/'+(fromWeather?'decoration-sun.svg':'decoration-leaf.svg'))}${tx(tag)}</span>
     ${needs?`<p class="m14-warning"><i aria-hidden="true">!</i><span>${tx(alerts.length?alerts.join(' · ')+' · 暂不可整套穿':pick.incompatible?'衣物槽位冲突':'没有可试穿的单品')}</span></p>`:(parkArt?media('decorations/m14-park-original.webp','m14-park-art'):'')}
-    <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':''}&amp;outfitList=${encodeURIComponent(original.pathname+original.search)}">${outfitMark(needs?'swap':'hanger')}<span data-m14-try-label>${needs?'查看替代':'去试穿'}</span></a>
+     <a data-m14-try="${tx(x.id)}" class="btn m14-cta ${needs?'m14-replace':'primary'}" href="/try-on?outfitId=${id}${needs?'&amp;replace=1':'&amp;live=1'}&amp;outfitList=${encodeURIComponent(original.pathname+original.search)}">${outfitMark(needs?'swap':'hanger')}<span data-m14-try-label>${needs?'查看替代':'去试穿'}</span></a>
    </div></article>`;
  };
  const modes=tab('全部','',!source&&!favorite)+tab('自建','manual',source==='manual'&&!favorite)+tab('收藏','favorite',favorite)+tab('天气推荐','weather',source==='weather'&&!favorite);
@@ -2934,7 +2953,7 @@ function outfit({id,url:u,canEdit=true}){
   const spare=inventory.find(g=>g.id!==z.id&&!ids.includes(g.id)&&garmentSlot(g)===z.slot&&tryOnWearable(g)&&swapTryOn(ready.selection,g));
   return spare?'可换 '+spare.name:'暂无同类可穿替代';
  });
- const tryPath='/try-on?'+new URLSearchParams({outfitId:id,tryReturn:'detail',...(origin?{outfitList:origin}:{}),...(ready.issue||!ready.selection.length?{replace:'1'}:{})});
+ const tryPath='/try-on?'+new URLSearchParams({outfitId:id,live:'1',returnDetail:id,...(origin?{outfitList:origin}:{})});
  const readyIds=ready.selection.map(g=>g.id);
  const wear=readyIds.length&&!ready.incompatible?'<a class="btn m16-wear-action" data-m16-action="wear" href="'+tx(wearPath({create:true,ids:readyIds,source:id,today:true,outfitList:origin}))+'">'+detailMark('record')+'记录今天穿了</a>':
   '<button type="button" class="btn m16-wear-action" disabled>'+detailMark('record')+'记录今天穿了</button>';
@@ -2989,7 +3008,7 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  const avatar=media(childAvatarArtwork(profile.avatarPreset),'m38-avatar');
  const row=([name,href,symbol])=>'<a href="'+href+'">'+settingsMark(symbol)+'<span>'+name+'</span>'+settingsMark('next')+'</a>';
  const group=(name,symbol,kind,rows)=>'<section class="m38-group"><h2 class="'+kind+'">'+settingsMark(symbol)+name+'</h2><div class="m38-rows">'+rows.map(row).join('')+'</div></section>';
- return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+'<span class="m38-brand">'+img(A+'decorations/m38-wordmark-original.webp','小鲸成长屋','m38-original-wordmark')+(demoMode?'<small>M38</small>':'')+'</span></header>'+
+ return '<header class="m38-head"><button type="button" class="back" data-action="back" aria-label="返回">'+icon('back')+'</button><h1>设置</h1>'+'<a href="/today" class="m38-brand" aria-label="小鲸成长屋，返回主页">'+img(A+'decorations/m38-wordmark-original.webp','小鲸成长屋','m38-original-wordmark')+(demoMode?'<small>M38</small>':'')+'</a></header>'+
  '<section class="m38-family" aria-label="当前家庭与孩子">'+media('decorations/m38-family-frame-original.webp','m38-scene-shelf')+media('decorations/m38-family-whale-original.webp','m38-scene-toy')+
  '<a class="m38-house" href="/settings/account">'+media('decorations/prop-whale-plush.webp','m38-avatar m38-house-avatar')+'<span><strong'+(wideHouseName?' class="m38-name-wide"':'')+'><span class="m38-house-name">'+tx(household)+'</span>'+settingsMark('home')+'</strong><small>'+tx(local?parent:'家长：'+parent)+'</small></span></a>'+
  '<a class="m38-child" href="/settings/children/home"><span><small>当前孩子</small><strong>'+avatar+tx(child)+'</strong></span></a></section>'+
@@ -3389,7 +3408,7 @@ function helpPage({url,settingsIdentity,appVersion}){
   ['growth','nav-growth-outline','读完一本书会点亮什么？','共读记录表示接触过的主题，家长观察与动手尝试分别记录，不用一次共读推断孩子掌握了技能。'],
   ['weather','observation','天气预报与手填有什么不同？',weatherHelpText],
   ['install','settings','怎么把小屋放到手机桌面？','iPhone 可在 Safari 的分享菜单选择“添加到主屏幕”；Android 可在 Chrome 菜单寻找“安装应用”或“添加到主屏幕”。名称随系统和浏览器版本而异；没看到入口时，可继续从浏览器打开。添加到主屏幕可能只创建网页快捷方式，有图标不代表应用已安装。图标打开的是同一小屋地址，仍需连到小屋服务；部分浏览器可能要求重新登录。本版不支持离线编辑，也不支持离线重新打开；不会自动开启推送。'],
-  ['preview-safety','observation','手机上能预览，为什么不能保存新记录？','如果页面提示「当前地址不能新建」或「请用可信 HTTPS 打开」，可以先看界面、挑选照片并预览，但这个地址不适合验证新记录保存。请使用你信任的 HTTPS 小屋地址，不需要关闭浏览器保护。电脑上的本机回环地址（127.0.0.1）只能在电脑上用。更换地址前请留意：未保存的输入和照片预览不会随地址迁移；已经保存在小屋的记录不会因此删除。若没有安全地址提示，只是没收到保存确认，请先核对原记录，不要急着重新录一份。'],
+  ['preview-safety','observation','手机在家庭内网能保存新记录吗？','可以直接用家庭内网的 HTTP 地址打开小屋，创建搭配、保存照片草稿和添加想读记录。请只在可信内网使用。如果没有收到保存确认，先核对原记录，避免重复录入。刷新或更换地址前，请先备份未保存的输入和照片。'],
   ['restore','backup','怎样导出家庭资料？','JSON、CSV 或照片包用于查阅与留存，并不等于整库备份。家庭记录报告保留归档历史，不包含已标记删除的旧记录。未配置自动备份。恢复应由部署管理员在隔离环境核对版本、范围和已删除资料后完成。'],
   ['ledger-export','receipt','怎样只导出当前筛选的账本？','先在花费账本选择日期范围和分类，再点「导出」。下一页只查看同一范围的流水；核对后点「导出 CSV」才会生成流水文件。不会把家长观察、照片或其他小屋记录附在流水里。其他家庭资料由小屋管理员从设置中的「数据导出与备份」另行下载。'],
   ['children','baby','可以新增或切换宝宝吗？','当前版本只记录一个宝宝，暂不支持新增、切换或在宝宝之间转交衣物。不建议用修改昵称或出生月份的方式代替切换：已有测量和记录仍归当前宝宝。家庭成员是登录的家长，不等同于宝宝资料。']

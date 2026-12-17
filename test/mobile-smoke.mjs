@@ -124,6 +124,8 @@ try{
  }))`);
  assert.deepEqual(installSizes,[[192,192,'image/png'],[512,512,'image/png']]);
  assert(await js('document.querySelector("link[rel=apple-touch-icon]").href.endsWith("/assets/brand/mobile-install-192.png")&&navigator.serviceWorker.controller===null'));
+ await wait('!!document.querySelector(".room-stage today-avatar.live canvas")',22000);
+ await open('/try-on?view=flat','我的衣柜');
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));
  await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
@@ -154,14 +156,14 @@ try{
  assert(Math.abs(Math.abs(await azimuth())-180)<=2);
  await snap('try-on-3d');
 
- // Dispose the warm WebGL stage through the SPA before exercising the guard.
+ // A verified base can be reused regardless of isSecureContext.
  await js(`history.pushState({internal:true},"","/try-on?avatarVersionId=${encodeURIComponent(baseRevision)}");window.dispatchEvent(new PopStateEvent("popstate"))`);
  const baseRequests=()=>js('performance.getEntriesByType("resource").filter(x=>x.name.includes("base.glb")).length');
  const baseBefore=await baseRequests();
  await js('void Object.defineProperty(window,"isSecureContext",{configurable:true,value:false})');
  await click('[data-action=open-stage]');
- await wait('document.querySelector("#stage-hint").textContent.includes("HTTPS")');
- assert(await js('!document.querySelector("#tryon-stage canvas")'));assert.equal(await baseRequests(),baseBefore);
+ await wait('!!document.querySelector("#tryon-stage.live canvas")');
+ assert.equal(await baseRequests(),baseBefore);
  await open('/wardrobe/items/new','录入一件衣服');await click('[data-action=capture-manual]');
  await wait('!!document.querySelector("form[data-form=garment]")');
  await fill('[name=name]','测试小外套');await fill('[name=size]','90');await submit();
@@ -1760,8 +1762,7 @@ try{
  await open('/reading-logs/new?bookId=quick-book-01','记录这次共读',laundryOrigin01);
  assert(await js('document.querySelector(".m30-book h2").textContent.includes("合成共读建议书")'));
 
- // A real (non-demo) set: today's conditions choose the thick top, and any replacement stays
- // the same across the flat view, optional 3D entry and actual wear form.
+ // Today's weather selection carries into the live fitting room and wear form.
  await putHome('settings','home',{demo:false,household:'仅测试小屋'});
  await putHome('weather','home',{date:beijingDay,city:'杭州',temp:12,space:'室内',rain:'no',activity:'日常',minutes:60});
  const wearReady={care:'可穿',fit:'合身',season:'四季'};
@@ -1784,7 +1785,7 @@ try{
  const draftsHome=new Set(refsHome.drafts.map(x=>x.id));
  const priorUnlinked=homeJobsBefore.filter(j=>['queued','running','needs_review','cancel_requested','failed'].includes(j.status)&&!(j.kind==='drafts'&&draftsHome.has(j.target))).length;
  assert.equal(await js('document.querySelector("[data-home-count]").textContent'),'录入待办 '+(draftsHome.size+priorUnlinked)+' 项');
- assert.equal(await js('getComputedStyle(document.querySelector("#today-outfit")).display'),'none');
+ assert(!await js('!!document.querySelector("#today-outfit,.today-replace")'));
  await click('.today-add summary');
  assert.deepEqual(await js('[...document.querySelectorAll(".today-add[open] a")].map(a=>a.pathname)'),['/wardrobe/items/new','/books/new']);
  await click('.today-add summary');
@@ -1796,17 +1797,29 @@ try{
  await wait('document.querySelector(".today-hero img")?.naturalWidth>0');
  assert(await exactRoomRatio());
  if(shouldSnap('m01f-home-room-390'))await snap('m01f-home-room-390');
- await click('.today-look');await wait('document.querySelector("#today-outfit").open');
- await fill('#today-outfit select','上装:home-light');await submit();
+ await click('.today-look');await wait('location.pathname==="/try-on"&&document.querySelector(".room-head h1")?.textContent==="试穿"');
+ const pickToday=async value=>js(`(()=>{const v=${JSON.stringify(value)},s=[...document.querySelectorAll('.today-replace select')].find(node=>[...node.options].some(o=>o.value===v));s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('document.querySelector("today-avatar")?.dataset.mounted?.includes("long-sleeve")',12000);
+ await js('window.initialTodayCanvas=document.querySelector("today-avatar canvas");true');
+ await pickToday('上装:home-light');
  await wait('document.querySelector(".today-garment")?.dataset.garmentId==="home-light"');
  const picked=await js('Array.from(document.querySelectorAll(".today-garment"),a=>a.dataset.garmentId)');
  assert.deepEqual(picked,['home-light','home-bottom']);
  const href=q=>js(`document.querySelector(${JSON.stringify(q)}).getAttribute('href')`);
  const wearHref=await href('.today-outfit-actions a[href^="/wear-logs/new"]');
  assert.match(await href('.today-outfit-actions a[href^="/outfits/new"]'),/home-light%2Chome-bottom/);
- await click('.today-outfit-actions a[href^="/try-on?"]');
- await wait('location.pathname==="/try-on" && document.querySelector(".scene-list")?.textContent.includes("薄上衣")');
- assert.deepEqual(await js('Array.from(document.querySelectorAll(".scene-list a"),a=>a.pathname.split("/").pop())'),picked);
+ await wait('document.querySelector("today-avatar")?.dataset.mounted?.includes("short-sleeve")');
+ assert(await js('window.initialTodayCanvas===document.querySelector("today-avatar canvas")'));
+ await pickToday('上装:');
+ await wait('document.querySelector("today-avatar").dataset.mounted?.includes("trousers") && !document.querySelector("today-avatar").dataset.mounted.includes("short-sleeve")');
+ assert.deepEqual(await js('[...document.querySelectorAll(".today-garment")].map(a=>a.dataset.garmentId)'),['home-bottom']);
+ await pickToday('下装:');
+ await wait('document.querySelector("today-avatar").dataset.mounted==="[]"');
+ assert(await js('window.initialTodayCanvas===document.querySelector("today-avatar canvas") && !document.querySelector(".today-outfit-actions a")'));
+ await pickToday('上装:home-light');
+ await wait('document.querySelector("today-avatar").dataset.mounted?.includes("short-sleeve")');
+ assert.deepEqual(await js('[...document.querySelectorAll(".today-garment")].map(a=>a.dataset.garmentId)'),['home-light']);
+ assert(!await js('!!document.querySelector(".today-outfit-actions a[href^=\\"/try-on\\"],.today-replace button,.today-variants")'));
  await open(wearHref,'记录今天的穿着');
  assert.deepEqual(await js('Array.from(document.querySelectorAll("input[name=worn]:checked"),x=>x.value)'),picked);
  await putHome('garments','home-coat',{...wearReady,name:'外层羽绒服',category:'外套',model:'puffer'});
@@ -3110,7 +3123,11 @@ try{
  await snap('outfits-390');
  await m14Width(320,720);await wait('innerWidth===320 && document.documentElement.scrollWidth===320');
  await snap('outfits-320');
- await open('/try-on','我的衣柜',growthOrigin);await click('.try-tray-title a[href="/outfits"]');await wait('location.pathname==="/outfits" && '+cards14+'.length===2');
+ await open('/wardrobe','去试穿',growthOrigin);await click('.m08-actions a[href^="/try-on"]');
+ await wait('!!document.querySelector(".room-stage today-avatar.live canvas")');
+ await click('[data-room-set=m14-park]');await wait('document.querySelector("[data-room-set=m14-park]")?.getAttribute("aria-pressed")==="true"');
+ assert.deepEqual(await js('[...document.querySelectorAll(".today-garment")].map(a=>a.dataset.garmentId)'),park14.garmentIds);
+ await click('.room-title a[href="/outfits"]');await wait('location.pathname==="/outfits" && '+cards14+'.length===2');
  await click('.m14-tabs a[href*="source=weather"]');
  await wait(cards14+'.length===1 && !!document.querySelector("[data-outfit=m14-weather]")');
  await click(weatherCard14+' .m14-cta');
@@ -3123,8 +3140,8 @@ try{
  assert.deepEqual((await m14Read()).outfits.find(x=>x.id==='m14-weather'),weather14);
  await open(bySeason14,'公园散步',growthOrigin);
  await click(parkCard14+' .m14-cta');
- await wait('location.pathname==="/try-on" && !!document.querySelector(".try-set.selected")');
- assert(await js('!document.querySelector("dialog[open]") && document.querySelector(".try-set.selected").getAttribute("aria-label").includes("浅色休闲裤")'));
+ await wait('location.pathname==="/try-on" && !!document.querySelector("[data-room-set=m14-park][aria-pressed=true]")');
+ assert(await js('!document.querySelector("dialog[open]") && document.querySelector(".today-replace").textContent.includes("浅色休闲裤")'));
  await open(bySeason14,'公园散步',growthOrigin);
  await click(parkCard14+' h2 a');await wait('location.pathname==="/outfits/m14-park"');
  const url14=await js('location.href');
@@ -3270,6 +3287,11 @@ try{
  await wait('document.querySelectorAll(".m16-item img").length===3 && [...document.querySelectorAll(".m16-hero img,.m16-item img")].every(i=>i.complete&&i.naturalWidth)');
  assert(await js('document.documentElement.scrollWidth===innerWidth && document.querySelector(".m16-actions").getBoundingClientRect().bottom < innerHeight'));
  await snap('outfit-detail-390');
+ await click('[data-m16-action=try]');
+ await wait('location.pathname==="/try-on" && !!document.querySelector(".room-stage today-avatar.live canvas") && !!document.querySelector("[data-room-set=m16-park][aria-pressed=true]")');
+ assert.deepEqual(await js('[...document.querySelectorAll(".room-panel .today-garment")].map(a=>a.dataset.garmentId)'),a16.garmentIds);
+ await pickToday('下装:');await wait('document.querySelectorAll(".room-panel .today-garment").length===2');
+ await click('.room-head .back');await wait('location.pathname==="/outfits/m16-park" && !!document.querySelector(".m16-actions")');
  await m14Width(320,720);await wait('innerWidth===320 && document.documentElement.scrollWidth===320');
  assert(await js('document.querySelector(".m16-actions").getBoundingClientRect().bottom < innerHeight'));
  await snap('outfit-detail-320');
@@ -3291,14 +3313,15 @@ try{
  assert.deepEqual(await js('[...document.querySelectorAll("input[name=worn]:checked")].map(g=>g.value)'),[s16.id,q16.id]);
  assert.equal(await js('new URLSearchParams(location.search).get("outfitId")'),a16.id);
  await open('/outfits/m16-park','待洗',growthOrigin);await click('[data-m16-action=try]');
- await wait('location.pathname==="/try-on" && !!document.querySelector("dialog[open] [data-value=m16-spare]")');
- await click('dialog [data-value=m16-spare]');await wait('new URLSearchParams(location.search).get("fromOutfit")==="m16-park"');
- await click('.try-actions a[href^="/wear-logs/new"]');await wait('location.pathname==="/wear-logs/new"');
- assert.deepEqual(await js('[...document.querySelectorAll("input[name=worn]:checked")].map(g=>g.value)'),[s16.id,q16.id,alt16.id]);
+ await wait('location.pathname==="/try-on" && document.querySelector(".room-panel")?.textContent.includes("待洗")');
+ assert.deepEqual(await js('[...document.querySelectorAll(".room-panel .today-garment")].map(a=>a.dataset.garmentId)'),[s16.id,q16.id]);
+ await pickToday('下装:m16-spare');await wait('new URLSearchParams(location.search).get("fromOutfit")==="m16-park"');
+ await click('.today-outfit-actions a[href^="/wear-logs/new"]');await wait('location.pathname==="/wear-logs/new"');
+ assert.deepEqual(await js('[...document.querySelectorAll("input[name=worn]:checked")].map(g=>g.value)'),[s16.id,alt16.id,q16.id]);
  await fill('[name=name]','换裤后实际穿着');await click('input[name=laundry][value=m16-spare]');await submit();
  await wait('location.pathname==="/wear-logs"&&document.querySelector("main").textContent.includes("换裤后实际穿着")');
  const logged=(await m14Read()).wear.find(x=>x.name==='换裤后实际穿着');
- assert.deepEqual([logged.sourceOutfitId,logged.sourceOutfitName,logged.garmentIds,logged.items.map(g=>g.name)],[a16.id,'公园散步',[s16.id,q16.id,alt16.id],['雾蓝卫衣','运动小鞋','运动备用裤']]);
+ assert.deepEqual([logged.sourceOutfitId,logged.sourceOutfitName,logged.garmentIds,logged.items.map(g=>g.name)],[a16.id,'公园散步',[s16.id,alt16.id,q16.id],['雾蓝卫衣','运动备用裤','运动小鞋']]);
  await open('/wear-logs?outfitId='+b16.id,'还没有关联的穿着记录',growthOrigin);
  await open('/wear-logs?garmentId='+p16.id+'&outfitId='+a16.id,'以前穿过',growthOrigin);
  assert.equal(await js('document.querySelector("main").textContent.includes("换裤后实际穿着")'),false);
@@ -3649,6 +3672,7 @@ try{
  const sameWishId='wish-'+Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sameWishIsbn))).toString('hex').slice(0,24);
  await putHome('books','m53-saved-copy',{name:sameWishTitle,isbn:sameWishIsbn});
  await open('/books/wishlist','想读清单');
+ await js('void Object.defineProperty(crypto,"subtle",{configurable:true,value:undefined})');
  const submitSameWish=async notes=>{
   await click('.m53-add summary');await fill('[data-form=wishlist-new] [name=name]',sameWishTitle);
   await fill('[data-form=wishlist-new] [name=isbn]',sameWishIsbn);await fill('[data-form=wishlist-new] [name=notes]',notes);
@@ -3657,6 +3681,7 @@ try{
  await submitSameWish('旧备注');await wait('document.querySelector("#notice").textContent==="已加入想读"');
  const wishCounts=await fetch(origin+'/api/records').then(r=>r.json());
  assert.deepEqual(wishCounts.wishlist.filter(w=>w.id===sameWishId).map(x=>[x.status,x.notes,x._rev]),[['想读','旧备注',1]]);
+ await js('delete crypto.subtle');
  await submitSameWish('同页重复输入');await wait('document.querySelector("#notice").textContent.includes("原记录保留")');
  const repeatedWish=await fetch(origin+'/api/records').then(r=>r.json());
  assert.deepEqual(repeatedWish.wishlist.filter(w=>w.id===sameWishId).map(x=>[x.status,x.notes,x._rev]),[['想读','旧备注',1]]);
@@ -3881,7 +3906,7 @@ try{
  assert.equal(addedCopy.name,copySourceName);assert.ok(!addedCopy.photo&&!addedCopy.care&&!addedCopy.fit&&addedCopy.price==null);
  assert.deepEqual(copyAfter.garments.find(x=>x.id===copySourceId),copyBefore.garments.find(x=>x.id===copySourceId));
  assert.deepEqual([copyAfter.purchases,copyAfter.wear,copyAfter.drafts],[copyBefore.purchases,copyBefore.wear,copyBefore.drafts]);
- // First-release home offers at most two additional same-slot 2D alternatives, without saving a favorite or using unwearable items.
+ // Inline changes only use wearable items and never save an outfit or wear log implicitly.
  const variantApp=await fixtureApp({file:':memory:'});auxiliaryApps.push(variantApp);
  await new Promise(r=>variantApp.listen(0,'127.0.0.1',r));
  const variantHost='http://127.0.0.1:'+variantApp.address().port;
@@ -3893,20 +3918,17 @@ try{
  const vBottom={...usableVariant,category:'下装',name:'当天厚长裤',weight:'厚'};
  for(const [id,row] of [['variant-top',vTop],['variant-alt',{...vTop,name:'替换薄上衣',weight:'薄'}],['variant-extra',{...vTop,name:'替换特别长的上衣名称'.repeat(5),weight:'适中'}],['variant-bad',{...vTop,fit:'偏小',name:'不可穿的上衣'}],['variant-bottom',vBottom],['variant-bottom-alt',{...vBottom,name:'替换薄长裤',weight:'薄'}]])await variantPut('garments',id,row);
  await open('/today','按今天手填天气选搭',variantHost);
- assert(!await js('!!document.querySelector("#today-outfit[open]")'));
- await click('.today-look');await wait('!!document.querySelector("#today-outfit[open]")');
- const variantLinks=await js('[...document.querySelectorAll(".today-variant-option")].map(a=>({href:a.href, picks:new URL(a.href).searchParams.getAll("pick")}))');
- assert.equal(variantLinks.length,2);assert.ok(variantLinks.every(x=>x.picks.length===2&&!x.picks.some(p=>p.includes("variant-bad"))));
- assert(new Set(variantLinks.map(x=>x.picks.join(','))).size===2);
- const baseVariantIds=await js('[...document.querySelectorAll(".today-garment")].map(a=>a.dataset.garmentId)');
- assert(variantLinks.every(x=>x.picks.map(p=>p.split(':')[1]).filter((id,i)=>id!==baseVariantIds[i]).length===1));
+ assert(!await js('!!document.querySelector("#today-outfit")'));
+ assert.equal(await js('document.querySelector(".today-look").textContent'),'更换穿搭');
+ await click('.today-look');await wait('!!document.querySelector(".room-panel")');
+ assert(!await js('[...document.querySelectorAll(".today-replace option")].some(o=>o.value.includes("variant-bad"))'));
  for(const width of [320,390]){
   await c('Emulation.setDeviceMetricsOverride',{width,height:width===320?720:844,deviceScaleFactor:1,mobile:true});
   assert(await js('document.documentElement.scrollWidth===innerWidth'));
  }
- await click('.today-variant-option:first-child');
- await wait('new URL(location.href).searchParams.has("pick")&&!!document.querySelector("#today-outfit[open]")');
- const appliedVariant=variantLinks[0].picks.map(p=>p.split(':')[1]);
+ await pickToday('上装:variant-alt');
+ await wait('new URL(location.href).searchParams.getAll("pick").includes("上装:variant-alt")');
+ const appliedVariant=['variant-alt','variant-bottom'];
  assert.deepEqual(await js('[...document.querySelectorAll(".today-garment")].map(a=>a.dataset.garmentId)'),appliedVariant);
  const variantAction=selector=>js('document.querySelector('+JSON.stringify(selector)+').getAttribute("href")');
  const chosenWear=await variantAction('.today-outfit-actions a[href^="/wear-logs/new"]');
@@ -3915,26 +3937,35 @@ try{
  assert.deepEqual(await js('[...document.querySelectorAll("input[name=worn]:checked")].map(x=>x.value)'),appliedVariant);
  await open(chosenFavorite,'新建搭配',variantHost);
  assert.deepEqual(await js('[...document.querySelectorAll("[data-action=m15-remove]")].map(x=>x.dataset.value)'),appliedVariant);
- const pickedBottom=new URL(variantLinks[1].href).searchParams.getAll('pick').find(x=>x.startsWith('下装:')).split(':')[1];
+ const pickedBottom='variant-bottom-alt';
  await open('/today','按今天手填天气选搭',variantHost);
- await click('.today-look');await wait('!!document.querySelector("#today-outfit[open]")');
+ await click('.today-look');await wait('!!document.querySelector(".room-panel")');
  await js(`(()=>{const prior=window.fetch.bind(window);window.fetch=(url,options)=>{
   if(url==='/api/records'){window.fetch=prior;return Promise.resolve(new Response('{}',{status:503}));}
   return prior(url,options);
  };})()`);
- await click('.today-variant-option:last-child');
+ await pickToday('下装:'+pickedBottom);
  await wait('document.querySelector("#notice").textContent.includes("没有换搭配")');
- assert(await js('!new URL(location.href).searchParams.has("pick")'));
+ assert(await js('!new URL(location.href).searchParams.getAll("pick").includes("下装:variant-bottom-alt")'));
  await variantPut('garments',pickedBottom,{...vBottom,care:'待洗'});
- await click('.today-variant-option:last-child');
- await wait('new URL(location.href).searchParams.has("pick")&&document.querySelector("#today-outfit").textContent.includes("之前选的单品已不可用")');
+ await pickToday('下装:'+pickedBottom);
+ await wait('document.querySelector(".room-panel").textContent.includes("之前选的单品已不可用")');
  assert(!((await js('[...document.querySelectorAll(".today-garment")].map(a=>a.dataset.garmentId)')).includes(pickedBottom)));
- assert(await js('document.querySelector("#today-outfit").textContent.includes("之前选的单品已不可用")'));
+ assert(await js('document.querySelector(".room-panel").textContent.includes("之前选的单品已不可用")'));
  await variantPut('garments','variant-bottom',{...vBottom,care:'待洗'});
  await open('/today','还缺',variantHost);
  assert(!await js('!!document.querySelector(".today-variant-option")'));
  const untouchedVariants=await fetch(variantHost+'/api/records').then(r=>r.json());
  assert(!untouchedVariants.outfits?.length&&!untouchedVariants.wear?.length);
+ // HTTP browsers expose getRandomValues but not randomUUID.
+ await variantPut('garments','variant-bottom',vBottom);
+ await open(chosenFavorite,'新建搭配',variantHost);
+ await js('void Object.defineProperty(crypto,"randomUUID",{configurable:true,value:undefined})');
+ await fill('#m15-editor [name=name]','内网搭配');await save15();
+ await wait('location.pathname.startsWith("/outfits/")&&location.pathname!=="/outfits/new"');
+ const lanOutfit=(await fetch(variantHost+'/api/records').then(r=>r.json())).outfits.find(x=>x.name==='内网搭配');
+ assert.match(lanOutfit.id,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+ assert.deepEqual(lanOutfit.garmentIds,appliedVariant);
  // M24 ordinary borrowing state can be reversed explicitly only at its exact successor revision.
  const custodyId='book-custody-undo',custodyName='合成借还测试',custodyPath='/books/'+custodyId;
  await putHome('books',custodyId,{name:custodyName,inventoryStatus:'在家',readingStatus:'常读',loanNote:'之前的借阅备注',returnNote:'之前的归还备注',loanedAt:'2025-09-20',returnedAt:'2025-10-04'});

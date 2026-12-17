@@ -5,9 +5,15 @@ export const A='/assets/';
 export const tx = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const day=todayInHouse;
 export const uid = () => {
- if(typeof globalThis.crypto?.randomUUID!=='function')
-  throw Error('这里暂不能创建新记录。请在支持此功能的浏览器里用可信 HTTPS 打开。');
- return globalThis.crypto.randomUUID();
+ const crypto=globalThis.crypto;
+ if(typeof crypto?.randomUUID==='function')return crypto.randomUUID();
+ // getRandomValues is available over LAN HTTP. Keep the same UUIDv4 wire format.
+ if(typeof crypto?.getRandomValues!=='function')throw Error('浏览器缺少安全随机数功能，请更新浏览器后重试。');
+ const bytes=crypto.getRandomValues(new Uint8Array(16));
+ bytes[6]=(bytes[6]&15)|64;
+ bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
+ return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 };
 const referenceBookCovers=new Set(['ocean-whale','moon-boat','forest-music','four-seasons']);
 // Only the bundled demonstration books use covers cut from the reference designs.

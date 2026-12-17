@@ -205,6 +205,10 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 
 .today-hero{margin-inline:-15px;aspect-ratio:941/586;position:relative;overflow:hidden;background:#e1b78e}
 .today-hero>img{width:100%;height:100%;object-fit:cover;display:block}.today-hero-room{aspect-ratio:auto}.today-hero-room>img{height:auto}
+today-avatar{position:absolute;inset:0;pointer-events:none}
+today-avatar.live{background:center/cover no-repeat url('/assets/backgrounds/bg-nursery-room-mobile.webp')}
+today-avatar canvas{display:block;width:100%;height:100%;pointer-events:auto}
+today-avatar small{position:absolute;bottom:10px;left:12px;background:#fff8eedc;color:#685039;border-radius:14px;padding:4px 9px;font-size:12px}
 .today-capture.btn{position:absolute;bottom:9px;right:10px;background:#fff8eedc;border-color:#e6cbb0;min-height:33px;color:#685039}
 .today-capture .icon{width:15px;height:15px}
 .today-below{display:grid;gap:9px;margin-inline:-7px;padding-block:1px 10px}
@@ -218,13 +222,24 @@ details.family-card summary{min-height:34px;padding:6px 0;font-weight:750;cursor
 .today-garment{display:grid;place-items:center;min-width:0;height:64px;background:#f6ebdc;border-radius:10px;overflow:hidden;text-align:center;font-size:10px;color:#745b43;padding:2px}
 .today-garment img{height:58px;width:100%;object-fit:contain;mix-blend-mode:multiply}
 .today-look.btn{border-radius:24px;min-height:36px;padding-inline:10px;white-space:nowrap;font-size:12px}
-.today-outfit{margin-top:7px;border-top:1px solid #ecdfd2;font-size:12px;padding-top:3px}
-.today-outfit summary{min-height:29px;line-height:29px;color:#665645;cursor:pointer}
-.today-outfit .notice{margin-top:5px;padding:4px 7px}
+.room-head,.room-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.room-head{padding:8px 0}.room-head h1{font-size:20px;margin:0 auto 0 0}
+.room-head .back{display:grid;place-items:center;width:42px;height:42px}
+.room-stage{position:relative;height:clamp(220px,36svh,365px);margin-inline:-15px;background:center/cover url('/assets/backgrounds/bg-nursery-room-mobile.webp')}
+.room-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px;margin:0 -6px 15px;border-radius:18px;background:#fffaf3;box-shadow:0 3px 14px #84542218}
+.room-title h2{font-size:16px;margin:0}.room-title small,.room-panel .muted{color:#7e674f;font-size:13px;margin:0}
+.room-sets{display:flex;gap:8px;overflow-x:auto;padding:2px;scroll-snap-type:x proximity}
+.room-set{display:grid;gap:3px;flex:0 0 auto;max-width:72%;padding:8px 14px;border:1px solid #e8d5c1;border-radius:12px;background:#fff;color:#59422f;text-align:left;font:inherit;font-size:14px;scroll-snap-align:start;cursor:pointer}
+.room-set b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.room-set small{color:#75604a}
+.room-set[aria-pressed=true]{border-color:#498b9d;background:#e4f3f5}.room-set[aria-pressed=true] small{color:#296275}
+.room-panel .today-replace{margin-top:0;gap:9px}.room-panel .today-replace select{min-height:42px}
+.room-panel .today-outfit-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:0}
+.m38-head .m38-brand{min-height:44px;text-decoration:none}
 .today-outfit-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .today-replace{margin-top:6px;display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .today-replace select{min-width:0;min-height:36px;padding:4px 5px}
-.today-replace .btn{align-self:end}
+.today-replace label{min-width:0;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:4px;font-size:12px}
+.today-replace select{width:100%;text-overflow:ellipsis}
 .today-empty{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:13px}
 .today-reading{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:9px;align-items:center}
 .today-book-img{width:76px;height:71px;object-fit:contain;border-radius:8px;overflow:hidden;background:#f5ead8}
@@ -3000,7 +3015,6 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .today-add summary{display:flex;align-items:center;gap:4px;cursor:pointer;padding:5px 9px;min-height:34px;font-size:.74rem;list-style:none}
 .today-add summary::-webkit-details-marker{display:none}.today-add .icon{width:15px;height:15px}
 .today-add div{display:flex;gap:5px;padding:0 6px 5px}.today-add .btn{min-height:34px}
-.today-outfit:not([open]){display:none}
 .today-card-label h2,.today-reading h2{color:#4b3023}
 .today-remind,.today-spend,.today-secondary summary{display:flex;gap:5px;align-items:center;min-height:36px;padding:6px 10px;color:#533e32;border:1px solid #f3e2d3;border-radius:12px;background:#faede1;font-size:.84rem;text-decoration:none}
 .today-remind b,.today-spend b{margin-left:auto;font-size:1rem}.today-remind .today-reminder-copy{color:inherit;font-size:.93rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}.today-reminder-copy strong{font-weight:850}
@@ -3282,7 +3296,6 @@ form[data-form=preferences][aria-busy=true] .m43-save-status{color:#315565;backg
 
 .m12-care-undo,.m24-custody-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;color:#355f76;font-size:13px}.m12-care-undo .btn,.m24-custody-undo .btn{min-height:44px;flex:none}
 
-.today-variants{margin-block:8px}.today-variants h3{font-size:.86em;margin:0 0 6px}.today-variants>div{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.today-variants .today-variant-option{min-height:44px;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left}
 
 /* On the narrow cabinet, use the spare space under each label for its overflow link. */
 @media (max-width:345px) {
@@ -3738,7 +3751,6 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m09-mark{display:inline-block;width:1em;height:1em;flex:none;background:currentColor;-webkit-mask:var(--m09-glyph) center/contain no-repeat;mask:var(--m09-glyph) center/contain no-repeat}
 .m09-mark-top{--m09-glyph:url('/assets/icons/top.svg')}.m09-mark-trousers{--m09-glyph:url('/assets/icons/trousers.svg')}.m09-mark-onesie{--m09-glyph:url('/assets/icons/onesie.svg')}.m09-mark-coat{--m09-glyph:url('/assets/icons/coat.svg')}.m09-mark-socks{--m09-glyph:url('/assets/icons/socks.svg')}.m09-mark-hat{--m09-glyph:url('/assets/icons/hat.svg')}.m09-mark-hanger{--m09-glyph:url('/assets/icons/hanger.svg')}.m09-mark-sun{--m09-glyph:url('/assets/icons/sun.svg')}.m09-mark-laundry{--m09-glyph:url('/assets/icons/laundry.svg')}.m09-mark-drying{--m09-glyph:url('/assets/icons/drying.svg')}.m09-mark-archive{--m09-glyph:url('/assets/icons/archive.svg')}.m09-mark-ruler{--m09-glyph:url('/assets/icons/ruler.svg')}.m09-mark-sliders{--m09-glyph:url('/assets/icons/sliders.svg')}.m09-mark-check{--m09-glyph:url('/assets/icons/check.svg')}.m09-mark-filter{--m09-glyph:url('/assets/icons/filter.svg')}
 
-.mobile-preview-notice{margin:4px 0;padding:8px 10px;border:1px solid #e9d6b7;border-radius:10px;background:#fff2d9;color:#553c22;font-size:13px;line-height:1.43;overflow-wrap:anywhere}
 
 .m23-fresh-submit{position:relative}.m23-confirm-mark{display:block;width:1.13em;height:1.13em;object-fit:contain;flex:none;pointer-events:none}.m23-fresh-submit::after{content:"";position:absolute;right:-.38em;top:-.65em;width:1.16em;height:1em;background:url('/assets/decorations/m23-confirm-rays-original.webp') center/contain no-repeat;pointer-events:none}
 
