@@ -2367,6 +2367,14 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 .m43-fields p{font-size:12px;margin:3px 0;color:#665952}
 .m43-save{justify-self:center;width:min(72%,320px);min-height:44px;margin:4px auto 0;border-radius:25px;background:#3f8096;color:white;font-size:clamp(17px,5vw,22px);font-weight:800}
 .m43-foot,.m43-info{text-align:center;font-size:13px;margin:0;color:#665952}
+[data-scale=large] .m43-head h1{font-size:25px}
+[data-scale=large] .m43-section summary strong{font-size:19px;overflow-wrap:anywhere}
+[data-scale=large] .m43-section summary small{font-size:14px}
+[data-scale=large] .m43-feeling span{font-size:16px}
+[data-scale=large] .m43-fields :is(.field input,.field select,.m43-city-trigger){font-size:17px}
+[data-scale=large] .m43-fields p,[data-scale=large] .m43-foot,[data-scale=large] .m43-info{font-size:15px}
+[data-scale=large] .m43-save{font-size:22px}
+
 
 /* M44 · Unconfigured AI and explicit per-purpose disclosures */
 .m44-main{min-height:100dvh;min-width:0;gap:8px;padding:0 11px calc(14px + env(safe-area-inset-bottom));background:#fcf1e6;color:#263e50}
