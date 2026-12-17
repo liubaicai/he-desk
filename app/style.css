@@ -3076,6 +3076,13 @@ input.month-text-fallback,input.date-text-fallback{min-height:44px;font-size:16p
 
 .m39-revision-panel{display:grid;gap:6px}.m39-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:10px}.m39-history-head .m39-revise{min-width:44px;min-height:44px}
 .m39-history-date{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}.m39-history-date small{font-size:.8em;color:#725747}.m39-history-head .m39-revise{flex:none}.m39-revision-panel [data-m39-revise-status]:empty{display:none}.m39-revision-panel [data-m39-revise-status]{color:#a04733}
+[data-scale=large] .m39-value-copy :is(time,small),[data-scale=large] .m39-history-date small,[data-scale=large] .m39-measure .m39-optional{font-size:15px}
+[data-scale=large] .m39-history-date time,[data-scale=large] .m39-fold summary{font-size:17px}
+@media(max-width:420px){
+ [data-scale=large] .m39-measure .m39-values>span{flex:1 1 100%;align-items:center}
+ [data-scale=large] .m39-value-copy time{line-height:1.35}
+}
+
 
 /* Keep form actions in the visible viewport when the layout viewport did not resize. */
 .m15-bottom,.m09-dock{bottom:var(--keyboard-dock-gap,0px)}
