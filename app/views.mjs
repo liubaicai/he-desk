@@ -885,8 +885,24 @@ function wishlistCopyPageURL(path,params,book){
   if(source.has(key))q.set(key,source.get(key));
  return path+'?'+q;
 }
+function activeSetCopyEditorURL(path,params,book){
+ if(!book||book.format==='set'||book.archived||book.deleted)return '';
+ const detail='/books/'+encodeURIComponent(book.id);
+ if(path!==detail&&path!==detail+'/edit')return '';
+ const ids=params.getAll('setId'),modes=params.getAll('setMode');
+ if(ids.length!==1||!/^[A-Za-z0-9_-]{1,100}$/.test(ids[0])||modes.length>1||modes.length&&modes[0]!=='edit')return '';
+ const set=one('books',ids[0]);
+ if(!set||set.format!=='set'||set.archived||set.deleted||set.members?.filter(member=>member?.bookId===book.id).length!==1)return '';
+ const next=new URL(booksURL(path,params,{batch:'',from:bookListOrigin(params)}),'https://local.invalid').searchParams;
+ if([...next.keys()].some(key=>params.getAll(key).length!==1))return '';
+ next.set('setId',set.id);
+ if(modes.length)next.set('setMode','edit');
+ const member=memberDetailForSet(params,set);
+ if(member)next.set('fromSetMemberDetail',member);
+ return path+'?'+next;
+}
 export function bookCopyEditorURL(path,params,book){
- return catalogCopyPageURL(path,params,book)||exactCheckCopyPageURL(path,params,book)||wishlistCopyPageURL(path,params,book);
+ return catalogCopyPageURL(path,params,book)||exactCheckCopyPageURL(path,params,book)||wishlistCopyPageURL(path,params,book)||activeSetCopyEditorURL(path,params,book);
 }
 function catalogEvidenceReturn(params){
  const scope=catalogEvidenceContext(params),edition=scope&&one('editions',scope.id);
