@@ -22,6 +22,7 @@ import {mediaAPI} from './media-server.mjs';
 import {modelAPI} from './model-server.mjs';
 import {assetDir,baseHash} from './model-spec.mjs';
 import {garmentAI} from './garment-ai-server.mjs';
+import {cdnAPI} from './cdn-server.mjs';
 import {catalogAPI,makeCatalogLookup} from './catalog-server.mjs';
 import {exportAPI} from './export-server.mjs';
 import {isbnKey,candidates,bookStates,catalogWishlistMatch} from './books.mjs';
@@ -130,6 +131,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
     }
   }});
   const ai=garmentAI(db,{family});
+  const cdn=cdnAPI(db,{family,publicOrigin,acceptsGzip});
   const media=mediaAPI(db,{family,all,put,get,ai,generate:input=>model.generate(input),delay:jobDelay,timer:jobTimer});
   const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media,ai});
@@ -180,6 +182,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         const scope=pref(actor.home);
         return json(res,200,{...ai.enabled(scope),revision:ai.revision(scope)});
       }
+      if(p.startsWith('/api/cdn/')&&await cdn.handle(p,req,res,body,json))return;
       if(await ai.handle(p,req,res,body,json))return;
       if(await family.handle(p,req,res,body,json))return;
       if(await media.handle(p,req,res,body,json))return;
@@ -998,7 +1001,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       else if(p.startsWith('/vendor/isbn-decoder'))return json(res,404,{error:'资源不存在'});
       else if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/garment-texture.mjs','/app/garment-ai-settings.mjs','/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/cover-ocr.mjs','/app/local-photo-input.mjs','/app/photo-container.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs','/app/asset-origin.mjs','/app/task-origin.mjs','/app/settings-origin.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/cdn.mjs','/app/garment-texture.mjs','/app/garment-ai-settings.mjs','/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/cover-ocr.mjs','/app/local-photo-input.mjs','/app/photo-container.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs','/app/asset-origin.mjs','/app/task-origin.mjs','/app/settings-origin.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(malformedBrowser||p!=='/'&&!routes.some(r=>r.rx.test(p)))code=404;

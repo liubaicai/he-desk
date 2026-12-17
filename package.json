@@ -11,7 +11,8 @@
     "start": "node app/server.mjs",
     "test": "npm run test:api && npm run test:mobile",
     "test:mobile": "node test/mobile-smoke.mjs",
-    "test:api": "node --test test/smoke.mjs test/garment-ai-settings.mjs test/garment-process.mjs",
+    "test:api": "node --test test/smoke.mjs test/garment-ai-settings.mjs test/garment-process.mjs test/cdn-pack.mjs test/cdn.mjs",
+    "export:cdn": "node app/cdn-pack.mjs",
     "test:texture": "node --test test/garment-texture.mjs",
     "setup:garment-ai": "sh scripts/garment-ai/setup.sh",
     "db:snapshot": "node scripts/database-snapshot.mjs",
@@ -21,6 +22,8 @@
     "@noble/hashes": "2.0.1",
     "@paddleocr/paddleocr-js": "0.4.2",
     "@zxing/library": "0.22.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
     "onnxruntime-web": "1.24.3",
     "sharp": "0.34.5",
     "three": "0.183.2"

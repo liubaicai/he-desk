@@ -3,6 +3,8 @@ import {injectBarcode} from './isbn-image.mjs';
 import {chromiumBin} from './chromium-bin.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {unzipSync} from 'fflate';
 import {mkdtemp,readFile,readdir,rm,writeFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -142,6 +144,35 @@ try{
  await c('Page.removeScriptToEvaluateOnNewDocument',injection);
  await click('today-avatar button');
  await wait('window.wasAborted&&document.querySelectorAll("today-avatar.live canvas").length===1&&!document.querySelector(".room-preview")',22000);
+ // Serve the actual export on another origin, then deliberately corrupt it.
+ // The fixture never contacts a third party or a real household.
+ {
+  const settings=origin+'/api/cdn/settings',defaults=await fetch(settings).then(r=>r.json());
+  const save=async config=>assert.equal((await fetch(settings,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(config)})).status,200);
+  const assets=unzipSync(new Uint8Array(await (await fetch(origin+'/api/cdn/package')).arrayBuffer()));
+  const seen=[];let corrupt=false;
+  const edge=createServer((req,res)=>{
+   const path=req.url.slice('/edge/'.length);
+   seen.push({path,cookie:req.headers.cookie,ref:req.headers.referer});
+   res.writeHead(200,{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});
+   res.end(corrupt?'wrong version':assets[path]);
+  });
+  await new Promise(ok=>edge.listen(0,'127.0.0.1',ok));
+  try{
+   await save({...defaults,enabled:true,strategy:'cdn',lanFirst:false,baseURL:'http://127.0.0.1:'+edge.address().port+'/edge'});
+   for(const badContent of [false,true]){
+    corrupt=badContent;seen.length=0;
+    const before=requests.length;
+    await open('/try-on?cdnTest='+Number(corrupt),'我的衣柜');
+    await wait('location.search==="?cdnTest='+Number(corrupt)+'"&&!!document.querySelector("today-avatar.live canvas")',22000);
+    assert(seen.some(x=>x.path.includes('base.'+baseHash)));
+    assert(seen.some(x=>x.path.startsWith('app/stage.')));
+    assert(seen.every(x=>assets[x.path]&&!x.cookie&&!x.ref));
+    assert.equal(requests.slice(before).includes(origin+assetDir+'base.glb?v='+baseHash),corrupt);
+    assert.equal(requests.slice(before).includes(origin+'/app/stage.mjs'),corrupt);
+   }
+  }finally{edge.close();await save(defaults);}
+ }
  await open('/try-on?view=flat','我的衣柜');
  await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
  assert(await js('!!document.querySelector("#tryon-stage canvas")&&getComputedStyle(document.querySelector(".fallback-stage")).display==="none"&&getComputedStyle(document.querySelector(".try-flat")).display==="none"'));

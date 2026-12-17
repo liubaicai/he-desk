@@ -8,7 +8,9 @@ import {preparePhoto} from './garment-texture.mjs';
 const loader=new GLTFLoader();
 let manifest,baseBytes;
 // Content-Length describes the gzip payload. Fetch streams decoded bytes.
-async function modelBytes(file,signal,progress,base=false){
+async function modelBytes(file,signal,progress,base,accelerate){
+ const remote=await accelerate?.(dir+file.split('?')[0],signal,progress,base);
+ if(remote)return remote;
  const r=await fetch(dir+file,{signal});
  if(!r.ok)throw Error('模型下载失败');
  const size=Number(r.headers.get('X-Model-Bytes'));
@@ -24,11 +26,11 @@ async function modelBytes(file,signal,progress,base=false){
  if(offset!==size)throw Error('模型文件不完整');
  return bytes.buffer;
 }
-async function readBase(signal,progress){
+async function readBase(signal,progress,accelerate){
  if(!baseBytes){
   // Fetch integrity buffers the entire response on LAN HTTP. Verify the same
   // hash locally after streaming, before any GLB data reaches the parser.
-  const [b,hashes]=await Promise.all([modelBytes('base.glb?v='+baseHash,signal,progress,true),
+  const [b,hashes]=await Promise.all([modelBytes('base.glb?v='+baseHash,signal,progress,true,accelerate),
    globalThis.crypto?.subtle?null:import('/vendor/hashes/sha2.js')]);
   const sum=hashes?hashes.sha256(new Uint8Array(b)):await crypto.subtle.digest('SHA-256',b);
   if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==baseHash)throw Error('宝宝底模版本不一致');
@@ -46,9 +48,9 @@ function prepareFace(scene,renderer){
  map.needsUpdate=true;
  return 'embedded';
 }
-export function createTodayAvatar(el,items,signal,progress){
+export function createTodayAvatar(el,items,signal,progress,accelerate){
  if(!items.length&&el.dataset.example==='true')items=['cardigan','floral-skirt','mary-jane'].map(template=>({template,base:baseRevision}));
- return createStage(el,items,{signal,progress,preview:true,reducedMotion:document.documentElement.dataset.motion==='reduce'});
+ return createStage(el,items,{signal,progress,accelerate,preview:true,reducedMotion:document.documentElement.dataset.motion==='reduce'});
 }
 function plan(m,options,preview){
  if(!preview&&!options?.length)throw Error('当前没有可用的模板');
@@ -64,13 +66,13 @@ function plan(m,options,preview){
  if(!visible.length&&!preview)throw Error('当前没有可显示的衣物模板');
  return {visible,outfit,byTemplate};
 }
-export async function createStage(el,options,{signal,progress,reducedMotion=false,fixed=false,preview=false}={}){
+export async function createStage(el,options,{signal,progress,accelerate,reducedMotion=false,fixed=false,preview=false}={}){
  // Fetch the verified base alongside the manifest. Do not occupy a WebGL
  // context while a slow connection is still downloading the public files.
  const loading=new Map();
  async function load(id,m,request,onBytes){
   if(loading.has(id))return loading.get(id);
-  const bytes=await modelBytes(m.templates[id].file,request,onBytes);
+   const bytes=await modelBytes(m.templates[id].file,request,onBytes,false,accelerate);
   request?.throwIfAborted();
   const result=await loader.parseAsync(bytes,dir);
   request?.throwIfAborted();
@@ -78,9 +80,13 @@ export async function createStage(el,options,{signal,progress,reducedMotion=fals
   return result;
  }
  const [base,m]=await Promise.all([
-  readBase(signal,progress).then(b=>{signal?.throwIfAborted();return loader.parseAsync(b,dir);}),
+  readBase(signal,progress,accelerate).then(b=>{signal?.throwIfAborted();return loader.parseAsync(b,dir);}),
   (async()=>{
-   const m=manifest??=await fetch(dir+'manifest.json',{signal}).then(r=>{if(!r.ok)throw Error('缺少模板清单');return r.json();});
+   if(!manifest){
+    const data=await accelerate?.(dir+'manifest.json',signal);
+    manifest=data?JSON.parse(new TextDecoder().decode(data)):await fetch(dir+'manifest.json',{signal}).then(r=>{if(!r.ok)throw Error('缺少模板清单');return r.json();});
+   }
+   const m=manifest;
    const initial=plan(m,options,preview);
    await Promise.all(initial.visible.map(id=>load(id,m,signal,progress)));
    return m;

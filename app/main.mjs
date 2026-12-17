@@ -1,9 +1,12 @@
 import {childPreferences} from './preferences.mjs';
 import {fittingRoom} from './views.mjs';
+import {syncCDN,bindCDN,mountPage,cdnStage,cdnModel} from './cdn.mjs';
 // Include the dynamic Three.js import in the deadline. A stalled module fetch
 // cannot be cancelled by fetch signals, so gate its continuation as well.
 let moduleAttempt=0,stageRequest;
-async function stageLibrary(signal){
+async function stageLibrary(signal,progress){
+ const bundled=await cdnStage(signal,progress);
+ if(bundled)return bundled;
  const attempt=moduleAttempt;
  try{
   const lib=await (attempt?import('./stage.mjs?retry='+attempt):import('./stage.mjs'));
@@ -59,8 +62,8 @@ customElements.define('today-avatar',class extends HTMLElement {
   try{
    const avatar=await loadScene(request,slow,async (signal,progress)=>{
     if(this.avatar){await this.avatar.change(models,signal,progress);return this.avatar;}
-    const lib=await stageLibrary(signal);
-    return lib.createTodayAvatar(this,models,signal,progress);
+    const lib=await stageLibrary(signal,progress);
+    return lib.createTodayAvatar(this,models,signal,progress,cdnModel);
    });
    if(this.request!==request){if(avatar!==this.avatar)avatar?.dispose();return;}
    this.avatar=avatar;this.querySelector('.room-preview')?.remove();
@@ -268,6 +271,7 @@ async function showAIStatus(main){
 }
 function render(scroll=false,m46Selection){
  if(!manifest){startupFallback();return;}
+ syncCDN(userFlow.session);
  try{renderPage(scroll,m46Selection);startupBlocked=false;}catch{startupFallback('render');}
 }
 function updateShelfThemeRail(keepSelected=false){
@@ -384,12 +388,13 @@ function renderPage(scroll=false,m46Selection){
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
  document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- app.innerHTML=`${tryPage||spendingPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage,shelfPage,today,growthPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
+ const markup=`${tryPage||spendingPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage,shelfPage,today,growthPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
  ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
  <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
  <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,weatherForecastEnabled:manifest.weatherForecast===true,forecastCities:manifest.forecastCities,catalogLookupAvailable:manifest.catalogLookupAvailable===true,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ mountPage(app,markup);
  if(shelfPage)bindShelfThemeRail();
- if(m38)bindAISettings(app);
+ if(m38){bindAISettings(app);bindCDN(app,userFlow.session);}
  if(m44||m11)void showAIStatus(app.querySelector('main'));
  if(m21)updateBookPhotoJob(camera);
  if(context.page?.id==='M18'){
@@ -4210,8 +4215,8 @@ async function click(e){
    };
    try {
     const c=await loadScene(request,slow,async (signal,progress)=>{
-     const lib=await stageLibrary(signal);
-     return lib.createStage(anchor,opt,{signal,progress,reducedMotion:document.documentElement.dataset.motion==='reduce',fixed:anchor.dataset.review==='yes'});
+     const lib=await stageLibrary(signal,progress);
+     return lib.createStage(anchor,opt,{signal,progress,accelerate:cdnModel,reducedMotion:document.documentElement.dataset.motion==='reduce',fixed:anchor.dataset.review==='yes'});
     });
     if(token!==stageToken||!anchor.isConnected){c.dispose();return;}
     stage=c;b.disabled=true;b.textContent='已打开 3D';hint.textContent=original;
@@ -7047,8 +7052,9 @@ try{
  }else{
   const initial=await firstSessionRead;
   if(!initial.ok)throw initial.error;
-  firstSession=initial.session;userFlow.session=firstSession;
-  await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal,householdReadScope(firstSession));
+   firstSession=initial.session;userFlow.session=firstSession;
+   syncCDN(firstSession);
+   await init(firstSession.mode==='local'||!!firstSession.account?.home,firstRead.signal,householdReadScope(firstSession));
   render();
  }
 }catch{if(!renderHelpWithoutHousehold(firstSession))startupFallback();}finally{clearTimeout(firstReadTimer);}

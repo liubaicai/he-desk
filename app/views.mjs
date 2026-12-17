@@ -9,6 +9,7 @@ import {editionReading,lastBookReaction,filterReading,readingMoods,readingListRe
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {aiSettingsHTML} from './garment-ai-settings.mjs';
+import {cdnSettingsHTML} from './cdn.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
@@ -3016,7 +3017,7 @@ function settings({settingsIdentity:identity,canEdit,canExport}){
  '<a class="m38-child" href="/settings/children/home"><span><small>当前孩子</small><strong>'+avatar+tx(child)+'</strong></span></a></section>'+
  group('宝宝与家庭','family','baby',[['宝宝资料','/settings/children/home','identity'],['宝宝形象','/avatar','whale'],['家庭成员','/settings/family','family']])+
   group('使用偏好','heart','prefs',[['偏好与提醒','/settings/preferences','bell'],['隐私与 AI 授权','/settings/privacy','shield']])+
-  (local||account?.role==='admin'?aiSettingsHTML():'')+
+  (local||account?.role==='admin'?aiSettingsHTML()+cdnSettingsHTML():'')+
  group('数据管理','database','data',[...(canExport?[['导出与备份','/settings/data','download'],['照片与模型','/settings/assets','photo']]:[]),['后台任务','/tasks','settings']])+
  '<details class="m38-more"><summary>'+settingsMark('book')+'<span>归档与帮助</span>'+settingsMark('down')+'</summary><div class="m38-rows">'+[['成长收藏箱与归档','/archive','book'],...(canEdit?[['录入草稿','/drafts','draft']]:[]),['家长账号与安全','/settings/account','identity'],['帮助与产品说明','/help','book']].map(row).join('')+'</div></details>'+
  (demoMode?'<small class="m38-caption">M38 · 演示数据</small>':'')+
