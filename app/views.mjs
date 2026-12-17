@@ -33,6 +33,10 @@ const nativeMonthField=(label,accessible,value)=>setupNativeMonth()
  :`<label class="field">${tx(label)}<input class="month-text-fallback" type="text" name="month" aria-label="${tx(accessible)}" value="${tx(value)}" pattern="[0-9]{4}-(0[1-9]|1[0-2])" maxlength="7" placeholder="YYYY-MM" title="格式：年-月，例如 2026-06"><small>格式：年-月</small></label>`;
 const img=(p,name='',cls='')=>pic(p)?`<img loading="lazy" class="${cls}" src="${pic(p)}" alt="${tx(name)}" decoding="async">`:'';
 const media=(p,cls='')=>img(A+p,'',cls);
+const displayBookTitle=name=>{
+ const title=String(name??'').trim();
+ return title.startsWith('《')&&title.endsWith('》')?title:'《'+title+'》';
+};
 const sampleGarmentPhoto=src=>typeof src==='string'&&src.startsWith(A+'samples/garments/');
 const arrow='<span class="arrow" aria-hidden="true">›</span>';
 export const btn=(s,href,c='')=>`<a class="btn ${c}" href="${tx(href)}">${s}</a>`;
@@ -1090,10 +1094,10 @@ function bookReadingHistory({url:u,canEdit=true}){
   const mood=r.mood||'喜好未记录',minutes=typeof r.minutes==='number'&&Number.isFinite(r.minutes)&&r.minutes>0?r.minutes+'分钟':'未记录';
   const portrait=photo||`<span class="m29-cover m29-fallback">${icon('book-closed')}<small>封面未记录</small></span>`;
   // Keep historical details without assuming an ISBN that was not recorded.
-  const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}?${tx(new URLSearchParams({readingCoverHistory:history,readingCoverRow:r.id}))}" aria-label="查看《${tx(title)}》的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
+  const cover=physical&&!physical.archived&&!stale&&!unrecordedVersion?`<a class="m29-artwork" href="/books/${encodeURIComponent(physical.id)}?${tx(new URLSearchParams({readingCoverHistory:history,readingCoverRow:r.id}))}" aria-label="查看${tx(displayBookTitle(title))}的图书详情">${portrait}</a>`:`<span class="m29-artwork">${portrait}</span>`;
   const anchor=readingRowAnchor(r.id);
   return `<article class="item m29-item"${anchor?' id="'+anchor+'"':''}>${cover}<a class="m29-entry" href="${tx(to)}">
-   <div class="m29-title"><h3>《${tx(title)}》</h3>${observationTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
+   <div class="m29-title"><h3>${tx(displayBookTitle(title))}</h3>${observationTheme(theme)?`<span data-m29-theme>${media('decorations/decoration-leaf.svg')}${tx(theme)}</span>`:''}${arrow}</div>
    <div class="m29-badges"><span class="${r.progress==='读完了'?'m29-finished':''}">${icon('book-open')}${tx(r.progress||'进度未记录')}</span>${src?`<span>${tx(src)}</span>`:''}${stale?'<span>历史版本</span>':unrecordedVersion?'<span>版本未记录</span>':''}${sameDayOrder.has(r.id)?`<span data-m29-same-day>同日记录 ${sameDayOrder.get(r.id)}</span>`:''}</div>
    <div class="m29-meta"><span>${m29Glyph('person')}${tx(r.caregiver||'陪读者未记')}</span><span class="m29-mood${mood==='喜欢'||mood==='很喜欢'?' liked':''}${mood==='很喜欢'?' m29-very-liked':''}">${mood==='喜欢'||mood==='很喜欢'?'♥':'♡'} ${tx(mood)}</span><span>${m29Glyph('clock')}${tx(minutes)}</span></div></a></article>`;
  };
@@ -1783,7 +1787,7 @@ function reading({id,url:u,canEdit=true,canExport=false}){
  const sameDay=ordinal?'<small class="m30-same-day" data-m30-same-day>同日记录 '+ordinal+'</small>':'';
 
 
- const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?'《'+tx(name)+'》':tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${sameDay}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
+ const hero=`<section class="m30-book">${photo||`<span class="m30-cover m30-placeholder">${icon('book-open')}</span>`}<div><h2>${target||r?tx(displayBookTitle(name)):tx(name)}</h2>${!r&&target&&isbnKey(target.isbn)?`<small data-m30-edition-summary>ISBN ${tx(isbnKey(target.isbn))}</small>`: ''}${sameDay}${changeSource}</div><span class="m30-book-art" aria-hidden="true">${previewArt}</span></section>`;
  const theme=r?readingGrowthTheme(r,r.bookId&&target&&!target.archived?target:null):target?.tag;
  const growthTarget=observationTheme(theme);
  const themeLink=growthTarget?btn(growthIcon(growthTarget.tag)+tx(theme),growthNode(growthTarget.tag,growthTarget.observationFocus),'tiny m30-theme-link'):'<span>未关联成长主题</span>';
@@ -1963,7 +1967,7 @@ function growthDetail({id,url:u,canEdit}){
  const title=focus||id,meaning=focus==='自然观察'?'留意身边植物与季节的变化。':parentMeaning;
  const q=growthNodeParams(u,id);if(!focus)q.delete('focus');q.set('mode','view');
  const bip=exactGrowthBook;
- const related=new Map(),snapshot=record=>`《${tx(record.name||'未命名图书')}》`;
+ const related=new Map(),snapshot=record=>tx(displayBookTitle(record.name||'未命名图书'));
  for(const entry of focus?node.read.filter(event=>event.growthFocus===focus):node.read){
   const b=bip(entry);
   if(b&&!related.has(b.href)){
@@ -2094,7 +2098,7 @@ function growthTimeline({url:u,canEdit}){
   if(anchor){ownQ.set('evidenceKind',e.kind);ownQ.set('evidenceId',e.id);}
   const href=read?readingLink(e)+'?'+ownQ:observedLink(e,ownQ);
   const returned=!!anchor&&u.hash==='#'+anchor;
-  const title=read?'共读了《'+(e.name||'未命名图书')+'》':e.name||'未命名观察';
+  const title=read?'共读了'+displayBookTitle(e.name||'未命名图书'):e.name||'未命名观察';
   const ordinal=(read?readingOrdinals:observationOrdinals).get(e.id);
   const readingOrdinal=ordinal?'同日记录 '+ordinal:'';
   const description=read?[e.source,e.minutes>0?e.minutes+' 分钟':''].filter(Boolean).join(' · '):e.notes&&e.notes!==e.name?e.notes:'';
@@ -2193,10 +2197,6 @@ function spending({url:u,canEdit,canExport=canEdit}){
  (v.invalid?note('有 '+v.invalid+' 项金额或退款待核对，异常金额未计入。',toTransactions()):'')+
  (canEdit&&recent.length?btn('记一笔购买',newPurchase,'primary m05-add'):'');
 }
-const bookTitleInLedger=name=>{
- const title=String(name??'').trim();
- return title.startsWith('《')&&title.endsWith('》')?title:'《'+title+'》';
-};
 function purchaseLinePresentation(links){
  const lineMeta=links.map((l,index)=>{
   const obj=l.kind==='books'?historicalBook(l.id):one('garments',l.id)||list('garments',{archive:true}).find(row=>row.id===l.id);
@@ -2208,7 +2208,7 @@ function purchaseLinePresentation(links){
   const group=lineMeta.filter(other=>normText(other.name)===normText(row.name));
   const suffix=group.length<2?'':row.place&&group.filter(other=>normText(other.place)===normText(row.place)).length===1?
    ' · 现位置：'+row.place:' · 购买项 '+(row.index+1);
-  const label=row.l.kind==='books'?bookTitleInLedger(row.name)+(row.obj?.setCount?'（'+row.obj.setCount+' 册）':''):row.name;
+  const label=row.l.kind==='books'?displayBookTitle(row.name)+(row.obj?.setCount?'（'+row.obj.setCount+' 册）':''):row.name;
   return [row.key,{name:row.name+suffix,label:label+suffix}];
  }));
  return {lineMeta,lineLabels};
@@ -2419,7 +2419,7 @@ function purchaseDetail({id,url:u,canEdit}){
  const numeric=isCents(paid)&&!x.gift,net=numeric&&!problem?paid-refunded:null,balance=refundBudget(x),available=balance.reduce((n,v)=>n+Math.max(v.limit??0,0),0);
  const remaining=numeric&&!problem?Math.min(paid-refunded,available):0;
  const fval=n=>n==null?'—':shownYuan(n);
- const title=x.category==='图书'?bookTitleInLedger(x.name):x.name;
+ const title=x.category==='图书'?displayBookTitle(x.name):x.name;
  const links=purchaseLines(x),primary=links[0],set=primary?.kind==='books'&&historicalBook(primary.id);
  const {lineMeta,lineLabels}=purchaseLinePresentation(links);
  const pic0=purchaseThumb(x)||set?.photo;
