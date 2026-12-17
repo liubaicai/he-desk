@@ -1220,8 +1220,9 @@ function keepObservationHistory(form){
  if(!initial)return null;
  // Do not keep photo bytes, uploads or a pending request to remove an existing photo.
  const patch=Object.fromEntries(['date','tag','evidence','notes','name'].filter(k=>now[k]!==initial[k]).map(k=>[k,now[k]]));
- const photoRecheck=!!(camera.pending.photo||camera.uploads.photo||now.removePhoto!==initial.removePhoto);
- return Object.keys(patch).length||photoRecheck?{id:form.dataset.id,revision:form.dataset.revision,patch,photoRecheck}:null;
+ const replacementPhoto=!!(camera.pending.photo||camera.uploads.photo),removalPending=now.removePhoto!==initial.removePhoto;
+ return Object.keys(patch).length||replacementPhoto||removalPending?
+  {id:form.dataset.id,revision:form.dataset.revision,patch,replacementPhoto,removalPending}:null;
 }
 function restoreObservationHistory(held){
  const f=app.querySelector('form[data-form=observation]');
@@ -1235,7 +1236,9 @@ function restoreObservationHistory(held){
   const remove=app.querySelector('[data-action=m32-delete]');if(remove)remove.disabled=true;
  }
  const restored=Object.keys(held.patch).length?'已恢复本页未保存的文字和选择。':'';
- observationStatus(restored+(held.photoRecheck?'照片没有从历史中带回，请重新确认。':'')+(stale?'这条观察已更新，请先载入最新记录核对。':''),stale);
+ const reselect=held.replacementPhoto?'先前选的新照片未保存，请重新选图。':'';
+ const remove=held.removalPending?'先前的移除照片操作未保存，请重新核对当前照片。':'';
+ observationStatus(restored+reselect+remove+(stale?'这条观察已更新，请先载入最新记录核对。':''),stale);
 }
 function observationDisplayed(row){
  return row?{date:row.date,tag:observationThemeChoice(row),evidence:row.evidence||'',notes:row.notes||row.name||'',name:row.notes?row.name||'':''}:null;
