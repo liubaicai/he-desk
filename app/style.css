@@ -3411,6 +3411,15 @@ button.m18-city::before{content:"";position:absolute;z-index:-1;inset:7px 0;bord
 .m52-row [data-m52-state="saved"]{background:#e5efe5;color:#386648}
 .m52-row [data-m52-state="task"]>a{min-height:44px}
 
+[data-scale=large] .m52-row h2{font-size:18px}
+[data-scale=large] .m52-row [data-m52-draft],[data-scale=large] .m52-actions .btn.primary{font-size:16px}
+[data-scale=large] .m52-row small,[data-scale=large] .m52-missing,[data-scale=large] .m52-recovery [role="status"],[data-scale=large] .m52-foot p{font-size:15px}
+@media(max-width:350px){
+ [data-scale=large] .m52-row{grid-template-columns:96px minmax(0,1fr)}
+ [data-scale=large] .m52-missing{text-align:center;overflow-wrap:anywhere}
+}
+
+
 /* Allow edge taps on cabinet search, including at the narrow mobile breakpoint. */
 .m08-find summary{width:44px;height:44px}
 .m08-find input,.m08-find .btn{min-height:44px}
