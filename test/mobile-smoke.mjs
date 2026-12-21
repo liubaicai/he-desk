@@ -1011,6 +1011,8 @@ try{
  await open(draftLink,'录入一件衣服');
  const dims=await js(`(async()=>{const x=document.querySelector("#photo-frame img").getAttribute("src");return await Promise.all([x,x.replace('/preview','/source')].map(async p=>{const f=await fetch(p);return (await createImageBitmap(await f.blob())).width}))})()`);
  assert.deepEqual(dims,[1080,1618]);
+ // Exercise the manual photo-check task separately from automatic draft modeling.
+ await wait('!!document.querySelector("[data-auto-build]:checked:enabled")');await click('[data-auto-build]');
  await click('[data-action=capture-review]');await wait('location.pathname.startsWith("/tasks/")&&document.querySelector("main").textContent.includes("待确认")',7000);
  const task=await js('location.pathname');await snap('media-task');
  await open('/tasks?status=needs_review&type=photo-check','照片核对');
@@ -1651,7 +1653,6 @@ try{
  };
  const mounted=()=>js('JSON.parse(document.querySelector("#tryon-stage").dataset.mounted||"[]")');
  const draw=async(id,color)=>{
-  await click('[data-action=open-stage]');
   await wait('!!document.querySelector("#tryon-stage")?.dataset.mounted',18500);
   const x=(await mounted())[0];assert.equal(x.version,id);assert.equal(x.template,'long-sleeve');assert.equal(x.color,color);assert.equal(x.base,baseRevision);assert(x.meshes>0);
  };
@@ -2160,6 +2161,44 @@ try{
  await click('.m41-rename summary');await fill('.m41-rename input[name=name]','本机小鲸之家');
  await js('document.querySelector(".m41-rename form").requestSubmit()');await wait('document.querySelector(".m41-home h1").textContent==="本机小鲸之家"');
  await open('/settings','本机小鲸之家',origin);
+
+ // Exercise both selectors without contacting a model provider or the public catalog.
+ await js(`(()=>{
+  const original=window.fetch;
+  window.fetch=async (url,init)=>{
+   if(url==='/api/garment-ai/models'){
+    const {format,kind,apiKey}=JSON.parse(init.body);
+    if(!apiKey)window.prematureDiscovery=true;
+    return Response.json({models:[format+'-'+kind,'other']});
+   }
+   if(url==='/api/garment-ai/metadata'){
+    const data=JSON.parse(init.body);
+    if('apiKey' in data)throw Error('unexpected key');
+    return Response.json({state:'fresh',updatedAt:Date.now(),info:data.model==='other'?null:
+     {name:data.model,provider:'demo',limit:{context:8192},modalities:{input:['image'],output:['text']}}});
+   }
+   return original(url,init);
+  };
+ })()`);
+ await click('[data-garment-ai] summary');
+ await wait('!!document.querySelector("[data-ai-kind=vision]:not([hidden])")');
+ for(const [kind,format] of [['vision','responses'],['image','gemini']]){
+  const selector=`[data-ai-kind=${kind}]`,form=`document.querySelector('${selector}')`;
+  await fill(selector+' [name=baseURL]','https://example.test/v1');
+  await fill(selector+' [name=format]',format);
+  await js(`${form}.elements.format.dispatchEvent(new Event('change'))`);
+  await wait(`${form}.querySelector('[data-model-status]').textContent.includes('填好密钥')`);
+  assert(!await js('window.prematureDiscovery'));
+  await fill(selector+' [name=apiKey]','demo-key');
+  await js(`${form}.elements.apiKey.dispatchEvent(new Event('change'))`);
+  await wait(`${form}.elements.available.options.length===3`);
+  await js(`${form}.elements.available.selectedIndex=1;${form}.elements.available.dispatchEvent(new Event('change'))`);
+  await wait(`${form}.querySelector('[data-model-info]').textContent.includes('tokens')`);
+  assert.equal(await js(`${form}.elements.model.value`),format+'-'+kind);
+  assert.equal(await js(`${form}.textContent.includes('请核对能力')`),kind==='image');
+  await js(`${form}.elements.model.value='other';${form}.elements.model.dispatchEvent(new Event('input'))`);
+  await wait(`${form}.textContent.includes('未找到明确匹配')`);
+ }
 
  const installRequests=requests.length;
  await c('Page.navigate',{url:familyOrigin+homeManifest.start_url});

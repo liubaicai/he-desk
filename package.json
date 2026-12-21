@@ -11,7 +11,7 @@
     "start": "node app/server.mjs",
     "test": "npm run test:api && npm run test:mobile",
     "test:mobile": "node test/mobile-smoke.mjs",
-    "test:api": "node --test test/smoke.mjs test/garment-ai-settings.mjs test/garment-process.mjs test/cdn-pack.mjs test/cdn.mjs",
+    "test:api": "node --test test/smoke.mjs test/garment-ai-settings.mjs test/garment-intake.mjs test/garment-publish.mjs test/garment-model-catalog.mjs test/garment-process.mjs test/cdn-pack.mjs test/cdn.mjs",
     "export:cdn": "node app/cdn-pack.mjs",
     "test:texture": "node --test test/garment-texture.mjs",
     "setup:garment-ai": "sh scripts/garment-ai/setup.sh",

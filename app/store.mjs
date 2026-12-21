@@ -597,9 +597,13 @@ export async function garmentIntakeReceipt(attempt,active,{readback=false,signal
  if(!response.ok)throw Object.assign(Error(data?.error||'未能核对衣物入库状态'),{status:response.status});
  const row=readback?data?.garment:data;
  if(readback&&row===null)return null;
- if(!row||row.deleted||row.archived||row._rev!==1||row.id!==attempt.id||
-    !Object.keys(attempt.payload).every(k=>k==='_rev'||Object.hasOwn(row,k)&&JSON.stringify(row[k])===JSON.stringify(attempt.payload[k])))
-  throw Error('这条衣物无法确认为本次入库，可能已变化。');
+  const preview=attempt.payload.previewJob;
+  const replaced=new Set(['previewJob','previewDraftRev','previewTemplate','photo','back','label',...(!attempt.payload.category?['category']:[])]);
+  if(!row||row.deleted||row.archived||row._rev!==1||row.id!==attempt.id||
+     preview&&(row.modelVersion?.id!==preview||!row.modelVersion.available||attempt.payload.previewTemplate&&row.modelVersion.template!==attempt.payload.previewTemplate||!row.photo||!row.back||row.label)||
+     !Object.keys(attempt.payload).every(k=>k==='_rev'||preview&&replaced.has(k)||Object.hasOwn(row,k)&&JSON.stringify(row[k])===JSON.stringify(attempt.payload[k])))
+   throw Error('这条衣物无法确认为本次入库，可能已变化。');
+  if(preview)current.drafts=(current.drafts||[]).filter(x=>x.id!==row.id);
  current.garments=[row,...(prior||[]).filter(x=>x.id!==row.id)];
  return row;
 }

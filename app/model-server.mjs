@@ -4,6 +4,7 @@ import {baseRevision,baseHash,getTemplate,isColor,templateSpec,supportsGarmentBa
 const fault=(code,message)=>Object.assign(Error(message),{code});
 
 export function modelAPI(db,{family,get,media,ai}){
+ db.exec(`CREATE TABLE IF NOT EXISTS garment_previews(scope TEXT,id TEXT,front BLOB,back BLOB,details TEXT,PRIMARY KEY(scope,id))`);
  db.exec(`CREATE TABLE IF NOT EXISTS wardrobe_textures(scope TEXT NOT NULL,garment TEXT NOT NULL,version TEXT NOT NULL,
    photo TEXT NOT NULL,reverse TEXT NOT NULL,front BLOB NOT NULL,back BLOB NOT NULL,details TEXT NOT NULL,PRIMARY KEY(scope,garment,version));
   CREATE TRIGGER IF NOT EXISTS remove_derived_texture AFTER DELETE ON media BEGIN
@@ -38,6 +39,11 @@ export function modelAPI(db,{family,get,media,ai}){
   const result=await processGarment(input);
   if(!result||!input.active())return;
   const {template,color,front,back,details}=result;
+  if(input.job.kind==='drafts'){
+   const preview={id:v,template,color,base:baseRevision,texture:true,...details,category:getTemplate(template).category,available:true};
+   q('INSERT OR REPLACE INTO garment_previews VALUES (?,?,?,?,?)').run(s,v,front,back,JSON.stringify(preview));
+   return preview;
+  }
   const key=createHash('sha256').update('texture:'+v).digest('hex');
   const tag='v'+(versions(s,id).length+1);
   db.exec('BEGIN IMMEDIATE');
@@ -47,6 +53,49 @@ export function modelAPI(db,{family,get,media,ai}){
    media.finishAI(s,v,'needs_review',`${tag} · ${getTemplate(template).label} · 已生成正背贴图，请预览并确认启用。`);
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ function review(s,id,v,user,admin){
+  const job=media.reviewJob(s,v);
+  return job?.kind==='drafts'&&job.target===id&&(admin||job.creator===user)?job:null;
+ }
+ // Called inside the intake transaction. Preserve alpha in both media variants and
+ // pin the approved version to the replacements before retiring the draft sources.
+ function publish(s,g,draft,user,admin,created){
+  const {id,previewJob:v,previewDraftRev}=g;
+  if(draft?.kind!=='garments'||draft.archived||draft.deleted||previewDraftRev!==(draft._rev||1)||g.archived||g.deleted)
+   throw fault(409,'草稿已变更，请重新打开并核对后入库。');
+  const job=review(s,id,v,user,admin);
+  if(!job)throw fault(409,'这份预览已失效或无权验收，请重新核对任务。');
+  const pins=JSON.parse(job.pins);
+  for(const slot of ['photo','back','label']){
+   const pin=pins.find(p=>p.slot===slot),url=pin?`/api/media/${pin.id}/preview`:'';
+   if(slot==='photo'&&!pin||(g[slot]??'')!==url||(draft[slot]??'')!==url)
+    throw fault(409,'照片已变化，请重新生成衣物预览。');
+  }
+  const row=q('SELECT * FROM garment_previews WHERE scope=? AND id=?').get(s,v);
+  const preview=row&&JSON.parse(row.details);
+  if(!preview||preview.id!==v||!preview.available||!preview.texture||preview.base!==baseRevision||!isColor(preview.color)||!getTemplate(preview.template)||!row.front?.length||!row.back?.length)
+   throw fault(409,'衣物预览不完整，请重新生成。');
+  const category=getTemplate(preview.template).category;
+  if(g.category==null||g.category==='')g.category=category;
+   const template=g.previewTemplate??(g.category===category?preview.template:Object.keys(templateSpec).find(t=>templateSpec[t].category===g.category));
+   if(g.previewTemplate!=null&&getTemplate(template)?.category!==g.category)throw fault(409,'版型与类别不匹配，请重新核对。');
+   delete g.previewTemplate;
+  if(!template)throw fault(409,'所选类别暂无适配的 3D 版型，请修改类别后重试，草稿已保留。');
+  delete g.previewJob;delete g.previewDraftRev;delete g.label;delete g.modelVersion;
+  const replacements=['photo','back'].map(slot=>{
+   const bytes=slot==='photo'?row.front:row.back;
+   const key=randomUUID(),sha=createHash('sha256').update(bytes).digest('hex');
+   q('INSERT INTO media VALUES (?,?,?,?,?,?,?,?)').run(s,key,user,'image/png',bytes,bytes,sha,created);
+   g[slot]=`/api/media/${key}/preview`;
+   return {slot,id:key,sha};
+  });
+  const key=createHash('sha256').update('texture:'+v).digest('hex');
+  const {fit,warnings,enhanced,inferBack}=preview;
+  q('INSERT INTO wardrobe_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(s,id,v,'v1',template,preview.color,baseRevision,JSON.stringify(replacements),key,'approved',created);
+  q('INSERT INTO wardrobe_textures VALUES (?,?,?,?,?,?,?,?)').run(s,id,v,replacements[0].id,replacements[1].id,row.front,row.back,JSON.stringify({fit,category:g.category,warnings,enhanced,inferBack}));
+  q('INSERT INTO wardrobe_active VALUES (?,?,?)').run(s,id,v);
+  return pins;
  }
  function project(scope,g){
   // Strip client-supplied projections. Only the version pointer may control active rendering.
@@ -61,7 +110,7 @@ export function modelAPI(db,{family,get,media,ai}){
   const u=family.session(req);
   if(!u)throw fault(401,'请先登录');
   if(!family.local&&!u.home)throw fault(403,'请先建立或加入小屋');
-  return {scope:u.home?u.home+':':'',user:u.id,write:['admin','editor'].includes(u.role)};
+  return {scope:u.home?u.home+':':'',user:u.id,write:['admin','editor'].includes(u.role),admin:u.role==='admin'};
  }
  async function handle(p,req,res,body,json){
   if(!p.startsWith('/api/models'))return false;
@@ -70,15 +119,21 @@ export function modelAPI(db,{family,get,media,ai}){
   const a=context(req),s=a.scope;
   const response=x=>{json(res,200,x);return true;};
   let g=garment(s,id);
-  if(!g||g.archived||g.deleted)throw fault(404,'请先保存或恢复这件衣物');
   if(textureId&&['GET','HEAD'].includes(req.method)){
+   if(req.headers['sec-fetch-site']==='cross-site')throw fault(404,'纹理不可用');
    const v=version(s,id,textureId);
-   if(req.headers['sec-fetch-site']==='cross-site'||!v||!a.write&&v.status!=='approved'||compat(s,g,v))throw fault(404,'纹理不可用');
-   const bytes=q(`SELECT ${side} AS bytes FROM wardrobe_textures WHERE scope=? AND garment=? AND version=?`).get(s,id,textureId)?.bytes;
+   let bytes;
+   if(v){
+    if(!a.write&&v.status!=='approved'||compat(s,g,v))throw fault(404,'纹理不可用');
+    bytes=q(`SELECT ${side} AS bytes FROM wardrobe_textures WHERE scope=? AND garment=? AND version=?`).get(s,id,textureId)?.bytes;
+   }else if(a.write&&review(s,id,textureId,a.user,a.admin)){
+    bytes=q(`SELECT ${side} AS bytes FROM garment_previews WHERE scope=? AND id=?`).get(s,textureId)?.bytes;
+   }
    if(!bytes)throw fault(404,'未找到衣物纹理');
    res.writeHead(200,{'Content-Type':'image/png','Content-Length':bytes.length,'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
    res.end(req.method==='HEAD'?undefined:bytes);return true;
   }
+  if(!g||g.archived||g.deleted)throw fault(404,'请先保存或恢复这件衣物');
   if(req.method==='GET'&&!action){
    const current=active(s,id),rows=versions(s,id);
    return response({active:current,base:baseRevision,hash:baseHash,canWrite:a.write,enhancement:{...ai.enabled(s),revision:ai.revision(s)},
@@ -125,5 +180,5 @@ export function modelAPI(db,{family,get,media,ai}){
   }catch(e){db.exec('ROLLBACK');throw e;}
   return response({active:v.id});
  }
- return {handle,project,generate,clear(s,id){q('DELETE FROM wardrobe_textures WHERE scope=? AND garment=?').run(s,id);q('DELETE FROM wardrobe_active WHERE scope=? AND garment=?').run(s,id);q('DELETE FROM wardrobe_versions WHERE scope=? AND garment=?').run(s,id);}};
+ return {handle,project,generate,publish,clear(s,id){q('DELETE FROM wardrobe_textures WHERE scope=? AND garment=?').run(s,id);q('DELETE FROM wardrobe_active WHERE scope=? AND garment=?').run(s,id);q('DELETE FROM wardrobe_versions WHERE scope=? AND garment=?').run(s,id);}};
 }

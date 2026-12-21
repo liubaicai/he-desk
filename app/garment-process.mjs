@@ -26,21 +26,41 @@ function infer(input,signal){
   worker.stdin.end(JSON.stringify(input));
  });
 }
-export async function processGarment({read,garment,signal,active,enhance,progress}){
+// Never publish the duplicate input used by the two-view local classifier as a back print.
+export async function withPlainBack(result){
+ if(!isColor(result.color)||typeof result.front!=='string'||result.front.length>4*1024*1024)throw Error();
+ const image=sharp(Buffer.from(result.front,'base64'),{limitInputPixels:2048**2});
+ const {format,width,height,hasAlpha,pages}=await image.metadata();
+ if(format!=='png'||!hasAlpha||pages>1||width>2048||height>2048)throw Error();
+ const alpha=await image.extractChannel('alpha').raw().toBuffer();
+ const rgb=Buffer.from(result.color.slice(1),'hex'),pixels=Buffer.alloc(width*height*4);
+ for(let i=0;i<alpha.length;i++)if(alpha[i]){
+  pixels[i*4]=rgb[0];pixels[i*4+1]=rgb[1];pixels[i*4+2]=rgb[2];pixels[i*4+3]=alpha[i];
+ }
+ const back=await sharp(pixels,{raw:{width,height,channels:4}}).png().toBuffer();
+ return {...result,back:back.toString('base64'),inferBack:true,
+  warnings:[...result.warnings,'仅有正面照片，背面为推测，图案和细节可能不准确。请核对或补拍背面。']};
+}
+export async function processGarment({read,garment,signal,active,enhance,progress,inferBack=false,selectedTemplate}){
  const compatible=templates.filter(t=>t.category===garment.category);
  if(!compatible.length)throw issue('该类别暂时没有适配的 3D 版型，可继续用二维试穿。');
- const front=await normalized(read('photo')),back=await normalized(read('back'));
+ const front=await normalized(read('photo')),back=inferBack?front:await normalized(read('back'));
  if(!active())return;
  progress('正在本地抠图、识别版型并提取正背纹理');
  let result=await infer({front,back,category:garment.category,name:garment.name,templates},signal);
  if(!active())return;
+ if(inferBack)result=await withPlainBack(result);
  if(enhance&&!result.safeToEnhance)result.warnings.push('背景分离不可靠，已跳过外部增强。');
  else if(enhance){
   progress('正在使用已开启的外部模型增强衣物贴图或识别结果');
   try{result=await enhance(result,compatible);}catch{result.warnings.push('外部增强不可用，已保留本地结果。');}
  }
  if(!active())return;
- const {color,template,fit,category,warnings,enhanced=[]}=result;
+  if(compatible.some(t=>t.id===selectedTemplate)){
+   result.template=selectedTemplate;
+   result.enhanced=[...new Set(['vision',...result.enhanced||[]])];
+  }
+  const {color,template,fit,category,warnings,enhanced=[]}=result;
  if(!compatible.some(t=>t.id===template)||!isColor(color)||![fit?.width,fit?.length].every(x=>Number.isFinite(x)&&x>=.9&&x<=1.1))throw issue('未能匹配当前类别，请核对衣物类别或手动配置模板。');
  const texture=async value=>{
   const bytes=Buffer.from(value,'base64');
@@ -48,5 +68,5 @@ export async function processGarment({read,garment,signal,active,enhance,progres
   if(format!=='png'||!hasAlpha||bytes.length>4*1024*1024)throw issue('纹理无效，请重试。');
   return bytes;
  };
- return {color,template,front:await texture(result.front),back:await texture(result.back),details:{fit,category,warnings,enhanced}};
+ return {color,template,front:await texture(result.front),back:await texture(result.back),details:{fit,category,warnings,enhanced,...(inferBack?{inferBack:true}:{})}};
 }

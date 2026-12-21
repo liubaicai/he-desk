@@ -31,7 +31,14 @@ async function exercise(model){
   ctx.clearRect(32,0,20,128);
   return new Promise(resolve=>canvas.toBlob(resolve));
  };
- const front=await png('#ff0000'),back=await png('#0000ff');
+  const front=await png('#ff0000'),back=await png('#0000ff');
+  const coat=async color=>{
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+   const ctx=canvas.getContext('2d');ctx.fillStyle=color;
+   ctx.fillRect(37,4,54,120);ctx.fillRect(2,20,124,30);
+   return new Promise(resolve=>canvas.toBlob(resolve));
+  };
+  const coatFront=await coat('#ff0000'),coatBack=await coat('#0000ff');
  const bitmaps=[],decode=window.createImageBitmap.bind(window);
  window.createImageBitmap=async(...args)=>{
   const image=await decode(...args);
@@ -43,6 +50,7 @@ async function exercise(model){
   urls.push(url);
   if(options.redirect!=='error'||options.mode!=='same-origin')throw Error('unsafe request');
   if(url.endsWith('missing/back'))return new Response(null,{status:404});
+  if(url.includes('/coat/'))return new Response(url.endsWith('front')?coatFront:coatBack);
   return new Response(url.endsWith('front')!==url.includes('/swapped/')?front:back);
  };
  model.fit={width:1.1,length:1.1};
@@ -77,6 +85,14 @@ async function exercise(model){
   await stage.change([{...model,template}]);
   const a=sample(0),b=sample(180);
   if(errors.length||!a.red||!b.blue)throw Error('missing projection on '+template+JSON.stringify({a,b,first,reverse,errors:errors.slice(0,2)}));
+ }
+ // The flat sleeves stop high above the hem. A bounding-box projection
+ // would show the green fallback fabric around the arms and lower torso.
+ for(const template of ['puffer','long-sleeve','short-sleeve','cardigan']){
+  await stage.change([{...model,template,version:'coat'}]);
+  const a=sample(0),b=sample(180);
+  if(!a.red||!b.blue||[a,b].some(s=>s.left+s.right>s.area*.015)||errors.length)
+   throw Error('exposed base fabric '+template+JSON.stringify({a,b,errors:errors.slice(0,2)}));
  }
  const stale=stage.change([model]);
  await stage.change([{...model,version:'last',texture:false}]);await stale;

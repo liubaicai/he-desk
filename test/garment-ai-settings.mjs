@@ -23,20 +23,21 @@ function setup(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  const family={local:false,session:req=>req.user};
  const ai=garmentAI(db,{family});
- async function settings(data,user=admin,body=()=>data){
+ async function settings(data,user=admin,body=()=>data,route=path){
   let result;
   const req={user,method:data?'POST':'GET',headers:{'content-type':'application/json'}};
-  assert.equal(await ai.handle(path,req,null,body,(_,code,x)=>{assert.equal(code,200);result=x;}),true);
+  assert.equal(await ai.handle(route,req,null,body,(_,code,x)=>{assert.equal(code,200);result=x;}),true);
   return result;
  }
- return {settings,ai,family,db};
+ const query=(route,data,user,body)=>settings(data,user,body,'/api/garment-ai/'+route);
+ return {settings,ai,family,db,query};
 }
 async function mock(t,respond){
  const calls=[];
  const server=createServer(async(req,res)=>{
   const chunks=[];
   for await(const chunk of req)chunks.push(chunk);
-  const call={path:req.url,headers:req.headers,body:Buffer.concat(chunks)};
+  const call={path:req.url,method:req.method,headers:req.headers,body:Buffer.concat(chunks)};
   calls.push(call);
   res.setHeader('content-type','application/json');
   const data=await respond(call,res,calls.length);
@@ -75,6 +76,84 @@ test('local default, admin checks, household isolation, persistence and key chan
  assert.deepEqual(ai.enabled(''),{vision:false,image:true});
 });
 
+test('intake is independent of model enhancement, defaults on for existing vision settings and stays scoped',async t=>{
+ const {settings,ai,db,family}=setup(t);
+ assert.equal((await settings()).vision.intake,true);
+ assert.equal(ai.intake('A:'),false);
+ db.prepare('INSERT INTO garment_ai_settings VALUES (?,?)').run('A:',JSON.stringify({vision:opts}));
+ assert.equal(ai.intake('A:'),true);
+ assert.equal(ai.intake('B:'),false);
+ const original=ai.revision('A:');
+ for(const intake of [null,'false',1])await assert.rejects(settings({vision:{intake}}),{code:400});
+ assert.equal(ai.revision('A:'),original);
+ assert.equal((await settings({vision:{intake:false}})).vision.intake,false);
+ assert.deepEqual(ai.enabled('A:'),{vision:true,image:false});
+ assert.equal((await settings({vision:{apiKey:''}})).vision.intake,false);
+ assert.equal(garmentAI(db,{family}).intake('A:'),false);
+ await settings({vision:{enabled:false,intake:true}});assert.equal(ai.intake('A:'),false);
+});
+
+test('all four vision protocols send only recompressed JPEG previews in slot order and return editor fields',async t=>{
+ const {settings,ai}=setup(t);
+ const expected={name:'蓝色短袖',category:'上装',color:'蓝色',season:'夏季',weight:'薄',pattern:'条纹',material:'棉',size:'90 cm',notes:'品牌：示例，轻柔洗涤'};
+ const text='```json\n'+JSON.stringify({...expected,name:' 蓝色短袖 ',fit:'合身',cost:500,care:'待洗'})+'\n```';
+ const {baseURL,calls}=await mock(t,call=>{
+  if(call.path.endsWith('/messages'))return {content:[{type:'text',text}]};
+  if(call.path.endsWith('/responses'))return {output:[{content:[{type:'output_text',text}]}]};
+  if(call.path.endsWith(':generateContent'))return {candidates:[{content:{parts:[{text}]}}]};
+  return {choices:[{message:{content:text}}]};
+ });
+ const jpeg=width=>sharp({create:{width,height:12,channels:3,background:'blue'}}).jpeg().withMetadata().toBuffer();
+ const photos={label:await jpeg(70),back:await jpeg(60),photo:await jpeg(50),other:png};
+ for(const format of ['openai','responses','anthropic','gemini']){
+  await settings({vision:{...opts,format,baseURL},image:{...opts,baseURL}});
+  assert.deepEqual(await ai.recognize('A:',photos),expected);
+  const call=calls.at(-1),body=JSON.parse(call.body);
+  const content=body.contents?.[0].parts??body.messages?.[0].content??body.input[0].content;
+  assert.match(content[0].text,/正面、背面、标签/);assert.equal(content.length,4);
+  for(const [i,part] of content.slice(1).entries()){
+   const image=part.inlineData??part.source,url=part.image_url?.url??part.image_url;
+   if(image)assert.equal(image.mimeType??image.media_type,'image/jpeg');else assert.match(url,/^data:image\/jpeg;base64,/);
+   const meta=await sharp(Buffer.from(image?.data??url.split(',')[1],'base64')).metadata();
+   assert.equal(meta.width,50+i*10);assert.equal(meta.exif,undefined);assert.equal(meta.icc,undefined);
+  }
+ }
+ assert.deepEqual(calls.map(x=>x.path),['/v1/chat/completions','/v1/responses','/v1/messages','/v1/models/model:generateContent']);
+});
+
+test('one intake call selects the shape across category boundaries and rejects invented templates',async t=>{
+ const {settings,ai}=setup(t);
+ let template='cardigan';
+ const {baseURL,calls}=await mock(t,()=>({choices:[{message:{content:JSON.stringify({name:'立领外套',category:'外套',template})}}]}));
+ await settings({vision:{...opts,baseURL}});
+ const photo=await sharp(png).jpeg().toBuffer();
+ const run=()=>ai.recognize('A:',{photo},{build:true});
+ assert.deepEqual(await run(),{name:'立领外套',category:'上装',template});
+ assert.equal(calls.length,1);assert.match(calls[0].body.toString(),/cardigan/);assert.match(calls[0].body.toString(),/puffer/);
+ template='puffer';assert.equal((await run()).template,template);
+ for(template of ['trousers','constructor','fake'])assert.equal((await run()).template,undefined);
+});
+
+test('intake rejects missing consent, stale results, private errors and unreliable fields',async t=>{
+ const {settings,ai}=setup(t);
+ const photo=await sharp(png).jpeg().toBuffer();
+ let active=true;
+ const {baseURL,calls}=await mock(t,async(call,res,n)=>{
+  if(n===2)active=false;
+  if(n===3)await settings({vision:{intake:false}});
+  const content=n===4?'private credential':n===5?'{}':JSON.stringify({name:'蓝色短袖',size:'90',material:'棉',notes:'示例品牌',category:'上衣',season:'夏天',weight:'较厚',pattern:'x'.repeat(81),color:'电话 13800000000'});
+  return {choices:[{message:{content}}]};
+ });
+ const reject=(photos={photo},options={})=>assert.rejects(ai.recognize('A:',photos,options),{message:'未能识别衣物信息，请手动确认或稍后重试。'});
+ await settings({vision:{...opts,baseURL,intake:false}});await reject();
+ await settings({vision:{intake:true}});
+ await reject({});await reject({photo:png});await reject({photo},{revision:'0'});await reject({photo},{active:()=>false});
+ assert.equal(calls.length,0);
+ assert.deepEqual(await ai.recognize('A:',{photo}),{name:'蓝色短袖'});
+ await reject({photo},{active:()=>active});await reject();assert.equal(ai.intake('A:'),false);
+ await settings({vision:{intake:true}});await reject();await reject();assert.equal(calls.length,5);
+});
+
 test('invalid settings cannot partially overwrite either service',async t=>{
  const {settings,ai}=setup(t);
  for(const baseURL of ['data:foo','https://key@host','https://host/v1?key=x','http://10.example.org','http://169.254.169.254','https://a#x','http://']){
@@ -100,7 +179,10 @@ test('only sanitized cutouts reach the two OpenAI endpoints, output retains exac
  const image=Buffer.from(content[1].image_url.url.split(',')[1],'base64');
  assert.equal((await sharp(image).metadata()).exif,undefined);
  assert.deepEqual([...(await sharp(image).raw().toBuffer()).subarray(0,4)],[0,0,0,0]);
+ assert.ok(calls.some(c=>c.body.includes('正面，正视图')));
+ assert.ok(calls.some(c=>c.body.includes('背面，后视图')));
  for(const call of calls.slice(1)){
+  assert.ok(call.body.includes('字形、方向、数量、大小及相对位置'));
   assert.equal(call.headers.authorization,'Bearer other-key');
   assert.ok(call.body.includes(image));
   assert.ok(call.body.includes('name="image"'));
@@ -159,4 +241,148 @@ test('opaque, stale and cancelled tasks never trigger new sends',async t=>{
  assert.equal(calls.length,1);
  await ai.enhance('A:',local,templates);
  assert.equal(calls.length,2);
+});
+
+test('legacy records retain OpenAI, format changes are validated per kind',async t=>{
+ const {db,settings}=setup(t);
+ db.prepare('INSERT INTO garment_ai_settings VALUES (?,?)').run('A:',JSON.stringify({vision:opts,image:opts}));
+ const saved=await settings();
+ assert.equal(saved.vision.format,'openai');assert.equal(saved.image.format,'openai');
+ for(const format of ['anthropic','responses','unknown',null])await assert.rejects(settings({image:{format}}),{code:400});
+ for(const model of ['../bad','bad?token','models/','/foo'])await assert.rejects(settings({vision:{format:'gemini',model}}),{code:400});
+ assert.deepEqual(await settings(),saved);
+});
+
+test('model discovery uses only matching credentials, paginates and never changes settings',async t=>{
+ const {settings,query,ai}=setup(t);
+ const {baseURL,calls}=await mock(t,c=>{
+  if(c.headers['x-goog-api-key'])return c.path.endsWith('?pageToken=p')?{models:[{name:'models/m2'}]}:{models:[{name:'models/m1'}],nextPageToken:'p'};
+  if(c.headers['x-api-key'])return c.path.endsWith('?after_id=m1')?{data:[{id:'m2'}]}:{data:[{id:'m1'}],has_more:true,last_id:'m1'};
+  return {data:[{id:'m1'},{id:'credential'},{id:'m1'},null,{id:'\n'},{id:'m2'}]};
+ });
+ const saved=await settings({vision:{...opts,baseURL}}),revision=ai.revision('A:');
+ const input={kind:'vision',actor:saved.actor,baseURL,format:'openai',apiKey:'',clearKey:false};
+ for(const format of ['openai','responses','anthropic','gemini'])assert.deepEqual(await query('models',{...input,format}),{models:['m1','m2']});
+ assert.deepEqual(calls.map(c=>c.path),['/v1/models','/v1/models','/v1/models','/v1/models?after_id=m1','/v1/models','/v1/models?pageToken=p']);
+ for(const c of calls){assert.equal(c.method,'GET');assert.equal(c.body.length,0);}
+ assert.equal(calls[0].headers.authorization,'Bearer credential');assert.equal(calls[1].headers.authorization,'Bearer credential');
+ assert.equal(calls[2].headers['x-api-key'],'credential');assert.equal(calls[2].headers['anthropic-version'],'2023-06-01');
+ assert.equal(calls[4].headers['x-goog-api-key'],'credential');assert.equal(calls[4].headers.authorization,undefined);
+ for(const patch of [{baseURL:baseURL+'beta'},{clearKey:true},{kind:'image'}]){
+  await query('models',{...input,...patch});assert.equal(calls.at(-1).headers.authorization,undefined);
+ }
+ await query('models',{...input,apiKey:'temporary'});assert.equal(calls.at(-1).headers.authorization,'Bearer temporary');
+ assert.equal(ai.revision('A:'),revision);assert.deepEqual(await settings(),saved);
+});
+
+test('model and metadata routes recheck admin and actor, mask errors and keep catalog requests private',async t=>{
+ const {query,settings}=setup(t);
+ const {actor}=await settings();
+ let change;
+ const {baseURL}=await mock(t,(_,res)=>{change?.();res.writeHead(401);res.end('private failure credential');});
+ const data={actor,kind:'vision',format:'responses',baseURL,model:'model'};
+ for(const route of ['models','metadata']){
+  await assert.rejects(query(route,null),{code:405});
+  await assert.rejects(query(route,data,{...admin,role:'viewer'}),{code:403});
+  await assert.rejects(query(route,{...data,actor:undefined}),{code:403});
+  await assert.rejects(query(route,{...data,kind:'image'}),{code:400});
+  await assert.rejects(query(route,data,admin,req=>{req.user={...admin,home:'B'};return data;}),{code:403});
+ }
+ await assert.rejects(query('models',data),e=>e.code===422&&/401.*填写 API 密钥/.test(e.message)&&!/private|credential/.test(e.message));
+ await assert.rejects(query('models',{...data,apiKey:'credential'}),e=>e.code===422&&/401.*检查 API 密钥/.test(e.message)&&!/private|credential/.test(e.message));
+ const switchUser=req=>{change=()=>{req.user={...admin,home:'B'};};return data;};
+ await assert.rejects(query('models',data,admin,switchUser),{code:403});
+ let request;
+ t.mock.method(globalThis,'fetch',async(...args)=>{request=args;change();throw Error('private failure');});
+ await assert.rejects(query('metadata',data,admin,switchUser),{code:403});
+ assert.equal(request[0],'https://models.dev/api.json');assert.ok(!JSON.stringify(request).includes(baseURL));
+ assert.equal((await query('metadata',data)).state,'unavailable');
+});
+
+test('Responses, Anthropic and Gemini send sanitized inputs and parse native vision results',async t=>{
+ const {settings,ai}=setup(t);
+ const text=vision().choices[0].message.content;
+ const {baseURL,calls}=await mock(t,c=>c.path.endsWith('/responses')?{output:[{type:'reasoning'},{content:[{type:'output_text',text}]}]}:
+  c.path.endsWith('/messages')?{content:[{type:'text',text}]}:{candidates:[{content:{parts:[{thought:true,text:'ignore'},{text}]}}]});
+ for(const format of ['responses','anthropic','gemini']){
+  await settings({vision:{...opts,format,baseURL:format==='gemini'?baseURL+'beta':baseURL}});
+  const out=await ai.enhance('A:',local,templates);
+  assert.deepEqual(out.enhanced,['vision']);assert.equal(out.color,'#abc123');assert.equal(out.template,'shirt');
+ }
+ assert.deepEqual(calls.map(c=>c.path),['/v1/responses','/v1/messages','/v1beta/models/model:generateContent']);
+ const [r,a,g]=calls.map(c=>JSON.parse(c.body));
+ assert.equal(r.store,false);assert.equal(r.input[0].content[1].type,'input_image');
+ assert.equal(a.messages[0].content[1].source.media_type,'image/png');assert.ok(a.max_tokens);
+ assert.equal(g.contents[0].parts.length,3);
+ const data=g.contents[0].parts[1].inlineData.data;
+ assert.equal(data,a.messages[0].content[1].source.data);assert.equal(r.input[0].content[1].image_url,'data:image/png;base64,'+data);
+ assert.equal((await sharp(Buffer.from(data,'base64')).metadata()).exif,undefined);
+ for(const c of calls)assert.ok(!c.body.includes(local.private));
+});
+
+test('Gemini image editing preserves local mask and falls back as a pair on MIME mismatch',async t=>{
+ const {settings,ai}=setup(t);
+ const {baseURL,calls}=await mock(t,(_,res,n)=>({candidates:[{content:{parts:[{text:'image'},{inlineData:{mimeType:n===4?'image/jpeg':'image/png',data:edit.data[0].b64_json}}]}}]}));
+ await settings({image:{...opts,format:'gemini',baseURL,model:'models/test-1'}});
+ const out=await ai.enhance('A:',local,templates);
+ assert.deepEqual(out.enhanced,['image']);
+ for(const c of calls){
+  assert.equal(c.path,'/v1/models/test-1:generateContent');assert.equal(c.headers['x-goog-api-key'],'credential');
+  assert.deepEqual(JSON.parse(c.body).generationConfig.responseModalities,['TEXT','IMAGE']);
+ }
+ assert.deepEqual([...await sharp(Buffer.from(out.front,'base64')).raw().toBuffer()],[0,0,0,0,255,0,0,128,255,0,0,255,0,0,0,0]);
+ const failed=await ai.enhance('A:',local,templates);
+ assert.deepEqual(failed.enhanced,[]);assert.equal(failed.front,local.front);assert.equal(failed.back,local.back);
+});
+
+test('one photo uses the sanitized front for both edits, no synthetic reference in classification',async t=>{
+ const {settings,ai}=setup(t);
+ const webp=(await sharp(edited).negate().webp().toBuffer()).toString('base64');
+ const {baseURL,calls}=await mock(t,c=>c.path.endsWith('completions')?vision():
+  c.body.includes('推测同一件衣物的背面')?{data:[{url:'data:image/webp;base64,'+webp}]}:edit);
+ await settings({vision:{...opts,baseURL},image:{...opts,baseURL}});
+ const result={...local,back:undefined};
+ const out=await ai.enhance('A:',result,templates,{inferBack:true});
+ assert.deepEqual(out.enhanced,['vision','image']);assert.ok(out.inferBack);
+ assert.match(out.warnings.join(''),/背面为推测/);assert.notEqual(out.front,out.back);
+ const content=JSON.parse(calls[0].body).messages[0].content;assert.equal(content.length,2);
+ const front=Buffer.from(content[1].image_url.url.split(',')[1],'base64');
+ for(const call of calls.slice(1))assert.ok(call.body.includes(front));
+ assert.ok(calls.some(c=>c.body.includes('不得复制或镜像正面局部印花')));
+ const data=await sharp(Buffer.from(out.back,'base64')).raw().toBuffer();
+ assert.deepEqual([...data].filter((_,i)=>i%4===3),[0,128,255,0]);assert.ok(data[5]>220);
+ await ai.enhance('A:',{...result,safeToEnhance:false},templates,{inferBack:true});
+ await ai.enhance('A:',result,templates,{inferBack:true,active:()=>false});
+ assert.equal(calls.length,3);
+});
+
+test('one photo keeps a plain back locally, on failure and on mirrored or repeated output',async t=>{
+ const {settings,ai}=setup(t);
+ const image=await sharp(Buffer.from([0,0,0,0,255,0,0,255,0,0,255,255,0,0,0,0]),{raw:{width:4,height:1,channels:4}}).png().toBuffer();
+ const front=image.toString('base64'),mirrored=(await sharp(image).flop().png().toBuffer()).toString('base64');
+ let response;
+ const {baseURL}=await mock(t,c=>c.body.includes('推测同一件衣物的背面')?response:edit);
+ const run=()=>ai.enhance('A:',{...local,front,back:undefined},templates,{inferBack:true});
+ const plain=await run();
+ assert.deepEqual([...await sharp(Buffer.from(plain.back,'base64')).raw().toBuffer()],
+  [0,0,0,0,171,205,239,255,171,205,239,255,0,0,0,0]);
+ await settings({image:{...opts,baseURL}});
+ for(const b64_json of [mirrored,front,edit.data[0].b64_json]){
+  response={data:[{b64_json}]};const out=await run();assert.equal(out.back,plain.back);
+  assert.match(out.warnings.join(''),/重复了正面/);
+ }
+ response={data:[{url:'http://localhost/'}]};const failed=await run();
+ assert.equal(failed.back,plain.back);assert.equal(failed.front,front);assert.deepEqual(failed.enhanced,[]);
+});
+
+test('Gemini inline JPEG supports snake case, ignores thought images and rejects unsafe formats',async t=>{
+ const {settings,ai}=setup(t);
+ const jpeg=(await sharp(edited).jpeg().toBuffer()).toString('base64');
+ let data=jpeg;
+ const {baseURL}=await mock(t,()=>({candidates:[{content:{parts:[{thought:true,inlineData:{data:'bad'}},{inline_data:{mime_type:'image/jpeg',data}}]}}]}));
+ await settings({image:{...opts,format:'gemini',baseURL}});
+ const out=await ai.enhance('A:',local,templates);assert.deepEqual(out.enhanced,['image']);
+ const meta=await sharp(Buffer.from(out.front,'base64')).metadata();assert.equal(meta.format,'png');assert.ok(meta.hasAlpha);
+ data=Buffer.from('<svg/>').toString('base64');
+ assert.deepEqual((await ai.enhance('A:',local,templates)).enhanced,[]);
 });

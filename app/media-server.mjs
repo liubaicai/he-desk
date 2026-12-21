@@ -1,6 +1,8 @@
 import {isHEICContainer,photoExtensions} from './photo-container.mjs';
 import {mapRecordPhotos} from './record-media-fields.mjs';
+import {getTemplate} from './model-spec.mjs';
 import {createHash,randomUUID} from 'node:crypto';
+import sharp from 'sharp';
 
 const error=(code,message)=>Object.assign(Error(message),{code});
 const digest=b=>createHash('sha256').update(b).digest('hex');
@@ -20,6 +22,35 @@ const mimeOf=b=>{
  if(isHEICContainer(b))return 'image/heic';
  return '';
 };
+// Motion photos, depth maps and camera metadata can follow the still image.
+// Validate the still with a bounded decoder, but retain the entire private original.
+async function sourceMime(source){
+ const mime=mimeOf(source);
+ if(mime)return mime;
+ const jpeg=source[0]===255&&source[1]===216&&source[2]===255;
+ const webp=source.length>=20&&source.toString('ascii',0,4)==='RIFF'&&source.toString('ascii',8,12)==='WEBP';
+ if(!jpeg&&!webp)throw error(415,'无法识别原图，请选择 JPEG、PNG、WebP 或 HEIC 照片');
+ const size=webp?source.readUInt32LE(4)+8:source.length;
+ try{
+  if(size<20||size>source.length)throw Error();
+  const image=sharp(source.subarray(0,size),{limitInputPixels:128*1024*1024,failOn:'warning'});
+  await image.resize(1,1).raw().toBuffer();
+  return jpeg?'image/jpeg':'image/webp';
+ }catch{throw error(415,`${jpeg?'JPEG':'WebP'} 原图无法完整解码，请从相册导出静态照片后重试`);}
+}
+async function jpegPreview(bytes){
+ const mime=mimeOf(bytes);
+ if(mime==='image/jpeg')return bytes;
+ // Some browsers fall back to PNG when canvas JPEG encoding isn't available.
+ if(mime==='image/png'||mime==='image/webp'){
+  try{
+   const preview=await sharp(bytes,{limitInputPixels:4096**2,failOn:'warning'})
+    .resize(1080,1080,{fit:'inside',withoutEnlargement:true}).jpeg({quality:82}).toBuffer();
+   if(preview.length<=previewLimit)return preview;
+  }catch{/* Report the preview separately from the user's original. */}
+ }
+ throw error(415,'照片预览无法读取，请重新选择照片或更换浏览器');
+}
 async function packageBytes(req){
  const blocks=[];let n=0;
  for await(const x of req){n+=x.length;if(n>originLimit+previewLimit+4)throw error(413,'原图须小于 20 MB，预览须小于 2 MB');blocks.push(x);}
@@ -27,8 +58,8 @@ async function packageBytes(req){
  if(n<16)throw error(400,'图片数据不完整');
  const len=data.readUInt32BE(0);
  if(len<4||len>previewLimit||n<=4+len||n-4-len>originLimit)throw error(400,'无效的原图或预览大小');
- const preview=data.subarray(4,4+len),source=data.subarray(4+len),mime=mimeOf(source);
- if(!mime||mimeOf(preview)!=='image/jpeg')throw error(415,'支持 JPEG、PNG、WebP 或 HEIC 原图，以及 JPEG 预览');
+ const source=data.subarray(4+len),mime=await sourceMime(source);
+ const preview=await jpegPreview(data.subarray(4,4+len));
  return {preview,source,mime};
 }
 function photoReferences(kind,row,url,clear){
@@ -50,15 +81,28 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
     kind TEXT NOT NULL,target TEXT NOT NULL,fingerprint TEXT NOT NULL,base TEXT,pins TEXT NOT NULL,status TEXT NOT NULL,
     step TEXT NOT NULL,updated TEXT NOT NULL,PRIMARY KEY(scope,id));
   CREATE TABLE IF NOT EXISTS media_events (scope TEXT NOT NULL,job TEXT NOT NULL,status TEXT NOT NULL,step TEXT NOT NULL,at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS garment_intake (scope TEXT NOT NULL,id TEXT NOT NULL,revision TEXT NOT NULL,
+    suggestions TEXT,recognize INTEGER NOT NULL DEFAULT 1,build INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(scope,id));
+  CREATE TABLE IF NOT EXISTS garment_previews(scope TEXT,id TEXT,front BLOB,back BLOB,details TEXT,PRIMARY KEY(scope,id));
   CREATE INDEX IF NOT EXISTS media_job_fingerprint ON media_jobs(scope,fingerprint);
  `);
+ // Existing intake rows were recognition-only jobs.
+ const columns=db.prepare('PRAGMA table_info(garment_intake)').all().map(x=>x.name);
+ if(!columns.includes('recognize'))db.exec('ALTER TABLE garment_intake ADD COLUMN recognize INTEGER NOT NULL DEFAULT 1');
+ if(!columns.includes('build'))db.exec('ALTER TABLE garment_intake ADD COLUMN build INTEGER NOT NULL DEFAULT 0');
  const qs=new Map(),q=s=>{if(!qs.has(s))qs.set(s,db.prepare(s));return qs.get(s);};
  const stamp=()=>new Date().toISOString(),timers=new Map();
  const record=(scope,kind,id)=>JSON.parse(get.get(scope+kind,id)?.data||'null');
  const findJob=(scope,id)=>q('SELECT * FROM media_jobs WHERE scope=? AND id=?').get(scope,id);
+ const intake=j=>j.type==='photo-check'&&j.kind==='drafts'&&q('SELECT revision,suggestions,recognize,build FROM garment_intake WHERE scope=? AND id=?').get(j.scope,j.id);
+ const previewFor=(scope,id)=>q('SELECT details FROM garment_previews WHERE scope=? AND id=?').get(scope,id);
+ const garmentSlots=['photo','back','label'];
+ const checked='衣物照片已核对，本次未调用识图模型，请手动确认字段';
  const event=(scope,id,status,step,at)=>q('INSERT INTO media_events VALUES (?,?,?,?,?)').run(scope,id,status,step,at);
  function writeStatus(scope,id,status,step){
   const at=stamp();q('UPDATE media_jobs SET status=?,step=?,updated=? WHERE scope=? AND id=?').run(status,step,at,scope,id);
+  if(status==='cancelled')q('UPDATE garment_intake SET suggestions=NULL WHERE scope=? AND id=?').run(scope,id);
+  if(status==='cancelled'||status==='failed'||status==='succeeded')q('DELETE FROM garment_previews WHERE scope=? AND id=?').run(scope,id);
   event(scope,id,status,step,at);
  }
  const meta=(scope,id)=>q('SELECT id,creator,mime,length(original) AS bytes,length(preview) AS previewBytes,sha,created FROM media WHERE scope=? AND id=?').get(scope,id);
@@ -90,17 +134,23 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
  const addedDraftSource=(scope,job,target,pins)=>job.kind==='drafts'&&job.type==='photo-check'&&
   sourcePins(scope,target).some(({slot})=>!pins.some(pin=>pin.slot===slot));
  const publicJob=(j,account,detail=false)=>{
+  if(j.status==='needs_review'&&intake(j)?.build&&!reviewJob(j.scope,j.id))j=findJob(j.scope,j.id);
   const values=JSON.parse(j.pins), target=(detail||j.status==='succeeded')&&record(j.scope,j.kind,j.target);
   const front=values.find(x=>x.slot==='photo');
   const currentThumbnail=j.status!=='succeeded'||!!(front&&target&&!target.archived&&!target.deleted&&target.photo===assetURL(front.id));
   const draftKind=j.kind==='drafts'&&['garments','books'].includes(target?.kind)?target.kind:null;
   const targetAvailable=!!target&&!target.archived&&!target.deleted&&(j.kind==='garments'||!!draftKind);
+  const recognition=intake(j),inputsCurrent=detail&&j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j);
+  const preview=inputsCurrent&&recognition?.build&&j.status==='needs_review'&&previewFor(j.scope,j.id);
+  const display=step=>step.includes('自动识别未接入')&&record(j.scope,j.kind,j.target)?.kind==='garments'?checked:step;
   return {
-  id:j.id,type:j.type,kind:j.kind,target:j.target,status:j.status,step:j.step,updated:j.updated,
+  id:j.id,type:j.type,kind:j.kind,target:j.target,status:j.status,step:display(j.step),updated:j.updated,recognize:!!recognition?.recognize,build:!!recognition?.build,
+  ...(preview?.details?{model:JSON.parse(preview.details)}:{}),
+  ...(inputsCurrent&&recognition?.suggestions&&['needs_review','succeeded','failed'].includes(j.status)?{suggestions:JSON.parse(recognition.suggestions)}:{}),
   base:j.base,canManage:account.role==='admin'||account.role==='editor'&&account.actor===j.creator,
   ...(!currentThumbnail?{currentThumbnail:false}:{}),
-  ...(detail?{targetAvailable,...(targetAvailable&&draftKind?{draftKind,...(addedDraftSource(j.scope,j,target,values)?{addedDraftPhoto:true}:{})}:{}),inputsCurrent:j.status!=='cancelled'&&targetAvailable&&!validate(j.scope,j),
-    events:q('SELECT status,step,at FROM media_events WHERE scope=? AND job=? ORDER BY rowid DESC LIMIT 12').all(j.scope,j.id).reverse()}:{}),
+  ...(detail?{targetAvailable,...(targetAvailable&&draftKind?{draftKind,...(addedDraftSource(j.scope,j,target,values)?{addedDraftPhoto:true}:{})}:{}),inputsCurrent,
+    events:q('SELECT status,step,at FROM media_events WHERE scope=? AND job=? ORDER BY rowid DESC LIMIT 12').all(j.scope,j.id).reverse().map(e=>({...e,step:display(e.step)}))}:{}),
   pins:!detail||j.status==='cancelled'?[]:values.filter(x=>meta(j.scope,x.id)).map(({slot,id,sha})=>({slot,label:slots[slot],sha,preview:assetURL(id)}))
  };};
  const aiFingerprint=(scope,target,pins,value)=>digest(JSON.stringify(['garment-ai',target,baseRevision,pins,value.category,ai.revision(scope)]));
@@ -110,6 +160,8 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
   const value=record(scope,job.kind,job.target);
   if(!value||value.archived||value.deleted)return '关联记录不存在或已归档';
   const pins=JSON.parse(job.pins);
+  const recognition=intake(job);
+  if(recognition&&(value.kind!=='garments'||recognition.recognize&&!ai.intake(scope)||ai.revision(scope)!==recognition.revision))return '草稿或增强设置已变化，请重新提交';
   if(job.type==='garment-ai'&&['queued','running','failed'].includes(job.status)&&aiFingerprint(scope,job.target,pins,value)!==job.fingerprint)return '类别或增强设置已变化，请重新生成';
   for(const {slot,id,sha} of pins){
    if(value[slot]!==assetURL(id)||meta(scope,id)?.sha!==sha)return '源照片已替换或清理';
@@ -118,32 +170,95 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
    return '草稿新增了原图，请重新核对照片';
   return '';
  }
+ function reviewJob(scope,id){
+  const row=findJob(scope,id);
+  if(row?.status!=='needs_review'||!intake(row)?.build)return null;
+  const issue=validate(scope,row);
+  if(!issue&&previewFor(scope,id)?.details)return row;
+  writeStatus(scope,id,'cancelled',issue||'预览已失效，请重新生成');
+  return null;
+ }
+ function finishIntake(scope,id){
+  const row=findJob(scope,id);
+  if(row?.status!=='needs_review'||!intake(row)?.build)throw error(409,'预览已失效，请重新生成');
+  writeStatus(scope,id,'succeeded','已核对贴图并完成衣物入库');
+  q('UPDATE garment_intake SET suggestions=NULL WHERE scope=? AND id=?').run(scope,id);
+ }
+ function releaseSources(scope,pins,jobId){
+  const other=activeCleanupJobs(scope).filter(j=>j.id!==jobId);
+  const remove=q('DELETE FROM media WHERE scope=? AND id=? AND sha=?');
+  for(const pin of pins){
+   if(!garmentSlots.includes(pin.slot)||cleanupJobsFor(other,pin.id).length||references(scope,assetURL(pin.id)).length)continue;
+   remove.run(scope,pin.id,pin.sha);
+  }
+ }
  // Keep the queue in SQLite. Only one CPU worker can hold original images at a time.
  let closed=false,working=null;
  async function drain(){
   if(closed||working)return;
-  const job=q("SELECT * FROM media_jobs WHERE type='garment-ai' AND status='queued' ORDER BY rowid LIMIT 1").get();
+  const job=q(`SELECT j.* FROM media_jobs j LEFT JOIN garment_intake i USING(scope,id)
+   WHERE (j.type='garment-ai' OR i.id IS NOT NULL) AND j.status='queued' ORDER BY j.rowid LIMIT 1`).get();
   if(!job)return;
   const {scope,id,target}=job,controller=new AbortController();
   working={scope,id,controller};
   const active=()=>!closed&&!controller.signal.aborted&&findJob(scope,id)?.status==='running'&&!validate(scope,job);
+  const recognition=intake(job);
   try{
    const invalid=validate(scope,job);
    if(invalid){writeStatus(scope,id,'cancelled',invalid);return;}
-   writeStatus(scope,id,'running','正在读取并核对正背照片');
+   let suggestions=recognition?.suggestions?JSON.parse(recognition.suggestions):null;
+   if(recognition?.recognize&&!suggestions){
+     writeStatus(scope,id,'running',recognition.build?'正在识别衣物信息并匹配 3D 版型':'正在识别衣物照片，请稍候');
+    const photos={};
+    for(const pin of JSON.parse(job.pins)){
+     if(!garmentSlots.includes(pin.slot))throw Error();
+     const r=q('SELECT original,preview FROM media WHERE scope=? AND id=?').get(scope,pin.id);
+     if(!r||digest(r.original)!==pin.sha)throw Error();
+     photos[pin.slot]=Buffer.from(r.preview);
+    }
+    if(!active())return;
+    try{
+     suggestions=await ai.recognize(scope,photos,{active,revision:recognition.revision,build:!!recognition.build});
+     if(!suggestions||Array.isArray(suggestions)||typeof suggestions!=='object'||!Object.keys(suggestions).length)throw Error();
+    }catch{
+     if(!recognition.build)throw Error();
+     suggestions=null;
+    }
+    if(!active())return;
+    if(suggestions)q('UPDATE garment_intake SET suggestions=? WHERE scope=? AND id=?').run(JSON.stringify(suggestions),scope,id);
+   }
+   if(recognition&&!recognition.build){
+    writeStatus(scope,id,'needs_review','已识别衣物信息，请核对建议字段');
+    return;
+   }
    const pins=JSON.parse(job.pins),enabled=ai.enabled(scope),revision=ai.revision(scope);
-   await generate({job,pins,garment:record(scope,'garments',target),active,signal:controller.signal,
+   const inferBack=!!recognition?.build&&!pins.some(pin=>pin.slot==='back');
+   const garment=record(scope,job.kind,target);
+   if(recognition?.build){
+    garment.category=garment.category||suggestions?.category||'上装';
+    if(suggestions?.name&&(!garment.name||garment.name==='新衣物'))garment.name=suggestions.name;
+   }
+   const selectedTemplate=recognition?.build&&getTemplate(suggestions?.template)?.category===garment.category?suggestions?.template:undefined;
+   const skipVision=!!recognition?.recognize;
+   writeStatus(scope,id,'running',inferBack?'正在根据正面生成预览，背面为推测效果':'正在读取并核对正背照片');
+   const version=await generate({job,pins,garment,inferBack,selectedTemplate,active,signal:controller.signal,
     read(slot){
      if(!active())throw Error();
+     if(inferBack&&slot==='back')slot='photo';
      const pin=pins.find(x=>x.slot===slot),source=q('SELECT original,mime,preview FROM media WHERE scope=? AND id=?').get(scope,pin.id),bytes=source?.original;
      if(!bytes||digest(bytes)!==pin.sha)throw Error();
      return source.mime==='image/heic'?source.preview:bytes;
     },
     progress:step=>{if(active())writeStatus(scope,id,'running',step);},
-    enhance:enabled.vision||enabled.image?(result,templates)=>ai.enhance(scope,result,templates,{active,revision}):null
+    enhance:enabled.vision&&!skipVision||enabled.image?(result,templates)=>ai.enhance(scope,result,templates,{active,revision,inferBack,skipVision}):null
    });
+   if(recognition?.build&&active()){
+    if(!version||!previewFor(scope,id)?.details)throw Error();
+    const prefix=recognition.recognize&&!suggestions?'字段识别未完成，可手动填写。':'';
+    writeStatus(scope,id,'needs_review',prefix+(inferBack?'已生成贴图，背面为推测效果，请核对后入库。':'已生成正背贴图，请核对后入库。'));
+   }
   }catch(error){
-   if(active())writeStatus(scope,id,'failed',error.publicMessage||'未能处理衣物照片，请检查正背原图并重试。');
+   if(active())writeStatus(scope,id,'failed',recognition?.build?'贴图生成未完成，可手动填写或重试。':recognition?'衣物识别未完成，可手动填写或重试。':error.publicMessage||'未能处理衣物照片，请检查正背原图并重试。');
   }finally{
    if(!closed&&['running','cancel_requested'].includes(findJob(scope,id)?.status))writeStatus(scope,id,'cancelled','已停止处理，照片、设置或权限可能已变化。');
    working=null;
@@ -152,7 +267,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
  }
  function schedule(j){
   const {scope,id}=j,key=scope+id;
-  if(j.type==='garment-ai'){
+  if(j.type==='garment-ai'||intake(j)){
    if(findJob(scope,id)?.status==='cancel_requested'){
     if(working?.scope===scope&&working.id===id)working.controller.abort();
     writeStatus(scope,id,'cancelled','已取消，不再发布结果');
@@ -179,13 +294,14 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
       const r=q('SELECT original FROM media WHERE scope=? AND id=?').get(scope,id);
       if(!r||digest(r.original)!==sha)throw Error('校验未通过');
      }
-     writeStatus(scope,id,'needs_review',live.type==='template-input'?'正背素材已核对，等待模板验收；没有生成新模型':'照片已核对，请手动确认字段；自动识别未接入');
+     const garment=live.kind==='garments'||record(scope,live.kind,live.target)?.kind==='garments';
+     writeStatus(scope,id,'needs_review',live.type==='template-input'?'正背素材已核对，等待模板验收；没有生成新模型':garment?checked:'照片已核对，请手动确认字段；自动识别未接入');
     }catch{writeStatus(scope,id,'failed','读取或校验原图失败，可重试');}
    });
   });
  }
  for(const row of q("SELECT * FROM media_jobs WHERE status IN ('queued','running','cancel_requested')").all()){
-  if(row.type==='garment-ai'&&row.status==='running')writeStatus(row.scope,row.id,'failed','服务已重启，请确认后重试。');
+  if((row.type==='garment-ai'||intake(row))&&row.status==='running')writeStatus(row.scope,row.id,'failed','服务已重启，请确认后重试。');
   else schedule(row);
  }
  function checkPhotos(scope,x){
@@ -197,9 +313,18 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
   }
  }
  function checkJobs(scope,kind,id){
+  // Intake saves the garment under its draft ID before removing the draft.
+  const transferred=kind==='drafts'&&!record(scope,kind,id)&&record(scope,'garments',id);
   for(const row of q("SELECT * FROM media_jobs WHERE scope=? AND kind=? AND target=? AND status IN ('queued','running','needs_review')").all(scope,kind,id)){
+   const completed=transferred&&row.status==='needs_review'&&intake(row);
+   if(completed?.recognize&&!completed.build&&JSON.parse(row.pins).every(pin=>transferred[pin.slot]===assetURL(pin.id))){
+    writeStatus(scope,row.id,'succeeded','衣物已入库，识别任务已完成');
+    continue;
+   }
    const issue=validate(scope,row);if(issue)writeStatus(scope,row.id,'cancelled',issue);
   }
+  if(kind==='drafts'&&!record(scope,kind,id))q(`UPDATE garment_intake SET suggestions=NULL WHERE scope=? AND id IN
+   (SELECT id FROM media_jobs WHERE scope=? AND kind='drafts' AND target=?)`).run(scope,scope,id);
  }
  function detachPhoto(scope,ref){
   const next={...ref.next,_rev:ref.revision+1};
@@ -218,7 +343,8 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
    if(a.role==='viewer'&&(variant==='source'||!references(s,assetURL(id)).some(x=>['garments','books','outfits','wear','reading'].includes(x.kind))))throw error(404,'素材不存在');
    const r=q('SELECT mime,creator,'+key+' AS bytes FROM media WHERE scope=? AND id=?').get(s,id);
    if(!r||variant==='source'&&a.role!=='admin'&&r.creator!==a.actor)throw error(404,'素材不存在');
-   res.writeHead(200,{'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin','Content-Type':variant==='source'?r.mime:'image/jpeg','Content-Length':r.bytes.length,
+   const previewMime=Buffer.from(r.bytes.subarray(0,8)).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png':'image/jpeg';
+   res.writeHead(200,{'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin','Content-Type':variant==='source'?r.mime:previewMime,'Content-Length':r.bytes.length,
     ...(variant==='source'?{'Content-Disposition':'attachment; filename="photo-'+id+'.'+photoExtensions[r.mime]+'"'}:{})});
    res.end(req.method==='HEAD'?undefined:r.bytes);return true;
   }
@@ -310,27 +436,52 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
    if(type!=='photo-check'&&kind!=='garments')throw error(400,'请先保存衣物');
    const value=record(s,kind,target);
    if(!value||value.archived||value.deleted)throw error(404,'关联记录不存在');
-    const aiJob=type==='garment-ai';
+    const aiJob=type==='garment-ai',recognize=d.recognize===true,build=d.build===true;
+    if(recognize||build){
+     if(type!=='photo-check'||kind!=='drafts'||value.kind!=='garments')throw error(400,'仅衣物草稿可请求识图或建模');
+     if(d.draftRev!==undefined&&d.draftRev!==(value._rev??1))throw error(409,'草稿已变化，请重新核对照片。');
+     if((recognize&&!ai.intake(s))||typeof d.revision!=='string'||d.revision!==ai.revision(s))throw error(409,'请核对最新的衣物增强设置后重试。');
+    }
     if(aiJob&&d.revision!==undefined&&d.revision!==ai.revision(s))throw error(409,'请核对最新的外部增强设置后重新生成。');
-   const pins=sourcePins(s,value).filter(p=>!aiJob||['photo','back'].includes(p.slot));
+    const pins=sourcePins(s,value).filter(p=>!aiJob||['photo','back'].includes(p.slot));
+    if((recognize||build)&&pins.some(pin=>!garmentSlots.includes(pin.slot)))throw error(409,'请核对衣物照片槽位');
+    if(build&&!pins.some(pin=>pin.slot==='photo'))throw error(409,'请先添加衣物正面照片');
    if(!pins.length||type!=='photo-check'&&!['photo','back'].every(slot=>pins.some(p=>p.slot===slot)))throw error(409,'请补拍所需原图；旧预览不能用于校验');
-   const fingerprint=aiJob?aiFingerprint(s,target,pins,value):digest(JSON.stringify([type,kind,target,type==='template-input'?baseRevision:null,pins]));
-   const prior=q("SELECT * FROM media_jobs WHERE scope=? AND fingerprint=? AND status NOT IN ('cancelled','failed') ORDER BY rowid DESC LIMIT 1").get(s,fingerprint);
-   if(aiJob&&prior&&['needs_review','succeeded'].includes(prior.status)&&d.regenerate===true){
-    if(prior.status==='needs_review')writeStatus(s,prior.id,'succeeded','已保留该版本，可在版本记录查看');
-   }else
-   if(prior){if(a.role!=='admin'&&prior.creator!==a.actor&&kind==='drafts')throw error(403,'请从自己的草稿新建任务');return reply(publicJob(prior,a,true));}
-   const id=randomUUID();
-   q('INSERT INTO media_jobs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(s,id,a.actor,type,kind,target,fingerprint,type!=='photo-check'?baseRevision:null,JSON.stringify(pins),'queued','已加入本地处理队列',stamp());
-   event(s,id,'queued','已加入本地处理队列',stamp());
+    const fingerprint=build?digest(JSON.stringify(['garment-preview',target,pins,d.revision,baseRevision,recognize,value.category])):
+     recognize?digest(JSON.stringify(['garment-intake',target,pins,d.revision])):
+     aiJob?aiFingerprint(s,target,pins,value):digest(JSON.stringify([type,kind,target,type==='template-input'?baseRevision:null,pins]));
+    const prior=q("SELECT * FROM media_jobs WHERE scope=? AND fingerprint=? AND status NOT IN ('cancelled','failed') ORDER BY rowid DESC LIMIT 1").get(s,fingerprint);
+    if(prior&&!visible(prior))throw error(403,'请从自己的草稿新建任务');
+    if(prior){
+     if(!(aiJob||recognize||build)||d.regenerate!==true||!['needs_review','succeeded'].includes(prior.status))return reply(publicJob(prior,a,true));
+     if(aiJob&&prior.status==='needs_review')writeStatus(s,prior.id,'succeeded','已保留该版本，可在版本记录查看');
+    }
+    const id=randomUUID();
+    db.exec('BEGIN IMMEDIATE');
+    try{
+     if(recognize||build){
+      // Retire previous attempts so /retry and delayed responses cannot revive older suggestions.
+      for(const old of q(`SELECT j.* FROM media_jobs j LEFT JOIN garment_intake i USING(scope,id)
+       WHERE j.scope=? AND j.kind='drafts' AND j.type='photo-check' AND j.target=? AND j.status!='cancelled'
+       AND (i.id IS NOT NULL OR (j.pins=? AND j.status IN ('queued','running','needs_review')) )`).all(s,target,JSON.stringify(pins))){
+       if(!visible(old))throw error(403,'请从自己的草稿新建任务');
+       writeStatus(s,old.id,'cancelled','已由新的录入任务替代');
+      }
+      q('INSERT INTO garment_intake(scope,id,revision,recognize,build) VALUES (?,?,?,?,?)').run(s,id,d.revision,Number(recognize),Number(build));
+     }
+     q('INSERT INTO media_jobs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(s,id,a.actor,type,kind,target,fingerprint,build||type!=='photo-check'?baseRevision:null,JSON.stringify(pins),'queued','已加入本地处理队列',stamp());
+     event(s,id,'queued','已加入本地处理队列',stamp());
+     db.exec('COMMIT');
+    }catch(e){db.exec('ROLLBACK');throw e;}
    const j=findJob(s,id);schedule(j);return reply(publicJob(j,a,true));
   }
   const j=findJob(s,jobId);
   if(!visible(j))throw error(404,'没有找到此任务');
   if(a.role!=='admin'&&j.creator!==a.actor)throw error(403,'只有任务创建者或管理员可更改状态');
   if(action==='cancel'&&['queued','running'].includes(j.status)){writeStatus(s,j.id,'cancel_requested','正在停止处理');schedule(j);}
+  else if(action==='cancel'&&j.status==='needs_review'&&intake(j)?.build)writeStatus(s,j.id,'cancelled','已取消入库预览');
   else if(action==='retry'&&j.status==='failed'&&!validate(s,j)){writeStatus(s,j.id,'queued','已重新加入队列');schedule(j);}
-   else if(action==='confirm'&&j.type!=='garment-ai'&&j.status==='needs_review'&&!validate(s,j))writeStatus(s,j.id,'succeeded','素材已确认，没有发布模型');
+  else if(action==='confirm'&&j.type!=='garment-ai'&&!intake(j)?.build&&j.status==='needs_review'&&!validate(s,j))writeStatus(s,j.id,'succeeded','素材已确认，没有发布模型');
   else throw error(409,'当前状态不能执行此操作');
   return reply(publicJob(findJob(s,j.id),a,true));
  }
@@ -351,5 +502,5 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,delay=180,timer=setT
   const job=findJob(scope,id);
   if(job?.type==='garment-ai'&&['running','needs_review'].includes(job.status))writeStatus(scope,id,status,step);
  }
- return {handle,checkPhotos,checkJobs,matchesSources,readyTemplate,finishAI,close(){closed=true;working?.controller.abort();for(const timer of timers.values())clearTimeout(timer);timers.clear();}};
+ return {handle,checkPhotos,checkJobs,matchesSources,readyTemplate,finishAI,reviewJob,finishIntake,releaseSources,close(){closed=true;working?.controller.abort();for(const timer of timers.values())clearTimeout(timer);timers.clear();}};
 }

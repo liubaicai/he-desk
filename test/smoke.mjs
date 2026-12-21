@@ -510,6 +510,34 @@ test('verified email, family boundaries, scoped invitations and account ownershi
  assert.equal((await get(record,owner)).status,401);
 });
 
+test('phone photos retain camera trailers, normalize previews and reject broken inputs',async t=>{
+ const {default:sharp}=await import('sharp');
+ const app=await createApp({file:':memory:'});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>app.close(r)));
+ const base='http://127.0.0.1:'+app.address().port;
+ const photo=sharp({create:{width:100,height:80,channels:3,background:'pink'}});
+ const jpg=await photo.jpeg().toBuffer(),webp=await photo.webp().toBuffer(),png=await photo.png().toBuffer();
+ const upload=(src,preview)=>{
+  const size=Buffer.alloc(4);size.writeUInt32BE(preview.length);
+  return fetch(base+'/api/media',{method:'POST',headers:{'content-type':'application/octet-stream'},body:Buffer.concat([size,preview,src])});
+ };
+ for(const [still,preview,mime] of [[jpg,png,'image/jpeg'],[webp,webp,'image/webp'],[await photo.jpeg({progressive:true}).toBuffer(),jpg,'image/jpeg']]){
+  const original=Buffer.concat([still,Buffer.from('ftypisom-camera-data')]);
+  const response=await upload(original,preview);assert.equal(response.status,200);
+  const result=await response.json();
+  const src=await fetch(base+result.preview.replace('/preview','/source'));
+  assert.equal(src.headers.get('content-type'),mime);
+  assert.deepEqual(Buffer.from(await src.arrayBuffer()),original);
+  const thumb=await fetch(base+result.preview);
+  assert.equal((await sharp(Buffer.from(await thumb.arrayBuffer())).metadata()).format,'jpeg');
+  assert.equal((await (await upload(original,jpg)).json()).id,result.id);
+ }
+ for(const [src,preview,reason] of [[jpg.subarray(0,-2),jpg,/原图/],[webp.subarray(0,-2),jpg,/原图/],[jpg,Buffer.from('not a photo'),/预览/]]){
+  const response=await upload(src,preview);assert.equal(response.status,415);assert.match((await response.json()).error,reason);
+ }
+ assert.equal((await (await fetch(base+'/api/media')).json()).length,3);
+});
+
 test('private sources, stable job input and cancellation/cleanup',async t=>{
  const {readFile}=await import('node:fs/promises');
  const app=await createApp({file:':memory:',jobDelay:180});

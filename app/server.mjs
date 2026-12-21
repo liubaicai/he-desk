@@ -84,7 +84,10 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const outfitIntent=req=>{const token=req.headers['x-he-outfit-intent'];return typeof token==='string'&&/^[a-f0-9-]{36}$/.test(token)?outfitDigest(token):null;};
   const liveOutfitReceipt=(receipt,row)=>receipt&&row&&outfitDigest(row.data)===receipt.snapshot;
   db.exec('CREATE TABLE IF NOT EXISTS garment_intake_receipts (scope TEXT NOT NULL,id TEXT NOT NULL,owner TEXT NOT NULL,token TEXT NOT NULL,snapshot TEXT NOT NULL,PRIMARY KEY(scope,id))');
-  const getGarmentIntake=db.prepare('SELECT owner,token,snapshot FROM garment_intake_receipts WHERE scope=? AND id=?');
+  if(!db.prepare('PRAGMA table_info(garment_intake_receipts)').all().some(col=>col.name==='signature'))
+    db.exec('ALTER TABLE garment_intake_receipts ADD COLUMN signature TEXT');
+  const getGarmentIntake=db.prepare('SELECT owner,token,snapshot,signature FROM garment_intake_receipts WHERE scope=? AND id=?');
+  const setPreviewReceipt=db.prepare('INSERT INTO garment_intake_receipts(scope,id,owner,token,snapshot,signature) VALUES(?,?,?,?,?,?)');
   const setGarmentIntake=db.prepare('INSERT INTO garment_intake_receipts(scope,id,owner,token,snapshot) VALUES(?,?,?,?,?)');
   const invalidateGarmentIntake=db.prepare("UPDATE garment_intake_receipts SET snapshot='' WHERE scope=? AND id=?");
   const garmentIntent=req=>{
@@ -135,6 +138,42 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   const media=mediaAPI(db,{family,all,put,get,ai,generate:input=>model.generate(input),delay:jobDelay,timer:jobTimer});
   const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media,ai});
+  function publishGarment(req,scope,id,x){
+    const token=garmentIntent(req),job=x.previewJob,signature=outfitDigest(JSON.stringify(x));
+    if(!token||req.headers['if-match']!=='"0"'||typeof job!=='string'||!/^[-\w]{1,100}$/.test(job)||!Number.isSafeInteger(x.previewDraftRev))
+      throw Object.assign(Error('请从草稿预览重新确认入库。'),{code:400});
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      const user=family.session(req);
+      if(!['admin','editor'].includes(user?.role)||pref(user.home)!==scope||
+        req.headers['x-he-capture-scope']!==JSON.stringify([mode,user.id,family.local?null:user.home]))
+        throw Object.assign(Error('小屋会话或编辑权限已变更'),{code:403});
+      const receipt=getGarmentIntake.get(scope,id),row=get.get(scope+'garments',id);
+      if(receipt||row){
+        if(!row||receipt?.owner!==user.id||receipt.token!==token||receipt.signature!==signature||receipt.snapshot!==outfitDigest(row.data))
+          throw Object.assign(Error('本次入库已处理或衣物已更改，请核对原衣物。'),{code:409});
+        const saved=model.project(scope,JSON.parse(row.data));
+        db.exec('COMMIT');return saved;
+      }
+      const child=childForNewRecord(homeSettings(scope),x,'assignedChildId'),draft=stored(scope,'drafts',id);
+      if(!child||draft&&Object.hasOwn(draft,'childId')&&draft.childId!==child)
+        throw Object.assign(Error('宝宝资料已变化，请重新打开草稿核对。'),{code:409});
+      const at=new Date().toISOString();
+      x.id=id;x._rev=1;x.assignedChildId=child;delete x.archivedOn;
+      const pins=model.publish(scope,x,draft,user.id,user.role==='admin',at);
+      media.checkPhotos(scope,x);
+      updateReminderConditions(null,x);
+      const snapshot=JSON.stringify(x);
+      put.run(scope+'garments',id,snapshot,at);
+      setPreviewReceipt.run(scope,id,user.id,token,outfitDigest(snapshot),signature);
+      del.run(scope+'drafts',id);
+      media.finishIntake(scope,job);
+      media.checkJobs(scope,'drafts',id);
+      media.releaseSources(scope,pins,job);
+      const saved=model.project(scope,x);
+      db.exec('COMMIT');return saved;
+    }catch(e){db.exec('ROLLBACK');throw e;}
+  }
   const exportData=exportAPI(db,family,all);
   const coverResources=coverOCRResources(root,acceptsGzip);
   // This manifest has route descriptions and public capability flags only.
@@ -180,7 +219,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         const actor=family.session(req);
         if(!actor||!family.local&&!actor.home)return json(res,403,{error:'请从小屋查看设置'});
         const scope=pref(actor.home);
-        return json(res,200,{...ai.enabled(scope),revision:ai.revision(scope)});
+        return json(res,200,{...ai.enabled(scope),intake:ai.intake(scope),revision:ai.revision(scope)});
       }
       if(p.startsWith('/api/cdn/')&&await cdn.handle(p,req,res,body,json))return;
       if(await ai.handle(p,req,res,body,json))return;
@@ -547,6 +586,8 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(expected!=null&&expected!==JSON.stringify([current.id,current.home,current.role]))
               return json(res,403,{error:'登录账号、小屋或角色已变化，请重新加载。'});
           }
+          if(m[1]==='garments'&&(Object.hasOwn(x,'previewJob')||Object.hasOwn(x,'previewDraftRev')))
+            return json(res,200,publishGarment(req,scope,m[2],x));
           const previous=get.get(scope+m[1],m[2]);
           const revision=previous?(JSON.parse(previous.data)._rev||1):0;
           if(m[1]==='drafts'){
@@ -1001,7 +1042,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
       else if(p.startsWith('/vendor/isbn-decoder'))return json(res,404,{error:'资源不存在'});
       else if(pre){
         const base=resolve(root,prefixes[pre]);target=resolve(base,p.slice(pre.length));
-        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/cdn.mjs','/app/garment-texture.mjs','/app/garment-ai-settings.mjs','/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/cover-ocr.mjs','/app/local-photo-input.mjs','/app/photo-container.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs','/app/asset-origin.mjs','/app/task-origin.mjs','/app/settings-origin.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
+        if(!target.startsWith(base+sep) || !types[extname(target)] || (pre==='/app/'&&!['/app/intake-stage.mjs','/app/cdn.mjs','/app/garment-texture.mjs','/app/garment-ai-settings.mjs','/app/mobile.webmanifest','/app/isbn-worker.js','/app/isbn-decoder.mjs','/app/cover-similarity.mjs','/app/cover-ocr.mjs','/app/local-photo-input.mjs','/app/photo-container.mjs','/app/main-tab-resume.mjs','/app/mobile-keyboard.mjs','/app/asset-origin.mjs','/app/task-origin.mjs','/app/settings-origin.mjs'].includes(p)&& !/^\/app\/(?:main|views|store|stage|style|books|book-editor|book-history|wardrobe|advice|family-ui|media-ui|model-ui|model-spec|growth|ledger|price-backfill|child-profile|device-display|preferences|capture|outfits|outfit-editor|demo-garments|wear-ui)[.]/.test(p)))return json(res,404,{error:'资源不存在'});
       } else {
         if(p.startsWith('/api/'))return json(res,404,{error:'接口不存在'});
         target=join(root,'app/index.html');if(malformedBrowser||p!=='/'&&!routes.some(r=>r.rx.test(p)))code=404;

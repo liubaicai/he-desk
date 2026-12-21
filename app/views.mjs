@@ -96,7 +96,7 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
   ...(catalogLookupAvailable?[['馆外书目 · Open Library','主动查找馆外书目时只查询你提交的 ISBN，不发送封面照片、书架或共读记录。','馆外书目','/books/recommendations?mode=discover']]:[])
  ];
  const rows=[
-  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','版型和主色','默认在本地处理。开启识图增强后，仅在生成衣物贴图时发送抠图后的正背面，请勿拍入人脸或个人信息。',canRecord?'录入衣物':'','/wardrobe/items/new'],
+  ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','衣物资料、版型和主色','录入识别会发送所选正背面及标签预览，建模只发送去背景的正背面。请避开人脸或个人信息。',canRecord?'录入衣物':'','/wardrobe/items/new'],
   ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码和买前查重的封面读字在设备上运行，不上传选中的照片。',canRecord?'扫码或手动录入':'','/books/new'],
   ['衣物 3D 生成','decorations/decoration-little-book.svg','增强纹理','开启图像生成后，会将抠图后的正背面分别交给所选服务处理。不会发送标签、宝宝模型或尺寸。','查看内置试穿','/try-on'],
   ['宝宝参考照片处理','decorations/decoration-whale.svg','个性化模型','不向外部模型供应商发送参考照片。内置试穿可不使用宝宝照片。','查看当前宝宝形象','/avatar']
@@ -347,10 +347,11 @@ function garmentCapture({url:u,canEdit}){
  <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span class="m10-tip"><i aria-hidden="true">✓</i><span>平铺拍摄，整件入镜</span></span><span class="m10-tip"><i aria-hidden="true">✓</i><span>三张照片请保持同一件衣服</span></span></div></div>
  <div class="m10-sources"><label class="btn primary">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
  <label class="btn">${captureIcon('album')} 从相册选择<input class="visuallyhidden" type="file" aria-label="从相册选择" accept="${localPhotoAccept}" data-photo></label></div>
- ${control(captureIcon('scan')+(scope.mode==='edit'||p.get('editor')==='1'?' 保存补拍':' 开始核对照片'),'capture-review','garments','primary m10-next')}
+   ${scope.mode==='edit'?'':'<div class="m10-auto"><label><input type="checkbox" data-auto-build checked disabled>拍好后自动生成 3D</label><small data-intake-disclosure>正在检查识图设置…</small><b data-auto-status role="status"></b></div>'}
+  ${control(captureIcon('scan')+(scope.mode==='edit'||p.get('editor')==='1'?' 保存补拍':' 开始核对照片'),'capture-review','garments','primary m10-next')}
  ${scope.mode==='edit'||scope.mode==='draft'&&p.get('editor')==='1'?btn('返回衣物编辑 ›',back,'m10-manual'):control('手动录入 ›','capture-manual','garments','m10-manual')}
  <p class="m10-status" role="status" data-m10-status></p>
- <p class="m10-privacy"><span>ⓘ 原图与草稿私有保存，可继续补拍。没有相机权限可选相册。${scope.mode==='edit'?'':' 当前仅核对照片，不做自动识别。'}</span>${state.settings.demo!==false?'<small>M10 · 演示数据</small>':''}</p>`;
+   <p class="m10-privacy"><span>ⓘ ${scope.mode==='edit'?'补拍会更新衣物照片。':'草稿暂存照片。确认 3D 入库后使用透明图，清理未被共用的拍摄原图。'}</span>${state.settings.demo!==false?'<small>M10 · 演示数据</small>':''}</p>`;
 }
 const bookSlotPrompt={photo:'拍清书名与封面，保持完整入镜',copyrightPhoto:'拍清版权、版次及 ISBN',tocPhoto:'请拍清目录文字',boxPhoto:'拍清套装外盒名称和册数'};
 export function bookCaptureWordsControls(title){
@@ -435,13 +436,14 @@ function garmentEdit({id,url:u,canEdit,editor}){
  const fitLabel=row.fit||'待复查',careLabel=row.care||'洗护待确认';
  const swatch=garmentColorSwatch(row.color);
  return `<header class="m11-title"><a class="m11-back" href="${tx(back)}" ${shelf?'data-garment-draft-return':''} aria-label="${shelf?'返回草稿箱':'返回'}">‹</a><h1>确认这件衣服</h1><button class="btn m11-draft tiny" type="submit" value="draft" form="m11-editor" formnovalidate>存草稿</button></header>
- <form id="m11-editor" class="m11-form" data-form="garment" data-id="${tx(e.id)}" data-rev="${tx(editor?.revision??e._rev??0)}">
+  <form id="m11-editor" class="m11-form" data-form="garment" data-id="${tx(e.id)}" data-rev="${tx(editor?.revision??e._rev??0)}">
+  ${!inventory&&['photo','back','label'].some(k=>e[k]?.startsWith?.('/api/media/'))?`<section class="card stack" data-intake-panel hidden><strong data-intake-status role="status"></strong><div data-intake-stage hidden></div><small data-intake-warning></small><button type="button" class="btn tiny" data-intake-run hidden>识别并生成 3D</button></section>`:''}
  <section class="m11-hero"><div class="m11-pair">${photo('photo','正面')}${photo('back','背面')}</div><label class="m11-name">${media('decorations/m11-name-whale-original.webp')}<input name="name" aria-label="名称" value="${tx(row.name)}" maxlength="120" required placeholder="给衣服起个名字"></label></section>
  <div class="m11-editor-status" role="status" aria-live="polite" ${editor?.stale||editor?.saved||editor?.resumedHistory?'':'hidden'}>
  ${editor?.stale?`<span>${tx(editor.review?'已载入最新记录，保留了你的修改。请核对后再保存。':'这件衣物或草稿有更新。本次输入仍保留，请先核对最新记录。')}</span>${editor.review?'':control('载入最新并保留输入','m11-review','','tiny')}`:editor?.resumedHistory?'<span>已恢复本页未保存的输入，尚未改动衣柜记录。</span>':'<span>已载入暂存的草稿，尚未改动衣柜记录。</span>'}
  </div>
  ${!inventory&&e.copiedFromGarment?'<p class="m11-caption">这是下一件衣物的草稿。只沿用了基本资料，照片、洗护、购买和历史都没有复制；确认后才入库。</p>':''}
- ${section('基本信息','','info',
+  ${section('基本信息','','info',
  line('category',neutral('类别','category',cats,row.category,'待分类'))+
  line('color','<label class="field">颜色<span class="m11-color-value"><span data-m11-color aria-hidden="true"'+(swatch?' style="--m11-color:'+swatch+'"':' hidden')+'></span><input name="color" type="text" value="'+tx(row.color)+'" placeholder="可留空"></span></label>','m11-color')+
  line('ruler',field('尺码','size',row.size,'text','placeholder="可留空"'))+
@@ -451,10 +453,10 @@ function garmentEdit({id,url:u,canEdit,editor}){
  ${section('实测尺寸',measurements.some(k=>row[k]!=null&&row[k]!=='')?'已填写':'选填','ruler',measurements.map((k,i)=>field(['衣长（厘米）','胸宽（厘米）','袖长（厘米）'][i],k,row[k]??'','number','min="1" max="200" step="0.1"')).join(''))}
  ${section('购买信息',purchased?linePayment(purchased,'garments',id,yuan):'价格未知','cart',purchasePanel)}
  ${section('照片与图案','','album',field('图案','pattern',row.pattern)+area('备注','notes',row.notes)+`<div class="actions"><a class="btn tiny m11-secondary" data-editor-retake href="${tx(cameraURL(e.photo&&!e.back?'back':'photo'))}">补拍正背面或标签</a><a class="btn tiny" data-editor-retake href="${tx(cameraURL('label'))}">${e.label?'查看或更换标签':'补拍标签'}</a>${typeof e.label==='string'&&e.label.startsWith('/api/media/')?control('本机读尺码','m11-read-label','','tiny m11-secondary m11-label-trigger'):''}</div>`)}
-  <label class="m11-next">${editorGlyph('cube')}<span>保存后生成 3D 贴图</span><input type="checkbox" name="configure" ${editor?.configure?'checked':''}></label>
-  <small data-ai-disclosure>需要正背面原图。若已开启外部增强，会发送抠图后的衣物图片。</small>
+   <label class="m11-next" ${inventory?'':'hidden'}>${editorGlyph('cube')}<span>保存后生成 3D 贴图</span><input type="checkbox" name="configure" ${editor?.configure?'checked':''} ${inventory&&editor?.canGenerate?'':'disabled'}></label>
+   ${inventory?'<small data-ai-disclosure>需要正背面原图。若已开启外部增强，会发送抠图后的衣物图片。</small>':''}
  <button class="btn primary m11-confirm" type="submit" value="confirm"><span aria-hidden="true">✓</span>确认保存</button>
-  <p class="m11-caption">生成后可在后台任务预览并确认启用。${demo()?' · M11 演示数据':''}</p></form>`;
+   <p class="m11-caption">${inventory?'生成后可在后台任务预览并确认启用。':'确认后才会加入衣柜。'}${demo()?' · M11 演示数据':''}</p></form>`;
 }
 export const m52DraftSource=wardrobeDraftSource;
 const m52DraftAnchor=id=>'draft-row-'+encodeURIComponent(id);
