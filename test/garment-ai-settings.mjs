@@ -123,8 +123,8 @@ test('all four vision protocols send only recompressed JPEG previews in slot ord
 
 test('one intake call selects the shape across category boundaries and rejects invented templates',async t=>{
  const {settings,ai}=setup(t);
- let template='cardigan';
- const {baseURL,calls}=await mock(t,()=>({choices:[{message:{content:JSON.stringify({name:'立领外套',category:'外套',template})}}]}));
+ let template='cardigan',category='外套';
+ const {baseURL,calls}=await mock(t,()=>({choices:[{message:{content:JSON.stringify({name:'立领外套',category,template})}}]}));
  await settings({vision:{...opts,baseURL}});
  const photo=await sharp(png).jpeg().toBuffer();
  const run=()=>ai.recognize('A:',{photo},{build:true});
@@ -132,6 +132,8 @@ test('one intake call selects the shape across category boundaries and rejects i
  assert.equal(calls.length,1);assert.match(calls[0].body.toString(),/cardigan/);assert.match(calls[0].body.toString(),/puffer/);
  template='puffer';assert.equal((await run()).template,template);
  for(template of ['trousers','constructor','fake'])assert.equal((await run()).template,undefined);
+ category='鞋袜';template='knee-socks';assert.equal((await run()).category,'袜子');
+ category='下装';template='long-dress';assert.equal((await run()).category,'连体衣');
 });
 
 test('intake rejects missing consent, stale results, private errors and unreliable fields',async t=>{

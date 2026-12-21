@@ -78,6 +78,7 @@ test('turnaround base and selectable templates match the shipped GLBs',async()=>
   await access(new URL(item.file,dir));
  }
  assert.deepEqual(planOutfit(m,m.defaultOutfit).visible,['cardigan','floral-skirt','mary-jane']);
+ assert.deepEqual(planOutfit(m,{...m.defaultOutfit,dress:'dress',socks:'knee-socks'}).visible,['dress','knee-socks','mary-jane']);
  for(const headwear of [null,'knit-beanie','daisy-hat']){
   const {hideBase,visible}=planOutfit(m,{...m.defaultOutfit,headwear,outer:'puffer'});
   assert.equal(hideBase.has('Head_Bow'),!!headwear);
@@ -116,6 +117,7 @@ test('existing wardrobe reviews mount on the new rig without rewriting their sou
  const garment=(await api('/api/records')).garments[0];
  assert.equal(garment.modelVersion.base,legacy);
  assert.equal(resolveModel(garment,{...v,base:'atelier-v3@1635b156'}).model.base,baseRevision);
+ assert.equal(resolveModel(garment,{...v,base:'atelier-v3@2c2a2853'}).model.base,baseRevision);
  assert.equal(resolveModel(garment,{...v,base:'atelier-v3@89405d08'}).model.base,baseRevision);
  assert.equal(resolveModel(garment,{...v,base:'turnaround-v2@79878c2d'}).model.base,baseRevision);
  assert.deepEqual(resolveModel(garment).model,{version:v.id,template:v.template,color:v.color,base:baseRevision,garment:target});

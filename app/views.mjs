@@ -127,7 +127,7 @@ function currentLook(u,room=false){
  const p=u.searchParams,choices=new Map(p.getAll('pick').map(x=>x.split(':')));
  const todayWeather=w&&dated===date?outfitAdvice(garments,{...w,space:w.space||'室外',minutes:w.minutes||60,activity:w.activity||'日常'},state.settings,Object.fromEntries(choices)):null;
  const onePiece=ready.some(g=>g.category==='连体衣')&&!['上装','下装'].every(k=>ready.some(g=>g.category===k));
- const use=room?categories:[...(onePiece?['连体衣']:['上装','下装']),'外套','鞋袜','帽子'];
+ const use=room?categories:[...(onePiece?['连体衣']:['上装','下装']),'外套','鞋袜','袜子','帽子'];
  const {getGarment,getOutfit}=tryOnWardrobe(garments,id=>one('outfits',id),child);
  const source=room&&(p.has('outfitId')||p.has('garmentId'))?tryOnSelection(p,getGarment,getOutfit,false):null;
  if(source){
@@ -272,7 +272,7 @@ function garmentList({url:u,canEdit}){
  const lists=[['类别','category',cats],['季节','season',seasons],['合身','fit',fit],['洗护','care',care],['尺码','size',[...new Set(list('garments').map(x=>x.size).filter(Boolean))].sort()]];
  const active=garmentFilters.filter(k=>f[k]&&k!=='q'&&k!=='sort');
  const mark=k=>'<span class="m09-mark m09-mark-'+k+'" aria-hidden="true"></span>';
- const categoryIcon={上装:'top',下装:'trousers',连体衣:'onesie',外套:'coat',鞋袜:'socks',帽子:'hat'};
+ const categoryIcon={上装:'top',下装:'trousers',连体衣:'onesie',外套:'coat',鞋袜:'socks',袜子:'socks',帽子:'hat'};
  const toggle=(k,value,label)=>chip(f[k]===value?label+' ×':label,wardrobeURL(path,p,{[k]:f[k]===value?'':value,page:''}),f[k]===value);
  const gsList=items.map(x=>{
   const badge=(v,c,i)=>v?`<span class="m09-pill ${c}">${i?mark(i):''}${tx(v)}</span>`:'';

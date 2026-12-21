@@ -120,11 +120,15 @@ def dominant(images):
 
 # Name hints and silhouette rules refer to the bundled template IDs.
 STYLES = [
+    ('连体衣', 'long-dress', '长袖.*连衣裙|连衣裙.*长袖|long.sleeve.*dress'),
+    ('连体衣', 'dress', '连衣裙|公主裙|dress'), ('下装', 'shorts', '短裤|五分裤|shorts'),
+    ('袜子', 'knee-socks', '长袜|长筒袜|中筒袜|及膝袜|过膝袜|knee.*sock'),
+    ('袜子', 'ankle-socks', '袜子|短袜|船袜|短筒袜|socks?'),
     ('上装', 'cardigan', '开衫|cardigan'), ('上装', 'long-sleeve', '长袖|毛衣|针织衫|卫衣|sweater'),
     ('上装', 'short-sleeve', '短袖|t恤|t-shirt'), ('下装', 'trousers', '裤|pants|trousers'),
     ('下装', 'floral-skirt', '花裙|碎花.*裙'), ('下装', 'skirt', '裙|skirt|dress'),
     ('外套', 'puffer', '外套|夹克|羽绒|大衣|雨衣|jacket|coat'),
-    ('鞋袜', 'canvas-sneaker', '帆布|运动鞋|球鞋|sneaker'), ('鞋袜', 'mary-jane', '玛丽珍|鞋|袜'),
+    ('鞋袜', 'canvas-sneaker', '帆布|运动鞋|球鞋|sneaker'), ('鞋袜', 'mary-jane', '玛丽珍|鞋'),
     ('帽子', 'daisy-hat', '遮阳帽|渔夫帽|草帽'), ('帽子', 'knit-beanie', '帽|beanie'),
 ]
 
@@ -134,7 +138,8 @@ IMAGENET_STYLES = {
     ('上装', 'cardigan'): [474], ('上装', 'short-sleeve'): [610], ('上装', 'long-sleeve'): [841],
     ('下装', 'skirt'): [578, 601, 655, 689], ('下装', 'trousers'): [608, 842],
     ('外套', 'puffer'): [501, 568, 617, 735, 869],
-    ('鞋袜', 'mary-jane'): [502, 514, 630, 774, 806], ('鞋袜', 'canvas-sneaker'): [770],
+    ('鞋袜', 'mary-jane'): [502, 514, 630, 774], ('鞋袜', 'canvas-sneaker'): [770],
+    ('袜子', 'ankle-socks'): [806],
     ('帽子', 'knit-beanie'): [433, 452, 793], ('帽子', 'daisy-hat'): [515, 808],
 }
 

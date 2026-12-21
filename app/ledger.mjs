@@ -348,7 +348,7 @@ export function purchaseGarmentOrigin(q){
   }
  }
  const alert=oneValue(source,'alert');
- if(from==='reminders'&&/^(?:fit|temporary|shortage)-[0-6]$/.test(alert)){
+  if(from==='reminders'&&/^(?:fit|temporary|shortage)-[0-7]$/.test(alert)){
   p.set('from',from);p.set('alert',alert);
   const status=oneValue(source,'remindStatus'),type=oneValue(source,'remindType');
   if(['open','snoozed','done'].includes(status))p.set('remindStatus',status);

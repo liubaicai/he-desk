@@ -12,6 +12,11 @@ export function starterGarments(){
   ['skirt','豆沙粉 A 字裙','下装','春秋','skirt'],
   ['canvas-sneaker','海蓝帆布鞋','鞋袜','四季','canvas-sneaker'],
   ['daisy-hat','雏菊遮阳帽','帽子','夏季','daisy-hat'],
+  ['dress','玫瑰短袖连衣裙','连体衣','夏季','dress'],
+  ['long-dress','浅紫长袖连衣裙','连体衣','春秋','long-dress'],
+  ['shorts','休闲短裤','下装','夏季','shorts'],
+  ['knee-socks','双杠长筒袜','袜子','春秋','knee-socks'],
+  ['ankle-socks','花边短袜','袜子','夏季','ankle-socks'],
   ['bodysuit-striped','条纹连体衣','连体衣','四季'],
   ['bib-whale','小鲸鱼围兜','其他','四季']
  );

@@ -10,6 +10,8 @@
   "defaultOutfit": {
     "top": "cardigan",
     "bottom": "floral-skirt",
+    "dress": null,
+    "socks": null,
     "outer": null,
     "shoes": "mary-jane",
     "headwear": null
@@ -17,11 +19,33 @@
   "slots": [
     "top",
     "bottom",
+    "dress",
     "outer",
+    "socks",
     "shoes",
     "headwear"
   ],
   "templates": {
+    "dress": {
+      "name": "短袖连衣裙", "slot": "dress", "file": "dress.glb", "fabric": "Rose",
+      "hideBase": ["Base_Top", "Base_UpperArms"], "hideSlots": ["top", "bottom"]
+    },
+    "long-dress": {
+      "name": "长袖连衣裙", "slot": "dress", "file": "long-dress.glb", "fabric": "Periwinkle",
+      "hideBase": ["Base_Top", "Base_UpperArms", "Base_ForeArms"], "hideSlots": ["top", "bottom"]
+    },
+    "shorts": {
+      "name": "短裤", "slot": "bottom", "file": "shorts.glb", "fabric": "Denim shorts",
+      "hideBase": ["Base_Shorts"]
+    },
+    "knee-socks": {
+      "name": "双杠长筒袜", "slot": "socks", "file": "knee-socks.glb", "fabric": "Knee knit",
+      "hideBase": ["Body_Socks", "Base_SockedFeet"]
+    },
+    "ankle-socks": {
+      "name": "花边短袜", "slot": "socks", "file": "ankle-socks.glb", "fabric": "Ankle knit",
+      "hideBase": ["Body_Socks", "Base_SockedFeet"]
+    },
     "floral-skirt": {
       "name": "奶油碎花裙",
       "slot": "bottom",

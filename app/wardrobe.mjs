@@ -1,6 +1,6 @@
 import {taskIntakeReturn} from './task-origin.mjs';
 import {backfillInventoryOriginParams,purchasedInventoryOriginParams} from './ledger.mjs';
-export const categories=['上装','下装','连体衣','外套','鞋袜','帽子','其他'];
+export const categories=['上装','下装','连体衣','外套','鞋袜','帽子','其他','袜子'];
 export const careStates=['可穿','待洗','晾晒','收纳'];
 export const fitStates=['合身','偏小','待复查','待长大'];
 export const seasons=['春秋','夏季','秋冬','四季'];
@@ -9,11 +9,11 @@ export const garmentFilters=['q','category','season','fit','care','size','sort']
 export const wardrobeBays=[
  {id:'hang',name:'上装',categories:['上装','外套','连体衣'],limit:3},
  {id:'fold',name:'裤裙',categories:['下装'],limit:4},
- {id:'shoe',name:'鞋袜',categories:['鞋袜'],limit:2},
+ {id:'shoe',name:'鞋袜',categories:['鞋袜','袜子'],limit:2},
  {id:'accessory',name:'配饰',categories:['帽子','其他'],limit:3}
 ];
 export const garmentBay=g=>wardrobeBays.find(b=>b.categories.includes(g?.category))||wardrobeBays[3];
-const reminderAlert=/^(temporary|shortage|fit)-[0-6]$/;
+const reminderAlert=/^(temporary|shortage|fit)-[0-7]$/;
 const reminderStates=['open','snoozed','done'],reminderKinds=['laundry','size','stock'];
 export function reminderPreferencesLink(status,type){
  const p=new URLSearchParams({fromReminders:'1'});
@@ -245,7 +245,7 @@ export function wearReason(g){
 export function fitSnapshot(ids,get){
  return [...new Set(ids)].map(get).filter(Boolean).map(g=>({id:g.id,name:g.name,category:g.category,photo:g.photo||''}));
 }
-export const ownedSlots={上装:'top',下装:'bottom',连体衣:'onepiece',外套:'outer',鞋袜:'shoes',帽子:'headwear'};
+export const ownedSlots={上装:'top',下装:'bottom',连体衣:'onepiece',外套:'outer',鞋袜:'shoes',帽子:'headwear',袜子:'socks'};
 export function outfitSlots(items){
  const seen=new Set(),slot=[];
  for(const g of items){

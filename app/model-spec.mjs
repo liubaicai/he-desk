@@ -4,7 +4,7 @@ export const assetDir='/assets/models/try-on/'+avatar+'/';
 export const baseHash='716e0fd4fbe97e8643f93347db654723163ce7e04dbd05cb5f0d216c7328210f';
 export const baseRevision=avatar+'@'+baseHash.slice(0,8);
 // Reuse only the reviewed template ID and colour. Every GLB comes from the new rig.
-export const supportsGarmentBase=base=>[baseRevision,'atelier-v3@1635b156','atelier-v3@89405d08','turnaround-v2@79878c2d','wardrobe-v1@8490fd77'].includes(base);
+export const supportsGarmentBase=base=>[baseRevision,'atelier-v3@2c2a2853','atelier-v3@1635b156','atelier-v3@89405d08','turnaround-v2@79878c2d','wardrobe-v1@8490fd77'].includes(base);
 export const templateSpec={
  'short-sleeve':{label:'短袖',slot:'top',category:'上装'},
  'long-sleeve':{label:'长袖',slot:'top',category:'上装'},
@@ -12,6 +12,11 @@ export const templateSpec={
  skirt:{label:'A 字裙',slot:'bottom',category:'下装'},
  'floral-skirt':{label:'碎花裙',slot:'bottom',category:'下装'},
  trousers:{label:'长裤',slot:'bottom',category:'下装'},
+ shorts:{label:'短裤',slot:'bottom',category:'下装'},
+ dress:{label:'短袖连衣裙',slot:'dress',category:'连体衣'},
+ 'long-dress':{label:'长袖连衣裙',slot:'dress',category:'连体衣'},
+ 'knee-socks':{label:'长筒袜',slot:'socks',category:'袜子'},
+ 'ankle-socks':{label:'短袜',slot:'socks',category:'袜子'},
  puffer:{label:'厚外套',slot:'outer',category:'外套'},
  'mary-jane':{label:'玛丽珍鞋',slot:'shoes',category:'鞋袜'},
  'canvas-sneaker':{label:'帆布鞋',slot:'shoes',category:'鞋袜'},

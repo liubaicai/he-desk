@@ -94,6 +94,11 @@ async function exercise(model){
   if(!a.red||!b.blue||[a,b].some(s=>s.left+s.right>s.area*.015)||errors.length)
    throw Error('exposed base fabric '+template+JSON.stringify({a,b,errors:errors.slice(0,2)}));
  }
+ for(const template of ['dress','long-dress','shorts','knee-socks','ankle-socks']){
+  await stage.change([{...model,template,version:'new-style'}]);
+  const a=sample(0),b=sample(180);
+  if(!a.red||!b.blue||errors.length)throw Error('failed photo projection '+template+JSON.stringify({a,b,errors:errors.slice(0,2)}));
+ }
  const stale=stage.change([model]);
  await stage.change([{...model,version:'last',texture:false}]);await stale;
  const last=JSON.parse(el.dataset.mounted)[0];

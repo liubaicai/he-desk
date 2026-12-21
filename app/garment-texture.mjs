@@ -107,6 +107,13 @@ export function fabricBounds(meshes,spec){
 // Move trim with the fabric. Keep shoulders, waist, hat band and soles fixed.
 // Attenuate changes near cuffs and allow only outward growth at snug joints.
 function fitShader(slot){
+ // A single photographed sock and a side-by-side pair have unrelated aspect
+ // ratios. Keep both knitted tubes registered to the calves and shoes.
+ if(slot==='socks')return '';
+ if(slot==='dress')return `
+  float skirt = smoothstep(0.45,1.0,photoCoord.y);
+  transformed.x *= 1.0 + photoFit.x*0.5*skirt;
+  transformed.y -= photoFit.y*photoSize.y*0.32*skirt;`;
  if(slot==='headwear')return `
   float crown = smoothstep(0.1,0.85,1.0-photoCoord.y);
   transformed.x *= 1.0 + max(0.0,photoFit.x)*0.36*crown;
