@@ -2598,11 +2598,11 @@ export function fittingRoom(u,canEdit){
    ?`<div class="today-outfit-actions">${btn('记录穿着',wear,'primary')}<a class="btn" href="${tx('/outfits/new'+idsQuery)}" data-action="room-save-outfit">保存为搭配</a></div>`
    :'';
  const panel=`<section class="room-panel" id="outfit">
-  ${topAction}
   ${source?.issue?note(tx(source.issue)):unavailable?note('之前选的单品已不可用，已按当前库存更新搭配。'):''}
   ${saved?`<div class="room-title"><h2>我的搭配</h2>${btn('搭配列表 ›',outfitListOrigin(u)||'/outfits','tiny')}</div><div class="room-sets">${saved}</div>`:`<div class="room-saved-empty"><span>选好单品后可收藏搭配</span>${btn('搭配列表 ›',outfitListOrigin(u)||'/outfits','tiny')}</div>`}
   <div class="room-title"><h2>选择单品</h2><small>${rows.length?'已选 '+rows.length+' 件':'基础穿搭'}</small></div>
   ${selectors?`<div class="today-replace">${selectors}</div>`:note('暂无可试穿的 3D 单品，去衣柜看看',cabinet)}
+  ${topAction}
   ${rows.length?`<div class="today-items">${styleRows}</div>`:''}</section>`;
  const header=`<div class="room-head"><a class="back" href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>试穿</h1>${btn('我的衣柜',cabinet,'tiny')}</div>`;
  return {panel,models,label,html:header+`<div class="room-stage">${avatar}</div>`+panel};
