@@ -148,7 +148,7 @@ export function mountPage(root,html){
 }
 
 export function cdnSettingsHTML(){
- return `<details class="card" data-cdn><summary><strong>资源加速 · CDN</strong></summary>
+ return `<section class="card" data-cdn>
  <div class="fields"><p>默认关闭。先下载公共资源包，解压后按原目录上传到 CDN，允许跨域读取，再测试并启用。</p>
  <a class="btn" download="he-desk-cdn.zip" href="/api/cdn/package">下载公共资源包 ZIP</a>
  <form class="fields" hidden autocomplete="off">
@@ -164,7 +164,7 @@ export function cdnSettingsHTML(){
  <small>CDN 可见访问设备的 IP 及请求的公共文件。测试会访问所填地址，无需先保存。</small>
  <div class="line wrap"><button type="button" class="btn" data-check>测试连接</button><button type="button" class="btn" data-speed>检测速度</button></div>
  <button type="submit" class="btn primary">保存加速设置</button></form>
- <p role="status">正在读取设置…</p></div></details>`;
+ <p role="status">正在读取设置…</p></div></section>`;
 }
 export function bindCDN(root,session){
  const card=root.querySelector('[data-cdn]');if(!card)return;
@@ -206,10 +206,10 @@ export function bindCDN(root,session){
     await Promise.all(paths.map(path=>download(prefix+files[path].path,files[path],{probe:true})));
     status.textContent='连接成功，所选类别的样本均通过校验。';
    }
-  }catch(error){status.textContent=action==='save'||action==='load'?error.message+' 请重新展开或刷新核对。':'检测失败，请检查地址、跨域权限和资源包版本。';}
+  }catch(error){status.textContent=action==='save'||action==='load'?error.message+' 请刷新页面核对。':'检测失败，请检查地址、跨域权限和资源包版本。';}
   finally{for(const input of f)input.disabled=false;busy=false;}
  }
- card.addEventListener('toggle',()=>{if(card.open&&!actor)void perform('load');});
+ void perform('load');
  card.querySelector('[data-check]').onclick=()=>perform('check');
  card.querySelector('[data-speed]').onclick=()=>perform('speed');
  form.onsubmit=e=>{e.preventDefault();e.stopPropagation();if(actor)void perform('save');};

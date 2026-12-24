@@ -50,7 +50,8 @@ function acceptsGzip(value){
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const catalog = JSON.parse(await readFile(join(root, 'docs/mobile-pages.json'), 'utf8'));
+import pageCatalog from '../docs/mobile-pages.json' with {type:'json'};
+const catalog = {...pageCatalog};
 catalog.appVersion=JSON.parse(await readFile(join(root,'package.json'),'utf8')).version;
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const routes = catalog.pages.flatMap(page => page.routes.map(path => ({
@@ -65,7 +66,10 @@ async function body(req) {
   for await (const x of req) {n+=x.length;if(n>cap)throw Object.assign(new Error('图片或内容超出 6 MB'),{code:413});chunks.push(x);}
   try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(new Error('读取记录失败'),{code:400});}
 }
-export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',starterWardrobe=false,deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null,weatherForecast=null,serverFactory=createServer}={}) {
+function configuredForecast(){
+  return (process.env.HE_DESK_WEATHER??'openmeteo')==='openmeteo'?makeWeatherForecast():null;
+}
+export async function createApp({file=process.env.HE_DESK_DB || join(root,'data','home.sqlite'),mode='local',starterWardrobe=false,deliver=null,secure=false,now,publicOrigin,jobDelay,jobTimer,staticCacheSeconds=0,catalogLookup=null,weatherForecast=configuredForecast(),serverFactory=createServer}={}) {
   if(file!==':memory:')await mkdir(dirname(file),{recursive:true});
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL, PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS book_confirmations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL, PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS reading_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS purchase_creations (scope TEXT NOT NULL,id TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,id)); CREATE TABLE IF NOT EXISTS refund_creations (scope TEXT NOT NULL,purchase TEXT NOT NULL,refund TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(scope,purchase,refund))');
@@ -1108,7 +1112,7 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
   const publicOrigin=process.env.HE_DESK_PUBLIC_ORIGIN;
   if(publicOrigin&&(!/^https?:\/\//.test(publicOrigin)||new URL(publicOrigin).origin!==publicOrigin))throw Error('HE_DESK_PUBLIC_ORIGIN 必须是无尾斜杠的 HTTP 或 HTTPS 站点 origin');
   const secure=!!publicOrigin?.startsWith('https://');
-  const app=await createApp({mode,publicOrigin,starterWardrobe:process.argv.includes('--starter-wardrobe'),catalogLookup:process.env.HE_DESK_CATALOG==='openlibrary'?makeCatalogLookup():null,weatherForecast:process.env.HE_DESK_WEATHER==='openmeteo'?makeWeatherForecast():null,secure,serverFactory:secure&&mode==='mail'?createServer:lanServer,deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
+  const app=await createApp({mode,publicOrigin,starterWardrobe:process.argv.includes('--starter-wardrobe'),catalogLookup:process.env.HE_DESK_CATALOG==='openlibrary'?makeCatalogLookup():null,secure,serverFactory:secure&&mode==='mail'?createServer:lanServer,deliver:mode==='mail'?sendmail(process.env.HE_DESK_SENDMAIL,process.env.HE_DESK_MAIL_FROM):null});
   const port=Number(process.env.PORT || 4173);
   app.listen(port,host,()=>console.log(`小鲸成长屋 · ${host}:${port} · ${mode}`));
 }

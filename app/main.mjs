@@ -75,7 +75,7 @@ import {deadlineSignal,init,loadJoinedFamily,householdReadScope,changeBookSet,bo
 import {outfitAdvice,wardrobeAlerts,weatherInput,weatherKind,hourlyWeatherLabel,forecastTemperatureFresh,postponeReminder} from './advice.mjs';
 import {garmentSearchMatcher,garmentColorSwatch,categories,careStates,fitStates,seasons,garmentFilters,canWear,tryOnWardrobe,tryOnSelection,tryOnWearable,swapTryOn,tryOnURL,wardrobeOriginURL,wardrobeURL,reminderPreferencesBack,garmentDetailOriginReturn,tryCabinetOrigin} from './wardrobe.mjs';
 import {candidates,isbnKey,normText,referenceCents,editionPatch,rejectEdition,bookMatchQuery,matchCandidates,compareBookChoices,compareBookSelection,bookDraftEvidenceURL,bookDraftShelf,bookDraftShelfBack,bookDraftShelfLink,bookDraftContinuationLink,bookIntakeReturn,wishlistCheckContext,wishlistShelfScope,catalogWishlistMatch,verifiedBookISBN,bookISBNChange,detectedISBNs,booksURL,shelfEntryReturn,shelfCheckContext,readingCoverOriginParams,bookStates,bookInventory,bookInventoryStates,bookReadingStates,bookListOrigin,bookShelfReturn} from './books.mjs';
-import {view,icon,btn,control,catalogForm,closetHeader,garmentListHeader,garmentCaptureHeader,outfitListHeader,captureFrame,bookCaptureFrame,bookCaptureWordsControls,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,bookCopyEditorURL,purchaseInventoryContext,childMeasurementDateField,weatherHelpText} from './views.mjs';
+import {view,icon,btn,control,catalogForm,captureFrame,bookCaptureFrame,bookCaptureWordsControls,m52DraftSource,m52DraftBack,archiveWearContext,readingHistoryReturn,catalogReadingHistoryHref,catalogWishlistDetailSource,bookCopyEditorURL,purchaseInventoryContext,childMeasurementDateField,weatherHelpText} from './views.mjs';
 import {userFlow,refreshUser,familyRequest,flowDestination,isFamily,familyView,loadFamily,accountDeviceContent,familyInviteRows,loginDestination,loginPolicies,setupAvatars,setupDraft,displaySetupMonth,setupBirthIsValid,inviteScope} from './family-ui.mjs';
 
 import {isMedia,info,loadMedia,mediaView,taskLoading,storeImage,assetPanel,mediaCleanupTasks} from './media-ui.mjs';
@@ -193,6 +193,7 @@ const errorSourceAllowed=u=>{const r=match(u);return !!r.page&&r.page.id!=='M51'
 function startupFallback(errorKind='offline'){
  startupBlocked=true;
  app.innerHTML='<main class="m51-main">'+view({page:{id:'M51'},url:new URL(location.href),startup:true,errorKind,sourceAllowed:errorSourceAllowed})+'</main>';
+ pageFrame({page:{id:'M51'},url:new URL(location.href)});
 }
 function tab(path){return /^(\/wardrobe|\/try-on|\/outfits|\/wear-logs)/.test(path)?'wardrobe':/^(\/book|\/reading|\/catalog)/.test(path)?'bookshelf':path.startsWith('/growth')?'growth':path.startsWith('/spending')?'spending':'today';}
 function clearInviteShare(){userFlow.inviteId=null;userFlow.inviteLink=null;userFlow.inviteExpires=null;}
@@ -223,11 +224,43 @@ function openPrimaryTab(path){
   });
  }
 }
-function brand(today=false,bookshelf=false,home=false,growth=false){
- if(growth)return '<a class="brand m04-brand-reference" href="/today" aria-label="小鲸成长屋，返回首页"><img src="'+A+'decorations/m04-wordmark-original.webp" alt="小鲸成长屋"></a>';
- if(home)return '<a class="brand today-brand-reference" href="/today"><img class="today-brand-whale" src="'+A+'decorations/m01-brand-whale-original.webp" alt=""><span><img class="today-brand-wordmark" src="'+A+'decorations/m01-brand-wordmark-original.webp" alt="小鲸成长屋"><small>把小日子收进小屋</small></span></a>';
- if(bookshelf)return '<a class="brand m03-brand-reference" href="/today" aria-label="小鲸成长屋，返回首页"><img src="'+A+'decorations/m03-wordmark-original.webp" alt="小鲸成长屋"></a>';
- return `<a class="brand" href="/today"><img src="${A}${today?'decorations/decoration-whale.svg':'brand/mark-light.svg'}" alt=""><span>小鲸成长屋<small>把小日子收进小屋</small></span></a>`;}
+function bottomTabs(active){
+ return `<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`;
+}
+// Keep the original return controls: they carry draft, filter and origin state.
+const pageTitles={M06:'家长登录',M07:'创建小屋',M11:'编辑衣物',M23:'编辑图书',M55:'3D 衣物验收',M02:'试穿',M03:'宝贝书架',M04:'宝贝的成长树',M05:'花费账本',M08:'宝贝的衣柜',M14:'搭配收藏',M18:'天气与出行',M42:'接受家庭邀请',M51:'访问提示'};
+const pageParents={M02:'/wardrobe',M11:'/wardrobe/items',M14:'/wardrobe',M15:'/outfits',M16:'/outfits',M22:'/bookshelf',M23:'/bookshelf',M46:'/settings',M47:'/settings',M55:'/wardrobe'};
+function pageFrame(route){
+ const main=app.querySelector('main'),id=route.page?.id||'M51';
+ if(!main)return;
+ const home=id==='M01',family=app.querySelector(':scope > .family-header');
+ const special={M02:'.room-head,.try-header .titleline',M03:'.m03-title',M04:'.m04-heading',M05:'.m05-title',M14:'.m14-title',M40:'.m39-head'};
+ const key=id.toLowerCase();
+ const source=family||main.querySelector(special[id]||`.${key}-head,.${key}-title`)||main.querySelector(':scope > .titleline');
+ if(source?.classList.contains('page-bar'))return;
+ const header=document.createElement('header');
+ header.className='page-bar '+(home?'today-head':id==='M03'?'':source?.className||'');
+ if(home){
+  header.innerHTML=`<a class="brand today-brand-reference" href="/today"><img class="today-brand-whale" src="${A}decorations/m01-brand-whale-original.webp" alt=""><img class="today-brand-wordmark" src="${A}decorations/m01-brand-wordmark-original.webp" alt="小鲸成长屋"></a>`;
+ }else{
+  const title=document.createElement('h1');
+  title.textContent=source?.querySelector('h1')?.textContent.trim()||pageTitles[id]||source?.querySelector('b')?.textContent||route.page.name;
+  const back=source?.querySelector('.m07-back,:scope > a:first-child,:scope > button:first-child')||document.createElement('a');
+  if(back.tagName==='A'&&!back.hasAttribute('href'))back.href=pageParents[id]||'/today';
+  if(!back.hasAttribute('aria-label'))back.setAttribute('aria-label',back.textContent.trim().startsWith('返回')?back.textContent.trim():'返回上一级');
+  back.classList.add('page-back');back.innerHTML=icon('back');header.append(back,title);
+  for(const action of source?.querySelectorAll(':scope > a,:scope > button,:scope > .m16-head-actions,:scope > details')||[]){
+   if(action.matches('[href="/today"]'))continue;
+   action.classList.add('page-action');header.append(action);
+  }
+  source?.remove();
+ }
+ const preset=state.settings?.avatarPreset==='whale'?'whale':'toddler';
+ header.insertAdjacentHTML('beforeend',`<a class="page-account" href="/settings" aria-label="设置"><img class="avatar" src="${A}${setupAvatars[preset]}" alt=""></a>`);
+ if(family||home)main.before(header);else main.prepend(header);
+ if(!app.querySelector(':scope > nav'))app.insertAdjacentHTML('beforeend',bottomTabs(tab(route.url.pathname)));
+ document.title=(home?'今日':header.querySelector('h1').textContent)+' · 小鲸成长屋';
+}
 function intakeWarning(flags){
  return (flags.intake?'识图会外发所选正背面和标签预览（含背景）。':'')+(flags.vision||flags.image?'建模会外发衣物抠图，可能收费。请避开人脸和个人信息。':'在本机生成贴图。');
 }
@@ -431,6 +464,7 @@ function renderPage(scroll=false,m46Selection){
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
+ if(!redirect&&target.url.pathname==='/settings/children/new')redirect='/settings';
  if(redirect){history.replaceState({},'',redirect);target=match(new URL(location.href));}
  context=target;
  if(m46Selection&&target.page?.id==='M46')context.m46Selection=m46Selection;
@@ -449,7 +483,7 @@ function renderPage(scroll=false,m46Selection){
  if(isFamily(context)){
   const current=context;userFlow.page=null;
   const ctl=new AbortController();familyLoad=ctl;
-  app.innerHTML=familyView(current);
+  app.innerHTML=familyView(current);pageFrame(current);
   if(scroll)scrollTo(0,0);
   if(current.page.id==='M06'){codeTimer=setInterval(updateCode,300);updateCode();}
   if(current.page.id==='M07')updateSetupBusy();
@@ -471,12 +505,13 @@ function renderPage(scroll=false,m46Selection){
      }
     }
     if(current.page.id==='M41'&&userFlow.inviteId&&!data.invites?.some(v=>v.id===userFlow.inviteId))clearInviteShare();
-    userFlow.page=data;app.innerHTML=familyView(current);
+    userFlow.page=data;app.innerHTML=familyView(current);pageFrame(current);
   }).catch(e=>{if(e.name!=='AbortError'&&context===current){document.querySelector('main').innerHTML='<p class="family-soft">'+tx(e.message)+'</p><a class="btn" href="'+tx(location.pathname)+'">重试</a>';}});
   return;
  }
  if(userFlow.session.mode==='mail'&&userFlow.session.account?.role!=='admin'&&['M45','M46'].includes(context.page?.id)){
   app.innerHTML='<main class="m51-main">'+view({...context,page:{id:'M51'},errorKind:'forbidden',settingsIdentity:userFlow.session,sourceAllowed:errorSourceAllowed})+'</main>';
+ pageFrame({page:{id:'M51'},url:new URL(location.href)});
   return;
  }
  const profileScope=editorChildProfileScope(),profileId=childProfile(state.settings).id;
@@ -484,6 +519,7 @@ function renderPage(scroll=false,m46Selection){
   const target=context,session=userFlow.session,ctl=new AbortController();childProfilePageLoad=ctl;
   const active=()=>context===target&&userFlow.session===session;
   app.innerHTML='<main class="m39-main"><header class="m39-head"><a href="/settings" aria-label="返回设置">'+icon('back')+'</a><h1>宝宝资料</h1></header><p role="status" data-editor-profile-status>正在读取宝宝资料…</p><button type="button" data-action="m39-editor-profile-retry" class="btn" hidden>重新读取</button></main>';
+  pageFrame(context);
   if(scroll)scrollTo(0,0);
   const deadline=setTimeout(()=>ctl.abort(),9000);
   void loadEditorChildProfile(profileScope,profileId,active,ctl.signal).then(done=>{
@@ -495,25 +531,36 @@ function renderPage(scroll=false,m46Selection){
   }).finally(()=>clearTimeout(deadline));
   return;
  }
- const active=tab(location.pathname),top=['M01','M02','M03','M04','M05','M08'].includes(context.page?.id),user=state.settings;
- const m14=context.page?.id==='M14',m16=context.page?.id==='M16',m17=context.page?.id==='M17',m18=context.page?.id==='M18',m19=context.page?.id==='M19',m20=context.page?.id==='M20';
- const m13=context.page?.id==='M13',m12=context.page?.id==='M12',m11=context.page?.id==='M11',m10=context.page?.id==='M10',m09=context.page?.id==='M09',batchPage=m09&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
- const today=context.page?.id==='M01',tryPage=context.page?.id==='M02',shelfPage=context.page?.id==='M03',growthPage=context.page?.id==='M04',spendingPage=context.page?.id==='M05',closetPage=context.page?.id==='M08';
- const m55=context.page?.id==='M55',m54=context.page?.id==='M54',m53=context.page?.id==='M53',m52=context.page?.id==='M52',m51=context.page?.id==='M51',m50=context.page?.id==='M50',m48=context.page?.id==='M48',m47=context.page?.id==='M47',m46=context.page?.id==='M46',m45=context.page?.id==='M45',m44=context.page?.id==='M44',m43=context.page?.id==='M43',m40=context.page?.id==='M40',m39=context.page?.id==='M39',m38=context.page?.id==='M38',m37=context.page?.id==='M37',m36=context.page?.id==='M36',m35=context.page?.id==='M35',m34=context.page?.id==='M34',m33=context.page?.id==='M33',m32=context.page?.id==='M32',m31=context.page?.id==='M31',m30=context.page?.id==='M30',m29=context.page?.id==='M29',m28=context.page?.id==='M28',m27=context.page?.id==='M27',m26=context.page?.id==='M26',m25=context.page?.id==='M25',m24=context.page?.id==='M24',m23=context.page?.id==='M23',m22=context.page?.id==='M22',m21=context.page?.id==='M21',kind=m10?'garments':m21?'books':null;
+ const pageId=context.page?.id||'M51';
+ const m17=pageId==='M17',m20=pageId==='M20',m11=pageId==='M11',m10=pageId==='M10';
+ const today=pageId==='M01',tryPage=pageId==='M02',shelfPage=pageId==='M03',m52=pageId==='M52';
+ const m48=pageId==='M48',m47=pageId==='M47',m44=pageId==='M44',m43=pageId==='M43';
+ const m40=pageId==='M40',m37=pageId==='M37',m36=pageId==='M36',m35=pageId==='M35';
+ const m32=pageId==='M32',m30=pageId==='M30',m23=pageId==='M23',m21=pageId==='M21';
+ const kind=m10?'garments':m21?'books':null;
  camera.target=kind?captureTarget(context.url.searchParams,kind,one):null;
  camera.slot=kind?captureSlot(context.url.searchParams,kind):'photo';
  camera.kind=kind;
  if(kind==='garments')camera.childId=state.settings.childId||'home';
  const stored=camera.target?.row||(context.page?.id==='M32'?one('observations',context.id):null);
  camera.source=Object.fromEntries(captureSlots(kind).filter(([k])=>stored?.[k]).map(([k])=>[k,stored[k]]));
- document.title=(context.page?.name||'小屋')+' · 小鲸成长屋';
- const markup=`${tryPage||spendingPage||m11||m12||m13||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':m14?outfitListHeader():closetPage?closetHeader(context.url):m09?garmentListHeader():m10?garmentCaptureHeader():`<header class="apphead${today?' today-head':shelfPage?' m03-head':growthPage?' m04-head':spendingPage?' m05-head':''}">${top?brand(today||shelfPage||growthPage||spendingPage,shelfPage,today,growthPage):`<button class="back" type="button" data-action="back" aria-label="返回">‹</button>${brand()}`}<span class="grow"></span>
- ${user.demo!==false?'<a class="demo" href="/settings/preferences">演示数据</a>':''}
- <a class="iconbtn" href="/settings" aria-label="设置">${today&&(user.demo!==false||user.avatarPreset)?'<img class="avatar" src="'+A+setupAvatars[user.avatarPreset==='whale'?'whale':'toddler']+'" alt="">':icon('settings')}</a></header>`}
- <main class="${isMedia(context)?'media-main'+(m13?' m13-main':m46?' m46-main':m47?' m47-main':m55?' m55-main':''):context.page?.id==='M45'?'data-main':today?'today-main':context.page?.id==='M02'?'try-main':shelfPage?'m03-main':growthPage?'m04-main':spendingPage?'m05-main':closetPage?'m08-main':m09?'m09-main'+(batchPage?' is-batch':''):m10?'m10-main':m11?'m11-main':m12?'m12-main':m14?'m14-main':m16?'m16-main':m17?'m17-main':m18?'m18-main':m19?'m19-main':m20?'m20-main':m21?'m21-main':m22?'m22-main':m23?'m23-main':m24?'m24-main':m25?'m25-main':m26?'m26-main':m27?'m27-main':m28?'m28-main':m29?'m29-main':m30?'m30-main':m31?'m31-main':m32?'m32-main':m33?'m33-main':m34?'m34-main':m35?'m35-main':m36?'m36-main':m37?'m37-main':m38?'m38-main':m39?'m39-main':m40?'m40-main':m43?'m43-main':m44?'m44-main':m48?'m48-main':m50?'m50-main':m51?'m51-main':m52?'m52-main':m53?'m53-main':m54?'m54-main':inOutfitEditor?'m15-main':''}">${isMedia(context)?(m13?taskLoading():'<p class="notice">正在读取小屋任务与素材…</p>'):view({...context,sourceAllowed:errorSourceAllowed,settingsIdentity:m38||m43||m44||m50||m51||m52?userFlow.session:null,appVersion:m50?manifest.appVersion:null,display:m43?display:null,weatherForecastEnabled:manifest.weatherForecast===true,forecastCities:manifest.forecastCities,catalogLookupAvailable:manifest.catalogLookupAvailable===true,canEdit:userFlow.session.account?.role!=='viewer',canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'})}</main>${isMedia(context)||context.page?.id==='M45'||batchPage||m10||m11||m12||m16||m17||m18||m19||m20||m21||m22||m23||m24||m25||m26||m27||m28||m29||m30||m31||m32||m33||m34||m35||m36||m37||m38||m39||m40||m43||m44||m45||m46||m47||m48||m50||m51||m52||m53||m54||m55||inOutfitEditor?'':`<nav aria-label="主要页面">${tabs.map(([n,name,href])=>`<a class="${active===n?'on':''}" href="${href}" data-main-tab="${href}" ${active===n?'aria-current="page"':''}><span class="nav-mark" style="--nav-mark:url('${A}icons/nav-${n}-${active===n?'active':'outline'}.svg')" aria-hidden="true"></span>${name}</a>`).join('')}</nav>`}`;
+ const batch=pageId==='M09'&&context.url.searchParams.get('batch')==='1'&&userFlow.session.account?.role!=='viewer';
+ const baseClass={M01:'today',M02:'try',M45:'data'}[pageId]||pageId.toLowerCase();
+ const mainClass=(isMedia(context)?'media-main ':'')+baseClass+'-main'+(batch?' is-batch':'');
+ const content=isMedia(context)?(pageId==='M13'?taskLoading():'<p class="notice">正在读取…</p>'):view({
+  ...context,sourceAllowed:errorSourceAllowed,
+  settingsIdentity:['M38','M43','M44','M50','M51','M52'].includes(pageId)?userFlow.session:null,
+  appVersion:pageId==='M50'?manifest.appVersion:null,display:m43?display:null,
+  weatherForecastEnabled:manifest.weatherForecast===true,forecastCities:manifest.forecastCities,
+  catalogLookupAvailable:manifest.catalogLookupAvailable===true,canEdit:userFlow.session.account?.role!=='viewer',
+  canExport:userFlow.session.mode==='local'||userFlow.session.account?.role==='admin'
+ });
+ const markup=`<main class="${mainClass}">${content}</main>`;
  mountPage(app,markup);
+ pageFrame(context);
+ bindCurrentWeather();
  if(shelfPage)bindShelfThemeRail();
- if(m38){bindAISettings(app);bindCDN(app,userFlow.session);}
+ if(m40){bindAISettings(app);bindCDN(app,userFlow.session);}
  if(m44||m11||m10){
   const main=app.querySelector('main'),settings=showAIStatus(main);
   if(m11)bindIntake(main,context,settings);
@@ -677,6 +724,7 @@ function paintMedia(current,x){
   const timelineOpen=main.querySelector('.m13-events')?.open;
   if(current.page.id==='M55'){stageRequest?.abort();stageRequest=null;stage?.dispose();stage=null;stageToken++;}
   mediaRows=x;main.innerHTML=current.page.id==='M55'?modelPage(current,x,one('garments',current.id),userFlow.session.account?.role==='admin'):mediaView(current,x,userFlow.session.account?.role);
+    pageFrame(current);
   if(current.page.id==='M55')main.querySelector('[data-auto-stage]')?.click();
   const selection=current.m46Selection;
   if(selection){
@@ -810,12 +858,15 @@ async function fetchMedia(){
     const photos=current.page.id==='M46';
     if(photos){if(sheet.open)sheet.close();sheet.replaceChildren();}
     main.innerHTML='<p data-media-error class="notice" role="status">暂不能查看'+(photos?'照片':'任务')+'：登录状态或权限已变化。'+control('重新读取','media-refresh','','tiny')+'</p>';
+    pageFrame(current);
    }else if(current.page.id==='M13'&&[401,403,404].includes(e.status)){
     mediaRows=null;
     main.innerHTML=taskLoading(msg);
+    pageFrame(current);
    }else{
     if(mediaRows&&!main.querySelector('[data-media-error]'))main.insertAdjacentHTML('afterbegin','<p data-media-error class="notice">'+msg+'，保留 '+tx(mediaLastSync||'上次')+' 的'+(current.page.id==='M46'?'照片列表':'任务状态')+'。</p>');
     if(!mediaRows)main.innerHTML=current.page.id==='M13'?taskLoading(msg):'<p data-media-error class="notice">'+msg+'</p>';
+    pageFrame(current);
    }
   };
   if(current.page.id==='M47'&&[401,403].includes(e.status)||current.page.id==='M13'&&[401,403,404].includes(e.status)){
@@ -2165,7 +2216,7 @@ async function familyAction(a,b,v){
     recovered=reply?.status==='member'?reply.memberSession:null;
     if(recovered?.mode!==session.mode||recovered?.account?.id!==account.id||!recovered?.account?.home){
      if(reply&&['missing','revoked','expired','used','other','mismatch'].includes(reply.status)){
-      userFlow.page=reply;app.innerHTML=familyView(expected);return;
+      userFlow.page=reply;app.innerHTML=familyView(expected);pageFrame(expected);return;
      }
      awaitingRecheck=true;b.hidden=true;
      const review=app.querySelector('[data-m42-recheck]');
@@ -2413,6 +2464,7 @@ function repaintOutfitDetail(scope,focus){
  if(context!==scope||scope.page?.id!=='M16')return;
  const main=app.querySelector('main');
  main.innerHTML=view({...scope,canEdit:userFlow.session.account?.role!=='viewer'});
+ pageFrame(scope);
  if(focus)main.querySelector(focus)?.focus({preventScroll:true});
 }
 async function favoriteOutfit(b,id){
@@ -3039,7 +3091,14 @@ async function click(e){
    if(form?.dataset.saving){pop('正在保存小屋名称，请等结果。');return;}
    if(name&&name.value.trim()!==name.defaultValue.trim()&&!confirm('小屋名称还有未保存的修改，要离开吗？'))return;
   }
-  const photoBack=(context.page?.id==='M10'&&link.matches('.m10-back,.m10-head a,.m10-main a.m10-manual'))||
+  const globalLink=link.matches('[data-main-tab],.page-account');
+  if(link.matches('.page-account')&&location.pathname==='/settings')return;
+  if(globalLink&&context.outfitEditor){
+   const editor=context.outfitEditor;if(editor.busy)return;
+   readOutfitFields(editor);
+   if(outfitInputChanged(editor)&&!confirm('搭配有未保存的修改，确定离开吗？'))return;
+  }
+  const photoBack=(globalLink&&['M10','M21'].includes(context.page?.id))||(context.page?.id==='M10'&&link.matches('.m10-back,.m10-head a,.m10-main a.m10-manual'))||
     (context.page?.id==='M21'&&link.matches('.m21-title .m21-back,.m21-title .m21-brand'));
   if(photoBack&&camera.busy){pop('正在保存录入资料，请等结果。');return;}
   if(photoBack&&
@@ -3080,19 +3139,18 @@ async function click(e){
     return;
    }
   }
-  if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
-  if(context.page?.id==='M30'&&link.matches('.m30-head a,.m30-bottom a,.m30-theme-link,[data-m30-found]')){
+  if(context.page?.id==='M30'&&(globalLink||link.matches('.m30-head a,.m30-bottom a,.m30-theme-link,[data-m30-found]'))){
    const f=app.querySelector('form[data-form=reading]');
    if(f?.getAttribute('aria-busy')==='true'){pop('正在保存共读记录，请等结果。');return;}
    if(f?.dataset.m30Initial&&f.dataset.m30Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('共读记录有未保存的改动，要离开这页吗？'))return;
   }
   if(context.page?.id==='M49'&&link.matches('.m49-devices-retry'))return refreshFamilyDevices(context);
-  if(context.page?.id==='M43'&&link.matches('.m43-head a,.m43-main form a')){
+  if(context.page?.id==='M43'&&(globalLink||link.matches('.m43-head a,.m43-main form a'))){
    const f=app.querySelector('form[data-form=preferences]');
    if(f?.dataset.saving){pop('正在保存家庭偏好，请等结果。');return;}
    if(f?.dataset.m43Initial&&f.dataset.m43Initial!==JSON.stringify(editorSnapshot(f))&&!confirm('偏好有未保存的修改，要离开吗？'))return;
   }
-  if(context.page?.id==='M11'&&link.matches('.m11-back')&&!link.hasAttribute('data-garment-draft-return')){
+  if(context.page?.id==='M11'&&(globalLink||link.matches('.m11-back'))&&!link.hasAttribute('data-garment-draft-return')){
    const f=app.querySelector('#m11-editor'),editor=context.editor;
    if(f?.dataset.saving){pop('正在保存这件衣物，请等结果。');return;}
    if(f&&editor){
@@ -3101,7 +3159,7 @@ async function click(e){
     if(hasUnsavedGarmentEditor(f,editor,saved)&&!confirm('衣物有未保存的资料，要离开这页吗？'))return;
    }
   }
-  if(context.page?.id==='M35'&&link.matches('.m35-head a')){
+  if(context.page?.id==='M35'&&(globalLink||link.matches('.m35-head a'))){
    const form=app.querySelector('#m35-editor');
    if(form?.dataset.saving==='yes'){pop('正在保存这笔购买，请等保存结果。');return;}
    if(form?.dataset.m35Initial&&form.dataset.m35Initial!==purchaseEditSnapshot(form)&&!confirm('这笔购买有未保存的改动，要离开吗？'))return;
@@ -3185,7 +3243,7 @@ async function click(e){
   }
   const weatherHelp=link.hasAttribute('data-m18-weather-help');
   const weatherMode=link.hasAttribute('data-m18-mode');
-  if((weatherHelp||weatherMode||link.hasAttribute('data-m18-preview'))&&context.page?.id==='M18'){
+  if((globalLink||weatherHelp||weatherMode||link.hasAttribute('data-m18-preview'))&&context.page?.id==='M18'){
    if(weatherMode&&new URL(link.href).searchParams.get('plan')===context.url.searchParams.get('plan'))return;
    const weather=app.querySelector('form[data-form=weather]');
    if(weather?.dataset.saving){pop('正在保存手填天气，请稍等。');return;}
@@ -3197,6 +3255,7 @@ async function click(e){
     if(!confirm('当前天气条件还没保存，切换后会丢失本次输入。确定切换？'))return;
    }
   }
+  if(link.dataset.mainTab&&tabs.some(t=>t[2]===link.dataset.mainTab)){openPrimaryTab(link.dataset.mainTab);return;}
   const f=document.querySelector('#m11-editor');
   if(link.hasAttribute('data-editor-retake')&&f&&context.editor){
    if(f.dataset.saving)return;
@@ -6971,6 +7030,79 @@ function clearM18Forecast(){
  if(status){status.hidden=true;status.textContent='';}
  const button=app.querySelector('[data-action=weather-forecast]');if(button)button.disabled=false;
 }
+let stopCurrentWeather;
+function bindCurrentWeather(){
+ stopCurrentWeather?.();
+ const target=app.querySelector('[data-current-weather]');
+ if(!target)return;
+ const session=userFlow.session,detail=app.querySelector('[data-current-detail]'),select=app.querySelector('[data-current-city]');
+ let city=target.dataset.currentWeather,load,timer;
+ const active=()=>target.isConnected&&session===userFlow.session;
+ const refresh=async()=>{
+  clearTimeout(timer);load?.abort();
+  if(!active())return;
+  const ctl=load=new AbortController(),date=day();
+  if(!manifest.forecastCities.includes(city)){
+   target.textContent=city?`${city} · 暂无预报`:'选择城市';
+   if(detail)detail.textContent='请选择支持预报的城市，也可以手动填写天气。';
+   return;
+  }
+  const timeLimit=setTimeout(()=>ctl.abort(),6500);
+  try{
+   const res=await fetch('/api/weather/hourly?'+new URLSearchParams({city,date}),{signal:ctl.signal,cache:'no-store'});
+   if(!res.ok)throw Error();
+   const data=await res.json();
+   if(!active()||load!==ctl)return;
+   if(data.city!==city||data.date!==date||date!==day())throw Error();
+   const now=new Date(),hour=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Shanghai'}).format(now)+':00';
+   const current=data.hours.find(x=>x.time===hour);
+   if(!Number.isFinite(current?.temp))throw Error();
+   const [sky,kind]=hourlyWeatherLabel(current.code),stale=data.stale||!forecastTemperatureFresh(Date.parse(data.fetchedAt));
+   const mark=({sun:'☀️',cloud:'☁️',fog:'🌫️',rain:'🌧️',snow:'❄️',storm:'⛈️'})[kind]||'';
+   if(!detail){
+    target.innerHTML=`<strong>${mark} ${tx(city)} ${current.temp}℃</strong><small>${stale?'缓存 · ':''}${sky}</small>`;
+   }else{
+    const temps=data.hours.map(x=>x.temp).filter(Number.isFinite);
+    const rainChance=x=>Number.isFinite(x.rainChance)?`降水 ${x.rainChance}%`:'降水未知';
+    target.innerHTML=`<div class="m18-temp"><strong>${current.temp}<sup>℃</sup></strong><b>${sky}</b></div><p>今日 ${Math.min(...temps)}° ~ ${Math.max(...temps)}° · ${rainChance(current)}</p><p>${tx(date)} ${hour} 预报${stale?' · 过期缓存':''}</p>`;
+    const hours=data.hours.map(x=>`<li ${x===current?'aria-current="time"':''}><time>${tx(x.time)}</time><span>${hourlyWeatherLabel(x.code)[0]}</span><b>${Number.isFinite(x.temp)?x.temp+'°':'—'}</b><small>${rainChance(x)}</small></li>`).join('');
+    detail.innerHTML=`<section class="now-hours"><h2>逐时预报</h2><ol>${hours}</ol></section>`+(stale?'<p>当前为过期缓存，请手动填写天气获取穿搭建议。</p>':forecastOutfit(current,kind));
+    const track=detail.querySelector('ol'),slot=track.querySelector('[aria-current]');
+    track.scrollLeft=slot.getBoundingClientRect().left-track.getBoundingClientRect().left;
+   }
+   const nextHour=3600000-now.getTime()%3600000;
+   timer=setTimeout(refresh,Math.min(nextHour+500,stale?60000:Math.max(30000,Date.parse(data.fetchedAt)+20*60000-Date.now()+500)));
+  }catch{
+   if(!active()||load!==ctl)return;
+   target.textContent=city+' · 暂无预报';
+   if(detail)detail.innerHTML='<p>暂时无法获取当前小时的天气，可手动填写或稍后重试。</p><button type="button" class="btn tiny">重新获取</button>';
+   if(detail)detail.querySelector('button').onclick=refresh;
+  }finally{clearTimeout(timeLimit);}
+ };
+ stopCurrentWeather=()=>{clearTimeout(timer);load?.abort();stopCurrentWeather=null;};
+ if(select)select.onchange=async()=>{
+  const next=select.value,settings=state.settings;
+  if(!manifest.forecastCities.includes(next))return;
+  select.disabled=true;
+  try{
+   if(session.mode==='local'||session.account?.role==='admin'){
+    await save('settings',{...settings,id:'home',city:next,_rev:one('settings','home')?settings._rev??1:0},{optimistic:true,signal:deadlineSignal(8000)});
+   }else pop('仅本次查看，家庭默认城市可由管理员修改');
+   if(!active())return;
+   city=next;target.dataset.currentWeather=city;target.textContent='正在获取预报…';detail.replaceChildren();refresh();
+  }catch{if(active()){select.value=city;pop('未能保存城市，请刷新后重试');}}
+  finally{select.disabled=false;}
+ };
+ refresh();
+}
+function forecastOutfit(current,kind){
+ const wet=['rain','storm','snow'].includes(kind),settings=state.settings;
+ const advice=outfitAdvice(list('garments'),{temp:current.temp,rain:wet?'light':'unknown',space:'室外',minutes:60,activity:settings.activity||'日常'},settings);
+ const pieces=advice.rows.map(r=>r.item);
+ const items=pieces.map(g=>`<a href="/wardrobe/items/${encodeURIComponent(g.id)}">${pic(g.photo)?`<img alt="" src="${tx(pic(g.photo))}">`:''}<small>${tx(g.category)}</small><b>${tx(g.name)}</b></a>`).join('');
+ const tryLink=pieces.length&&pieces.every(canPreview3D)?`<a class="btn tiny" href="/try-on?${tx(new URLSearchParams(pieces.map(g=>['pick',g.category+':'+g.id])).toString())}">试穿这套</a>`:'';
+ return `<section class="now-outfit"><div class="line"><h2>穿搭建议</h2>${tryLink}</div><p>${tx(advice.reasons[1])}。${wet?'外出注意防水防滑。':tx(advice.reasons[2])+'。'}${current.rainChance>=50&&!wet?'降水概率较高，建议带伞。':''}</p><div>${items}</div>${advice.missing.length?`<small>衣柜暂缺可穿的${tx(advice.missing.join('、'))}</small>`:''}</section>`;
+}
 async function fetchM18Forecast(button){
  const scope=context,session=userFlow.session,form=app.querySelector('form[data-form=weather]');
  const output=app.querySelector('[data-m18-forecast-result]'),status=app.querySelector('[data-m18-forecast-status]');
@@ -7173,6 +7305,7 @@ function renderHelpWithoutHousehold(session){
  document.documentElement.dataset.scale=display.displayScale;
  document.documentElement.dataset.motion=display.motion;
  app.innerHTML='<main class="m50-main">'+view({...target,settingsIdentity:session||{mode:'mail',account:null},appVersion:manifest.appVersion})+'</main>';
+ pageFrame(target);
  const hash=target.url.hash.slice(1);
  if(hash)requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView());
  return true;

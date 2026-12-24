@@ -7,7 +7,7 @@ const endpoint=format=>format==='gemini'?'https://generativelanguage.googleapis.
 const url='/api/garment-ai/';
 
 export function aiSettingsHTML(){
- return `<details class="card" data-garment-ai><summary><strong>衣物建模 · 外部增强</strong></summary>
+ return `<section class="card" data-garment-ai>
  <div class="fields">
  <p>默认仅在本地建模。打开后，全家建模时会向对应服务发送去背景的正背面衣物图。请先确认照片中只有衣物，并核对服务商的收费与留存规则。</p>
  <small>基础地址需包含版本路径。建议使用 HTTPS，内网 HTTP 会明文传输图片和密钥。更换地址将清除旧密钥。</small>
@@ -29,7 +29,7 @@ export function aiSettingsHTML(){
  <div data-model-info aria-live="polite"></div>
  <button type="submit" class="btn primary">保存${kind==='vision'?'识图':'贴图'}设置</button>
  <small role="status" data-save-status></small></div></form>`).join('')}
- </div></details>`;
+ </div></section>`;
 }
 
 function showInfo(box,{state,updatedAt,info},kind){
@@ -158,10 +158,8 @@ export function bindAISettings(root){
  if(!card||card.dataset.bound)return;
  card.dataset.bound='1';
  const status=card.querySelector('[data-load-status]'),display={};
- let loading=false,actor;
+ let actor;
  async function load(){
-  if(!card.open||loading||actor)return;
-  loading=true;
   try{
    const res=await fetch(url+'settings',{cache:'no-store',redirect:'error'});
    if(!res.ok)throw Error();
@@ -171,10 +169,8 @@ export function bindAISettings(root){
     display[kind]=picker(form,data.actor);display[kind](data[kind]);
    }
    actor=data.actor;status.hidden=true;
-  }catch{status.textContent='读取失败，请确认管理员权限后重新展开。';}
-  finally{loading=false;}
+   }catch{status.textContent='读取失败，请确认管理员权限后刷新页面。';}
  }
- card.addEventListener('toggle',load);
  card.addEventListener('submit',async event=>{
   event.preventDefault();event.stopPropagation();
   const form=event.target,f=form.elements,button=form.querySelector('[type=submit]'),message=form.querySelector('[data-save-status]');

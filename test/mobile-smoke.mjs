@@ -13,7 +13,8 @@ import {assetDir,baseRevision,baseHash} from '../app/model-spec.mjs';
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 const root=await mkdtemp(join(tmpdir(),'he-desk-smoke-'));
 // Freeze only immutable code files for this browser run; records and URLs stay live.
-const fixtureApp=options=>createApp({...options,staticCacheSeconds:600});
+const fixtureForecast=async(city,date)=>({city,date,provider:'Open-Meteo',fetchedAt:new Date().toISOString(),stale:false,hours:Array.from({length:24},(_,i)=>({time:String(i).padStart(2,'0')+':00',temp:city==='上海'?25:0,code:city==='上海'?0:61,rainChance:city==='上海'?0:90}))});
+const fixtureApp=options=>createApp({weatherForecast:fixtureForecast,...options,staticCacheSeconds:600});
 let finishCancelledFixture;
 const auxiliaryApps=[];
 const app=await fixtureApp({file:':memory:',jobDelay:450,jobTimer:(run,delay,row)=>{
@@ -33,7 +34,7 @@ const readingOrigin='http://127.0.0.1:'+readingApp.address().port;
 const growthApp=await fixtureApp({file:':memory:'});
 await new Promise(r=>growthApp.listen(0,'127.0.0.1',r));
 const growthOrigin='http://127.0.0.1:'+growthApp.address().port;
-const reminderApp=await createApp({file:":memory:"});
+const reminderApp=await createApp({file:":memory:",weatherForecast:fixtureForecast});
 await new Promise(r=>reminderApp.listen(0,"127.0.0.1",r));
 const reminderOrigin="http://127.0.0.1:"+reminderApp.address().port;
 const codes=new Map();let familyOffset=0,failDelivery=true;
@@ -67,7 +68,10 @@ try{
  const js=async e=>{const x=await c('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true});if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description||x.exceptionDetails.text);return x.result.value;};
  const wait=async(expr,n=6000)=>{const end=Date.now()+n;while(Date.now()<end){try{if(await js(expr))return;}catch{}await nap(80);}throw Error('Missing expected state: '+expr+' @ '+(await js('location.pathname+location.search').catch(()=>''))+'\n'+(await js('document.body?.innerText?.slice(0,360)').catch(()=>'')));};
  const layoutAudit=process.env.HE_LAYOUT_AUDIT==='1'?await (await import('./layout-audit.mjs')).createLayoutAudit({command:c,evaluate:js}):null;
- const open=async(p,expected,host=origin)=>{await c('Page.navigate',{url:host+p});await wait(`location.pathname===${JSON.stringify(p.split('?')[0])}&&!!document.querySelector('main')&&document.querySelector('main').textContent.includes(${JSON.stringify(expected)})`,12000);if(layoutAudit)await layoutAudit.sample(p);};
+ const open=async(p,expected,host=origin)=>{await c('Page.navigate',{url:host+p});await wait(`location.pathname===${JSON.stringify(p.split('?')[0])}&&!!document.querySelector('main')&&document.querySelector('main').textContent.includes(${JSON.stringify(expected)})`,12000);
+  assert(await js(`document.querySelectorAll('.page-bar').length===1&&!!document.querySelector('.page-bar .page-account[href="/settings"] img')&&document.querySelectorAll('#app>nav [data-main-tab]').length===5&&!!document.querySelector(document.querySelector('main.today-main')?'.page-bar .brand':'.page-bar .page-back + h1')`),'Shared navigation missing at '+p);
+  if(layoutAudit)await layoutAudit.sample(p);
+ };
  const garmentDraftPhotoLink=(id,slot)=>js(`(()=>{
   const row=document.getElementById(${JSON.stringify('draft-row-'+id)});
   const u=[...(row?.querySelectorAll('a[href]')||[])].map(a=>new URL(a.href)).find(a=>a.pathname==='/wardrobe/items/new'&&a.searchParams.get('draftId')===${JSON.stringify(id)});
@@ -789,7 +793,7 @@ try{
  const coverCase='/assets/samples/books/sample-book-puppy-sharing-thumb.webp';
  await putHome('books','m26-cover-unique',{name:'离线封面对照',photo:coverCase});
  await putHome('books','m26-cover-negative',{name:'另一张封面',photo:'/assets/samples/books/sample-book-snow-bear-thumb.webp'});
- await open('/books/check','买前查重与重复结果');await click('[data-action=book-check-cover]');
+ await open('/books/check','买前查重');await click('[data-action=book-check-cover]');
  const coverRequests=requests.length,coverRowsBefore=await fetch(origin+'/api/records').then(r=>r.json());
  // Capture the network boundary after the explicit fixture snapshot, before choosing the file.
  const fromCoverSelect=requests.length;
@@ -814,7 +818,7 @@ try{
  await js(injectCover(coverCase,{blank:true}));await wait('document.querySelector("[data-cover-status]").textContent.includes("不代表没有")&&!document.querySelector("[data-cover-result] a")');
  await js('document.querySelector("dialog").close()');
  await putHome('books','m26-cover-ambig',{name:'不同版但封面一样',photo:coverCase,isbn:'9780140328721'});
- await open('/books/check','买前查重与重复结果');
+ await open('/books/check','买前查重');
  await click('[data-action=book-check-cover]');await js(injectCover(coverCase,{angle:4}));
  await wait('document.querySelector("[data-cover-status]").textContent.includes("无法区分")&&!document.querySelector("[data-cover-result] a")');
  for(const temp of ['m26-cover-unique','m26-cover-negative','m26-cover-ambig'])assert.equal((await fetch(origin+'/api/records/books/'+temp,{method:'DELETE'})).status,200);
@@ -1115,7 +1119,7 @@ try{
  await fill('[name=minutes]','90');await submit();
  assert.deepEqual((await m18Rows())[0],m18Old);
  await open('/today','今日穿搭');
- assert.match(await js('document.querySelector(".today-weather").textContent'),/历史/);
+ assert(!await js('document.querySelector(".today-weather").textContent.includes("历史")'));
  await open('/weather?example=1','演示天气来源');
  assert.equal(await js('document.querySelectorAll(".m18-hours>div").length'),4);
  assert(await js('document.querySelector(".m18-fields").disabled&&!document.querySelector(".weather-suggestion")'));
@@ -1201,7 +1205,9 @@ try{
  await open('/weather?plan=1','未来计划假设');await click('.weather-suggestion a[href*=source]');
  await wait('!!document.querySelector("form[data-form=outfit]")');await fill('[name=name]','未来出行试搭');await submit();
  await wait('document.querySelector(".m16-weather")?.textContent.includes("计划假设")');
- await open('/today','今日穿搭');assert.match(await js('document.querySelector(".today-weather").textContent'),/16℃.*手填/);
+ await open('/today','今日穿搭');await wait('document.querySelector(".today-weather").textContent.includes("0℃")');
+ await click('.today-weather');await wait('document.querySelectorAll(".now-hours li").length===24 && !!document.querySelector(".now-outfit")');
+ assert(await js('document.querySelector(".now-outfit").textContent.includes("防水")'));
  const m19Put=async(kind,id,row)=>{
   const r=await fetch(reminderOrigin+'/api/records/'+kind+'/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(row)});
   assert.equal(r.status,200,await r.text());
@@ -1386,7 +1392,7 @@ try{
  await js(`(async()=>{const account=(await (await fetch('/api/family/session')).json()).account;
   const m=await import('/app/device-display.mjs');m.saveDeviceDisplay(account.id,{displayScale:'normal',motion:'normal'});})()`);
  await open('/settings/privacy','当前服务商：未配置');
- assert(await js('document.querySelectorAll(".m44-grants input[role=switch]").length===4&&[...document.querySelectorAll(".m44-grants input")].every(x=>x.disabled&&!x.checked)'));
+ assert(await js('document.querySelectorAll(".m44-grants input[role=switch]").length===3&&[...document.querySelectorAll(".m44-grants input")].every(x=>x.disabled&&!x.checked)'));
  await click('.m44-grant details summary');
  assert(await js('document.querySelector(".m44-grant details").open&&document.querySelector(".m44-grant dl").textContent.includes("未配置")'));
  await click('.m44-grant details summary');
@@ -2191,7 +2197,7 @@ try{
    return original(url,init);
   };
  })()`);
- await click('[data-garment-ai] summary');
+ await click('a[href="/settings/garment-ai"]');
  await wait('!!document.querySelector("[data-ai-kind=vision]:not([hidden])")');
  for(const [kind,format] of [['vision','responses'],['image','gemini']]){
   const selector=`[data-ai-kind=${kind}]`,form=`document.querySelector('${selector}')`;
@@ -2353,28 +2359,12 @@ try{
  assert(await js('document.querySelector(".m39-measure .measure-height strong").textContent==="96"&&document.querySelector(".m39-measure .measure-height time").dateTime==="2026-12-01"'));
  assert.deepEqual(await js('[window.m39CorrectionWrites,window.m39Corrected.history.length,window.m39Corrected.history.find(x=>x.date==="2026-12-06").foot]'),[1,2,14.7]);
 
- await open('/avatar?versionId=unknown-version','找不到此版本',familyOrigin);
- assert(await js('!document.querySelector("#tryon-stage")'));
- await open('/avatar','通用卡通角色',familyOrigin);
- await click('[data-action=open-stage]');await wait('document.querySelector("#stage-label").textContent.includes("可旋转")',22000);
- await click('[data-action=stage-angle][data-value="90"]');
- assert(await js('document.querySelector("#tryon-stage").dataset.facing==="90"'));
- await click('[data-action=stage-angle][data-value="180"]');
- assert(await js('document.querySelector("#tryon-stage").dataset.facing==="180"'));
- await click('[data-action=stage-angle][data-value="0"]');
- for(const width of [390,320])if(shouldSnap('m40-avatar-'+width)){
-  const height=width===390?844:720;
-  await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
-  await wait('innerWidth==='+width+'&&innerHeight==='+height+'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)');
-  assert(await js('document.documentElement.scrollWidth===innerWidth'));
-  await nap(85);await snap('m40-avatar-'+width);
- }
- await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- const linked40=await js('new URL(document.querySelector(".m40-use").href).searchParams.get("avatarVersionId")');
- assert(linked40);
- await click('.m40-use');await wait('location.pathname==="/try-on"&&new URL(location.href).searchParams.get("avatarVersionId")==='+JSON.stringify(linked40));
- await click('.try-tray-title a[href^="/avatar"]');
- await wait('location.pathname==="/avatar"&&new URL(location.href).searchParams.get("versionId")==='+JSON.stringify(linked40)+'&&!document.querySelector("main").textContent.includes("找不到此版本")');
+ assert(await js(`!document.querySelector('a[href^="/avatar"]')`));
+ await open('/settings','宝宝资料',familyOrigin);
+ assert(await js(`!document.querySelector('[href="/avatar"], [data-cdn], [data-garment-ai]')`));
+ await click('a[href="/settings/cdn"]');
+ await wait('!!document.querySelector("[data-cdn] form:not([hidden])")');
+ await click('a[aria-label="返回设置"]');await wait('!!document.querySelector(".m38-rows")');
  const adminCookie=(await c('Network.getCookies',{urls:[familyOrigin]})).cookies.find(x=>x.name==='he_session');
  const api41=async(path,payload,cookie)=>{
   const r=await fetch(familyOrigin+'/api/family/'+path,{method:'POST',headers:{'content-type':'application/json',origin:familyOrigin,...(cookie?{cookie}:{})},body:JSON.stringify(payload)});
@@ -2683,7 +2673,7 @@ try{
  await putGrowth('settings','home',{demo:false,nickname:'合成数据',avatarPreset:'whale'});
  await open('/growth','一起记录第一个成长瞬间',growthOrigin);
  assert.equal(await js('document.querySelectorAll(".m04-node[data-lit=yes]").length'),0);
- assert(await js('document.querySelector(".m04-avatar").src.endsWith("prop-whale-plush.webp")'));
+ assert(await js('document.querySelector(".page-account .avatar").src.endsWith("prop-whale-plush.webp")'));
  assert.equal(await js('document.querySelector(".m04-tree-spark")'),null);
  assert(await js('document.documentElement.scrollWidth===innerWidth && [...document.querySelectorAll(".m04-node")].every(n=>n.getBoundingClientRect().height>=44)'));
  await open('/growth/observations/new?nodeId=bad','记下一点小成长',growthOrigin);

@@ -139,7 +139,9 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
  const routes=await request('/api/pages').then(r=>r.json());
  assert.equal(routes.pages.length,55);
  const paths=routes.pages.flatMap(p=>p.routes);
- assert.equal(paths.length,66);
+ assert.equal(paths.length,67);
+ assert(paths.includes('/settings/cdn')&&paths.includes('/settings/garment-ai'));
+ assert.equal((await request('/avatar')).status,404);
  for(const p of paths)assert.equal((await request(p.replace(/:[a-z]+/ig,'demo-id'))).status,200,p);
  assert.equal((await request('/nonexistent')).status,404);
  assert.equal((await request('/app/server.mjs')).status,404);
@@ -1252,6 +1254,41 @@ test('versioned 3D base keeps its digest and uses a compressed immutable cache',
  assert.doesNotMatch(plain.headers.get('cache-control'),/immutable/);
  assert.equal(plain.headers.get('content-encoding'),null);
  assert.equal(Number(plain.headers.get('content-length')),bytes.byteLength);
+});
+
+test('forecast is available by default and can be disabled without changing manual weather',async t=>{
+ const previous=process.env.HE_DESK_WEATHER;
+ t.after(()=>{if(previous===undefined)delete process.env.HE_DESK_WEATHER;else process.env.HE_DESK_WEATHER=previous;});
+ for(const setting of [undefined,'off','openmeteo']){
+  if(setting===undefined)delete process.env.HE_DESK_WEATHER;else process.env.HE_DESK_WEATHER=setting;
+  const app=await createApp({file:':memory:'});
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  t.after(()=>app.close());
+  const base='http://127.0.0.1:'+app.address().port,enabled=setting!=='off';
+  const pages=await fetch(base+'/api/pages').then(r=>r.json());
+  assert.equal(pages.weatherForecast===true,enabled);
+  assert.deepEqual(pages.forecastCities,enabled?forecastCities:undefined);
+  // Reject an invalid date locally, without contacting a weather provider.
+  assert.equal((await fetch(base+'/api/weather/hourly?city=北京&date=invalid')).status,enabled?400:404);
+ }
+});
+
+test('forecast reuses fresh data and labels expired results on provider failure',async()=>{
+ const day='2026-12-17';let now=Date.parse(day+'T00:00:00Z'),calls=0;
+ const forecast=makeWeatherForecast({now:()=>now,request:async()=>{
+  if(++calls>1)throw Error('offline');
+  return Response.json({utc_offset_seconds:28800,hourly_units:{temperature_2m:'°C',precipitation_probability:'%'},
+   hourly:{time:[day+'T10:00'],temperature_2m:[0],precipitation_probability:[0],weather_code:[0]}});
+ }});
+ const first=await forecast('北京',day);
+ assert.equal(first.hours[0].temp,0);
+ assert.deepEqual(await forecast('北京市',day),first);
+ assert.equal(calls,1);
+ now+=21*60000;
+ assert.deepEqual(await forecast('北京',day),{...first,stale:true});
+ await assert.rejects(forecast('天津',day),{status:503});
+ now+=6*3600000;
+ await assert.rejects(forecast('北京',day),{status:503});
 });
 
 test('optional weather requests use only rounded public centers for the preference cities',async()=>{

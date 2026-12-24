@@ -38,7 +38,7 @@ export function modelPage(c,data,g,canViewAssets=false){
  const selected=avatar&&avatar!==baseRevision?{issue:'指定的宝宝版本不可用'}:x;
  return `<header class="m55-head"><a href="${tx(assetsBack||p.slice(0,-6))}" aria-label="${assetsBack?'返回照片与模型资产':'返回衣物详情'}">‹</a><h1>3D 衣物验收</h1><img src="/assets/brand/wordmark-zh-light.svg" alt="小鲸成长屋"></header><div class="m55-content">
  <div class="model-hero">${img(g.photo,g.name)}<div class="grow"><b>${tx(g.name)}</b><small>同一套宝宝骨架 · 模板适配</small></div><span class="pillcount">${active?'当前 '+tx(active.tag):'尚未启用'}</span></div>
- <div class="chips m55-modes">${href('配置模板',p+'?mode=configure',configure?'primary tiny':'tiny')}${href('版本对照',p+'?mode=view',!configure?'primary tiny':'tiny')}${href('宝宝版本','/avatar','tiny')}</div>`+
+ <div class="chips m55-modes">${href('配置模板',p+'?mode=configure',configure?'primary tiny':'tiny')}${href('版本对照',p+'?mode=view',!configure?'primary tiny':'tiny')}</div>`+
  (configure?`<section class="card stack"><h2>原始正背照片</h2><div class="photo-pair">${g.photo?img(g.photo,'衣物正面'):'<div class="notice">待补正面</div>'}${g.back?img(g.back,'衣物背面'):'<div class="notice">待补背面</div>'}</div>
  <small>${data.checked?'已核对当前两张原图':'需核对两张私有原图。旧缩略图不可作为原图。'} · ${tx(data.base)}</small>
  <div class="chips">${href('补拍照片','/wardrobe/items/new?update='+encodeURIComponent(g.id),'tiny')}${data.canWrite&&g.photo?.startsWith('/api/media/')&&g.back?.startsWith('/api/media/')&&!data.checked?act('核对正背原图','media-template',g.id,'primary tiny'):''}</div></section>`+

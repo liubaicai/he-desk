@@ -1,4 +1,4 @@
-import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack,avatarAssetOrigin,garmentAssetOrigin} from './asset-origin.mjs';
+import {assetRecordSource,assetPhotoAnchor,assetOrigin,assetBack,garmentAssetOrigin} from './asset-origin.mjs';
 import {privacyOriginPath} from './settings-origin.mjs';
 import {baseRevision} from './model-spec.mjs';
 import {tx,pic,one,list as records,deadlineSignal} from './store.mjs';
@@ -104,7 +104,7 @@ function assets(list,u){
   link('显示全部物品',scopedURL('',false),'tiny')+'</div>':'')+
  (!type||type==='photo'?'<section class="m46-card"><h2>'+mark('camera')+'照片 · '+view.length+' 张</h2><p>原图与预览分开保存。旧录入只有缩略图，不会被当作原图。</p>'+
  (view.length?(manage?'<form data-form="media-cleanup-review">':'')+'<div class="m46-photos">'+view.map(photoRow).join('')+'</div>'+(manage?'<aside class="m46-cleanup"><p>删除前先查看清理范围。所选照片的原图和预览会一起清理，关联记录会保留。</p><small data-m46-count role="status">已选 0 / 12 张</small><div>'+link('取消',filterURL(u,'manage',''),'tiny')+'<button class="btn primary" type="submit" disabled>查看清理范围</button></div></aside></form>':''):'<p>还没有保存独立原图。</p>')+'</section>':'')+
- (!owner&&(!type||type==='avatar')?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><div class="m46-model"><div><strong>通用宝宝底模</strong><small>'+baseRevision+' · 内置资源</small></div>'+link('查看版本','/avatar?'+new URLSearchParams({assetFrom:avatarAssetOrigin(u)}),'tiny')+'</div><p>内置底模仅供查看，不参与照片清理。</p></section>':'')+
+ (!owner&&(!type||type==='avatar')?'<section class="m46-card"><h2>'+mark('stage')+'宝宝模型</h2><p>通用宝宝底模 · '+baseRevision+' · 内置资源，不参与照片清理。</p></section>':'')+
  (owner&&type==='avatar'?'<p class="m46-card">宝宝模型不按衣物或图书筛选。点「宝宝模型」查看当前宝宝底模。</p>':'')+
  (!type||type==='garment3d'?'<section class="m46-card"><h2>'+mark('nav-wardrobe-outline')+'衣物模型</h2>'+
  (models.length?models.map(g=>'<div class="m46-model"><div><strong>'+tx(g.name)+'</strong><small>'+tx(g.modelVersion.tag)+' · 正在使用</small></div>'+link('查看版本','/wardrobe/items/'+encodeURIComponent(g.id)+'/model?'+new URLSearchParams({mode:'view',assetFrom:garmentAssetOrigin(u,g.id)}),'tiny')+'</div>').join(''):'<p>当前范围没有已启用的衣物版本。内置模板不属于家庭照片。</p>')+'</section>':'')+
@@ -186,8 +186,7 @@ const taskGlyph=(n)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
  back:'<path d="m14 6-6 6 6 6"/>'
 }[n]||''}</svg>`;
 function taskHeader(to='/tasks'){
- return `<div class="m13-house"><img src="/assets/decorations/decoration-whale.svg" alt="">小鲸成长屋<span aria-hidden="true">♡</span></div>
- <header class="m13-title">${link(taskGlyph('back')+'<span class="m13-sr">返回</span>',to,'m13-back')}<h1>处理任务</h1>${link(taskGlyph('list')+'全部任务','/tasks','m13-all')}</header>`;
+ return `<header class="m13-title">${link(taskGlyph('back')+'<span class="m13-sr">返回</span>',to,'m13-back')}<h1>处理任务</h1>${link(taskGlyph('list')+'全部任务','/tasks','m13-all')}</header>`;
 }
 export const taskLoading=(message='')=>taskHeader()+(message?'<p data-media-error class="notice">'+message+'</p>':'<p class="notice" role="status">正在读取任务…</p>');
 const recognizesGarment=j=>j.type==='photo-check'&&j.kind==='drafts'&&j.draftKind==='garments'&&j.recognize===true;

@@ -46,8 +46,7 @@ function slotRows(label,slot,selected,editable){
 }
 export function outfitEditorView({id,url,outfitEditor:e,canEdit}){
  const title=id?'编辑搭配':'新建搭配',back=id?'/outfits/'+encodeURIComponent(id)+outfitSource(url):outfitListOrigin(url)||outfitCreateGarmentOrigin(url)||'/outfits';
- const top=`<header class="m15-brand"><img class="m15-wordmark" src="/assets/decorations/m15-original-wordmark.webp" alt="小鲸成长屋"><span class="m15-brand-live">${asset('decorations/decoration-whale.svg')}<b>小鲸成长屋</b></span>${state.settings.demo!==false?'<i>M15</i>':''}${asset('decorations/decoration-cloud.svg','m15-cloud')}</header>
- <div class="m15-title">${ctrl(m15Icon('back')+'<span class="visuallyhidden">返回</span>','m15-back',back,'m15-back')}<h1>${title}</h1>${state.settings.demo!==false?'<small>演示数据</small>':''}</div>`;
+ const top=`<div class="m15-title">${ctrl(m15Icon('back')+'<span class="visuallyhidden">返回</span>','m15-back',back,'m15-back')}<h1>${title}</h1>${state.settings.demo!==false?'<small>演示数据</small>':''}</div>`;
  if(!e||id&&!e.prior)return top+`<div class="card empty"><h2>没找到这套搭配</h2><a class="btn tiny" href="/outfits">返回搭配收藏</a></div>`;
  const f=e.fields,z=editorPieces(e),bad=z.filter(x=>x.why).length,extras=z.some(x=>['onepiece','outer','headwear'].includes(x.slot)),moreLabel=z.filter(x=>['onepiece','outer','headwear'].includes(x.slot)).length;
  const other=z.filter(x=>x.slot==='other'),show=z.slice(0,6);
