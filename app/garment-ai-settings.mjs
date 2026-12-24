@@ -7,16 +7,19 @@ const endpoint=format=>format==='gemini'?'https://generativelanguage.googleapis.
 const url='/api/garment-ai/';
 
 export function aiSettingsHTML(){
- return `<section class="card" data-garment-ai>
+ return `<section class="card ai-settings-shell" data-garment-ai>
  <div class="fields">
- <p>全家共用这两项服务。衣物建模发送去背景的正背面。选择图书识别会发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。</p>
+ <p class="ai-lead">全家共用识图与生图服务，按需单独开启；未启用时仅在本地处理。</p>
+ <details class="ai-guide"><summary>查看传输范围、安全与模型目录说明</summary><div class="ai-guide-body">
+ <p>衣物建模发送去背景的正背面。选择图书识别会发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。</p>
  <small>基础地址需包含版本路径。建议使用 HTTPS，内网 HTTP 会明文传输图片和密钥。更换地址将清除旧密钥。</small>
  <small>已配置的服务会自动查询模型。新地址填完密钥后离开输入框即可查询，免密服务可直接点「刷新列表」。参数来自小屋缓存的 models.dev 公共目录。查询不发送衣物图片。</small>
+ </div></details>
  <p role="status" data-load-status>正在读取设置…</p>
- ${Object.entries(kinds).map(([kind,label])=>`<form class="card" data-ai-kind="${kind}" autocomplete="off" hidden>
- <div class="fields"><label class="line"><input type="checkbox" name="enabled"> 启用${label}</label>
- ${kind==='vision'?`<label><input type="checkbox" name="intake"> 衣物录入时也使用识图模型</label>
- <small>开启后，拍照录入默认自动发送所选正面、背面和标签预览，包含背景。请避开人脸和个人信息。可在拍照页关闭自动生成，或在倒计时结束前只存草稿。</small>`:''}
+ ${Object.entries(kinds).map(([kind,label])=>`<form class="card ai-service-card" data-ai-kind="${kind}" autocomplete="off" hidden>
+ <div class="fields"><div class="ai-card-head"><label class="line"><input type="checkbox" name="enabled"> <span>启用${label}</span></label><span class="ai-badge" data-ai-badge>未启用</span></div>
+ ${kind==='vision'?`<label class="ai-subcheck"><input type="checkbox" name="intake"> <span>衣物录入时也使用识图模型</span></label>
+ <small class="ai-hint">开启后，拍照录入默认自动发送所选正面、背面和标签预览（含背景），请避开人脸与隐私信息；拍照页可随时关闭自动生成。</small>`:''}
  <label class="field">API 格式<select name="format">${Object.entries(formats[kind]).map(([id,title])=>`<option value="${id}">${title}</option>`).join('')}</select></label>
  <label class="field">基础地址<input name="baseURL" type="url" maxlength="512" autocapitalize="none" spellcheck="false"></label>
  <label class="field">API 密钥（可选）<input type="password" name="apiKey" maxlength="2048" autocomplete="new-password"></label>
@@ -147,6 +150,9 @@ function picker(form,actor){
  return data=>{
   saved=data;f.enabled.checked=data.enabled;f.format.value=data.format||'openai';
   if(f.intake)f.intake.checked=data.intake!==false;
+  const badge=form.querySelector('[data-ai-badge]');
+  const syncBadge=()=>{if(badge){badge.textContent=f.enabled.checked?'已启用':'未启用';badge.classList.toggle('is-on',f.enabled.checked);}};
+  f.enabled.onchange=syncBadge;syncBadge();
   f.baseURL.value=data.baseURL;f.model.value=data.model;f.apiKey.value='';f.clearKey.checked=false;
   form.querySelector('[data-ai-clear]').hidden=!data.hasKey;
   form.hidden=false;refresh();lookup();

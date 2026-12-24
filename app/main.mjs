@@ -1104,6 +1104,12 @@ function mayCloseSheet(){
   return ![...correction.querySelectorAll('input')].some(input=>input.value!==input.defaultValue)||
    confirm('测量更正还有未保存的内容，要关闭吗？');
  }
+ const quickOutfit=sheet.querySelector('form[data-form=room-save-outfit]');
+ if(quickOutfit?.dataset.saving){
+  const status=quickOutfit.querySelector('[data-room-save-status]');
+  if(status){status.hidden=false;status.textContent='正在保存搭配，请稍候。';}
+  return false;
+ }
  const form=sheet.querySelector('form[data-form=m53-notes],form[data-form=m27-toc]');
  if(!form)return true;
  const toc=form.dataset.form==='m27-toc',name=toc?'图书目录':'想读备注';
@@ -3123,10 +3129,89 @@ async function changeLook(pick){
   pop('暂时没能读取衣柜，没有换搭配。可重试。');
  }
 }
+function defaultOutfitName(items){
+ const names=items.map(g=>g.name).filter(Boolean);
+ const base=(names.length>1?names.slice(0,2).join(' + '):names[0]?names[0]+'穿搭':'今日试穿').slice(0,72);
+ const taken=new Set(list('outfits').map(x=>String(x.name||'').trim()));
+ if(!taken.has(base))return base;
+ for(let n=2;n<100;n++){const next=`${base} ${n}`;if(!taken.has(next))return next;}
+ return base;
+}
+function openQuickSaveOutfit(link){
+ if(context.page?.id!=='M02'||userFlow.session.account?.role==='viewer')return;
+ const fullHref=link.getAttribute('href')||'/outfits/new';
+ const ids=(new URL(fullHref,location.origin).searchParams.get('ids')||'').split(',').filter(Boolean);
+ const garments=ids.map(id=>one('garments',id)).filter(Boolean);
+ if(!garments.length||garments.length!==ids.length||!garments.every(canWear)){
+  pop('请先选择合身且可穿的单品再保存搭配');return;
+ }
+ const uniqueSeasons=[...new Set(garments.map(g=>g.season).filter(s=>seasons.includes(s)&&s!=='四季'))];
+ const inferredSeason=uniqueSeasons.length===1?uniqueSeasons[0]:'';
+ const suggested=defaultOutfitName(garments);
+ const preview=garments.map(g=>`<div class="room-save-item">${pic(g.photo)?`<img src="${tx(pic(g.photo))}" alt="">`:''}<span>${tx(g.name)}</span></div>`).join('');
+ modal('保存为搭配',`<form class="stack room-save-form" data-form="room-save-outfit">
+  <div class="room-save-preview" aria-label="本次保存的单品">${preview}</div>
+  <label class="field">搭配名称<input name="name" required maxlength="80" value="${tx(suggested)}" placeholder="给这套搭配起个名字"></label>
+  <div class="two-cols">
+   <label class="field">适合季节<select name="season">${['',...seasons].map(s=>`<option value="${tx(s)}"${s===inferredSeason?' selected':''}>${tx(s||'季节不限')}</option>`).join('')}</select></label>
+   <label class="field">场景（选填）<input name="scene" maxlength="60" placeholder="例如：公园散步"></label>
+  </div>
+  <p class="room-save-status" data-room-save-status role="status" hidden></p>
+  <button type="submit" class="btn primary">保存为搭配</button>
+  <a class="room-save-full" href="${tx(fullHref)}">需要更多备注？进入完整编辑 ›</a>
+ </form>`);
+ const form=sheet.querySelector('form[data-form=room-save-outfit]');
+ const status=form.querySelector('[data-room-save-status]');
+ const originScope=context,writeScope=outfitWriteScope(userFlow.session),childId=state.settings.childId||'home';
+ let attempt=null;
+ form.querySelector('.room-save-full').addEventListener('click',()=>{if(!form.dataset.saving)sheet.close();});
+ form.addEventListener('submit',async ev=>{
+  ev.preventDefault();ev.stopPropagation();
+  if(form.dataset.saving)return;
+  const name=form.elements.name.value.trim(),season=form.elements.season.value,scene=form.elements.scene.value.trim();
+  if(!name){status.hidden=false;status.textContent='请填写搭配名称';form.elements.name.focus();return;}
+  if(childId!==(state.settings.childId||'home')){status.hidden=false;status.textContent='宝宝资料已变化，请关闭后重新保存。';return;}
+  const payload={composer:1,name,season,scene,notes:'',garmentIds:[...ids],childId};
+  const active=()=>context===originScope&&form.isConnected&&sheet.open&&outfitWriteScope(userFlow.session)===writeScope;
+  const previous=attempt&&attempt.scope===writeScope&&JSON.stringify(attempt.payload)===JSON.stringify(payload)?attempt:null;
+  const currentAttempt=previous||(attempt={id:uid(),token:uid(),scope:writeScope,payload});
+  const controls=form.querySelectorAll('input,select,button');
+  form.dataset.saving='yes';controls.forEach(el=>el.disabled=true);
+  status.hidden=false;status.textContent='正在保存搭配…';
+  try{
+   let saved=previous?await outfitCreationReceipt(currentAttempt,active,{readback:true}):null;
+   if(!active())return;
+   if(!saved)saved=await outfitCreationReceipt(currentAttempt,active);
+   if(!active())return;
+   sheet.close();
+   const panel=app.querySelector('.room-panel');
+   try{await refreshOutfits(()=>context===originScope,deadlineSignal(8000));}catch{}
+   if(context===originScope&&panel?.isConnected){
+    const u=new URL(location.href);
+    for(const key of ['pick','garmentId','outfitId','fromOutfit'])u.searchParams.delete(key);
+    u.searchParams.set('live','1');u.searchParams.set('outfitId',saved.id);
+    const {panel:html}=fittingRoom(u,userFlow.session.account?.role!=='viewer');
+    history.replaceState(history.state,'',u);originScope.url=u;
+    panel.outerHTML=html;
+   }
+   pop('已保存为搭配「'+saved.name+'」');
+  }catch(err){
+   if(!active())return;
+   if([400,415,422,428].includes(err.status))attempt=null;
+   status.hidden=false;status.textContent=(!err.status&&attempt?'未收到保存确认，再次点保存会先核对原搭配，不会重复创建。':err.message||'保存失败，请重试。');
+  }finally{
+   delete form.dataset.saving;
+   if(form.isConnected)controls.forEach(el=>el.disabled=false);
+  }
+ });
+}
 async function click(e){
  const set=e.target.closest('[data-room-set]');
  if(set)return changeLook(set);
  const link=e.target.closest('a[href]');
+ if(link?.dataset.action==='room-save-outfit'&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
+  e.preventDefault();openQuickSaveOutfit(link);return;
+ }
  if(link?.classList.contains('m18-advice-action')&&hasM18Edits(app.querySelector('.m18-form'))){
   e.preventDefault();pop('条件已改，重新生成后可操作。');return;
  }
@@ -7112,8 +7197,15 @@ function bindCurrentWeather(){
   if(!active())return;
   const ctl=load=new AbortController(),date=day();
   if(!manifest.forecastCities.includes(city)){
-   target.textContent=city?`${city} · 暂无预报`:'选择城市';
-   if(detail)detail.textContent='请选择支持预报的城市，也可以手动填写天气。';
+   target.textContent=city?`${city} · 暂无预报`:detail?'选个城市，看实时穿搭建议':'选择城市';
+   if(detail){
+    const popular=['北京','上海','杭州','广州','深圳','成都','南京','武汉','重庆','西安'].filter(c=>manifest.forecastCities.includes(c));
+    const picks=(popular.length?popular:manifest.forecastCities.slice(0,8)).map(c=>`<button type="button" class="chip now-city-chip" data-pick-city="${tx(c)}">${tx(c)}</button>`).join('');
+    detail.innerHTML=`<section class="now-city-quick"><h2>常用城市</h2><p class="muted">点一下即可查看今日逐时预报和穿搭建议，也可以手动填写天气。</p><div class="now-city-grid">${picks}</div></section>`;
+    for(const btn of detail.querySelectorAll('[data-pick-city]'))btn.onclick=()=>{
+     if(!select)return;select.value=btn.dataset.pickCity;select.dispatchEvent(new Event('change'));
+    };
+   }
    return;
   }
   const timeLimit=setTimeout(()=>ctl.abort(),6500);

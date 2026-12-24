@@ -249,13 +249,14 @@ function closet({url:u,canEdit}){
   const content=media('decorations/m08-'+(glyph==='wash'?'wash-stat':'wear-stat')+'-original.webp','m08-metric-art')+`<span>${label} <b>${count}</b> 件</span>`;
   return count?`<a ${props} href="${tx(wardrobeURL('/wardrobe/items',p,{...overrides,page:''}))}">${content}</a>`:`<div ${props}>${content}</div>`;
  };
- return `<div class="m08-counts">
+ return `<div class="m08-title"><a href="/today" aria-label="返回今日">‹</a><h1>宝贝的衣柜</h1>${btn('搭配收藏','/outfits','tiny')}</div>
+ <div class="m08-counts">
  ${metric('clean','wear','合身可穿',wearable,'hang',{wearable:'1'})}${metric('wash','wash','待洗',wash,'wash',{care:'待洗'})}</div>
  <div class="m08-tools"><div class="m08-periods" aria-label="按季节筛选">${seasonLinks}</div>${searchCabinet}</div>
  ${focused?`<div class="m08-active"><span>当前：${[f.q,f.category,f.season,f.fit,f.care,f.size,p.get('wearable')==='1'?'在用可穿':'',bay?wardrobeBays.find(b=>b.id===bay).name:''].filter(Boolean).map(tx).join(' · ')||'自定义排序'}</span><a href="/wardrobe">清空筛选</a></div>`:''}
  ${gs.length?`<div class="m08-cabinet">${media('decorations/m08-vine-original.webp','m08-vine')}${media('decorations/m08-rabbit-original.webp','m08-plush')}${rooms}<a class="m08-all" href="${tx(listURL)}">${wardrobeGlyph('hanger')} 查看全部 ›</a></div>`:
  `<section class="m08-blank">${media('ui/ui-state-empty-wardrobe.svg')}<h2>${focused?'没有符合条件的衣物':'衣柜里还没有衣服'}</h2>${focused?btn('清空筛选','/wardrobe','tiny'):''}</section>`}
- <div class="m08-actions">${canEdit?btn(icon('camera')+' 拍照录入',wardrobeOriginURL('/wardrobe/items/new',p,{from:'cabinet'}),'primary'):''}${btn(wardrobeGlyph('hanger')+' 去试穿',tryRoom,'danger')}</div>
+ <div class="m08-actions">${canEdit?btn(icon('camera')+' 拍照录入',wardrobeOriginURL('/wardrobe/items/new',p,{from:'cabinet'}),'primary'):''}${btn(wardrobeGlyph('hanger')+' 去试穿',tryRoom,'m08-try')}</div>
  ${(list('garments',{archive:true}).some(g=>!g.demo)||list('garments').some(g=>!g.demo&&garmentDisposition(g)))?btn('查看衣物收藏箱','/archive?'+new URLSearchParams({type:'garments',wardrobeScope:packArchiveWardrobe(p)}),'tiny m08-retired'):''}
  ${demo()?'<p class="caption m08-demo">演示数据</p>':''}`;
 }
@@ -295,7 +296,7 @@ function garmentList({url:u,canEdit}){
  ${state.settings.demo!==false?'<small class="m09-demo">演示数据</small>':''}</div>`;
  return `<div class="m09-title"><a class="btn tiny" href="${tx(back)}" aria-label="${alertId?'返回提醒中心':'返回衣柜'}">‹</a><h1>衣物管理</h1>${canEdit?btn(multi?'完成':'多选',wardrobeURL(path,p,{batch:multi?'':'1'}),'primary tiny'):'<span></span>'}</div>`+filters+
  (alertId?`<div class="notice m19-scope" data-alert-scope><span>${scoped?'提醒范围：'+tx(scoped.title):'这个提醒已解决或不再适用。'}</span>${btn('看全部衣物',clear,'tiny')}</div>`:'')+
- `<div class="m09-scope"><div class="chips">${bay?chip(wardrobeBays.find(b=>b.id===bay).name+' ×',wardrobeURL(path,p,{bay:'',page:''}),true):''}${p.get('wearable')==='1'?chip('在用可穿 ×',wardrobeURL(path,p,{wearable:'',page:''}),true):''}${active.filter(k=>!['fit','care'].includes(k)).map(k=>chip(f[k]+' ×',wardrobeURL(path,p,{[k]:'',page:''}),true)).join('')}${toggle('fit',f.fit||'合身',f.fit||'合身')}${toggle('care',f.care||'可穿',f.care||'可穿')}</div>${multi?'<b data-count aria-live="polite">已选 0 件</b>':''}</div>`+
+ `<div class="m09-scope"><div class="chips">${bay?chip(wardrobeBays.find(b=>b.id===bay).name+' ×',wardrobeURL(path,p,{bay:'',page:''}),true):''}${p.get('wearable')==='1'?chip('在用可穿 ×',wardrobeURL(path,p,{wearable:'',page:''}),true):''}${active.filter(k=>!['fit','care'].includes(k)).map(k=>chip(f[k]+' ×',wardrobeURL(path,p,{[k]:'',page:''}),true)).join('')}${toggle('fit',f.fit||'合身',f.fit||'合身')}${toggle('care',f.care&&f.care!=='待洗'?f.care:'可穿',f.care&&f.care!=='待洗'?f.care:'可穿')}${toggle('care','待洗','待洗')}</div>${multi?'<b data-count aria-live="polite">已选 0 件</b>':''}</div>`+
  `<a class="notice m09-note" href="${tx(back)}" aria-label="${alertId?'返回提醒中心':'返回实体衣柜'}；找到 ${gs.length} 件，可穿 ${wearable} 件，待洗 ${wash} 件"><span>ⓘ 洗护与合身状态分别管理。</span>${media('decorations/m09-care-whale-original.webp')}</a>`+
  (gs.length?(multi?`<form data-form="garment-batch" class="stack">${gsList}${pager}${toolbar}</form>`:gsList+pager):blank('没有符合条件的衣物',btn('清空筛选',clear,'tiny')))+
  (!multi&&canEdit?btn(icon('camera')+' 拍照录入',wardrobeOriginURL('/wardrobe/items/new',p,{from:'list',page:page>1?page:''}),'primary'):'');
@@ -335,13 +336,11 @@ function garmentCapture({url:u,canEdit}){
  if(!canEdit)return heading('录入一件衣服')+blank('只读成员不能新增或补拍衣物',btn('回衣物列表',wardrobeURL('/wardrobe/items',p,{batch:''}),'tiny capture-return'));
  if(scope.mode==='missing')return heading('录入一件衣服')+blank('这件衣物或草稿已不存在',scope.existing?btn('返回已有衣物补拍',captureURL(p,{update:scope.existing.id,slot}),'primary'):btn(shelf?'回草稿箱':'回衣物列表',back,'tiny capture-return'));
  const steps=garmentSlots.map(([k,n],i)=>`<button type="button" class="chip${slot===k?' on':''}${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-step="${i+1}" data-slot-label="${n}" aria-label="${n}，${row?.[k]?'照片已保存':'未选照片'}" aria-pressed="${slot===k}"><span data-step-mark aria-hidden="true">${row?.[k]?'✓':i+1}</span>${n}</button>`).join('');
- const shortcut=(k,label,n)=>`<button type="button" class="m10-photo-shortcut${row?.[k]?' filled':''}" data-action="capture-slot" data-value="${k}" data-photo-shortcut>${captureIcon(n)}<span>${label}</span><small class="m10-check">照片已保存</small></button>`;
  return `<div class="m10-title"><a class="btn m10-back tiny" href="${tx(back)}" ${shelfReturn?'data-garment-draft-return':''} aria-label="${shelf&&scope.mode!=='edit'&&p.get('editor')!=='1'?'返回草稿箱':taskBack?'返回任务中心':back.startsWith('/try-on?')?'返回试穿':'返回'}">‹</a><h1>${scope.mode==='edit'?'给衣物补拍':'录入一件衣服'}</h1>
  ${scope.mode==='edit'?'<span></span>':control('存草稿','capture-save','garments','m10-save tiny')}</div>
  <div class="m10-steps" aria-label="拍摄面">${steps}</div>
  <div id="photo-frame" class="photo-frame m10-frame" data-capture="garments">${captureFrame(slot,row?.[slot],row?.[slot]?garmentSlots.find(([k])=>k===slot)[1]+'已保存':'',false,'',!!row?.[slot])}</div>
- <div class="m10-shortcuts">${shortcut('back','补拍背面 · 可稍后','shirt')}${shortcut('label','拍摄标签','tag')}</div>
- <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span class="m10-tip"><i aria-hidden="true">✓</i><span>平铺拍摄，整件入镜</span></span><span class="m10-tip"><i aria-hidden="true">✓</i><span>三张照片请保持同一件衣服</span></span></div></div>
+ <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span class="m10-tip"><i aria-hidden="true">✓</i><span>三张请拍同一件，背面和标签可稍后补拍</span></span></div></div>
  <div class="m10-sources"><label class="btn primary">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
  <label class="btn">${captureIcon('album')} 从相册选择<input class="visuallyhidden" type="file" aria-label="从相册选择" accept="${localPhotoAccept}" data-photo></label></div>
    ${scope.mode==='edit'?'':'<div class="m10-auto"><label><input type="checkbox" data-auto-build checked disabled>拍好后自动生成 3D</label><small data-intake-disclosure>正在检查识图设置…</small><b data-auto-status role="status"></b></div>'}
@@ -2593,13 +2592,12 @@ export function fittingRoom(u,canEdit){
   return select(category,'pick',[[category+':','不穿戴'],...options],category+':'+(item?.id||''));
  }).join('');
  const panel=`<section class="room-panel" id="outfit">
-  <div class="room-title"><h2>我的搭配</h2>${btn('搭配列表 ›',outfitListOrigin(u)||'/outfits','tiny')}</div>
-  ${saved?`<div class="room-sets">${saved}</div>`:'<p class="muted">暂无可试穿的搭配，选好单品后就能收藏。</p>'}
+  ${saved?`<div class="room-title"><h2>我的搭配</h2>${btn('搭配列表 ›',outfitListOrigin(u)||'/outfits','tiny')}</div><div class="room-sets">${saved}</div>`:`<div class="room-saved-empty"><span>选好单品后可收藏搭配</span>${btn('搭配列表 ›',outfitListOrigin(u)||'/outfits','tiny')}</div>`}
   ${source?.issue?note(tx(source.issue)):unavailable?note('之前选的单品已不可用，已按当前库存更新搭配。'):''}
   <div class="room-title"><h2>选择单品</h2><small>${rows.length?'已选 '+rows.length+' 件':'基础穿搭'}</small></div>
   ${selectors?`<div class="today-replace">${selectors}</div>`:note('暂无可试穿的 3D 单品，去衣柜看看',cabinet)}
   ${rows.length?`<div class="today-items">${styleRows}</div>`:''}
-  ${canEdit&&pending?note('试穿预览中，记录或收藏前请核对衣物的合身和洗护状态。',garmentURL(pending)):canEdit&&rows.length?`<div class="today-outfit-actions">${btn('记录穿着',wear,'primary')+btn('收藏为搭配','/outfits/new'+idsQuery)}</div>`:''}</section>`;
+  ${canEdit&&pending?note('试穿预览中，记录或收藏前请核对衣物的合身和洗护状态。',garmentURL(pending)):canEdit&&rows.length?`<div class="today-outfit-actions">${btn('记录穿着',wear,'primary')}<a class="btn" href="${tx('/outfits/new'+idsQuery)}" data-action="room-save-outfit">保存为搭配</a></div>`:''}</section>`;
  const header=`<div class="room-head"><a class="back" href="${tx(back)}" aria-label="返回">${icon('back')}</a><h1>试穿</h1>${btn('我的衣柜',cabinet,'tiny')}</div>`;
  return {panel,models,label,html:header+`<div class="room-stage">${avatar}</div>`+panel};
 }
@@ -2652,7 +2650,7 @@ function tryon({url:u,canEdit=true}){
  ${problems.map(([g,x])=>note(tx(g.name)+'：'+tx(x.issue)+'，保留二维。',garmentURL(g)+'/model?mode=view')).join('')}
  ${use.length||choices.length?`<div class="try-sets">${use.length?choiceCard(use,'当前搭配',true):''}${choices.map((x,i)=>choiceCard(x,'搭配 '+(i+1))).join('')}</div>`:''}
  ${use.length?`<details class="try-details"><summary>查看当前 ${use.length} 件单品</summary><div class="scene-list">${use.map(g=>`<a href="${tx(detail(g))}">${outfitPhoto(g)}<span>${tx(g.name)}</span></a>`).join('')}</div></details>`:'<p class="muted">先从衣柜选可穿的衣物。</p>'}
-  <div class="actions try-actions">${control(tryGlyph('pick')+(use.length?'换一件':'选择衣物'),'pick-garment','','')}${canEdit&&use.length&&use.every(canWear)&&!current.incompatible?btn(tryGlyph('wear')+'今天穿这套',wearPath({create:true,ids:use.map(g=>g.id),source:origin,today:true,outfitList:listReturn}),'primary'):''}</div>
+  <div class="actions try-actions">${control(tryGlyph('pick')+(use.length?'换一件':'选择衣物'),'pick-garment','','')}${canEdit&&use.length&&use.every(canWear)&&!current.incompatible?`<a class="btn" href="${tx('/outfits/new?ids='+encodeURIComponent(use.map(g=>g.id).join(',')))}" data-action="room-save-outfit">保存为搭配</a>`+btn(tryGlyph('wear')+'今天穿这套',wearPath({create:true,ids:use.map(g=>g.id),source:origin,today:true,outfitList:listReturn}),'primary'):''}</div>
  ${waiting?note('衣柜有 '+waiting+' 件待洗','/wardrobe/items?care=待洗'):''}</section>`;
 }
 const manualIds=(u)=>u.searchParams.getAll('pick').reduce((o,v)=>{const j=v.indexOf(':');if(j>0)o[v.slice(0,j)]=v.slice(j+1);return o;},{});
@@ -2662,9 +2660,9 @@ function currentWeatherPage(cities){
  return `<div class="m18-head">${btn(icon('back')+'<span class="visuallyhidden">返回首页</span>','/today','m18-back')}<h1>天气与穿搭</h1></div>
  <section class="m18-hero now-hero">${media('decorations/m18-cottage-original.webp','m18-house')}
  <label class="now-city">${media('decorations/m18-city-pin-original.webp','m18-city-pin')}<select aria-label="当前城市" data-current-city>${cities.includes(city)?'':`<option value="" selected disabled>${tx(city||'选择城市')}</option>`}${cities.map(c=>`<option ${c===city?'selected':''}>${tx(c)}</option>`).join('')}</select></label>
- <div data-current-weather="${tx(city)}" aria-live="polite">${city?'正在获取预报…':'请选择城市'}</div></section>
+ <div data-current-weather="${tx(city)}" aria-live="polite">${city?'正在获取预报…':'选个城市，看实时穿搭建议'}</div></section>
  <div class="now-detail" data-current-detail></div>
- <div class="line">${btn('手动填写天气','/weather','tiny')}${btn('未来出行计划','/weather?plan=1','tiny')}</div>
+ <div class="line now-actions">${btn('手动填写天气','/weather','tiny')}${btn('未来出行计划','/weather?plan=1','tiny')}</div>
  <small class="muted">天气预报来自 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · 使用城市中心坐标，不读取设备定位。</small>`;
 }
 function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCities=[]}){
@@ -2723,7 +2721,7 @@ function weatherPage({url:u,canEdit=true,weatherForecastEnabled=false,forecastCi
     ${example?'':row('date',setupNativeDate()?`<label class="field">出行日期<span class="m18-date-box"><span aria-hidden="true" data-m18-date-text>${tx(readingDateText(initially))}</span>${icon('chevron-down')}<input name="date" type="date" aria-label="出行日期" value="${tx(initially)}" min="${tx(today)}" required></span></label>`:`<label class="field">出行日期<input name="date" type="text" class="m18-date-manual" aria-label="出行日期" aria-describedby="m18-date-format" value="${tx(initially)}" placeholder="YYYY-MM-DD" title="日期格式：年-月-日，例如 2026-06-01" maxlength="10" required><small class="visuallyhidden" id="m18-date-format">日期格式：年-月-日，例如 2026-06-01</small></label>`)}
    </section>
    ${example?'':`<details class="m18-location" id="m18-location"><summary>📍 城市设置</summary>${field('城市','city',city,'text','required maxlength="40"')} ${cityChoices}${forecastChoices}<small>${weatherForecastEnabled?'不使用定位；只有点击查看预报才查询选定城市。':'不使用定位，也不会把城市发送给天气服务。'}</small><div class="m18-city-actions">${control('撤销城市修改','weather-city-cancel','','tiny')} ${control('使用这个城市','weather-city-use','','tiny')}</div></details>`}
-   <details class="manual-weather m18-manual"><summary><span class="m18-action-art art-pencil" aria-hidden="true"></span>手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
+   <details class="manual-weather m18-manual"${!example&&!valid?' open':''}><summary><span class="m18-action-art art-pencil" aria-hidden="true"></span>手动填写温度与降雨</summary><div class="two-cols">${field('温度（°C）','temp',valid?w.temp:'','number','required min="-70" max="65" step="0.1"')}${select('降雨','rain',conditions,valid?w.rain:'unknown')}</div></details>
    <p class="m18-hint">${example?'ⓘ 手动输入会明确标注。':'ⓘ 改日期、城市或时段后，请重新填写天气。'}</p>
    <p class="m18-status" data-m18-status role="status" hidden></p>
    <button type="submit" class="btn primary m18-generate"><span class="m18-action-art art-wand" aria-hidden="true"></span>生成穿搭建议</button>
@@ -2770,13 +2768,13 @@ function remindersPage({url:u,canEdit=true}){
   return `<details name="m19-cards" class="m19-card kind-${x.kind}" data-alert-card data-alert-id="${x.id}" data-alert-title="${tx(x.title)}" data-alert-state="${x.state}" data-alert-fp="${tx(x.fingerprint)}" ${x===first?'open':''}>
    <summary>${art(x)}<span class="m19-summary"><span class="m19-title"><b>${tx(title)}</b><small>${tag}</small></span><span class="m19-sub">${tx(summary)}</span></span>${icon('chevron-down')}</summary>
    <div class="m19-card-body">
-    <div class="m19-evidence">${art(x,true)}<div>
+    <div class="m19-evidence">${x.kind==='laundry'?art(x,true):''}<div>
     ${s?`<p><b>${tx(x.category)}</b>共 <strong>${s.fit}</strong> 件合身，${s.dirty?`<strong>${s.dirty}</strong> 件${waitingOnly?'待洗':'待洗或晾晒'}，`:''}可穿 <strong>${s.ready}</strong> 件</p><p class="m19-limit">ⓘ 低于设置的 <strong>${s.target}</strong> 件</p>`:
     `<p>${tx(x.summary)}${x.reviewDays?' · 复查间隔 '+x.reviewDays+' 天':''}</p>`}
     ${compact?'':`<small>${tx(x.explanation)}${x.until?' · 下次复查 '+tx(x.until):x.state==='done'?' · 本次已处理':''}</small>`}
     </div></div>
     ${x.items.length?`<details class="m19-items" id="m19-related-${x.id}"${x===returned?' open':''}><summary>相关衣物 ${x.items.length} 件</summary>${compact?'<small class="m19-related-note">'+tx(x.explanation)+'</small>':''}<div>${x.items.map(g=>btn(tx(g.name),reminderGarmentLink(g.id,x.id,status,type),'tiny')).join('')}</div></details>`:''}
-    <div class="m19-controls">${btn(captureIcon('shirt')+' '+x.label,reminderWardrobeLink(x.id,status,type),'primary m19-related')}${canEdit?(x.state==='pending'?control(reminderMark(true)+' 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
+    <div class="m19-controls">${btn(captureIcon('shirt')+' '+x.label,reminderWardrobeLink(x.id,status,type),'m19-related')}${canEdit?(x.state==='pending'?control(reminderMark(true)+' 暂缓','alert-snooze',x.id,'danger m19-snooze'):control('恢复待处理','alert-clear',x.id,'m19-snooze')):''}</div>
    </div>
   </details>`;
  }).join('');
@@ -3487,7 +3485,7 @@ function draftBox({url,canEdit,settingsIdentity}){
   blank('这里还没有可查看的草稿',canEdit?'<div class="m52-empty-actions">'+entryChoices(true)+'</div>':''))+
  '<details class="m52-foot"><summary>'+media('decorations/decoration-sprout.svg')+'<span>草稿会保留到你确认或主动清理。</span>'+media('decorations/prop-house-lamp-thumb.webp','m52-foot-house')+icon('chevron-down')+'</summary><p>'+
  (settingsIdentity?.mode==='local'?'草稿保存在本机的小屋数据库。':'草稿保存在当前小屋服务。')+' 未提供离线自动保存或自动到期；丢弃草稿不会删除已入库物品。'+
- (canClean?'未引用的照片可在资产管理核对后清理。':'未引用照片由家庭管理员在资产管理核对后清理。')+'</p></details>'+(canEdit?'<details class="m52-new"><summary>'+icon('camera')+'<span><strong>拍照录入</strong><small>选择衣物或图书</small></span>'+icon('chevron-down')+'</summary><div>'+entryChoices()+'</div></details>':'');
+ (canClean?'未引用的照片可在资产管理核对后清理。':'未引用照片由家庭管理员在资产管理核对后清理。')+'</p></details>'+(canEdit&&all.length?'<details class="m52-new"><summary>'+icon('camera')+'<span><strong>拍照录入</strong><small>选择衣物或图书</small></span>'+icon('chevron-down')+'</summary><div>'+entryChoices()+'</div></details>':'');
 }
 
 export const views={

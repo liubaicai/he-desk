@@ -4052,6 +4052,19 @@ try{
  const lanOutfit=(await fetch(variantHost+'/api/records').then(r=>r.json())).outfits.find(x=>x.name==='内网搭配');
  assert.match(lanOutfit.id,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
  assert.deepEqual(lanOutfit.garmentIds,appliedVariant);
+ // Save the current try-on look directly as an outfit without leaving /try-on.
+ await open('/try-on?pick='+encodeURIComponent('上装:variant-alt')+'&pick='+encodeURIComponent('下装:variant-bottom'),'选择单品',variantHost);
+ await wait('!!document.querySelector(".room-stage today-avatar.live canvas")',12000);
+ await js('window.quickSaveCanvas=document.querySelector(".room-stage today-avatar canvas");true');
+ await click('[data-action=room-save-outfit]');
+ await wait('!!document.querySelector("dialog[open] form[data-form=room-save-outfit]")');
+ assert(await js('document.querySelector("form[data-form=room-save-outfit] [name=name]").value.trim().length>0'));
+ await fill('form[data-form=room-save-outfit] [name=name]','试穿直接保存');
+ await js('document.querySelector("form[data-form=room-save-outfit]").requestSubmit()');
+ await wait('!document.querySelector("dialog[open]") && location.pathname==="/try-on" && document.querySelector(".room-sets [aria-pressed=true]")?.textContent.includes("试穿直接保存")');
+ assert(await js('window.quickSaveCanvas===document.querySelector(".room-stage today-avatar canvas")'));
+ const quickSavedOutfit=(await fetch(variantHost+'/api/records').then(r=>r.json())).outfits.find(x=>x.name==='试穿直接保存');
+ assert.deepEqual(quickSavedOutfit?.garmentIds,appliedVariant);
  // M24 ordinary borrowing state can be reversed explicitly only at its exact successor revision.
  const custodyId='book-custody-undo',custodyName='合成借还测试',custodyPath='/books/'+custodyId;
  await putHome('books',custodyId,{name:custodyName,inventoryStatus:'在家',readingStatus:'常读',loanNote:'之前的借阅备注',returnNote:'之前的归还备注',loanedAt:'2025-09-20',returnedAt:'2025-10-04'});
