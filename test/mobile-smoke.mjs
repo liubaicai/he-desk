@@ -1875,6 +1875,14 @@ try{
  await putHome('garments','home-shoes',{...wearReady,name:'搭配鞋',category:'鞋袜',model:'mary-jane'});
  await putHome('garments','home-no-fit',{...wearReady,name:'不合身短袖',category:'上装',fit:'偏小',model:'short-sleeve'});
  await putHome('garments','home-onepiece',{...wearReady,name:'二维连体衣',category:'连体衣'});
+ await putHome('garments','home-preview',{name:'未确认状态的外套',category:'外套',model:'puffer',fit:'',care:''});
+ await open('/try-on','选择单品');
+ assert(!await js('document.querySelector(".today-replace").textContent.includes("二维连体衣")'));
+ await pickToday('外套:home-preview');
+ await wait('document.querySelector("today-avatar")?.dataset.mounted?.includes("puffer") && !!document.querySelector(".room-panel [data-garment-id=home-preview]")',15000);
+ assert(!await js('!!document.querySelector(".today-outfit-actions a")'));
+ await putHome('garments','home-preview',{...(await fetch(origin+'/api/records').then(r=>r.json())).garments.find(g=>g.id==='home-preview'),care:'待洗'});
+ await putHome('garments','home-dress',{...wearReady,name:'三维连衣裙',category:'连体衣',model:'dress'});
  const tryHomePhoto=await js(`(()=>{const c=document.createElement('canvas');c.width=160;c.height=120;const x=c.getContext('2d');x.fillStyle='#e9edf4';x.fillRect(0,0,160,120);x.fillStyle='#146b9a';x.beginPath();x.moveTo(48,21);x.lineTo(115,21);x.lineTo(125,106);x.lineTo(89,106);x.lineTo(79,57);x.lineTo(67,106);x.lineTo(35,106);x.closePath();x.fill();x.fillStyle='#e8b64e';x.fillRect(49,24,64,5);return c.toDataURL('image/png')})()`);
  const tryHomeRead=()=>fetch(origin+'/api/records').then(r=>r.json());
  const tryHomeBottom=(await tryHomeRead()).garments.find(g=>g.id==='home-bottom');
@@ -1908,7 +1916,7 @@ try{
  const outfitIds=()=>js('Array.from(document.querySelectorAll(".scene-list a"),a=>a.pathname.split("/").pop())');
  const swap=async id=>{
   await click('[data-action=pick-garment]');await wait('document.querySelector("dialog").open');
-  assert(await js(`!document.querySelector('dialog [data-value="home-no-fit"]')`));
+  assert(await js(`!document.querySelector('dialog [data-value="home-no-fit"],dialog [data-value="home-onepiece"]')`));
   await click('[data-action=try-swap][data-value="'+id+'"]');
   await wait('!document.querySelector("dialog").open');
  };
@@ -1925,7 +1933,9 @@ try{
  assert.deepEqual(await js('Array.from(document.querySelectorAll("input[name=worn]:checked"),x=>x.value)'),layered);
  await open('/try-on?ids='+layered.join(','),'今日推荐');
  await js('window.confirm=()=>true');
- await swap('home-onepiece');
+ await swap('home-dress');
+ assert.deepEqual(await outfitIds(),['home-shoes','home-coat','home-dress']);
+ await open('/try-on?ids=home-shoes,home-coat,home-onepiece','今日推荐');
  assert.deepEqual(await outfitIds(),['home-shoes','home-coat','home-onepiece']);
  assert(await js('!document.querySelector("[data-action=open-stage]")'));
  await snap('try-on-2d-only');
@@ -1980,7 +1990,8 @@ try{
  assert.equal(await js('document.querySelector("[data-wardrobe-count=wash] b").textContent'),'1');
  const neutralClosetStyle=()=>js('(()=>{const img=document.querySelector(".m08-neutral-photo img");if(!img||!img.complete||!img.naturalWidth)return null;const s=getComputedStyle(img);return [s.mixBlendMode,s.filter,s.objectFit,img.naturalWidth,img.naturalHeight]})()');
  assert.deepEqual(await neutralClosetStyle(),['normal','none','contain',160,120]);
- assert(await js('getComputedStyle(document.querySelector(".m08-sample-prop img")).mixBlendMode==="multiply"'));
+ assert(await js('getComputedStyle(document.querySelector(".m08-sample-prop img")).mixBlendMode==="normal"'));
+ assert(await js('getComputedStyle(document.querySelector(".m08-rack .m08-neutral-photo")).backgroundColor==="rgba(0, 0, 0, 0)"'));
  for(const width of [390,320])if(shouldSnap('m08d-cabinet-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
@@ -2004,7 +2015,7 @@ try{
  assert(bad.includes(shelfOrigin+cabinetBroken),'fixture must exercise a real missing image response');
  for(let i=0;i<17;i++)await putWardrobe('garments','cabinet-extra-'+i,gear('加量衣物 '+i,'','上装','春秋',{care:'待洗'}));
  await open('/wardrobe?season=春秋','合身可穿',shelfOrigin);
- assert.equal(await js('document.querySelectorAll("[data-bay=hang] [data-garment-id]").length'),3);
+ assert.equal(await js('document.querySelectorAll("[data-bay=hang] [data-garment-id]").length'),6);
  assert(await js('!!document.querySelector("[data-bay=hang] .m08-garment .m08-thumb:not(.has-image) .m08-fallback")'));
  await click('.m08-find summary');await fill('.m08-find input','加量衣物 2');await click('.m08-find button');
  await wait('location.pathname==="/wardrobe"&&new URLSearchParams(location.search).get("q")==="加量衣物 2"&&document.querySelectorAll(".m08-garment").length===1');
@@ -3190,7 +3201,7 @@ try{
  };
  const m14Read=()=>fetch(growthOrigin+'/api/records').then(r=>r.json());
  const img14=name=>'/assets/samples/garments/sample-garment-'+name+'-thumb.webp';
- const garment14=(name,category,slug,more={})=>({name,category,fit:'合身',care:'可穿',season:'春秋',photo:img14(slug),...more});
+ const garment14=(name,category,slug,more={})=>({name,category,fit:'合身',care:'可穿',season:'春秋',photo:img14(slug),model:({上装:'cardigan',下装:'trousers',外套:'puffer',鞋袜:'mary-jane'})[category],...more});
  const top14=await m14Put('garments','m14-top',garment14('雾蓝针织上衣','上装','cardigan-blue'));
  const bottom14=await m14Put('garments','m14-bottom',garment14('浅色休闲裤','下装','trousers-sage'));
  const shoe14=await m14Put('garments','m14-shoes',garment14('奶油软底鞋','鞋袜','shoes-mary-jane'));
@@ -3820,7 +3831,7 @@ try{
  await m37put('books','viewport-long-book',{name:longBookTitle,format:'single',inventoryStatus:'在家',isbn:'9787533276812'});
  await m37put('garments','viewport-long-coat',{name:longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
  await m37put('garments','viewport-pants',{name:'合成裤子',category:'下装',fit:'合身',care:'可穿'});
- await m37put('garments','viewport-new-coat',{name:'ALT'+longGarmentName,category:'上装',fit:'合身',care:'可穿',season:'春秋',size:'90'});
+ await m37put('garments','viewport-new-coat',{name:'ALT'+longGarmentName,category:'上装',model:'long-sleeve',fit:'合身',care:'可穿',season:'春秋',size:'90'});
  await m37put('weather','home',{date:beijingDay,city:'杭州',temp:18,space:'室外',rain:'no',activity:'日常',minutes:60});
  await m37put('garments','viewport-archived',{name:longGarmentName,category:'上装',fit:'合身',care:'可穿',archived:true});
  const archiveReviewBefore=await fetch(m37Origin+'/api/records').then(r=>r.json());
@@ -4001,8 +4012,8 @@ try{
  const usableVariant={fit:'合身',care:'可穿',season:'四季'};
  await variantPut('settings','home',{demo:false,household:'合成搭配小屋'});
  await variantPut('weather','home',{date:beijingDay,city:'杭州',temp:12,space:'室内',rain:'no',activity:'日常',minutes:60});
- const vTop={...usableVariant,category:'上装',name:'当天厚上衣',weight:'厚'};
- const vBottom={...usableVariant,category:'下装',name:'当天厚长裤',weight:'厚'};
+ const vTop={...usableVariant,category:'上装',name:'当天厚上衣',weight:'厚',model:'long-sleeve'};
+ const vBottom={...usableVariant,category:'下装',name:'当天厚长裤',weight:'厚',model:'trousers'};
  for(const [id,row] of [['variant-top',vTop],['variant-alt',{...vTop,name:'替换薄上衣',weight:'薄'}],['variant-extra',{...vTop,name:'替换特别长的上衣名称'.repeat(5),weight:'适中'}],['variant-bad',{...vTop,fit:'偏小',name:'不可穿的上衣'}],['variant-bottom',vBottom],['variant-bottom-alt',{...vBottom,name:'替换薄长裤',weight:'薄'}]])await variantPut('garments',id,row);
  await open('/today','按今天手填天气选搭',variantHost);
  assert(!await js('!!document.querySelector("#today-outfit")'));

@@ -1,4 +1,5 @@
 import {taskIntakeReturn} from './task-origin.mjs';
+import {resolveModel} from './model-spec.mjs';
 import {backfillInventoryOriginParams,purchasedInventoryOriginParams} from './ledger.mjs';
 export const categories=['上装','下装','连体衣','外套','鞋袜','帽子','其他','袜子'];
 export const careStates=['可穿','待洗','晾晒','收纳'];
@@ -7,10 +8,10 @@ export const seasons=['春秋','夏季','秋冬','四季'];
 export const garmentSort=[['latest','最近更新'],['name','按名称'],['size','按尺码']];
 export const garmentFilters=['q','category','season','fit','care','size','sort'];
 export const wardrobeBays=[
- {id:'hang',name:'上装',categories:['上装','外套','连体衣'],limit:3},
- {id:'fold',name:'裤裙',categories:['下装'],limit:4},
- {id:'shoe',name:'鞋袜',categories:['鞋袜','袜子'],limit:2},
- {id:'accessory',name:'配饰',categories:['帽子','其他'],limit:3}
+ {id:'hang',name:'上装',categories:['上装','外套','连体衣'],limit:6},
+ {id:'fold',name:'裤裙',categories:['下装'],limit:6},
+ {id:'shoe',name:'鞋袜',categories:['鞋袜','袜子'],limit:4},
+ {id:'accessory',name:'配饰',categories:['帽子','其他'],limit:4}
 ];
 export const garmentBay=g=>wardrobeBays.find(b=>b.categories.includes(g?.category))||wardrobeBays[3];
 const reminderAlert=/^(temporary|shortage|fit)-[0-7]$/;
@@ -246,10 +247,10 @@ export function fitSnapshot(ids,get){
  return [...new Set(ids)].map(get).filter(Boolean).map(g=>({id:g.id,name:g.name,category:g.category,photo:g.photo||''}));
 }
 export const ownedSlots={上装:'top',下装:'bottom',连体衣:'onepiece',外套:'outer',鞋袜:'shoes',帽子:'headwear',袜子:'socks'};
-export function outfitSlots(items){
+export function outfitSlots(items,eligible=canWear){
  const seen=new Set(),slot=[];
  for(const g of items){
-  const key=ownedSlots[g?.category];if(!key||!canWear(g))return {error:'有物品不能用于本次搭配'};
+  const key=ownedSlots[g?.category];if(!key||!eligible(g))return {error:'有物品不能用于本次搭配'};
   if(seen.has(key))return {error:'同一个槽位只能选一件'};
   seen.add(key);slot.push(key);
  }
@@ -257,8 +258,16 @@ export function outfitSlots(items){
 }
 
 export const tryOnModes=['outfitId','garmentId','ids'];
-const fittingSlot=g=>g&&Object.hasOwn(ownedSlots,g.category)&&canWear(g)?ownedSlots[g.category]:null;
+const fittingSlot=(g,eligible=canWear)=>g&&Object.hasOwn(ownedSlots,g.category)&&eligible(g)?ownedSlots[g.category]:null;
 export const tryOnWearable=g=>!!fittingSlot(g);
+// Intake can approve a model before fit and laundry are confirmed. Only the
+// preview accepts blank fields. Recording wear still requires canWear.
+export function canPreview3D(g){
+ return !!g&&!g.archived&&!g.deleted&&(!g.lifecycle||g.lifecycle==='在用')&&
+  (!g.fit||g.fit==='合身')&&(!g.care||g.care==='可穿')&&!!resolveModel(g).model;
+}
+// Existing direct links can still show a flat preview of a saved 2D item.
+export const linkedPreview=g=>canWear(g)||canPreview3D(g);
 // This only selects records for the active wearer; render assets and model
 // versions are chosen separately.
 export function tryOnWardrobe(garments,getOutfit,child){
@@ -269,7 +278,7 @@ export function tryOnWardrobe(garments,getOutfit,child){
   return outfit&&(!outfit.childId||outfit.childId===child)?outfit:null;
  }};
 }
-export function tryOnSelection(params,getGarment,getOutfit,demo){
+export function tryOnSelection(params,getGarment,getOutfit,demo,eligible=canWear){
  const modes=tryOnModes.filter(k=>params.has(k));
  if(modes.length>1||modes.some(k=>params.getAll(k).length!==1))return {selection:[],issue:'只可指定一组搭配来源，请重新选择。'};
  const [mode]=modes,val=mode&&params.get(mode);
@@ -280,24 +289,25 @@ export function tryOnSelection(params,getGarment,getOutfit,demo){
  const selection=[],seen=new Set();
  let missing=0,incompatible=false;
  for(const id of refs){
-  const g=getGarment(id),slot=fittingSlot(g);
+  const g=getGarment(id),slot=fittingSlot(g,eligible);
   if(!slot){missing++;continue;}
   if(seen.has(slot)){incompatible=true;continue;}
   seen.add(slot);selection.push(g);
  }
- if(outfitSlots(selection).replace)incompatible=true;
+ if(outfitSlots(selection,eligible).replace)incompatible=true;
  const issue=incompatible?'该搭配有冲突的衣物槽位，请在换件中调整。':missing?'部分衣物缺失、待洗或不合身；只保留当前可穿的单品。':'';
  return {selection,issue,incompatible};
 }
-export function swapTryOn(selection,candidate){
- const slot=fittingSlot(candidate);
+export function swapTryOn(selection,candidate,eligible=canWear){
+ const slotOf=g=>fittingSlot(g,eligible);
+ const slot=slotOf(candidate);
  if(!slot)return null;
- const conflicts=g=>slot==='onepiece'?['top','bottom'].includes(fittingSlot(g)):['top','bottom'].includes(slot)&&fittingSlot(g)==='onepiece';
+ const conflicts=g=>slot==='onepiece'?['top','bottom'].includes(slotOf(g)):['top','bottom'].includes(slot)&&slotOf(g)==='onepiece';
  const removed=selection.filter(conflicts);
  const next=selection.filter(g=>!conflicts(g));
- const at=next.findIndex(g=>fittingSlot(g)===slot);
+ const at=next.findIndex(g=>slotOf(g)===slot);
  if(at<0)next.push(candidate);else next[at]=candidate;
- const valid=outfitSlots(next);
+ const valid=outfitSlots(next,eligible);
  return valid.error||valid.replace?null:{next,removed};
 }
 export function tryOnPicks(selection,items){
