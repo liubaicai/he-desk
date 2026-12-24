@@ -4564,6 +4564,28 @@ async function click(e){
   case 'model-keep':{
    await info('models/'+encodeURIComponent(context.id)+'/keep',{version:v});go('/wardrobe/items/'+encodeURIComponent(context.id)+'/model?mode=view');pop('当前试穿保持不变');break;
   }
+  case 'room-mark-ready':{
+   if(context.page?.id!=='M02'||userFlow.session.account?.role==='viewer'||b.disabled)break;
+   const row=one('garments',v);
+   if(!row||row.archived||row.lifecycle&&row.lifecycle!=='在用'||row.fit&&row.fit!=='合身'||row.care&&row.care!=='可穿'){
+    pop('请到衣物详情核对状态');break;
+   }
+   const scope=context,panel=app.querySelector('.room-panel');
+   b.disabled=true;
+   try{
+    const updated=await save('garments',{...row,fit:'合身',care:'可穿',fitCheckedAt:day(),_rev:row._rev??(row.demo?0:1)},{optimistic:true,signal:deadlineSignal(8000)});
+    if(context!==scope)break;
+    if(panel?.isConnected){
+     const {panel:html}=fittingRoom(scope.url,userFlow.session.account?.role!=='viewer');
+     panel.outerHTML=html;
+    }
+    pop('「'+updated.name+'」已标为合身可穿');
+   }catch(err){
+    if(b.isConnected)b.disabled=false;
+    pop(err.message||'更新状态失败，请重试');
+   }
+   break;
+  }
   case 'pick-garment': {
    if(context.page?.id!=='M02')break;
    const {inventory,getGarment,getOutfit}=tryOnWardrobe(list('garments'),id=>one('outfits',id),state.settings.childId||'home');
