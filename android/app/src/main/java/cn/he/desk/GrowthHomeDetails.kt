@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -34,7 +36,7 @@ internal fun String.memoryDate(year: Boolean = true): String {
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally)) {
-        TreeButton(title, Modifier.widthIn(min = 72.dp), primary = false, size = 12, enabled = !busy, ink = treeBrown) {
+        HouseButton(title, Modifier.widthIn(min = 72.dp), compact = true, enabled = !busy) {
             busy = true
             status = "正在读取最新成长记录…"
             scope.launch {
@@ -56,7 +58,7 @@ internal fun String.memoryDate(year: Boolean = true): String {
     val related = rows.filter { it.bookRoute != null }.distinctBy { it.bookRoute }
     var expanded by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xfff7e9db), Color(0xfffff8f1), Color(0xfffff2e4)))),
-        contentPadding = PaddingValues(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        contentPadding = PaddingValues(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         item {
             Box(Modifier.fillMaxWidth().height(73.dp)) {
                 Picture(treeArt("m31-growth-frame"), Modifier.width(61.dp).aspectRatio(162f/193f))
@@ -85,7 +87,7 @@ internal fun String.memoryDate(year: Boolean = true): String {
             }
         }
         if (rows.isEmpty()) item {
-            Column(Modifier.padding(horizontal = 13.dp).fillMaxWidth().treePanel(Color(0xfffffbf5), Color(0xffefdbcc),14).padding(16.dp),
+            Column(Modifier.padding(horizontal = HouseStyle.page).fillMaxWidth().houseCard().padding(HouseStyle.inset),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Picture(treeTopicArt(tag), Modifier.align(Alignment.Start).size(56.dp))
                 TreeText("尚待探索", 17, bold = true)
@@ -94,16 +96,16 @@ internal fun String.memoryDate(year: Boolean = true): String {
         }
         items(rows, key = { "${it.reading}:${it.row.gId}" }) { e -> SourceCard(e, numbers[e]) { view(e) } }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 38.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!ui.readOnly) TreeButton("添加生活观察", Modifier.fillMaxWidth(), treeIcon("add"), size = 17) { push("新增/$topic") }
-                TreeButton("看看相关书籍", Modifier.fillMaxWidth(), treeIcon("book-open"), primary = false, size = 17, edge = Color(0xffc27853)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = HouseStyle.page, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!ui.readOnly) TreeButton("添加生活观察", Modifier.fillMaxWidth(), treeIcon("add")) { push("新增/$topic") }
+                TreeButton("看看相关书籍", Modifier.fillMaxWidth(), treeIcon("book-open"), primary = false) {
                     when {
                         related.size == 1 -> related.first().bookRoute?.let(ui::go)
                         related.isEmpty() && focus -> ui.go("books/home/$tag")
                         else -> expanded = !expanded
                     }
                 }
-                if (expanded && related.size != 1) Column(Modifier.fillMaxWidth().treePanel().padding(9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (expanded && related.size != 1) HouseCard {
                     if (related.isEmpty()) {
                         TreeText(if (rows.any { it.reading }) "历史共读仍保留，没有可确认的当前版本。" else "还没有关联图书。", 13)
                         TreeButton("去书架找这类书", primary = false, size = 13) { ui.go("books/home/$tag") }
@@ -136,8 +138,7 @@ internal fun String.memoryDate(year: Boolean = true): String {
     } }
     val date = e.date.memoryDate(!e.date.startsWith(houseDay().year.toString()))
     val label = if (read) "共读" else if (r.gText("evidence") == "tried") "尝试过" else "生活中发现"
-    Column(Modifier.padding(horizontal = 13.dp).fillMaxWidth().treePanel(Color(0xfffffbf5), Color(0xffefdbcc),14).padding(9.dp,7.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    HouseCard(Modifier.padding(horizontal = HouseStyle.page)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.background(if (read) Color(0xffe6eef0) else Color(0xfff8e5d8), RoundedCornerShape(14.dp)).padding(8.dp, 3.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -146,11 +147,11 @@ internal fun String.memoryDate(year: Boolean = true): String {
             }
             TreeText("$date · $label" + (ordinal?.let { " · 同日记录 $it" } ?: ""),11, align = TextAlign.End)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             TreeThumb(e, Modifier.fillMaxWidth(.27f).height(66.dp))
             Column(Modifier.weight(1f)) {
                 TreeText(if (read) "绘本${e.caption}" else e.title, 14, bold = true)
-                TreeText(note, 11, Color(0xff715a4c), lines = if (read) 3 else 4)
+                TreeText(note, 12, HouseStyle.muted, lines = if (read) 3 else 4)
             }
             TreeButton(if (read) "查看阅读  ›" else "查看观察  ›", Modifier.align(Alignment.CenterVertically), size = 12, click = view)
         }
@@ -170,13 +171,11 @@ private fun monthTitle(month: String): String = if (month.isEmpty()) "所有月�
 @Composable private fun MemoryTools(filter: MemoryFilter, writable: Boolean, update: (MemoryFilter) -> Unit) {
     var monthOpen by remember { mutableStateOf(false) }
     var topicOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-        TreeButton(monthTitle(filter.month) + " ﹀", Modifier.fillMaxWidth(.51f), treeIcon("calendar"), false, 17,
-            fill = Color(0xffedf3f5), edge = Color(0xffd1dde2), ink = treeBlue) { monthOpen = true }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap, Alignment.CenterHorizontally)) {
+        TreeButton(monthTitle(filter.month) + " ﹀", Modifier.fillMaxWidth(.51f), treeIcon("calendar"), false, 14) { monthOpen = true }
         Box {
-            TreeButton((filter.theme.ifBlank { "主题筛选" }) + " ﹀", Modifier.widthIn(min = 116.dp), leafArt, false, 14,
-                fill = Color(0xfff7f1e1), edge = Color(0xffe9dfbf), ink = Color(0xff63784d)) { topicOpen = true }
-            DropdownMenu(topicOpen, { topicOpen = false }, containerColor = Color(0xfffffaf2)) {
+            TreeButton((filter.theme.ifBlank { "主题筛选" }) + " ﹀", Modifier.widthIn(min = 116.dp), leafArt, false, 14) { topicOpen = true }
+            DropdownMenu(topicOpen, { topicOpen = false }, containerColor = HouseStyle.paper) {
                 (listOf("") + growthThemes).forEach { topic ->
                     DropdownMenuItem({ TreeText(topic.ifBlank { "全部主题" }, 14, bold = filter.theme == topic) }, { topicOpen = false; update(filter.copy(theme = topic)) })
                 }
@@ -188,21 +187,24 @@ private fun monthTitle(month: String): String = if (month.isEmpty()) "所有月�
         var year by rememberSaveable { mutableIntStateOf(start.year) }
         var month by rememberSaveable { mutableIntStateOf(start.monthValue) }
         AlertDialog(onDismissRequest = { monthOpen = false }, title = { Text("选择月份") }, text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton({ year-- }, enabled = year > 1) { Text("‹") }; Text("${year}年"); TextButton({ year++ }, enabled = year < 9999) { Text("›") }
+                    HouseButton("‹", compact = true, enabled = year > 1) { year-- }
+                    TreeText("${year}年", 16, bold = true)
+                    HouseButton("›", compact = true, enabled = year < 9999) { year++ }
                 }
-                (1..12).chunked(4).forEach { group -> Row {
-                    group.forEach { m -> TextButton({ month = m }, Modifier.weight(1f).background(if (m == month) Color(0xffdfeef2) else Color.Transparent, RoundedCornerShape(16.dp)), contentPadding = PaddingValues(0.dp)) { Text("${m}月") } }
+                (1..12).chunked(3).forEach { group -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    group.forEach { m -> HouseChip("${m}月", m == month, Modifier.weight(1f)) { month = m } }
                 } }
             }
-        }, confirmButton = { Button({ monthOpen = false; update(filter.copy(month = YearMonth.of(year, month).toString())) }) { Text("查看") } },
-            dismissButton = { TextButton({ monthOpen = false; update(filter.copy(month = "")) }) { Text("所有月份") } })
+        }, confirmButton = { HouseButton("查看", primary = true) { monthOpen = false; update(filter.copy(month = YearMonth.of(year, month).toString())) } },
+            dismissButton = { HouseButton("所有月份") { monthOpen = false; update(filter.copy(month = "")) } })
     }
-    Row(Modifier.fillMaxWidth().padding(2.dp, 8.dp, 2.dp, 4.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Spacer(Modifier.height(HouseStyle.gap))
+    HouseActionRow {
         listOf("全部", "共读", "生活观察").take(if (writable) 3 else 2).forEach { type ->
             val art = when (type) { "共读" -> treeIcon("book-open"); "生活观察" -> leafArt; else -> null }
-            TreeButton(type, Modifier.weight(1f), art, filter.type == type, 15, fill = Color(0xfffaeadc), ink = Color(0xff755546)) { update(filter.copy(type = type)) }
+            TreeButton(type, actionCell().semantics { selected = filter.type == type }, art, filter.type == type, 13) { update(filter.copy(type = type)) }
         }
     }
 }
@@ -211,14 +213,14 @@ private fun monthTitle(month: String): String = if (month.isEmpty()) "所有月�
     update: (MemoryFilter) -> Unit, push: (String) -> Unit, view: (GrowthEvent) -> Unit) {
     val groups = events.filter(filter::accepts).groupBy { it.date.take(7) }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xfff8e7d9), Color(0xfffdf3e9))))) {
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(HouseStyle.page), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             item { Column { MemoryTools(filter, !ui.readOnly, update) } }
             if (groups.isEmpty()) item {
-                Column(Modifier.fillMaxWidth().treePanel(Color(0xfffff8ed), Color(0xfff3dfcc),17,0).padding(vertical = 23.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().houseCard().padding(vertical = 23.dp),
+                    verticalArrangement = Arrangement.spacedBy(HouseStyle.gap), horizontalAlignment = Alignment.CenterHorizontally) {
                     Picture("/assets/decorations/decoration-sprout.svg", Modifier.size(37.dp,40.dp))
                     TreeText(if (filter.isEmpty) "还没有可显示的成长记录" else "没有符合筛选的成长记录", 17, bold = true)
-                    TreeButton(if (filter.isEmpty) "去书架共读" else "清空筛选", Modifier.widthIn(min = 98.dp), primary = false, size = 14, ink = treeBrown) {
+                    HouseButton(if (filter.isEmpty) "去书架共读" else "清空筛选", Modifier.widthIn(min = 98.dp), compact = true) {
                         if (filter.isEmpty) ui.go("books") else update(MemoryFilter("", "", "全部"))
                     }
                 }
@@ -233,7 +235,7 @@ private fun monthTitle(month: String): String = if (month.isEmpty()) "所有月�
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Picture(treeArt("m33-timeline-books"), Modifier.size(66.dp,54.dp))
             Box(Modifier.weight(1f)) {
-                TreeButton("添加生活观察", Modifier.fillMaxWidth().heightIn(min = 46.dp), treeIcon("add"), size = 17) { push("新增/${filter.theme}") }
+                TreeButton("添加生活观察", Modifier.fillMaxWidth(), treeIcon("add")) { push("新增/${filter.theme}") }
                 Picture(treeArt("m33-add-rays"),Modifier.align(Alignment.TopEnd).offset(5.dp,(-5).dp).size(18.dp))
             }
             Picture(treeArt("m33-timeline-whale"),Modifier.size(66.dp,54.dp))
@@ -249,7 +251,7 @@ private fun monthTitle(month: String): String = if (month.isEmpty()) "所有月�
         drawLine(Color(0xffefd0ba), Offset(x, -4.dp.toPx()), Offset(x, size.height + 4.dp.toPx()), 2.dp.toPx())
         drawCircle(Color(0xfffff9ec),6.dp.toPx(),Offset(x,19.dp.toPx()))
         drawCircle(Color(0xffe5a68a),4.dp.toPx(),Offset(x,19.dp.toPx()))
-    }.padding(start = 24.dp).treePanel(Color(0xfffff6ed), Color(0xfff4dfcf),16).clickable(onClick = view).padding(9.dp,6.dp)) {
+    }.padding(start = 24.dp).houseCard().clickable(onClick = view).padding(HouseStyle.inset,HouseStyle.gap)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TreeText(e.date.memoryDate(false), 15, treeBlue, true, Modifier.background(Color(0xffe1ebeb), RoundedCornerShape(17.dp)).padding(9.dp,2.dp))
             Row(Modifier.background(Color(0xfff9e7d9), RoundedCornerShape(16.dp)).padding(7.dp,6.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -10,60 +10,37 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private val modelInk = Color(0xff253f51)
-private val modelSea = Color(0xff2c5c74)
-private val modelMilk = Color(0xfffffcf5)
-private val modelBorder = Color(0xffecd6bf)
-private val modelTint = Color(0xffe9f3f7)
-private val modelMuted = Color(0xff735941)
+private val modelInk = HouseStyle.ink
+private val modelSea = HouseStyle.sea
+private val modelBorder = HouseStyle.edge
+private val modelTint = HouseStyle.tint
+private val modelMuted = HouseStyle.muted
 private val modelId = Regex("[A-Za-z0-9_-]{1,100}")
 private val fabricColor = Regex("#[A-Fa-f0-9]{6}")
-private val modelShape = RoundedCornerShape(14.dp)
+private val modelShape = RoundedCornerShape(HouseStyle.control)
 private val checks = listOf("确认正面、侧面和背面的轮廓", "对照两张原图，检查颜色与覆盖范围", "观察是否有明显穿模或错位")
 private val modelSides = listOf("photo", "back")
 
 @Composable
-private fun ReviewButton(label: String, modifier: Modifier = Modifier, selected: Boolean = false, enabled: Boolean = true,
-                         compact: Boolean = false, click: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    val tones = when {
-        !enabled -> listOf(Color(0xffe7e6e1), Color(0xffe1e1dd))
-        selected -> listOf(Color(0xff5394a7), Color(0xff2e738b))
-        else -> listOf(Color(0xfffffcf4), Color(0xfffff8ef))
-    }
-    Box(modifier.heightIn(min = if (compact) 29.dp else 44.dp).clip(shape).background(Brush.verticalGradient(tones))
-        .border(1.dp, if (selected && enabled) Color(0xff418397) else modelBorder, shape)
-        .clickable(enabled = enabled, onClick = click).padding(horizontal = 11.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
-        Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 17.sp,
-            color = when { !enabled -> Color(0xff717578); selected -> Color.White; else -> modelInk })
-    }
-}
-
-@Composable
 private fun ReviewCard(title: String, body: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = modelShape, color = modelMilk, border = BorderStroke(1.dp, modelBorder), shadowElevation = 2.dp) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (title.isNotEmpty()) Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = modelInk)
-            body()
-        }
+    HouseCard {
+        if (title.isNotEmpty()) Text(title, style = HouseStyle.type(16, true), color = modelInk)
+        body()
     }
 }
 
 @Composable
 private fun ReviewNote(text: String) {
-    Text(text, Modifier.fillMaxWidth().background(Color(0xfffff1df), modelShape).border(1.dp, modelBorder, modelShape).padding(10.dp),
-        fontSize = 13.sp, lineHeight = 19.sp, color = modelInk)
+    Text(text, Modifier.fillMaxWidth().houseCard(Color(0xfffff1df)).padding(HouseStyle.inset),
+        style = HouseStyle.type(13), color = modelInk)
 }
 
 @Composable
@@ -75,7 +52,7 @@ private fun Swatch(value: String, modifier: Modifier = Modifier) {
 @Composable
 private fun ReviewPicture(path: String, modifier: Modifier, caption: String) {
     var zoom by remember(path) { mutableStateOf(false) }
-    if (path.isEmpty()) Box(modifier, contentAlignment = Alignment.Center) { Text("待补$caption", color = modelMuted, fontSize = 13.sp) }
+    if (path.isEmpty()) Box(modifier, contentAlignment = Alignment.Center) { Text("待补$caption", color = modelMuted, style = HouseStyle.type(13)) }
     else {
         Picture(path, modifier.clickable(onClickLabel = "放大$caption") { zoom = true })
         if (zoom) CaptureZoom(path) { zoom = false }
@@ -115,13 +92,13 @@ private fun ReviewConfigure(ui: Desk, garment: JSONObject, data: JSONObject?, op
             checked -> "已核对当前两张原图"
             else -> "需核对两张私有原图。旧缩略图不可作为原图。"
         }
-        Text("$notice · $base", color = modelMuted, fontSize = 12.sp, lineHeight = 18.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!ui.readOnly) ReviewButton("补拍照片", enabled = !busy) {
+        Text("$notice · $base", color = modelMuted, style = HouseStyle.type(13))
+        Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            if (!ui.readOnly) HouseButton("补拍照片", compact = true, enabled = !busy) {
                 openCapture(ui, "garments", garment.libId, inventory = true, slot = if (photos.first().isBlank()) "photo" else "back")
             }
-            if (editable && sources && !checked) ReviewButton("核对正背原图", selected = true, enabled = !busy) { submit("template-input", JSONObject()) }
-            if (data == null && ui.usable().any { it.libId == garment.libId }) ReviewButton("到试穿查看本机预览", enabled = !busy) {
+            if (editable && sources && !checked) HouseButton("核对正背原图", primary = true, compact = true, enabled = !busy) { submit("template-input", JSONObject()) }
+            if (data == null && ui.usable().any { it.libId == garment.libId }) HouseButton("到试穿查看本机预览", compact = true, enabled = !busy) {
                 ui.go("tryon/${garment.libId}")
             }
         }
@@ -131,33 +108,33 @@ private fun ReviewConfigure(ui: Desk, garment: JSONObject, data: JSONObject?, op
         return
     }
     if (sources) ReviewCard("从照片生成 3D 贴图") {
-        Text("自动抠图、选择版型并提取主色。请将单件衣物平铺拍摄，正背面朝向一致，避免拍入人物。", fontSize = 14.sp)
+        Text("自动抠图、选择版型并提取主色。请将单件衣物平铺拍摄，正背面朝向一致，避免拍入人物。", style = HouseStyle.type(14))
         val external = enhancementLabel { data?.optJSONObject("enhancement")?.optBoolean(it) == true }
         Text(if (external.isBlank()) "仅在小屋本地处理，不发送图片到外部。" else "已启用外部$external，将发送去背景的正背面图片，服务商可能收费。",
-            color = modelMuted, fontSize = 12.sp, lineHeight = 18.sp)
-        ReviewButton("生成正背贴图", Modifier.fillMaxWidth(), selected = true, enabled = !busy) { submit("garment-ai", JSONObject()) }
+            color = modelMuted, style = HouseStyle.type(13))
+        HouseButton("生成正背贴图", Modifier.fillMaxWidth(), primary = true, enabled = !busy) { submit("garment-ai", JSONObject()) }
     }
     ReviewCard("选择版型和布料颜色") {
         var template by rememberSaveable(chosen?.libId) { mutableStateOf(chosen?.lib("template")?.takeIf { it in options } ?: options.keys.first()) }
         var color by rememberSaveable(chosen?.libId) { mutableStateOf(chosen?.lib("color")?.takeIf { fabricColor.matches(it) } ?: "#6990ad") }
         var menu by remember { mutableStateOf(false) }
-        Text("标准版型", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("标准版型", style = HouseStyle.type(14, true))
         Box {
             Text("${options[template].orEmpty()}  ▾", Modifier.fillMaxWidth().border(1.dp, modelBorder, modelShape)
-                .clickable { menu = true }.padding(11.dp))
+                .clickable { menu = true }.heightIn(min = HouseStyle.field).padding(HouseStyle.inset), style = HouseStyle.type(15))
             DropdownMenu(menu, { menu = false }) {
                 options.forEach { (id, label) -> DropdownMenuItem({ Text(label) }, { template = id; menu = false }) }
             }
         }
         OutlinedTextField(color, { color = it.take(7) }, Modifier.fillMaxWidth(), label = { Text("布料颜色") },
-            leadingIcon = { Swatch(color) }, isError = !fabricColor.matches(color), singleLine = true)
+            leadingIcon = { Swatch(color) }, isError = !fabricColor.matches(color), singleLine = true, shape = modelShape)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             listOf("#6990ad", "#eab6bb", "#eee5d1", "#a3a3a0", "#b8c396", "#473f3e").forEach { value ->
                 Swatch(value, Modifier.clickable(onClickLabel = value) { color = value }.padding(4.dp))
             }
         }
-        Text("手动配置会创建纯色模板版本，不使用照片贴图。", color = modelMuted, fontSize = 13.sp)
-        ReviewButton("保存待验收版本", Modifier.fillMaxWidth(), selected = true,
+        Text("手动配置会创建纯色模板版本，不使用照片贴图。", color = modelMuted, style = HouseStyle.type(13))
+        HouseButton("保存待验收版本", Modifier.fillMaxWidth(), primary = true,
             enabled = checked && !busy && template in options && fabricColor.matches(color)) {
             submit("prepare", JSONObject().put("template", template).put("color", color))
         }
@@ -170,35 +147,33 @@ private fun ReviewStage(model: JSONObject, label: String, ready: Boolean, setRea
     var angle by rememberSaveable { mutableIntStateOf(0) }
     var poseRequest by remember { mutableIntStateOf(0) }
     var reported by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxWidth().clip(modelShape).background(modelMilk).border(1.dp, modelBorder, modelShape)) {
+    HouseCard(padding = 0.dp, gap = 0.dp) {
         Row(Modifier.fillMaxWidth().background(Color(0xfffff7e7)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
-            ReviewButton(if (solo) "穿在宝宝身上" else "仅看衣物", compact = true) { solo = !solo }
-            Text(if (solo) "衣物单独" else "穿到宝宝身上", Modifier.background(Color(0xff2f6c89), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
-                color = Color.White, fontSize = 11.sp, lineHeight = 16.sp)
+            HouseButton(if (solo) "穿在宝宝身上" else "仅看衣物", compact = true) { solo = !solo }
+            Text(if (solo) "衣物单独" else "穿到宝宝身上", Modifier.background(modelSea, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                color = Color.White, style = HouseStyle.type(12))
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(((maxWidth + 26.dp) * .87f).coerceIn(255.dp, 360.dp))) {
                 ImageRoom()
                 BabyStage(listOf(model), Modifier.fillMaxSize(), angle = angle, isolated = solo, onReady = setReady, poseRequest = poseRequest)
                 Text(label, Modifier.padding(8.dp).background(modelTint, CircleShape).padding(horizontal = 8.dp, vertical = 4.dp),
-                    fontSize = 10.sp, lineHeight = 14.sp, color = modelSea)
-                Row(Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color(0xfafff9e9), CircleShape).padding(5.dp)) {
+                    style = HouseStyle.type(12), color = modelSea)
+                Row(Modifier.align(Alignment.BottomStart).padding(HouseStyle.gap), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     listOf("正面", "侧面", "背面").forEachIndexed { i, name ->
                         val active = angle == i * 90
-                        Text(name, Modifier.clip(CircleShape).background(if (active) Color(0xffdfeff3) else Color.Transparent)
-                            .clickable { angle = i * 90; poseRequest++; reported = name }.padding(horizontal = 18.dp, vertical = 8.dp),
-                            color = if (active) modelSea else modelMuted, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+                        HouseChip(name, active) { angle = i * 90; poseRequest++; reported = name }
                     }
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("旋转检查模板外观，不判断实际合身。", Modifier.weight(1f), color = modelMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            Text("旋转检查模板外观，不判断实际合身。", Modifier.weight(1f), color = modelMuted, style = HouseStyle.type(13))
             Text(if (ready) "已打开 3D" else "3D 未就绪", Modifier.border(1.dp, modelBorder, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp),
-                fontWeight = FontWeight.Bold, color = modelInk, fontSize = 12.sp, lineHeight = 17.sp)
+                style = HouseStyle.type(12, true), color = modelInk)
         }
-        if (reported.isNotEmpty()) Text("已切换视角：$reported", Modifier.padding(5.dp), fontSize = 13.sp, color = modelSea)
+        if (reported.isNotEmpty()) Text("已切换视角：$reported", Modifier.padding(HouseStyle.gap), style = HouseStyle.type(13), color = modelSea)
     }
 }
 
@@ -210,25 +185,25 @@ private fun BoxScope.ImageRoom() {
 
 @Composable
 private fun ReviewReferences(garment: JSONObject, base: String) {
-    val tint = Modifier.fillMaxWidth().background(Color(0xfff2f8fb), modelShape).border(1.dp, Color(0xffe0edf3), modelShape)
-    Row(tint.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    val tint = Modifier.fillMaxWidth().houseCard(modelTint)
+    Row(tint.padding(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         Column(Modifier.weight(1f)) {
-            Text("适配宝宝模型", color = modelSea, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("$base · 模板只作示意", color = modelSea, fontSize = 10.sp, lineHeight = 15.sp)
+            Text("适配宝宝模型", color = modelSea, style = HouseStyle.type(14, true))
+            Text("$base · 模板只作示意", color = modelSea, style = HouseStyle.type(12))
         }
         modelSides.forEachIndexed { i, key ->
             val path = garment.lib(key)
             if (path.isNotBlank()) Column(Modifier.width(63.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val label = if (i == 0) "正面原图" else "背面原图"
                 ReviewPicture(path, Modifier.fillMaxWidth().height(43.dp), label)
-                Text(label, color = modelSea, fontSize = 10.sp, lineHeight = 15.sp)
+                Text(label, color = modelSea, style = HouseStyle.type(12))
             }
         }
     }
     var open by rememberSaveable { mutableStateOf(true) }
-    Column(tint.clickable { open = !open }.padding(8.dp)) {
-        Text((if (open) "▾ " else "▸ ") + "验收检查项", color = modelSea, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        if (open) checks.forEach { Text(" •   $it", color = modelSea, fontSize = 11.sp, lineHeight = 16.sp) }
+    Column(tint.clickable { open = !open }.heightIn(min = HouseStyle.action).padding(HouseStyle.inset)) {
+        Text((if (open) "▾ " else "▸ ") + "验收检查项", color = modelSea, style = HouseStyle.type(16, true))
+        if (open) checks.forEach { Text(" •   $it", color = modelSea, style = HouseStyle.type(13)) }
     }
 }
 
@@ -260,11 +235,11 @@ private fun ReviewVersion(ui: Desk, garment: JSONObject, chosen: JSONObject, act
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { error = captureFailure(e) }
     }
-    Row(Modifier.fillMaxWidth().background(modelTint, modelShape).border(1.dp, Color(0xffcfe1e8), modelShape).padding(7.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("$tag · ${template.ifBlank { "不可用模板" }}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+    Row(Modifier.fillMaxWidth().houseCard(modelTint).padding(HouseStyle.gap),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        Text("$tag · ${template.ifBlank { "不可用模板" }}", Modifier.weight(1f), style = HouseStyle.type(15, true))
         Swatch(color)
-        Text(chosen.modelStatus(current), fontSize = 12.sp, color = modelSea)
+        Text(chosen.modelStatus(current), style = HouseStyle.type(12), color = modelSea)
     }
     when {
         !available || chosen.optBoolean("texture") && !textured -> {
@@ -273,7 +248,7 @@ private fun ReviewVersion(ui: Desk, garment: JSONObject, chosen: JSONObject, act
         }
         error.isNotEmpty() -> {
             ReviewNote(error)
-            ReviewButton("重试加载") { retry++ }
+            HouseButton("重试加载") { retry++ }
         }
         textured && !loaded -> LinearProgressIndicator(Modifier.fillMaxWidth())
         else -> {
@@ -283,10 +258,10 @@ private fun ReviewVersion(ui: Desk, garment: JSONObject, chosen: JSONObject, act
             }
             if (textured) ReviewCard("正背面贴图") {
                 ReviewPair(textures)
-                Text("识别类别 · ${chosen.lib("category")}　主色 · $color", fontSize = 14.sp)
+                Text("识别类别 · ${chosen.lib("category")}　主色 · $color", style = HouseStyle.type(14))
                 val flags = chosen.optJSONArray("enhanced")?.strings().orEmpty()
                 val source = if (flags.isEmpty()) "本地处理" else "外部增强 · ${enhancementLabel { it in flags }}"
-                Text("$source · 轮廓为近似示意，无法判断合身程度。", color = modelMuted, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("$source · 轮廓为近似示意，无法判断合身程度。", color = modelMuted, style = HouseStyle.type(13))
                 if (chosen.optBoolean("inferBack")) ReviewNote("背面由系统推断，请仔细核对。")
                 chosen.optJSONArray("warnings")?.strings()?.forEach { ReviewNote(it) }
             }
@@ -297,24 +272,24 @@ private fun ReviewVersion(ui: Desk, garment: JSONObject, chosen: JSONObject, act
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("当前使用" to active, "正在查看" to chosen).forEach { (name, version) ->
                 Column(Modifier.weight(1f).background(Color(0xfff5eee0), RoundedCornerShape(9.dp)).padding(7.dp)) {
-                    Text(name, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text(name, style = HouseStyle.type(13))
                     Text(if (version == null) "尚未启用" else "${version.lib("tag")} · ${version.lib("color")}",
-                        fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+                        style = HouseStyle.type(13, true))
                 }
             }
         }
-        Text("预览不会改变试穿。模板省略衣物真实细节，颜色只是示意。", color = modelMuted, fontSize = 13.sp, lineHeight = 19.sp)
+        Text("预览不会改变试穿。模板省略衣物真实细节，颜色只是示意。", color = modelMuted, style = HouseStyle.type(13))
     }
-    if (available && chosen.libId == current) ReviewButton("到试穿查看当前版本", selected = true, enabled = !busy) {
+    if (available && chosen.libId == current) HouseButton("到试穿查看当前版本", primary = true, enabled = !busy) {
         ui.go("tryon/${garment.libId}")
     } else if (available && editable) ReviewCard("") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(reviewed, { reviewed = it }, enabled = ready && !busy)
-            Text("我已查看模板正面、侧面和背面", fontSize = 14.sp)
+            Text("我已查看模板正面、侧面和背面", style = HouseStyle.type(14))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReviewButton("保留旧版", Modifier.weight(1f), enabled = !busy) { submit("keep", JSONObject().put("version", chosen.libId)) }
-            ReviewButton("确认启用", Modifier.weight(1f), selected = true, enabled = ready && reviewed && !busy) {
+        HouseActionRow {
+            HouseButton("保留旧版", actionCell(), enabled = !busy) { submit("keep", JSONObject().put("version", chosen.libId)) }
+            HouseButton("确认启用", actionCell(), primary = true, enabled = ready && reviewed && !busy) {
                 submit("activate", JSONObject().put("version", chosen.libId).put("reviewed", true))
             }
         }
@@ -405,25 +380,25 @@ internal fun ModelReview(ui: Desk, page: String) {
             finally { busy = false }
         }
     }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xfff8f5ef), Color(0xfff4faff), Color(0xffe0eef2))))
-        .verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(Modifier.fillMaxWidth().background(modelTint, modelShape).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp),
+    Column(Modifier.fillMaxSize().background(HouseStyle.canvas)
+        .verticalScroll(scroll).padding(HouseStyle.page), verticalArrangement = Arrangement.spacedBy(HouseStyle.section)) {
+        Row(Modifier.fillMaxWidth().houseCard(modelTint).padding(HouseStyle.gap), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap),
             verticalAlignment = Alignment.CenterVertically) {
             ReviewPicture(garment.lib("photo"), Modifier.size(68.dp, 52.dp), "正面")
             Column(Modifier.weight(1f)) {
-                Text(garment.libName, color = modelInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("同一套宝宝骨架 · 模板适配", color = modelMuted, fontSize = 12.sp, lineHeight = 17.sp)
+                Text(garment.libName, color = modelInk, style = HouseStyle.type(16, true))
+                Text("同一套宝宝骨架 · 模板适配", color = modelMuted, style = HouseStyle.type(13))
             }
-            Text(if (active != null) "当前 ${active.lib("tag")}" else "尚未启用", color = modelSea, fontSize = 11.sp)
+            Text(if (active != null) "当前 ${active.lib("tag")}" else "尚未启用", color = modelSea, style = HouseStyle.type(12))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            ReviewButton("配置模板", selected = configuring, enabled = !busy) { select(requested, "configure") }
-            ReviewButton("版本对照", selected = !configuring, enabled = !busy) { select(requested, "view") }
+        Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            HouseChip("配置模板", selected = configuring, enabled = !busy) { select(requested, "configure") }
+            HouseChip("版本对照", selected = !configuring, enabled = !busy) { select(requested, "view") }
         }
         if (loading || busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (error.isNotEmpty()) {
             ReviewNote(error)
-            ReviewButton("重新读取", enabled = !busy && !loading) { reload++ }
+            HouseButton("重新读取", enabled = !busy && !loading) { reload++ }
         }
         if (configuring) ReviewConfigure(ui, garment, server, options, chosen, base, editable, busy || loading, ::submit)
         else if (chosen == null) {
@@ -438,8 +413,8 @@ internal fun ModelReview(ui: Desk, page: String) {
         if (versions.isNotEmpty()) ReviewCard("版本记录") {
             versions.forEach { v ->
                 val suffix = if (v.optBoolean("available")) "" else " · 不可用"
-                ReviewButton("${v.lib("tag")} · ${v.modelStatus(current)}$suffix", Modifier.fillMaxWidth(),
-                    selected = chosen?.libId == v.libId, enabled = !busy) { select(v.libId, "view") }
+                HouseChip("${v.lib("tag")} · ${v.modelStatus(current)}$suffix", chosen?.libId == v.libId,
+                    Modifier.fillMaxWidth(), enabled = !busy) { select(v.libId, "view") }
             }
         }
         Spacer(Modifier.height(9.dp))

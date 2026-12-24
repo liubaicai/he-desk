@@ -110,7 +110,7 @@ private fun DrawScope.wood(art: Wood?, outside: Boolean, upper: Boolean = false)
                 .border(1.dp, Color(0xFFCD9C6E), handle).clickable { browse("") },
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 CabinetGlyph("衣架", Color(0xFF63442E))
-                Text("查看全部 ›", fontWeight = FontWeight.ExtraBold, color = Color(0xFF63442E), fontSize = 14.sp)
+                Text("查看全部 ›", style = HouseStyle.type(14, true), color = HouseStyle.ink)
             }
         }
         Picture("/assets/decorations/m08-vine-original.webp", Modifier.offset((-11).dp, (-13).dp).width((width * .18f).coerceIn(52.dp, 76.dp)).aspectRatio(195f / 407f))
@@ -160,7 +160,7 @@ private fun DrawScope.wood(art: Wood?, outside: Boolean, upper: Boolean = false)
                     repeat(3) { Hanger(bay == "裤裙", Modifier.size(span, span * .34f)) }
                 } else if (bay == "鞋袜") Spacer(Modifier.height(42.dp * rackScale))
             } else {
-                val side = if (narrow) 9.dp else 13.dp
+                val side = wardrobeInset(width)
                 val rackWidth = width - side * 2 - 18.dp - labelWidth - 14.dp
                 Rack(garments.take(limit), bay, width, rackWidth, rackScale, rail, detail)
             }

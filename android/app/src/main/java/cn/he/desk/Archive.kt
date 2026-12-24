@@ -18,20 +18,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private val archiveTypes = linkedMapOf("" to "全部", "garments" to "衣物", "books" to "图书")
 private val archiveReasons = listOf("全部原因", "偏小归档", "已送人", "已出售", "已退货", "已归档")
-private val archiveInk = Color(0xFF3E2C22)
-private val historyBlue = Color(0xFF3C788F)
-private val boxShape = RoundedCornerShape(15.dp)
+private val boxShape = RoundedCornerShape(HouseStyle.radius)
 
 private data class ArchivedItem(val kind: String, val row: JSONObject) {
     val cloth = kind == "garments"
@@ -94,22 +89,23 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
             Picture("/assets/decorations/m48-archive-chest-original.webp", Modifier.width(chestWidth)
                 .wrapContentHeight(align = Alignment.Bottom, unbounded = true).aspectRatio(521f / 344f))
         }
-        Column(Modifier.fillMaxWidth(.48f).heightIn(min = if (clothing) 96.dp else if (narrow) 108.dp else 121.dp).padding(start = 10.dp, top = 12.dp, bottom = 8.dp),
+        Column(Modifier.fillMaxWidth(.48f).heightIn(min = if (clothing) 96.dp else if (narrow) 108.dp else 121.dp).padding(start = HouseStyle.inset, top = HouseStyle.inset, bottom = HouseStyle.gap),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(if (clothing) "小小衣服，\n装着长大的回忆。" else "把用过的好物留在回忆里", fontWeight = FontWeight.ExtraBold,
-                fontSize = if (clothing || narrow) 17.sp else 19.sp, lineHeight = if (narrow) 22.sp else 25.sp, color = archiveInk)
+            Text(if (clothing) "小小衣服，\n装着长大的回忆。" else "把用过的好物留在回忆里",
+                style = HouseStyle.type(if (clothing || narrow) 18 else 20, true), color = HouseStyle.ink)
             if (clothing) Spacer(Modifier.size(58.dp, 3.dp).background(Color(0xFFF3AC80), RoundedCornerShape(50)))
-            Text("${all.size} 件历史物品 · 账本与使用记录保留", color = Color(0xFF68584F), fontSize = if (clothing) 11.sp else 12.sp, lineHeight = 17.sp)
+            Text("${all.size} 件历史物品 · 账本与使用记录保留", color = HouseStyle.muted, style = HouseStyle.type(12))
         }
     }
-    if (searching) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (searching) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         BasicTextField(draft, { draft = it.take(60) }, Modifier.weight(1f).semantics { contentDescription = "搜索收藏箱" },
-            textStyle = TextStyle(color = archiveInk, fontSize = 14.sp), singleLine = true,
+            textStyle = HouseStyle.type(15).copy(color = HouseStyle.ink), singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { submit(draft) }),
             decorationBox = { field ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).background(Color(0xFFFFF8F1), boxShape).border(1.dp, Color(0xFFEDD9C9), boxShape)
-                    .padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (draft.isEmpty()) Text(if (type == "books") "书名、ISBN 或原位置" else "搜索收藏箱", color = Color.Gray, fontSize = 14.sp, maxLines = 1)
+                val shape = RoundedCornerShape(HouseStyle.control)
+                Box(Modifier.fillMaxWidth().heightIn(min = HouseStyle.field).background(HouseStyle.paper, shape).border(1.dp, HouseStyle.edge, shape)
+                    .padding(horizontal = HouseStyle.inset), contentAlignment = Alignment.CenterStart) {
+                    if (draft.isEmpty()) Text(if (type == "books") "书名、ISBN 或原位置" else "搜索收藏箱", color = HouseStyle.muted, style = HouseStyle.type(15), maxLines = 1)
                     field()
                 }
             })
@@ -118,16 +114,16 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
     }
     ArchiveOptions(archiveTypes.values.toList(), archiveTypes.getValue(type)) { choice -> type = archiveTypes.entries.first { it.value == choice }.key }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth < 324.dp) 3 else 6
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        val columns = if (maxWidth < 540.dp) 3 else 6
+        Column(verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             archiveReasons.chunked(columns).forEach { group -> ArchiveOptions(group, reason) { reason = it } }
         }
     }
     if (items.isEmpty()) {
         val keep = type.isNotEmpty() && all.any { it.kind == type }
-        Column(Modifier.fillMaxWidth().heightIn(min = 107.dp).shadow(2.dp, boxShape).background(Color(0xFFFFFBF5)).border(1.dp, Color(0xFFEED7C4), boxShape).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-            Text(if (all.isEmpty()) "收藏箱还没有归档物品" else "这个筛选下还没有归档物品", color = archiveInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Column(Modifier.fillMaxWidth().heightIn(min = 107.dp).houseCard().padding(HouseStyle.inset),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(HouseStyle.gap, Alignment.CenterVertically)) {
+            Text(if (all.isEmpty()) "收藏箱还没有归档物品" else "这个筛选下还没有归档物品", color = HouseStyle.ink, style = HouseStyle.type(18, true))
             if (all.isNotEmpty()) ArchiveAction(if (keep) "查看该类型的全部归档" else "查看全部归档") {
                 if (!keep) type = ""
                 reason = archiveReasons.first()
@@ -140,32 +136,22 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
         val hint = item.hint(books[LibraryRules.norm(item.row.libName)].orEmpty())
         ArchiveRow(ui, item, count, hint, item.key in purchases)
     } }
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("归档后仍保留记录。偏小但未归档的衣物仍在衣柜。", Modifier.align(Alignment.CenterVertically), fontSize = 11.sp, lineHeight = 16.sp, color = Color(0xFF66574E))
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        Text("归档后仍保留记录。偏小但未归档的衣物仍在衣柜。", Modifier.align(Alignment.CenterVertically), style = HouseStyle.type(13), color = HouseStyle.muted)
         ArchiveAction("查看偏小衣物") { ui.go("garments/items/" + WardrobeFilter(filter = "偏小").route()) }
     }
 }
 
 @Composable private fun ArchiveOptions(labels: List<String>, choice: String, onChange: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    HouseActionRow {
         labels.forEach { label ->
-            val active = label == choice
-            Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(16.dp))
-                .background(if (active) historyBlue else Color(0xFFF6E5D6)).semantics { selected = active }.clickable { onChange(label) },
-                contentAlignment = Alignment.Center) {
-                Text(label, fontSize = if (labels.size > 3) 12.sp else 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
-                    color = if (active) Color.White else Color(0xFF514238), textAlign = TextAlign.Center)
-            }
+            HouseChip(label, label == choice, actionCell()) { onChange(label) }
         }
     }
 }
 
 @Composable private fun ArchiveAction(label: String, modifier: Modifier = Modifier, primary: Boolean = false, action: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Box(modifier.heightIn(min = 44.dp).clip(shape).background(if (primary) historyBlue else Color(0xFFFFFAF3))
-        .border(1.dp, if (primary) historyBlue else Color(0xFFE6CBB4), shape).clickable(onClick = action).padding(10.dp, 5.dp), contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = if (primary) Color.White else Color(0xFF624539))
-    }
+    HouseButton(label, modifier, primary, compact = true, onClick = action)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -178,26 +164,25 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
     var menu by remember { mutableStateOf(false) }
     var snapshot by remember { mutableStateOf<ArchivedItem?>(null) }
     fun detail() = ui.go("${item.kind}/detail/${x.libId}")
-    Column(Modifier.fillMaxWidth().shadow(2.dp, boxShape).background(Color(0xFFFFF8F1)).border(1.dp, Color(0xFFEDDACC), boxShape).padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(83.dp, 81.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFFF1E1D5)).clickable { detail() }, contentAlignment = Alignment.Center) {
+    HouseCard(padding = HouseStyle.gap) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            Box(Modifier.size(83.dp, 81.dp).clip(RoundedCornerShape(HouseStyle.small)).background(Color(0xFFF1E1D5)).clickable { detail() }, contentAlignment = Alignment.Center) {
                 if (x.lib("photo").isNotBlank()) Picture(x.lib("photo"), Modifier.fillMaxSize())
                 else Icon(if (cloth) Icons.Rounded.Checkroom else Icons.Rounded.MenuBook, null, tint = Color(0xFF765544))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(x.libName, Modifier.clickable { detail() }, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = archiveInk)
+                    Text(x.libName, Modifier.clickable { detail() }, style = HouseStyle.type(16, true), color = HouseStyle.ink)
                     val gift = item.reason == "已送人"
-                    Text(item.reason, Modifier.background(if (gift) Color(0xFFFCEEDF) else Color(0xFFE4EEF1), RoundedCornerShape(8.dp)).padding(5.dp, 1.dp),
-                        color = if (gift) Color(0xFF935022) else Color(0xFF3A6273), fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(item.reason, Modifier.background(if (gift) Color(0xFFFCEEDF) else HouseStyle.tint, RoundedCornerShape(HouseStyle.small)).padding(5.dp, 1.dp),
+                        color = if (gift) Color(0xFF935022) else HouseStyle.sea, style = HouseStyle.type(12))
                 }
                 val notes = listOfNotNull(hint.takeIf { it.isNotEmpty() }, x.libLine("category", "size").takeIf { it.isNotEmpty() },
                     x.lib("archivedOn").takeIf { x.libArchived && LibraryRules.validDate(it) }?.let { "归档于 $it" },
                     if (count > 0) (if (cloth) "曾穿着" else "共读") + " $count 次" else "历史记录继续保留",
                     if (purchase) "已保留购买记录" else null)
-                notes.forEach { Text(it, fontSize = 11.sp, lineHeight = 15.sp, color = Color(0xFF66574E)) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                notes.forEach { Text(it, style = HouseStyle.type(12), color = HouseStyle.muted) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     ArchiveAction(if (set) "查看册目" else "查看回忆") {
                         if (set) detail() else ui.go("${item.kind}/${if (cloth) "wearHistory" else "history"}/${x.libId}")
                     }
@@ -205,20 +190,18 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
                 }
             }
             if (edit && x.libArchived && !review) Box(Modifier.align(Alignment.Top)) {
-                IconButton({ menu = true }, Modifier.size(44.dp)) { Icon(Icons.Rounded.MoreHoriz, "管理归档：${x.libName}") }
+                IconButton({ menu = true }, Modifier.size(HouseStyle.action)) { Icon(Icons.Rounded.MoreHoriz, "管理归档：${x.libName}") }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text("查看详情") }, { menu = false; detail() })
                     DropdownMenuItem({ Text(if (cloth && x.retired) "解除归档" else "恢复使用") }, { menu = false; snapshot = item })
                 }
             }
         }
-        if (review) Column(Modifier.fillMaxWidth().background(Color(0xFFEAF2F4), boxShape).border(1.dp, Color(0xFFC9DCE3), boxShape).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("ⓘ  恢复前请重新确认尺码和洗护状态。", Modifier.fillMaxWidth().background(Color(0xFFDCE8ED), RoundedCornerShape(12.dp)).padding(9.dp, 6.dp),
-                fontSize = 13.sp, lineHeight = 18.sp, color = Color(0xFF385667))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ArchiveAction("恢复使用", Modifier.weight(1f), true) { snapshot = item }
-                ArchiveAction("查看详情", Modifier.weight(1f)) { detail() }
+        if (review) HouseCard(color = HouseStyle.tint, padding = HouseStyle.gap) {
+            Text("ⓘ  恢复前请重新确认尺码和洗护状态。", style = HouseStyle.type(13), color = HouseStyle.sea)
+            HouseActionRow {
+                ArchiveAction("恢复使用", actionCell(), true) { snapshot = item }
+                ArchiveAction("查看详情", actionCell()) { detail() }
             }
         }
     }
@@ -254,13 +237,13 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
         }
     }
     AlertDialog(onDismissRequest = close, title = { Text("恢复 ${item.row.libName}") }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             Text("归档会解除，购买账目和使用回忆不会重算。已送出、出售或退货的原去向仍保留。")
             if (item.cloth) {
                 Text("重新确认合身状态")
-                ArchiveOptions(LibraryRules.fits, fit) { fit = it }
+                LibraryRules.fits.chunked(2).forEach { options -> ArchiveOptions(options, fit) { fit = it } }
                 Text("重新确认洗护状态")
-                ArchiveOptions(LibraryRules.care, care) { care = it }
+                LibraryRules.care.chunked(2).forEach { options -> ArchiveOptions(options, care) { care = it } }
             } else {
                 Text("恢复到")
                 ArchiveOptions(listOf("在家", "暂收起"), stock) { stock = it }
@@ -269,8 +252,8 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
                 Checkbox(checked, { checked = it }); Text("我已核对物品当前状态")
             }
         }
-    }, confirmButton = { Button(onClick = { restore() }, enabled = checked) { Text("确认恢复") } },
-        dismissButton = { TextButton(onClick = close) { Text("取消") } })
+    }, confirmButton = { HouseButton("确认恢复", primary = true, compact = true, enabled = checked) { restore() } },
+        dismissButton = { HouseButton("取消", compact = true, onClick = close) })
 }
 
 @Composable internal fun AccessNotice(ui: Desk, ledger: Boolean = false) {
@@ -300,41 +283,37 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
         Spacer(Modifier.height(16.dp))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val textSize = if (missing) (maxWidth.value / 12.3f).coerceIn(21f, 29f) else 23f
-            Text(heading, Modifier.fillMaxWidth(), color = Color(0xFF294D62), fontSize = textSize.sp, lineHeight = (textSize * 1.2f).sp,
-                fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+            Text(heading, Modifier.fillMaxWidth(), color = HouseStyle.ink, style = HouseStyle.type(textSize.toInt(), true), textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(8.dp))
-        Text(explanation, Modifier.padding(horizontal = 12.dp), color = Color(0xFF5D6B75), fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(HouseStyle.gap))
+        Text(explanation, Modifier.padding(horizontal = HouseStyle.inset), color = HouseStyle.muted, style = HouseStyle.type(14), textAlign = TextAlign.Center)
         Spacer(Modifier.height(22.dp))
-        Box(Modifier.fillMaxWidth().heightIn(min = if (missing) 52.dp else 46.dp).shadow(5.dp, boxShape).background(Color(0xFF347791))
-            .clickable(enabled = !retrying) {
-                when {
-                    offline -> scope.launch {
-                        retrying = true
-                        if (ui.store.addresses().isNotEmpty()) {
-                            val status = ui.store.sync()
-                            if (!status.startsWith("已同步")) ui.message(status)
-                        }
-                        ui.refresh(); ui.go("today")
+        HouseButton(primary, Modifier.fillMaxWidth(), primary = true, enabled = !retrying) {
+            when {
+                offline -> scope.launch {
+                    retrying = true
+                    if (ui.store.addresses().isNotEmpty()) {
+                        val status = ui.store.sync()
+                        if (!status.startsWith("已同步")) ui.message(status)
                     }
-                    forbidden && !local -> ui.go(if (signedIn) "settings/account" else "settings/login")
-                    else -> ui.go("today")
+                    ui.refresh(); ui.go("today")
                 }
-            }, contentAlignment = Alignment.Center) {
-            Text(primary, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = if (missing) 21.sp else 16.sp)
+                forbidden && !local -> ui.go(if (signedIn) "settings/account" else "settings/login")
+                else -> ui.go("today")
+            }
         }
         if (offline || (forbidden && !local)) {
-            Spacer(Modifier.height(9.dp))
-            ArchiveAction("回到今日小屋", Modifier.fillMaxWidth()) { ui.go("today") }
+            Spacer(Modifier.height(HouseStyle.gap))
+            HouseButton("回到今日小屋", Modifier.fillMaxWidth()) { ui.go("today") }
         }
         Spacer(Modifier.height(if (missing) 27.dp else 16.dp))
-        Row(Modifier.fillMaxWidth().heightIn(min = if (missing) 60.dp else 48.dp).clip(boxShape).background(Color(0xFFFAECDE))
-            .clickable { ui.go("settings/help") }.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = if (missing) 60.dp else HouseStyle.action).houseCard(Color(0xFFFAECDE))
+            .clickable { ui.go("settings/help") }.padding(horizontal = HouseStyle.inset), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically) {
             if (missing) {
                 Picture("/assets/decorations/m51-help-book-original.webp", Modifier.size(48.dp, 38.dp))
                 Spacer(Modifier.size(1.dp, 22.dp).background(Color(0xFFEDC6A4)))
             } else Icon(Icons.Rounded.MenuBook, null, tint = Color(0xFF34556A))
-            Text("需要帮助？查看使用说明", Modifier.weight(1f), color = Color(0xFF34556A), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("需要帮助？查看使用说明", Modifier.weight(1f), color = HouseStyle.sea, style = HouseStyle.type(16, true))
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(17.dp), tint = Color(0xFF90664F))
         }
     }
@@ -348,7 +327,7 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
             .shadow(5.dp, arch).background(Brush.horizontalGradient(List(16) { listOf(Color(0xFFEBBF8C), Color(0xFFE8B77E), Color(0xFFEEC997))[it % 3] }))
             .border(4.dp, Color(0xFFDDB683), arch), contentAlignment = Alignment.Center) {
             Text(label, Modifier.rotate(-4f).background(Color(0xFFFBdfa9), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFCF9C57), RoundedCornerShape(6.dp)).padding(9.dp, 2.dp),
-                fontSize = 19.sp, color = Color(0xFF89522A), fontWeight = FontWeight.Bold)
+                style = HouseStyle.type(20, true), color = Color(0xFF89522A))
         }
         Picture("/assets/decorations/prop-pothos-thumb.webp", Modifier.align(Alignment.BottomEnd).fillMaxWidth(.17f).aspectRatio(1f))
     }

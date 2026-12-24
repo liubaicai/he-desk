@@ -46,7 +46,7 @@ internal fun LibraryNav.Detail() {
             page == "edit" -> "没有可编辑的图书"
             else -> "这条记录已移除，请返回列表。"
         }, style = MaterialTheme.typography.titleMedium)
-        OutlinedButton({ open("items") }) { Text(if (books) "返回图书管理" else "回衣物列表") }
+        HouseButton(if (books) "返回图书管理" else "回衣物列表") { open("items") }
     }
 }
 
@@ -94,7 +94,7 @@ internal fun LibraryNav.ItemEditor() {
         val copies = rows().count { it.libId != id && LibraryRules.isbn(it.lib("isbn")) == code }
         if (copies > 0) Text("家中已有 $copies 份同版 ISBN，请核对是否需要再次登记。")
     }
-    Button(onClick = {
+    HouseButton(if (type == "books" && old != null) "✓  保存修改" else "保存", Modifier.fillMaxWidth(), primary = true) Button@{
         val row = form.result()
         if (row.lib("name").isBlank()) return@Button ui.message("请先填写名称")
         if (old != null && (original.optInt("_rev") != old.optInt("_rev") || start.toString() != original.toString())) return@Button ui.message("原记录有更新，请返回核对")
@@ -133,7 +133,7 @@ internal fun LibraryNav.ItemEditor() {
             row.libStates().put("format", if (set) "set" else "single").put("exclude", excluded)
         }
         save(type, row)
-    }, modifier = Modifier.fillMaxWidth()) { Text(if (type == "books" && old != null) "✓  保存修改" else "保存") }
+    }
     if (type == "books" && old != null) Text("不会重建购买或阅读记录", style = MaterialTheme.typography.bodySmall)
 }
 
@@ -144,7 +144,7 @@ private fun LibraryNav.CatalogLookup(form: LibForm) {
     var answer by remember { mutableStateOf<JSONObject?>(null) }
     val code = LibraryRules.isbn(form["isbn"])
     Text("点查询会通过家庭服务向 Open Library 发送 ISBN。", style = MaterialTheme.typography.bodySmall)
-    OutlinedButton(enabled = !loading && code.isNotBlank(), onClick = {
+    HouseButton(if (loading) "查询中…" else "查询 ISBN", enabled = !loading && code.isNotBlank()) {
         loading = true
         scope.launch {
             try {
@@ -155,12 +155,12 @@ private fun LibraryNav.CatalogLookup(form: LibForm) {
             catch (e: Exception) { ui.message(e.message ?: "查询失败") }
             finally { loading = false }
         }
-    }) { Text(if (loading) "查询中…" else "查询 ISBN") }
+    }
     val hit = answer?.optJSONObject("book")
-    if (hit != null && hit.lib("isbn") == code) OutlinedButton({
+    if (hit != null && hit.lib("isbn") == code) HouseButton("用「${hit.libName}」补充空白字段") {
         for (k in listOf("name", "author", "publisher", "edition", "language", "summary")) if (form[k].isBlank() && hit.lib(k).isNotBlank()) form[k] = hit.lib(k)
         form["evidenceToken"] = answer?.lib("evidenceToken").orEmpty()
         form["lookupIsbn"] = code
         answer = null
-    }) { Text("用「${hit.libName}」补充空白字段") }
+    }
 }

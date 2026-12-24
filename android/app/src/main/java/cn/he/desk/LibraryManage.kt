@@ -71,14 +71,10 @@ import java.util.Locale
     val byId = all.associateBy { it.libId }
     BackHandler(batch) { batch = false }
     if (writable) WebAction(if (batch) "完成" else "多选") { batch = !batch }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(term, { term = it.take(140) }, Modifier.weight(1f), singleLine = true,
-            placeholder = { Text(if (books) "书名、作者或 ISBN" else "搜索名称、尺码", fontSize = 14.sp) },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) }, trailingIcon = if (term.isBlank()) null else ({
-                IconButton({ term = "" }) { Icon(Icons.Rounded.Clear, "清除搜索") }
-            }), shape = RoundedCornerShape(26.dp), colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = detailCream, unfocusedContainerColor = detailPaper))
-        if (!books) OutlinedButton({ expanded = !expanded }, contentPadding = PaddingValues(horizontal = 10.dp)) {
-            Icon(Icons.Rounded.Tune, null, Modifier.size(17.dp)); Text(" 筛选")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { BookSearch(if (books) "书名、作者或 ISBN" else "搜索名称、尺码", term, { term = it }) }
+        if (!books) HouseAction(onClick = { expanded = !expanded }) {
+            Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp)); Text("筛选")
         }
     }
     @Composable fun Filters() {
@@ -104,9 +100,9 @@ import java.util.Locale
                     select("sort", "排序", listOf("按名称", "按尺码"), "最近更新")
                     select("archive", "范围", listOf("已归档"), "在用库存")
                 }
-                LibRow {
-                    OutlinedButton({ clear() }) { Text("清空筛选") }
-                    Button({ filters = draft; expanded = false }) { Text("应用筛选") }
+                HouseActionRow {
+                    HouseButton("清空筛选", actionCell()) { clear() }
+                    HouseButton("应用筛选", actionCell(), primary = true) { filters = draft; expanded = false }
                 }
             }
         }
@@ -116,11 +112,10 @@ import java.util.Locale
         LibRow {
             for (label in listOf("全部", "未读", "常读", "借出", "暂收起")) {
                 val active = label == selected
-                Text(label, Modifier.clip(RoundedCornerShape(22.dp)).background(if (active) detailSea else detailPaper)
-                    .clickable {
-                        filters = f.libCopy().put("reading", label.takeIf { it == "未读" || it == "常读" })
-                            .put("stock", label.takeIf { it == "借出" || it == "暂收起" }).toString()
-                    }.padding(horizontal = 12.dp, vertical = 10.dp), color = if (active) Color.White else detailInk, fontSize = 14.sp)
+                HouseChip(label, active) {
+                    filters = f.libCopy().put("reading", label.takeIf { it == "未读" || it == "常读" })
+                        .put("stock", label.takeIf { it == "借出" || it == "暂收起" }).toString()
+                }
             }
         }
         if (f.lib("stock").isNotEmpty() && (f.lib("reading").isNotEmpty() || selected !in listOf("借出", "暂收起"))) LibRow {
@@ -134,7 +129,7 @@ import java.util.Locale
         }
         LibRow {
             @Composable fun toggle(label: String, on: Boolean, change: () -> Unit) {
-                FilterChip(on, change, { Text(if (on) "$label ×" else label) }, shape = RoundedCornerShape(22.dp))
+                HouseChip(if (on) "$label ×" else label, on, onClick = change)
             }
             if (bay.isNotEmpty()) toggle(bay, true) { bay = "" }
             if (wearable) toggle("在用可穿", true) { wearable = false }
@@ -153,7 +148,7 @@ import java.util.Locale
     }
     if (result.isEmpty()) LibPanel {
         Text(if (books) "没有匹配的图书" else "没有符合条件的衣物")
-        OutlinedButton({ clear() }) { Text("清空筛选") }
+        HouseButton("清空筛选") { clear() }
     } else key(term, filters, bay, alert, wearable) {
         LibPages(result, if (books) 6 else 16) { pageRows ->
             if (batch && writable) key(pageRows.map { it.libId }) {
@@ -180,18 +175,18 @@ import java.util.Locale
         val sets = matches.count { it.libSet }
         Text("ⓘ 阅读和库存状态分别管理 · ${matches.size - sets} 册已登记 · $sets 套装", fontSize = 12.sp, color = detailInk)
     }
-    if (writable) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (books || !batch) Button({ ui.go("capture/$kind") }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 9.dp)) {
-            Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(19.dp)); Text(if (books) " 拍照录入图书" else " 拍照录入")
+    if (writable && (books || !batch)) HouseActionRow {
+        HouseAction(actionCell(1.45f), primary = true, onClick = { ui.go("capture/$kind") }) {
+            Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(18.dp)); Text(if (books) "拍照录入图书" else "拍照录入")
         }
-        if (books) OutlinedButton({ batch = !batch }) { Text(if (batch) "退出批量" else "批量管理") }
+        if (books) HouseButton(if (batch) "退出批量" else "批量管理", actionCell()) { batch = !batch }
     }
     if (books) {
         ItemPaper { ItemSummary("更多筛选", Icons.Rounded.Tune, expanded = expanded) { expanded = !expanded } }
         Filters()
     }
     LibRow {
-        if (books) OutlinedButton({ open("check", term) }) { Text("买前查重") }
+        if (books) HouseButton("买前查重") { open("check", term) }
         if (writable) TextButton({ open("edit") }) { Text("手动新增") }
         if (archive) TextButton({ open("archive") }) { Text("在收藏箱查看") }
         if (term.isNotEmpty() || f.keys().asSequence().any { f.lib(it).isNotBlank() } || wearable || bay.isNotEmpty()) TextButton({ clear() }) { Text("清空筛选") }

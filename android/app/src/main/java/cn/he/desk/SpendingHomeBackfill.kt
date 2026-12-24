@@ -10,7 +10,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -114,11 +113,11 @@ internal fun SpendingBackfill(ui: Desk, orders: List<JSONObject>, inventory: Map
         wider -> "未知价格不会按 0 元计算。\n这里只按分类筛选待补记录，不沿用流水的日期、搜索词与流水类型。请勾选要补充的记录。"
         else -> "未知价格不会按 0 元计算。"
     }
-    SpendText("ⓘ   $scope",15,Color(0xff31566b),true,Modifier.fillMaxWidth().background(Color(0xffdcecf2),RoundedCornerShape(16.dp)).padding(11.dp))
+    SpendText("ⓘ   $scope",15,spendTeal,true,Modifier.fillMaxWidth().background(HouseStyle.tint,RoundedCornerShape(HouseStyle.radius)).padding(HouseStyle.inset))
     if (rows.isEmpty()) SpendCard {
-        Column(Modifier.fillMaxWidth().padding(vertical = 26.dp),horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 26.dp),horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(HouseStyle.section)) {
             SpendText(if (datesOnly) "没有待补日期的实付款" else "没有待补的价格或购买日期",17,spendInk,true)
-            SpendButton("返回花费账本",height = 44,action = back)
+            HouseButton("返回花费账本",onClick = back)
         }
     }
     listOf("" to prices,"购买日期待补" to dates,"没有购买记录" to missing).forEach { (section,items) ->
@@ -134,9 +133,9 @@ internal fun SpendingBackfill(ui: Desk, orders: List<JSONObject>, inventory: Map
             }
             val value = data[entry.key] ?: BackfillValue()
             fun update(next: BackfillValue) { data = data + (entry.key to next) }
-            SpendCard(color = Color(0xfffffcf9),pad = 10) {
+            HouseCard {
                 Row(Modifier.fillMaxWidth().heightIn(min = 111.dp).height(IntrinsicSize.Min),verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     val photo = entry.item.gText("photo").ifBlank { entry.row.gText("photo") }.ifBlank {
                         "/assets/icons/${if (entry.kind == "books" || entry.row.gText("category") == "图书") "book-closed" else "nav-wardrobe-outline"}-96x96.png"
                     }
@@ -144,13 +143,13 @@ internal fun SpendingBackfill(ui: Desk, orders: List<JSONObject>, inventory: Map
                         Picture(photo,Modifier.align(Alignment.TopCenter).padding(top = 20.dp).size(84.dp))
                         Checkbox(value.selected,{ update(value.copy(selected = it)) },Modifier.size(24.dp).semantics { contentDescription = "选择 ${entry.name} $hint" })
                     }
-                    Box(Modifier.fillMaxHeight().width(1.dp).background(Color(0xfff0e1d6)))
-                    Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxHeight().width(1.dp).background(HouseStyle.edge))
+                    Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                         Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             SpendText(entry.name,16,spendInk,true,Modifier.weight(1f))
-                            SpendText("查看详情 ›",11,spendInk,true,Modifier.clip(RoundedCornerShape(11.dp)).background(Color(0xffe4eff3)).clickable {
+                            HouseButton("查看详情 ›",compact = true) {
                                 if (entry.item?.liveRecord == true) ui.go("${entry.kind}/detail/${entry.item.gId}") else entry.order?.let(view)
-                            }.padding(horizontal = 7.dp,vertical = 14.dp))
+                            }
                         }
                         if (hint.isNotBlank()) SpendText(hint,11,spendTan)
                         if (!entry.amountMissing) SpendText((if (entry.row.optBoolean("gift")) "礼物" else "已实付 ${entry.row.cents.cash()}") + " · 只补日期",12,spendTan)
@@ -162,9 +161,9 @@ internal fun SpendingBackfill(ui: Desk, orders: List<JSONObject>, inventory: Map
                         if (value.selected) {
                             if (entry.amountMissing) {
                                 if (!value.gift) SpendField("",value.amount,"请输入实付",14,money = true) { update(value.copy(amount = it)) }
-                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    SpendButton(if (value.gift) "已标礼物" else "标记礼物",Modifier.weight(1f),value.gift,11,40) { update(value.copy(gift = !value.gift)) }
-                                    SpendButton("暂不填写",Modifier.weight(1f),size = 11,height = 40) { update(BackfillValue()) }
+                                HouseActionRow {
+                                    HouseChip(if (value.gift) "已标礼物" else "标记礼物",value.gift,actionCell()) { update(value.copy(gift = !value.gift)) }
+                                    HouseButton("暂不填写",actionCell(),compact = true) { update(BackfillValue()) }
                                 }
                             }
                             if (entry.dateMissing) SpendDate("购买日期",value.date) { update(value.copy(date = it)) }
@@ -179,7 +178,7 @@ internal fun SpendingBackfill(ui: Desk, orders: List<JSONObject>, inventory: Map
         SpendText("⟳  只更新对应购买记录。",14,spendInk,true,Modifier.weight(1f,false).background(Color(0xfff5e9de),RoundedCornerShape(12.dp)).padding(9.dp))
         Spacer(Modifier.weight(.1f)); Picture("/assets/backgrounds/m37-tail-original.webp",Modifier.size(89.dp,50.dp))
     }
-    if (rows.isNotEmpty()) SpendButton(if (datesOnly) "保存所选日期" else "保存所选价格",Modifier.fillMaxWidth(),true,19,47) {
+    if (rows.isNotEmpty()) HouseButton(if (datesOnly) "保存所选日期" else "保存所选价格",Modifier.fillMaxWidth(),true) {
         runCatching {
             val changes = rows.mapNotNull { entry ->
                 val input = data[entry.key]?.takeIf { it.selected } ?: return@mapNotNull null

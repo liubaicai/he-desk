@@ -8,10 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import coil.compose.AsyncImage
 import org.json.*
@@ -81,7 +79,7 @@ internal fun Desk.homeLook(): List<JSONObject> {
         val room = "/assets/backgrounds/bg-nursery-room-mobile.webp"
         AsyncImage(updatedFile(androidx.compose.ui.platform.LocalContext.current,room) ?: "file:///android_asset$room",null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
         BabyStage(items,Modifier.fillMaxSize())
-        Text("拖动旋转",Modifier.align(Alignment.BottomStart).padding(12.dp,20.dp).background(logMilk.copy(alpha=.88f),RoundedCornerShape(16.dp)).padding(8.dp,5.dp),fontSize=12.sp)
+        Text("拖动旋转",Modifier.align(Alignment.BottomStart).padding(HouseStyle.page,20.dp).background(HouseStyle.paper.copy(alpha=.88f),RoundedCornerShape(HouseStyle.radius)).padding(HouseStyle.gap,5.dp),style=HouseStyle.type(12),color=HouseStyle.ink)
     }
 }
 internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONObject>, ids: List<String>) {
@@ -132,35 +130,35 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
     val groups=pool.groupBy(::slot).toList().sortedBy {labels.keys.indexOf(it.first)}
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Room(snapshot,Modifier.fillMaxWidth().aspectRatio(1.28f))
-        Surface(Modifier.fillMaxWidth().padding(horizontal=10.dp).offset(y=(-12).dp),color=logMilk,shape=RoundedCornerShape(22.dp),shadowElevation=4.dp) {
-            Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.padding(horizontal=HouseStyle.page).offset(y=(-12).dp)) {
+            HouseCard {
                 Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp,4.dp).background(Color(0xffddc7b4),RoundedCornerShape(2.dp)))
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     when {
-                        sets.isNotEmpty() -> Text("我的搭配",Modifier.weight(1f),fontWeight=FontWeight.Bold)
+                        sets.isNotEmpty() -> Text("我的搭配",Modifier.weight(1f),style=HouseStyle.type(16,true))
                         demo || ui.readOnly -> JournalCaption("我的衣柜 ${personal.size} 件",Modifier.weight(1f))
                         else -> JournalCaption("选好单品后可收藏搭配",Modifier.weight(1f))
                     }
-                    TextButton({ui.go("garments/outfits/")},border=BorderStroke(1.dp,logEdge)){Text("搭配列表 ›",fontSize=12.sp)}
+                    HouseButton("搭配列表 ›",compact=true) {ui.go("garments/outfits/")}
                 }
-                if(sets.isNotEmpty()) LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                if(sets.isNotEmpty()) LazyRow(horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
                     items(sets){set->
                         val ids=set.libIds().filter { k -> personal.any{it.libId==k} }
-                        Surface(onClick={ if(ids.isEmpty()) ui.go("garments/outfitDetail/${set.libId}") else {choose(ids);setId=set.libId} },color=if(setId==set.libId)Color(0xffecf5f8) else Color.White,shape=RoundedCornerShape(12.dp),border=BorderStroke(1.dp,logEdge)) {
-                            Column(Modifier.padding(12.dp,8.dp)) {
-                                Text(set.libName,fontSize=15.sp,fontWeight=FontWeight.Bold)
+                        Surface(onClick={ if(ids.isEmpty()) ui.go("garments/outfitDetail/${set.libId}") else {choose(ids);setId=set.libId} },color=if(setId==set.libId)HouseStyle.tint else HouseStyle.paper,shape=RoundedCornerShape(HouseStyle.control),border=BorderStroke(1.dp,HouseStyle.edge)) {
+                            Column(Modifier.padding(HouseStyle.inset,HouseStyle.gap)) {
+                                Text(set.libName,style=HouseStyle.type(15,true),color=HouseStyle.ink)
                                 JournalCaption(when {ids.isEmpty()->"查看替代";setId==set.libId->"${ids.size} 件 · 已穿上";else->"${ids.size} 件 · 一键换装"})
                             }
                         }
                     }
                 }
                 Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text(if(demo) "内置示例 ${pool.size} 件" else "衣柜单品 ${pool.size} 件",Modifier.weight(1f),fontWeight=FontWeight.Bold)
+                    Text(if(demo) "内置示例 ${pool.size} 件" else "衣柜单品 ${pool.size} 件",Modifier.weight(1f),style=HouseStyle.type(16,true))
                     JournalCaption("已选 ${chosen.size} 件 · 未选 ${selection.remaining} 件")
                 }
                 if(demo) JournalCaption(if (sets.isEmpty()) "示例仅供试穿，不计入衣柜。" else "我的衣柜 ${personal.size} 件 · 示例仅供试穿，不计入衣柜。")
                 groups.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
                         pair.forEach { (group,options) ->
                             val cur=chosen.find {slot(it)==group}
                             Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically) {
@@ -177,19 +175,19 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
                 val pending=worn.firstOrNull{!it.libWearable}
                 if(!ui.readOnly && pending!=null) {
                     JournalCaption("「${pending.libName}」合身或洗护待确认，确认后即可保存搭配")
-                    JournalButton("去核对 ›") {ui.go("garments/detail/${pending.libId}")}
+                    HouseButton("去核对 ›") {ui.go("garments/detail/${pending.libId}")}
                 } else if(!ui.readOnly && worn.isNotEmpty() && worn.size==chosen.size) {
                     val ids=worn.joinToString(","){it.libId}
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        JournalButton("记录穿着",Modifier.weight(1f),true) {ui.go(if(setId.isBlank())"garments/wear/new:$ids" else "garments/wear/outfit:$setId")}
-                        JournalButton("保存为搭配",Modifier.weight(1f)) {ui.go("garments/outfit/new:$ids")}
+                    HouseActionRow {
+                        HouseButton("记录穿着",actionCell(),true) {ui.go(if(setId.isBlank())"garments/wear/new:$ids" else "garments/wear/outfit:$setId")}
+                        HouseButton("保存为搭配",actionCell()) {ui.go("garments/outfit/new:$ids")}
                     }
                 }
                 if(chosen.isNotEmpty()) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     chosen.forEach {g->LibThumb(g,false,Modifier.weight(1f).height(64.dp).clickable { if(g in worn)ui.go("garments/detail/${g.libId}") else toggle(g) })}
                 }
-                if(demo && personal.isNotEmpty()) JournalButton("从我的衣柜选择"){choose(emptyList())}
-                if(personal.isEmpty() && !ui.readOnly) JournalButton("拍照录入",Modifier.fillMaxWidth(),true){ui.go("capture/garments")}
+                if(demo && personal.isNotEmpty()) HouseButton("从我的衣柜选择"){choose(emptyList())}
+                if(personal.isEmpty() && !ui.readOnly) HouseButton("拍照录入",Modifier.fillMaxWidth(),true){ui.go("capture/garments")}
                 JournalFold("内置 ${stock.size} 件",start=personal.isEmpty()) {
                     if(!demo) JournalCaption("选择示例会切换到示例试穿，不计入衣柜。")
                     LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -198,7 +196,7 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
                         }}
                     }
                 }
-                if(chosen.isNotEmpty()) TextButton({choose(emptyList())}){Text("清空")}
+                if(chosen.isNotEmpty()) HouseButton("清空",compact=true) {choose(emptyList())}
             }
         }
     }

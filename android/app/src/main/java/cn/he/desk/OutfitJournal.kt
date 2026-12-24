@@ -7,10 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import org.json.JSONObject
@@ -36,7 +34,7 @@ private fun LibraryNav.pieces(row:JSONObject):List<JSONObject> {
 @Composable private fun LibraryNav.Heart(x:JSONObject) {
     val favorite=x.optBoolean("favorite")
     TextButton(enabled=writable,onClick={save("outfits",x.libCopy().put("favorite",!favorite),false)},contentPadding=PaddingValues(0.dp),modifier=Modifier.width(38.dp)) {
-        Text(if(favorite)"♥" else "♡",fontSize=23.sp,color=if(favorite)Color(0xffcd645b) else Color(0xff774d3c))
+        Text(if(favorite)"♥" else "♡",style=HouseStyle.type(24),color=if(favorite)Color(0xffcd645b) else Color(0xff774d3c))
     }
 }
 
@@ -45,13 +43,10 @@ private fun LibraryNav.pieces(row:JSONObject):List<JSONObject> {
     var q by rememberSaveable {mutableStateOf("")}
     var source by rememberSaveable {mutableStateOf("全部")}
     var season by rememberSaveable {mutableStateOf("")}
-    OutlinedTextField(q,{q=it.take(100)},Modifier.fillMaxWidth(),placeholder={Text("搜索搭配")},leadingIcon={Picture("/assets/icons/search-96x96.png",Modifier.size(18.dp))},singleLine=true,shape=CircleShape,trailingIcon={TextButton({q=""}){Text(if(q.isEmpty())"搜索" else "清空")}})
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-        for(label in listOf("全部","自建","收藏","天气推荐")) {
-            val on=label==source
-            Box(Modifier.height(43.dp).clip(CircleShape).background(if(on)logBlue else Color(0xfff7eade)).clickable{source=label}.padding(horizontal=10.dp),contentAlignment=Alignment.Center) {
-                Text(label,fontSize=13.sp,fontWeight=FontWeight.Bold,color=if(on)Color.White else logInk)
-            }
+    OutlinedTextField(q,{q=it.take(100)},Modifier.fillMaxWidth(),placeholder={Text("搜索搭配")},leadingIcon={Picture("/assets/icons/search-96x96.png",Modifier.size(18.dp))},singleLine=true,shape=RoundedCornerShape(HouseStyle.control),trailingIcon={TextButton({q=""}){Text(if(q.isEmpty())"搜索" else "清空")}})
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.weight(3f).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
+            for(label in listOf("全部","自建","收藏","天气推荐")) HouseChip(label, label==source) { source=label }
         }
         JournalSelect(season.ifEmpty{"季节"},listOf("" to "季节")+LibraryRules.seasons.map{it to it},Modifier.weight(1f)){season=it}
     }
@@ -59,12 +54,12 @@ private fun LibraryNav.pieces(row:JSONObject):List<JSONObject> {
         "收藏"->x.optBoolean("favorite");"天气推荐"->x.weatherSet();"自建"->!x.weatherSet();else->true
     }}
     if(results.isEmpty()) {
-        LibPanel { Picture("/assets/decorations/m14-heading-shelf-original.webp",Modifier.fillMaxWidth().height(108.dp));Text("还没有符合条件的搭配",fontWeight=FontWeight.Bold);JournalButton("去试穿",Modifier.fillMaxWidth(),true){ui.go("tryon")} }
+        LibPanel { Picture("/assets/decorations/m14-heading-shelf-original.webp",Modifier.fillMaxWidth().height(108.dp));Text("还没有符合条件的搭配",style=HouseStyle.type(16,true));JournalButton("去试穿",Modifier.fillMaxWidth(),true){ui.go("tryon")} }
         return
     }
     LibPages(results,8){pageRows->pageRows.forEach {x->key(x.libId){
         val garments=pieces(x)
-        Surface(onClick={open("outfitDetail",x.libId)},shape=RoundedCornerShape(18.dp),color=logMilk,border=BorderStroke(1.dp,logEdge),shadowElevation=2.dp) {
+        Box(Modifier.fillMaxWidth().houseCard().clickable { open("outfitDetail",x.libId) }) {
             Row(Modifier.fillMaxWidth().heightIn(min=174.dp)) {
                 Box(Modifier.weight(1.06f).aspectRatio(1f).clipToBounds()) {
                     coil.compose.AsyncImage("file:///android_asset/assets/backgrounds/bg-nursery-room-mobile.webp",null,Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Crop,alignment=Alignment.CenterStart)
@@ -79,7 +74,7 @@ private fun LibraryNav.pieces(row:JSONObject):List<JSONObject> {
                 }
                 Column(Modifier.weight(1f).heightIn(min=174.dp).padding(8.dp),verticalArrangement=Arrangement.SpaceBetween) {
                     Column {
-                        Row(verticalAlignment=Alignment.CenterVertically) {Text(x.libName,Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis);Heart(x)}
+                        Row(verticalAlignment=Alignment.CenterVertically) {Text(x.libName,Modifier.weight(1f),style=HouseStyle.type(20,true),maxLines=2,overflow=TextOverflow.Ellipsis);Heart(x)}
                         JournalCaption(if(x.weatherSet())"天气推荐" else "自建",Modifier.background(Color(0xffe1edf4),CircleShape).padding(8.dp,4.dp))
                         if(garments.any { !it.libWearable }) JournalCaption("部分单品需核对")
                     }
@@ -104,26 +99,26 @@ private fun LibraryNav.pieces(row:JSONObject):List<JSONObject> {
     Box(Modifier.fillMaxWidth().height(198.dp).background(Brush.verticalGradient(listOf(logMilk,Color(0xffffe7cf))))) {
         Picture("/assets/decorations/m16-park-shelf-original.webp",Modifier.align(Alignment.BottomStart).width(100.dp))
         Picture("/assets/decorations/prop-house-lamp-thumb.webp",Modifier.align(Alignment.BottomEnd).size(60.dp))
-        Text(outfit.libName,Modifier.width(128.dp).padding(6.dp),fontSize=25.sp,lineHeight=29.sp,fontWeight=FontWeight.Bold,maxLines=3)
+        Text(outfit.libName,Modifier.width(128.dp).padding(6.dp),style=HouseStyle.type(24,true),maxLines=3)
         Column(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.64f),horizontalAlignment=Alignment.CenterHorizontally) {
             OutfitDisplay(parts,Modifier.weight(1f).fillMaxWidth().border(5.dp,Color(0xffd5a276),RoundedCornerShape(18.dp)).padding(10.dp))
             Picture("/assets/decorations/prop-wood-pedestal.webp",Modifier.fillMaxWidth().height(33.dp))
         }
     }
-    Row(Modifier.fillMaxWidth().background(Color(0xfff3ede8),RoundedCornerShape(18.dp)).padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().houseCard().padding(HouseStyle.inset),verticalAlignment=Alignment.CenterVertically) {
         Picture("/assets/decorations/decoration-sprout.svg",Modifier.size(38.dp));Column(Modifier.weight(1f)) {
-            Text(if(outfit.weatherSet())"天气推荐" else "家庭自建搭配",fontWeight=FontWeight.Bold)
+            Text(if(outfit.weatherSet())"天气推荐" else "家庭自建搭配",style=HouseStyle.type(16,true))
             JournalCaption(outfit.libLine("season","scene","notes").ifBlank{"未填推荐备注，可按当天活动和体感调整。"})
         }
     }
     LibPanel {
-        Text("组成单品 （${parts.size}件）",fontWeight=FontWeight.Bold)
+        Text("组成单品 （${parts.size}件）",style=HouseStyle.type(16,true))
         parts.forEach {x->LibItem(x,false,x.libLine("season","care","fit")){ if(item(kind,x.libId)!=null)open("detail",x.libId) else ui.message("该单品已移除") }}
     }
     JournalButton(if(count==0)"还没有关联的穿着记录   ›" else "关联的穿着记录 $count 次   ›",Modifier.fillMaxWidth()){open("wearHistory","outfit:$id")}
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        JournalButton("去试穿",Modifier.weight(1f),true){ui.go("tryon/set/$id")}
-        if(writable) JournalButton("记录今天穿了",Modifier.weight(1f)){open("wear","outfit:$id")}
+    HouseActionRow {
+        JournalButton("去试穿",actionCell(),true){ui.go("tryon/set/$id")}
+        if(writable) JournalButton("记录今天穿了",actionCell()){open("wear","outfit:$id")}
     }
     if(writable) LibConfirm("删除搭配","确认删除「${outfit.libName}」？历史穿着记录仍会保留。") {ui.remove("outfits",id);if(item("outfits")==null)pop()}
 }
@@ -135,10 +130,11 @@ private fun LibraryNav.pieces(row:JSONObject):List<JSONObject> {
     else LibPages(matches){group->group.forEach{x->
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(15.dp).border(2.dp,Color(0xffcdaa88),CircleShape))
-            Surface(onClick={open("wear",x.libId)},shape=RoundedCornerShape(14.dp),border=BorderStroke(1.dp,logEdge),color=logMilk,shadowElevation=2.dp) {
-                Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Picture("/assets/decorations/m17-timeline-room-original.webp",Modifier.size(35.dp));Text(x.lib("date").takeLast(5).replace("-","月")+"日",fontWeight=FontWeight.Bold);Text(x.libName,Modifier.weight(1f),fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis);Text("›")
-                }
+            Row(Modifier.fillMaxWidth().houseCard().clickable { open("wear",x.libId) }.heightIn(min=HouseStyle.action).padding(horizontal=HouseStyle.inset),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
+                Picture("/assets/decorations/m17-timeline-room-original.webp",Modifier.size(35.dp))
+                Text(x.lib("date").takeLast(5).replace("-","月")+"日",style=HouseStyle.type(15,true))
+                Text(x.libName,Modifier.weight(1f),style=HouseStyle.type(15,true),maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text("›")
             }
         }
     }}

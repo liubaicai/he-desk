@@ -26,9 +26,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-private val journalPaper = Brush.linearGradient(listOf(Color(0xfffffcf5), Color(0xfff9efe3)))
-private val journalLight = Color(0xfffff8ee)
-private val journalText = Color(0xff5f5146)
+private val journalText = HouseStyle.muted
 private val journalSources = listOf("自有" to "家中藏书", "借阅" to "借入", "图书馆" to "图书馆", "其他" to "其他")
 private val journalProgress = listOf("读了一会儿", "读完了")
 private val journalThemes = listOf("inherit" to "随书目主题", "" to "不关联") + treeTopics.map { it to it }
@@ -63,9 +61,9 @@ private fun copyChoices(books: List<JSONObject>, history: Boolean): List<Pair<St
 @Composable private fun JournalDate(value: String, modifier: Modifier, choose: (String) -> Unit) {
     val context = LocalContext.current
     val day = if (value.isHouseDate()) LocalDate.parse(value) else houseDay()
-    Row(modifier.treePanel(Color(0xfffffaf2),logEdge,16,0).heightIn(min = 44.dp).clickable {
+    Row(modifier.clip(HouseStyle.shapes.small).background(logMilk).border(1.dp, logEdge, HouseStyle.shapes.small).heightIn(min = HouseStyle.field).clickable {
         DatePickerDialog(context, { _, y, m, d -> choose(LocalDate.of(y,m+1,d).toString()) }, day.year,day.monthValue-1,day.dayOfMonth).show()
-    }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    }.padding(horizontal = HouseStyle.inset), verticalAlignment = Alignment.CenterVertically) {
         TreeText(if (value.isHouseDate()) value.memoryDate() else "请选择日期", 14, logInk,true,Modifier.weight(1f))
         Picture(treeIcon("chevron-down"),Modifier.size(16.dp))
     }
@@ -73,16 +71,17 @@ private fun copyChoices(books: List<JSONObject>, history: Boolean): List<Pair<St
 
 @Composable private fun ReadingSelect(label: String, choices: List<Pair<String,String>>, value: String, change: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TreeText(label,13,journalText,true)
+    Column(verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        TreeText(label,14,logInk,true)
         Box {
-            Row(Modifier.fillMaxWidth().treePanel(Color(0xfffffcf7), logEdge, 11, 0).clickable { open = true }.heightIn(min = 46.dp).padding(start = 14.dp,end = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                TreeText(choices.firstOrNull { it.first == value }?.second ?: "请选择",16,logInk,true,Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().clip(HouseStyle.shapes.small).background(logMilk).border(1.dp, logEdge, HouseStyle.shapes.small)
+                .clickable { open = true }.heightIn(min = HouseStyle.field).padding(horizontal = HouseStyle.inset), verticalAlignment = Alignment.CenterVertically) {
+                TreeText(choices.firstOrNull { it.first == value }?.second ?: "请选择",15,logInk,modifier = Modifier.weight(1f))
                 Picture(treeIcon("chevron-down"),Modifier.size(15.dp))
             }
             DropdownMenu(open, { open = false }, modifier = Modifier.heightIn(max = 370.dp), containerColor = logMilk) {
                 var query by remember { mutableStateOf("") }
-                if (choices.size > 9) OutlinedTextField(query,{ query = it },Modifier.padding(6.dp),singleLine = true, label = { Text("搜索") })
+                if (choices.size > 9) OutlinedTextField(query,{ query = it },Modifier.padding(HouseStyle.gap),singleLine = true, label = { Text("搜索") }, shape = RoundedCornerShape(HouseStyle.control))
                 choices.filter { (key, text) -> key.isBlank() || text.contains(query, ignoreCase = true) }.forEach { (key, text) ->
                     DropdownMenuItem({ TreeText(text,14,if (key == value) logBlue else logInk,key == value) }, { open = false; change(key) })
                 }
@@ -99,22 +98,23 @@ private fun copyChoices(books: List<JSONObject>, history: Boolean): List<Pair<St
     val labels = listOf("日期" to if (dateActive) "已选" else "全部",
         "书籍" to if (filters["book"].isEmpty()) (if (bookActive) "已选" else "全部") else options.firstOrNull { it.first == filters["book"] }?.second?.substringBefore(" · ").orEmpty(),
         "陪读者" to filters["person"].ifBlank { "全部" })
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             labels.forEachIndexed { i, (text,value) ->
-                Row(Modifier.weight(1f).treePanel(if (i == selected) Color(0xffe7f2f4) else logMilk, if (i == selected) Color(0xffa8ccd0) else logEdge,22,0)
-                    .heightIn(min = 44.dp).clickable { selected = if (selected == i) -1 else i }.padding(horizontal = 4.dp),
+                Row(Modifier.weight(1f).clip(HouseStyle.shapes.small).background(if (i == selected) HouseStyle.tint else logMilk)
+                    .border(1.dp, if (i == selected) logBlue else logEdge, HouseStyle.shapes.small)
+                    .heightIn(min = HouseStyle.compact).clickable { selected = if (selected == i) -1 else i }.padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),verticalAlignment = Alignment.CenterVertically) {
                     Picture(treeIcon(listOf("calendar","book-open","family")[i]),Modifier.size(if (compact) 14.dp else 16.dp))
-                    TreeText("$text · $value",if (compact) 10 else 12,journalText,modifier = Modifier.weight(1f,fill = false),lines = 1)
-                    TreeText("▾",10,journalText)
+                    TreeText("$text · $value",12,if (i == selected) logBlue else logInk,modifier = Modifier.weight(1f,fill = false),lines = 1)
+                    TreeText("▾",12,journalText)
                 }
             }
         }
         if (selected >= 0) key(selected) {
             val staged = libForm(filters.result())
             var error by remember { mutableStateOf("") }
-            Column(Modifier.fillMaxWidth().treePanel().padding(12.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HouseCard {
                 when (selected) {
                     0 -> {
                         for ((field,label) in listOf("from" to "从","to" to "到")) Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -130,7 +130,7 @@ private fun copyChoices(books: List<JSONObject>, history: Boolean): List<Pair<St
                     }
                     2 -> ReadingSelect("陪读者",listOf("" to "全部") + people.map { it to it },staged["person"]) { staged["person"] = it }
                 }
-                if (error.isNotBlank()) TreeText(error,13,Color(0xff9a3b2d))
+                if (error.isNotBlank()) TreeText(error,13,HouseStyle.danger)
                 JournalButton("应用",Modifier.fillMaxWidth(),primary = true) {
                     if (staged["to"].isNotBlank() && staged["from"] > staged["to"]) error = "开始日期不能晚于结束日期。"
                     else {
@@ -176,19 +176,19 @@ private fun copyChoices(books: List<JSONObject>, history: Boolean): List<Pair<St
         for (field in listOf("from","to","mood","person","q","source")) filters[field] = ""
         filters["book"] = if (invalid) "" else id
     }
-    Column(Modifier.fillMaxSize().background(journalPaper)) {
-        LazyColumn(Modifier.fillMaxWidth().weight(1f),contentPadding = PaddingValues(10.dp,16.dp),verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxSize().background(HouseStyle.canvas)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f),contentPadding = PaddingValues(HouseStyle.page),verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             item { Box(Modifier.padding(bottom = 6.dp)) { HistoryFilters(filters, options, logs.map { it.row.lib("caregiver") }.filter(String::isNotBlank).distinct().sorted()) } }
             if (key.isNotBlank() && !invalid) item {
-                Row(Modifier.fillMaxWidth().background(Color(0xffe8f2f2),RoundedCornerShape(11.dp)).padding(10.dp,6.dp),verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().background(HouseStyle.tint,HouseStyle.shapes.small).padding(HouseStyle.inset,HouseStyle.gap),verticalAlignment = Alignment.CenterVertically) {
                     val name = if (copy != null) options.first { it.first == key }.second else edition?.libName ?: isbn
                     TreeText(name + if (copy != null) " · 只看这册" else " · 已确认的同版共读",12,treeBlue,modifier = Modifier.weight(1f))
                     if (hasConditions) TextButton(::clear) { Text("清除条件") }
                 }
             }
             if (matches.isEmpty()) item {
-                Column(Modifier.fillMaxWidth().treePanel(Color(0xfffffcf6),logEdge,16).heightIn(min = 173.dp).padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp,Alignment.CenterVertically),horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().houseCard().heightIn(min = 173.dp).padding(HouseStyle.inset),
+                    verticalArrangement = Arrangement.spacedBy(HouseStyle.gap,Alignment.CenterVertically),horizontalAlignment = Alignment.CenterHorizontally) {
                     Picture("/assets/ui/ui-state-empty-reading.svg",Modifier.size(74.dp,57.dp))
                     TreeText(if (invalid) "筛选条件无法匹配" else "还没有符合条件的共读记录",18,logInk,true)
                     if (hasConditions || invalid) JournalButton("清除条件", click = ::clear)
@@ -204,8 +204,8 @@ private fun copyChoices(books: List<JSONObject>, history: Boolean): List<Pair<St
                 TextButton({ ui.go("growth") }) { Text("成长树") }
             }
         }
-        if (canAdd) Box(Modifier.fillMaxWidth().background(Color(0xfffff8ee)).padding(13.dp,9.dp)) {
-            TreeButton("记一次共读",Modifier.fillMaxWidth().heightIn(min = 47.dp),treeIcon("book-open"),size = 21) {
+        if (canAdd) Box(Modifier.fillMaxWidth().background(HouseStyle.canvas).padding(HouseStyle.page,HouseStyle.gap)) {
+            TreeButton("记一次共读",Modifier.fillMaxWidth(),treeIcon("book-open")) {
                 open("reading",if (copy == null && catalog[key] != null) "catalog:$key" else "new:$key")
             }
         }
@@ -214,7 +214,8 @@ private fun copyChoices(books: List<JSONObject>, history: Boolean): List<Pair<St
 
 private fun Modifier.historyLine(marker: Boolean) = drawBehind {
     val x = 6.dp.toPx()
-    drawLine(Color(0xffe0e1d5),Offset(x,-3.dp.toPx()),Offset(x,size.height+3.dp.toPx()),2.dp.toPx())
+    val halfGap = HouseStyle.gap.toPx() / 2
+    drawLine(Color(0xffe0e1d5),Offset(x,-halfGap),Offset(x,size.height+halfGap),2.dp.toPx())
     if (marker) drawCircle(Color(0xff6f9dab),5.dp.toPx(),Offset(x,size.height/2))
 }.padding(start = 17.dp)
 
@@ -236,16 +237,16 @@ private fun Modifier.historyLine(marker: Boolean) = drawBehind {
     val mood = r.lib("mood")
     val liked = mood == "喜欢" || mood == "很喜欢"
     val progress = r.lib("progress").ifBlank { "进度未记录" }
-    Row(Modifier.fillMaxWidth().historyLine(false).treePanel(Color(0xfffffbf4),logEdge,14).clickable { open("reading",r.libId) }.padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().historyLine(false).houseCard().clickable { open("reading",r.libId) }.padding(HouseStyle.gap),
+        horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically) {
         val cover = Modifier.size(78.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xfff6e9d8))
             .then(if (!stale && physical?.liveRecord == true) Modifier.clickable(onClickLabel = "查看图书") { open("detail",physical.libId) } else Modifier)
         if (photo.isNotEmpty()) Picture(photo,cover) else Column(cover,horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.Center) {
-            Picture(treeIcon("book-closed"),Modifier.size(21.dp)); TreeText("封面未记录",9)
+            Picture(treeIcon("book-closed"),Modifier.size(21.dp)); TreeText("封面未记录",12)
         }
         Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TreeText(event.caption,14,Color(0xff3c3026),true,Modifier.weight(1f))
+                TreeText(event.caption,15,logInk,true,Modifier.weight(1f))
                 if (event.topic in treeTopics) HistoryBadge(event.topic,leafArt,true)
                 TreeText("›",18)
             }
@@ -291,7 +292,7 @@ private fun Modifier.historyLine(marker: Boolean) = drawBehind {
     var reset by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(!fresh && edit && writable) { edit = false }
     key(edit,reset) {
-        Column(Modifier.fillMaxSize().background(journalPaper).verticalScroll(rememberScrollState()).padding(12.dp),verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxSize().background(HouseStyle.canvas).verticalScroll(rememberScrollState()).padding(HouseStyle.page),verticalArrangement = Arrangement.spacedBy(HouseStyle.section)) {
             when {
                 fresh && !writable -> TreeText("当前角色仅可查看记录",16)
                 !fresh && event == null -> RecordUnavailable("这条共读记录已不存在","返回共读记录", pop)
@@ -334,16 +335,16 @@ private fun Modifier.historyLine(marker: Boolean) = drawBehind {
     val summary = listOf("共读日期" to when { event.date.isNotBlank() -> event.date.memoryDate(); row.lib("date").isBlank() -> ""; else -> "日期待核对" },
         "图书来源" to row.lib("source").ifBlank { "自有" },"阅读进度" to row.lib("progress"),"孩子喜好" to row.lib("mood"),
         "时长" to (if (row.optInt("minutes") > 0) "${row.optInt("minutes")} 分钟" else ""), "陪读者" to row.lib("caregiver"))
-    Column(Modifier.fillMaxWidth().treePanel(journalLight,logEdge,12,0).padding(11.dp,8.dp)) {
+    HouseCard(gap = 0.dp) {
         summary.forEachIndexed { index, (key,value) ->
-            if (index > 0) HorizontalDivider(color = Color(0xffeee0d0))
+            if (index > 0) HorizontalDivider(color = logEdge)
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-                TreeText(key,15,logInk,true,Modifier.width(105.dp)); TreeText(value.ifBlank { "未记录" },15,Color(0xff624e44))
+                TreeText(key,15,logInk,true,Modifier.width(105.dp)); TreeText(value.ifBlank { "未记录" },15,journalText)
             }
         }
     }
     listOf("家长评价" to row.lib("parentReview"),"页码、角色与趣事" to row.libLine("pages","characters","notes"),"关联成长主题" to "").forEach { (title,value) ->
-        if (value.isNotBlank() || title == "关联成长主题") Column(Modifier.fillMaxWidth().treePanel().padding(12.dp),verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (value.isNotBlank() || title == "关联成长主题") HouseCard {
             TreeText(title,16,logInk,true)
             if (value.isNotBlank()) TreeText(value,14) else ReadingTheme(event.topic)
         }
@@ -354,21 +355,21 @@ private fun Modifier.historyLine(marker: Boolean) = drawBehind {
 @Composable private fun ReadingFold(title: String, icon: String, optional: Boolean = false, start: Boolean = false,
     body: @Composable ColumnScope.() -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(start) }
-    Column(Modifier.fillMaxWidth().treePanel(journalLight,Color(0xffeddfce),11,0)) {
-        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.heightIn(min = 46.dp).padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Picture(icon,Modifier.size(19.dp)); TreeText(title,14,logInk,true)
+    HouseCard(padding = 0.dp, gap = 0.dp) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.heightIn(min = HouseStyle.action).padding(horizontal = HouseStyle.inset),
+            verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            Picture(icon,Modifier.size(19.dp)); TreeText(title,16,logInk,true)
             if (optional) TreeText("·  选填",11,journalText)
             Spacer(Modifier.weight(1f)); Picture(treeIcon(if (expanded) "chevron-up" else "chevron-down"),Modifier.size(16.dp))
         }
-        if (expanded) Column(Modifier.padding(start = 11.dp,end = 11.dp,top = 3.dp,bottom = 11.dp),verticalArrangement = Arrangement.spacedBy(8.dp),content = body)
+        if (expanded) Column(Modifier.padding(start = HouseStyle.inset,end = HouseStyle.inset,bottom = HouseStyle.inset),verticalArrangement = Arrangement.spacedBy(HouseStyle.gap),content = body)
     }
 }
 
 @Composable private fun ReadingRow(icon: String, title: String, content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().treePanel(Color(0xfffbf4e9),Color(0xfff0e5d5),11,0).padding(11.dp,5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),verticalAlignment = Alignment.CenterVertically) {
-        Picture(treeIcon(icon),Modifier.size(18.dp)); TreeText(title,13,logInk,true,Modifier.width(76.dp)); content()
+    Row(Modifier.fillMaxWidth().houseCard().padding(HouseStyle.inset, HouseStyle.gap),
+        horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap),verticalAlignment = Alignment.CenterVertically) {
+        Picture(treeIcon(icon),Modifier.size(18.dp)); TreeText(title,14,logInk,true,Modifier.width(76.dp)); content()
     }
 }
 
@@ -376,14 +377,7 @@ private fun Modifier.historyLine(marker: Boolean) = drawBehind {
     ReadingRow("calendar","共读日期") { JournalDate(form["date"],Modifier.weight(1f)) { form["date"] = it } }
     ReadingRow("book-open","阅读进度") {
         journalProgress.forEach { value ->
-            val active = form["progress"] == value
-            Row(Modifier.weight(1f).treePanel(if (active) Color(0xffe3eff1) else Color(0xfffff9ef),if (active) logBlue else logEdge,14,0)
-                .semantics { selected = active }.clickable(role = Role.RadioButton) { form["progress"] = value }.heightIn(min = 44.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally),verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(13.dp).border(1.dp,if (active) logBlue else Color(0xffbf9982),RoundedCornerShape(50)).padding(3.dp)
-                    .background(if (active) logBlue else Color.Transparent,RoundedCornerShape(50)))
-                TreeText(value,12,if (active) logBlue else journalText,true)
-            }
+            HouseChip(value, form["progress"] == value, Modifier.weight(1f)) { form["progress"] = value }
         }
     }
     Row(Modifier.padding(top = 2.dp),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -391,15 +385,15 @@ private fun Modifier.historyLine(marker: Boolean) = drawBehind {
     }
     val colors = listOf(Color(0xfff9dbd6),Color(0xfffae8ce),Color(0xffdbeaf4),Color(0xffeee5f3))
     val icons = listOf("heart","star","cloud","thought")
-    for (indices in icons.indices.chunked(2)) Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    for (indices in icons.indices.chunked(2)) Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         indices.forEach { i ->
             val value = LibraryRules.moods[i]
             val active = form["mood"] == value
-            val shape = RoundedCornerShape(14.dp)
+            val shape = RoundedCornerShape(HouseStyle.control)
             Row(Modifier.weight(1f).clip(shape).background(colors[i]).border(if (active) 2.dp else 1.dp,if (active) logBlue else logMilk,shape)
-                .semantics { selected = active }.clickable(role = Role.RadioButton) { form["mood"] = value }.heightIn(min = 50.dp),
+                .semantics { selected = active }.clickable(role = Role.RadioButton) { form["mood"] = value }.heightIn(min = HouseStyle.action),
                 horizontalArrangement = Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally),verticalAlignment = Alignment.CenterVertically) {
-                Picture(treeArt("m30-mood-${icons[i]}"),Modifier.size(45.dp)); TreeText(value,17,logInk,true)
+                Picture(treeArt("m30-mood-${icons[i]}"),Modifier.size(45.dp)); TreeText(value,16,logInk,true)
             }
         }
     }
@@ -465,7 +459,7 @@ private fun Modifier.historyLine(marker: Boolean) = drawBehind {
         ReadingTheme(theme)
         ReadingSelect("主题",journalThemes,form["growthTheme"]) { form["growthTheme"] = it }
     }
-    if (error.isNotBlank()) TreeText(error,13,Color(0xff983b2c))
+    if (error.isNotBlank()) TreeText(error,13,HouseStyle.danger)
     if (stale) {
         TreeText("这次共读已有更新，输入仍保留。请核对后重新加载。",13)
         JournalButton("重新加载最新记录", click = reload)

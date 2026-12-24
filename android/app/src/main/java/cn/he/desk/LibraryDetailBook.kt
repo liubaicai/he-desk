@@ -12,9 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 
 internal fun LibraryNav.parentSets(book: JSONObject) = rows("books", true).filter { set ->
@@ -60,7 +59,7 @@ internal fun JSONObject.copyReads(logs: List<JSONObject>): List<JSONObject> {
         if (x.lib("minMonths").isNotBlank() || x.lib("maxMonths").isNotBlank()) Text("适龄 ${x.lib("minMonths").ifBlank { "?" }} 至 ${x.lib("maxMonths").ifBlank { "?" }} 个月")
         if (x.optBoolean("exclude")) Text("已暂停轮读推荐")
         if (x.lib("summary").isNotBlank()) Text(x.lib("summary"))
-        Text("目录", fontWeight = FontWeight.Bold)
+        Text("目录", style = HouseStyle.type(16, true))
         Text(x.lib("toc").ifBlank { "暂无已录入的目录" })
         if (x.lib("notes").isNotBlank()) Text(x.lib("notes"))
         for ((key, name) in mapOf("copyrightPhoto" to "版权页", "tocPhoto" to "目录", "boxPhoto" to "套盒")) {
@@ -73,18 +72,18 @@ internal fun JSONObject.copyReads(logs: List<JSONObject>): List<JSONObject> {
 
 @Composable internal fun LibraryNav.BookLoan(x: JSONObject) {
     val loan = x.libStock == "借出"
-    Text(if (loan) "登记归还" else "登记借出", fontWeight = FontWeight.Bold)
+    Text(if (loan) "登记归还" else "登记借出", style = HouseStyle.type(16, true))
     if (x.lib("loanedAt").isNotBlank()) Text("借出  ${x.libLine("loanedAt", "loanNote")}")
     if (!loan && x.lib("returnedAt").isNotBlank()) Text("归还  ${x.libLine("returnedAt", "returnNote")}")
     if (writable) key(loan) {
         var note by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
         LibField(if (loan) "归还备注（选填）" else "借阅备注（选填）", note, 240) { note = it }
-        Button({
+        HouseButton(if (loan) "确认已归还" else "确认借出", primary = true) {
             val next = x.libCopy().libStates(if (loan) "在家" else "借出")
             if (loan) next.put("returnedAt", LibraryRules.today()).put("returnNote", note.trim())
             else next.put("loanedAt", LibraryRules.today()).put("loanNote", note.trim()).put("returnNote", "")
             save(kind, next, false)
-        }) { Text(if (loan) "确认已归还" else "确认借出") }
+        }
     }
 }
 
@@ -118,22 +117,22 @@ internal fun JSONObject.copyReads(logs: List<JSONObject>): List<JSONObject> {
                 }
             }
             Column(Modifier.weight(.94f).padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(x.libName, color = detailSea, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
-                Text(listOf(x.lib("edition").ifBlank { x.lib("medium") }, x.lib("author")).filter(String::isNotBlank).joinToString(" · ").ifBlank { "版本与作者待补" }, fontSize = 12.sp, lineHeight = 16.sp)
+                Text(x.libName, color = detailSea, style = HouseStyle.type(24, true))
+                Text(listOf(x.lib("edition").ifBlank { x.lib("medium") }, x.lib("author")).filter(String::isNotBlank).joinToString(" · ").ifBlank { "版本与作者待补" }, style = HouseStyle.type(13))
                 if (themes.isNotEmpty()) LibRow {
                     themes.forEach { theme -> Box(Modifier.clickable { ui.go("growth/nodes/$theme") }) { ItemTag(theme) } }
                 }
                 Column(Modifier.fillMaxWidth().background(detailPaper, RoundedCornerShape(13.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Home, null, Modifier.size(16.dp), tint = detailRust)
-                        Text(" $stock" + x.lib("position").takeIf(String::isNotBlank)?.let { if (stock == "在家") " · $it" else " · 原存放 $it" }.orEmpty(), fontSize = 12.sp)
+                        Text(" $stock" + x.lib("position").takeIf(String::isNotBlank)?.let { if (stock == "在家") " · $it" else " · 原存放 $it" }.orEmpty(), style = HouseStyle.type(12))
                     }
                     if (writable && (editable || payment.order != null || parent != null)) {
                         HorizontalDivider(color = detailCream)
-                        Row(Modifier.fillMaxWidth().clickable { if (parent != null) open("detail", parent.libId) else ui.openItemCost(kind, x) }.heightIn(min = 39.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable { if (parent != null) open("detail", parent.libId) else ui.openItemCost(kind, x) }.heightIn(min = HouseStyle.compact), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.LocalOffer, null, Modifier.size(14.dp), tint = detailRust)
-                            Text(if (parent != null) " 整套购买 · 到套装主记录补充" else " ${payment.text}", Modifier.weight(1f), fontSize = 12.sp, lineHeight = 16.sp)
-                            if (payment.order == null && parent == null) Text("登记", fontSize = 12.sp, color = detailSea, fontWeight = FontWeight.Bold)
+                            Text(if (parent != null) " 整套购买 · 到套装主记录补充" else " ${payment.text}", Modifier.weight(1f), style = HouseStyle.type(12))
+                            if (payment.order == null && parent == null) Text("登记", style = HouseStyle.type(12, true), color = detailSea)
                         }
                     }
                 }
@@ -143,15 +142,15 @@ internal fun JSONObject.copyReads(logs: List<JSONObject>): List<JSONObject> {
     ItemPaper(tint = detailBlue) {
         Row(Modifier.fillMaxWidth().heightIn(min = 57.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Picture("/assets/decorations/m24-reading-book-original.webp", Modifier.size(48.dp, 38.dp))
-            Text(" 已经一起读了 ", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = detailSea)
-            Text("${logs.size}", color = detailRust, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
-            Text(" 次", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = detailSea)
+            Text(" 已经一起读了 ", style = HouseStyle.type(20, true), color = detailSea)
+            Text("${logs.size}", color = detailRust, style = HouseStyle.type(28, true))
+            Text(" 次", style = HouseStyle.type(20, true), color = detailSea)
         }
         val others = logs.count { it.lib("bookId") != id && it.lib("editionId").isBlank() }
         val outside = logs.count { it.lib("editionId").isNotBlank() }
-        if (others + outside > 0) Text("同版共读汇总 · 其他副本 $others 次 · 馆外 $outside 次", Modifier.padding(8.dp), fontSize = 12.sp)
+        if (others + outside > 0) Text("同版共读汇总 · 其他副本 $others 次 · 馆外 $outside 次", Modifier.padding(HouseStyle.gap), style = HouseStyle.type(13))
         val unknown = logs.count { LibraryRules.isbn(it.lib("isbn")).isBlank() }
-        if (isbn.isNotBlank() && unknown > 0) Text("含这册 $unknown 条未记录版本的共读", Modifier.padding(8.dp), fontSize = 12.sp)
+        if (isbn.isNotBlank() && unknown > 0) Text("含这册 $unknown 条未记录版本的共读", Modifier.padding(HouseStyle.gap), style = HouseStyle.type(13))
         val moodRows = logs.filter { it.lib("mood") in LibraryRules.moods && LibraryRules.validDate(it.lib("date")) }
         val date = moodRows.firstOrNull()?.lib("date")
         val mood = if (date == null) (if (logs.isEmpty()) "未读" else "暂未记录喜好") else
@@ -162,22 +161,22 @@ internal fun JSONObject.copyReads(logs: List<JSONObject>): List<JSONObject> {
                 if (art == "chat") HorizontalDivider(color = detailCream)
                 Row(Modifier.fillMaxWidth().heightIn(min = 43.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Picture("/assets/decorations/m24-reading-$art-original.webp", Modifier.size(25.dp))
-                    Text(label, fontSize = 13.sp)
-                    if (art == "child") ItemTag(text, detailPeach, detailRust) else Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(label, style = HouseStyle.type(13))
+                    if (art == "child") ItemTag(text, detailPeach, detailRust) else Text(text, style = HouseStyle.type(13, true))
                 }
             }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        for (history in listOf(true, false)) Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(if (history) detailBlue else detailPeach).clickable {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        for (history in listOf(true, false)) Box(Modifier.weight(1f).clip(RoundedCornerShape(HouseStyle.control)).background(if (history) detailBlue else detailPeach).clickable {
             if (history) open("history", if (isbn.isNotEmpty()) "edition-$isbn" else id)
             else ui.go(themes.singleOrNull()?.let { "growth/nodes/$it" } ?: "growth")
         }) {
             val art = if (history) "history" else "growth"
             Picture("/assets/decorations/m24-$art-wave-original.webp", Modifier.align(Alignment.BottomCenter).fillMaxWidth())
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.action).padding(horizontal = HouseStyle.gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 if (history) Icon(Icons.Rounded.MenuBook, null, Modifier.size(20.dp)) else Picture("/assets/decorations/decoration-sprout.svg", Modifier.size(23.dp))
-                Text(when { !history -> "相关成长主题"; isbn.isBlank() -> "阅读历史"; else -> "同版阅读历史" }, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (history) detailSea else detailRust)
+                Text(when { !history -> "相关成长主题"; isbn.isBlank() -> "阅读历史"; else -> "同版阅读历史" }, Modifier.weight(1f), style = HouseStyle.type(14, true), textAlign = TextAlign.Center, color = if (history) detailSea else detailRust)
                 Icon(Icons.Rounded.ChevronRight, null, Modifier.size(16.dp))
             }
         }
@@ -189,19 +188,19 @@ internal fun JSONObject.copyReads(logs: List<JSONObject>): List<JSONObject> {
         if (x.libArchived) Text("归档图书仅供查阅，阅读与账目仍保留。 ${x.libLine("archivedOn", "archiveReason")}")
         else {
             LibRow {
-                OutlinedButton({ open("compare", "books:$id") }) { Text("内容比较") }
-                if (editable) OutlinedButton({ addWish(x, catalog = false) }) { Text("加入想读") }
+                HouseButton("内容比较", compact = true) { open("compare", "books:$id") }
+                if (editable) HouseButton("加入想读", compact = true) { addWish(x, catalog = false) }
             }
             BookLoan(x)
         }
         ItemArchive(x)
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (editable) Button({ open("reading", "new:$id") }, Modifier.weight(1.4f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
-            Icon(Icons.Rounded.MenuBook, null, Modifier.size(19.dp)); Text(" 记录一次共读")
+    HouseActionRow {
+        if (editable) HouseAction(actionCell(), primary = true, onClick = { open("reading", "new:$id") }) {
+            Icon(Icons.Rounded.MenuBook, null, Modifier.size(19.dp)); Text("记录一次共读", textAlign = TextAlign.Center)
         }
-        OutlinedButton({ open("history", id) }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)) {
-            Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)); Text(" 查看这册记录")
+        HouseAction(actionCell(), onClick = { open("history", id) }) {
+            Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)); Text("查看这册记录", textAlign = TextAlign.Center)
         }
     }
 }

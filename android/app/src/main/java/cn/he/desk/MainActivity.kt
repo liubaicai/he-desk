@@ -32,14 +32,14 @@ import java.util.UUID
 private val tabs = listOf("today", "garments", "books", "growth", "costs")
 private val tabLabels = listOf("今日", "衣柜", "书架", "成长", "花费")
 private val tabIcons = listOf("today", "wardrobe", "bookshelf", "growth", "spending")
-private val sea = Color(0xff266b7d)
-private val ink = Color(0xff253f4d)
-private val milk = Color(0xfffff9f1)
+private val sea = HouseStyle.sea
+private val ink = HouseStyle.ink
+private val milk = HouseStyle.canvas
 private val colors = lightColorScheme(primary=sea, secondary=Color(0xff955238), background=milk,
-    primaryContainer=Color(0xffdaedf0), onPrimaryContainer=ink, onBackground=ink, onSurface=ink,
-    surface=Color(0xfffffcf7), surfaceVariant=Color(0xfff7ebdd), surfaceContainer=Color(0xfffcf1e5),
-    surfaceContainerHighest=Color(0xfff5ebdd), secondaryContainer=Color(0xffdceff0), onSecondaryContainer=sea,
-    outline=Color(0xff8d9494), outlineVariant=Color(0xffe6d8c7))
+    primaryContainer=HouseStyle.tint, onPrimaryContainer=sea, onBackground=ink, onSurface=ink,
+    surface=HouseStyle.paper, surfaceVariant=Color(0xfff7ebdd), surfaceContainer=Color(0xfffcf1e5),
+    surfaceContainerHighest=Color(0xfff5ebdd), secondaryContainer=HouseStyle.tint, onSecondaryContainer=sea,
+    outline=Color(0xff8d9494), outlineVariant=HouseStyle.edge, onSurfaceVariant=HouseStyle.muted, error=HouseStyle.danger)
 
 internal fun resourceSource(context: Context, path: String): Any {
     val key = "/" + path.trimStart('/')
@@ -72,8 +72,8 @@ fun resourceBytes(context: Context, path: String): ByteArray = when(val src=reso
 
 @Composable fun Page(title:String, content:@Composable ColumnScope.()->Unit) {
     if(title.isNotBlank()) WebTitle(title)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=8.dp),
-        verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=HouseStyle.page,vertical=HouseStyle.section),
+        verticalArrangement=Arrangement.spacedBy(HouseStyle.section)) {
         content()
         Spacer(Modifier.height(16.dp))
     }
@@ -148,7 +148,9 @@ class MainActivity : ComponentActivity() {
             val large=ui.prefs.getString("displayScale.$uid",ui.home().optString("displayScale"))=="large"
             val reduce=ui.prefs.getString("motion.$uid",ui.home().optString("motion"))=="reduce"
             CompositionLocalProvider(LocalReduceMotion provides reduce,LocalDensity provides Density(density.density,density.fontScale*if(large) 1.12f else 1f)) {
-                MaterialTheme(colorScheme=colors) { WithStageSession { House(ui) } }
+                MaterialTheme(colorScheme=colors, typography=HouseStyle.typography, shapes=HouseStyle.shapes) {
+                    WithStageSession { House(ui) }
+                }
             }
         }
     }
@@ -207,26 +209,26 @@ private fun activeTab(route:String) = when (val root=route.substringBefore('/'))
         root=="tryon" -> "我的衣柜" to {ui.go("garments")}
         else -> null
     }
-    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal=10.dp)) {
-        Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(bottomStart=14.dp,bottomEnd=14.dp),color=Color(0xfffffaf2),shadowElevation=2.dp) {
-            Row(Modifier.heightIn(min=56.dp).padding(horizontal=5.dp), verticalAlignment=Alignment.CenterVertically) {
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal=HouseStyle.page)) {
+        Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(bottomStart=HouseStyle.radius,bottomEnd=HouseStyle.radius),color=HouseStyle.paper,shadowElevation=1.dp) {
+            Row(Modifier.heightIn(min=56.dp).padding(horizontal=4.dp), verticalAlignment=Alignment.CenterVertically) {
                 IconButton({dispatcher?.onBackPressed()},Modifier.semantics{contentDescription="返回"}) {
                     Picture("/assets/icons/back-96x96.png",Modifier.size(21.dp))
                 }
-                Text(title,Modifier.weight(1f).padding(horizontal=3.dp),fontSize=19.sp,fontWeight=FontWeight.Bold,color=ink,maxLines=2,lineHeight=22.sp,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                val tight = action != null && LocalConfiguration.current.screenWidthDp < 320 * LocalDensity.current.fontScale
+                Text(title,Modifier.weight(1f).padding(end=4.dp),style=if (tight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    color=ink,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if(action!=null) {
                     val primary=action.first in listOf("新建","新记录","多选")
-                    Surface(onClick=action.second,shape=CircleShape,border=if(primary) null else BorderStroke(1.dp,Color(0xffebc9ad)),color=if(primary) Color(0xff397a92) else milk,shadowElevation=if(primary) 3.dp else 0.dp) {
-                        Row(Modifier.heightIn(min=41.dp).padding(horizontal=11.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
-                            if(action.first=="录入") Picture("/assets/icons/camera-96x96.png",Modifier.size(18.dp))
-                            if(action.first=="导出") Picture("/assets/icons/upload-96x96.png",Modifier.size(16.dp))
-                            if(primary && action.first!="多选") Text("＋",color=Color.White,fontSize=16.sp)
-                            Text(action.first,color=if(primary) Color.White else ink,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                        }
+                    HouseAction(primary=primary,compact=true,onClick=action.second) {
+                        if(action.first=="录入") Picture("/assets/icons/camera-96x96.png",Modifier.size(18.dp))
+                        if(action.first=="导出") Picture("/assets/icons/upload-96x96.png",Modifier.size(18.dp))
+                        if(primary && action.first!="多选") Text("＋")
+                        Text(action.first)
                     }
                 }
                 header.secondary?.let { (label,click) ->
-                    TextButton(click,contentPadding=PaddingValues(horizontal=6.dp)) { Text(label,color=ink,fontSize=13.sp,fontWeight=FontWeight.Bold) }
+                    TextButton(click,contentPadding=PaddingValues(horizontal=6.dp)) { Text(label,style=MaterialTheme.typography.labelMedium) }
                 }
                 val avatar=if(ui.home().lib("avatarPreset")=="whale") "decorations/prop-whale-plush.webp" else "samples/avatars/sample-avatar-toddler-thumb.webp"
                 IconButton({ui.go("settings")},Modifier.semantics{contentDescription="设置"}) {
@@ -257,9 +259,9 @@ private fun activeTab(route:String) = when (val root=route.substringBefore('/'))
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=8.dp,vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                 tabs.forEachIndexed { i,tab ->
                     val active=if(header.title in listOf("提醒中心","成长收藏箱")) tab=="today" else activeTab(route)==tab
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if(active) Color(0xffdeedf1) else Color.Transparent).clickable{ui.switchTab(tab)}.padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).clip(HouseStyle.shapes.small).background(if(active) HouseStyle.tint else Color.Transparent).clickable(role=Role.Tab){ui.switchTab(tab)}.semantics { selected=active }.padding(vertical=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                         Picture("/assets/icons/nav-${tabIcons[i]}-${if(active) "active" else "outline"}-96x96.png",Modifier.size(23.dp))
-                        Text(tabLabels[i],color=if(active) Color(0xff316e84) else Color(0xff745139),fontSize=12.sp,lineHeight=18.sp,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium)
+                        Text(tabLabels[i],color=if(active) sea else HouseStyle.muted,style=HouseStyle.type(12,active))
                     }
                 }
             }

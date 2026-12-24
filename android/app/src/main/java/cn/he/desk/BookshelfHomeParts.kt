@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -20,46 +21,34 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import org.json.JSONObject
 import java.text.Collator
 import java.util.Locale
 
-internal val bookInk = Color(0xFF33271F)
-internal val bookMuted = Color(0xFF795E4B)
-internal val bookBlue = Color(0xFF2B677C)
-internal val bookEdge = Color(0xFFEBC9AE)
-internal val bookCream = Color(0xFFFFF9F1)
+internal val bookInk = HouseStyle.ink
+internal val bookMuted = HouseStyle.muted
+internal val bookBlue = HouseStyle.sea
+internal val bookEdge = HouseStyle.edge
+internal val bookCream = HouseStyle.canvas
 
 @Composable internal fun BookText(value: String, size: Int = 13, bold: Boolean = false,
     color: Color = bookInk, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, center: Boolean = false) {
-    Text(value, modifier, color, fontSize = size.sp, lineHeight = (size * 1.32f).sp, letterSpacing = 0.sp,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = lines,
+    Text(value, modifier, color, style = HouseStyle.type(size, bold), maxLines = lines,
         overflow = TextOverflow.Ellipsis, textAlign = if (center) TextAlign.Center else TextAlign.Start)
 }
 
 @Composable internal fun BookButton(label: String, modifier: Modifier = Modifier, primary: Boolean = false,
     compact: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(if (primary) 22.dp else 15.dp)
-    val base = if (primary) modifier.shadow(2.dp,shape).background(Brush.verticalGradient(listOf(Color(0xFF4A91A4),Color(0xFF31768B))),shape)
-        else modifier.background(bookCream,shape).border(1.dp,bookEdge,shape)
-    Box(base.clip(shape).clickable(role=Role.Button,onClick=onClick).heightIn(min=if(compact) 35.dp else 44.dp)
-        .padding(horizontal=9.dp,vertical=4.dp), contentAlignment=Alignment.Center) {
-        BookText(label, if(primary && !compact) 15 else 12, true, if(primary) Color.White else bookInk, center=true)
-    }
+    HouseButton(label, modifier, primary, compact, onClick=onClick)
 }
 
-@Composable internal fun BookCard(color: Color = Color(0xFFFFFAF4), content: @Composable ColumnScope.() -> Unit) {
-    val shape=RoundedCornerShape(16.dp)
-    Column(Modifier.fillMaxWidth().shadow(2.dp,shape).background(color,shape).border(1.dp,Color(0xFFF0DFCA),shape).padding(10.dp),
-        verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
+@Composable internal fun BookCard(color: Color = HouseStyle.paper, content: @Composable ColumnScope.() -> Unit) {
+    HouseCard(color=color,content=content)
 }
 
 @Composable internal fun BookFold(title:String, art:String="", initial:Boolean=false, content:@Composable ColumnScope.()->Unit) {
@@ -77,7 +66,7 @@ internal val bookCream = Color(0xFFFFF9F1)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun BookActions(content: @Composable () -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) { content() }
+    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap),verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) { content() }
 }
 
 @Composable internal fun BookScanMark(label:String, color:Color, click:()->Unit) {
@@ -98,29 +87,28 @@ internal val bookCream = Color(0xFFFFF9F1)
 @Composable internal fun BookSearch(hint:String, value:String, change:(String)->Unit, scan:(()->Unit)?=null,
     submitLabel:String="", submit:()->Unit={}) {
     val focus=LocalFocusManager.current
-    val shape=RoundedCornerShape(22.dp)
+    val shape=HouseStyle.shapes.small
+    var focused by remember { mutableStateOf(false) }
     val search={ focus.clearFocus(); submit() }
-    Box(Modifier.fillMaxWidth().heightIn(min=44.dp)) {
-        Box(Modifier.matchParentSize().padding(vertical=if(scan!=null)4.dp else 0.dp).background(bookCream,shape).border(1.dp,Color(0xFFC7B9AD),shape))
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(44.dp).clickable(onClick=search).semantics { contentDescription="搜索" },contentAlignment=Alignment.Center) {
+    Row(Modifier.fillMaxWidth().heightIn(min=HouseStyle.field).clip(shape).background(HouseStyle.paper)
+        .border(if(focused) 2.dp else 1.dp,if(focused) bookBlue else bookEdge,shape),verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clickable(onClick=search).semantics { contentDescription="搜索" },contentAlignment=Alignment.Center) {
                 Picture("/assets/icons/search.svg",Modifier.size(18.dp))
             }
-            BasicTextField(value, {change(it.take(140))}, Modifier.weight(1f).semantics {contentDescription=hint},singleLine=true,
+            BasicTextField(value, {change(it.take(140))}, Modifier.weight(1f).onFocusChanged { focused=it.isFocused }.semantics {contentDescription=hint},singleLine=true,
                 keyboardActions=KeyboardActions(onSearch={search()}),keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
-                textStyle=TextStyle(color=bookInk,fontSize=16.sp), decorationBox={ field ->
-                    Box(Modifier.fillMaxWidth().heightIn(min=36.dp),contentAlignment=Alignment.CenterStart) {
-                        if(value.isEmpty()) BookText(hint,16,color=Color(0xFF807A7B), lines=1)
+                textStyle=HouseStyle.type(15).copy(color=bookInk), decorationBox={ field ->
+                    Box(Modifier.fillMaxWidth().heightIn(min=HouseStyle.field),contentAlignment=Alignment.CenterStart) {
+                        if(value.isEmpty()) BookText(hint,14,color=bookMuted, lines=1)
                         field()
                     }
                 })
-            if(value.isNotEmpty()) BookText("×",20,color=bookMuted,modifier=Modifier.clickable {change("")}.semantics { contentDescription="清除搜索词" }.padding(9.dp))
+            if(value.isNotEmpty()) Box(Modifier.size(HouseStyle.compact).clickable {change("")}.semantics { contentDescription="清除搜索词" },contentAlignment=Alignment.Center) { BookText("×",20,color=bookMuted) }
             if(scan!=null) {
                 Spacer(Modifier.size(1.dp,26.dp).background(Color(0xFFD8C9BD)))
                 BookScanMark("扫 ISBN 买前查重",bookBlue,scan)
             }
             if(submitLabel.isNotEmpty()) BookButton(submitLabel,primary=true,onClick=search)
-        }
     }
 }
 

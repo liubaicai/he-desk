@@ -27,14 +27,10 @@ import androidx.compose.ui.unit.*
 import coil.compose.AsyncImage
 import org.json.JSONObject
 
-private val cocoa = Color(0xff4b3023)
-private val blue = Color(0xff326f84)
 private val peach = Color(0xffdf8e70)
-private val cream = Color(0xfffffaf4)
-private val edge = BorderStroke(1.dp, Color(0xfff0dfce))
 
 @Composable internal fun TodayHeader(ui: Desk) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 13.dp),
+    Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = HouseStyle.page),
         verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.semantics { contentDescription = "小鲸成长屋" }.clickable { ui.go("today") },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -58,7 +54,7 @@ private val edge = BorderStroke(1.dp, Color(0xfff0dfce))
     val draftCount = ui.rows("drafts").count { it.liveRecord }
     val net = costEntries(ui.rows("purchases"), CostFilter(from = day.withDayOfMonth(1).toString(), to = day.toString()))
         .sumOf { it.amount ?: 0L }
-    CompositionLocalProvider(LocalContentColor provides cocoa) {
+    CompositionLocalProvider(LocalContentColor provides HouseStyle.ink) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xfffff9f1), Color(0xfff8eddf))))) {
             val width = maxWidth
             val scroll = rememberScrollState()
@@ -66,7 +62,7 @@ private val edge = BorderStroke(1.dp, Color(0xfff0dfce))
             val reduce=LocalReduceMotion.current
             LaunchedEffect(request) { if (request > 0) { if(reduce) scroll.scrollTo(0) else scroll.animateScrollTo(0) } }
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                Row(Modifier.fillMaxWidth().padding(start=15.dp,end=15.dp,top=5.dp,bottom=10.dp),
+                Row(Modifier.fillMaxWidth().padding(start=HouseStyle.page,end=HouseStyle.page,top=5.dp,bottom=10.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                     BoxWithConstraints(Modifier.weight(1f)) {
                         val size = minOf((width.value*.0535f).coerceIn(15f,24f), maxWidth.value / 10.6f / androidx.compose.ui.platform.LocalDensity.current.fontScale)
@@ -81,24 +77,24 @@ private val edge = BorderStroke(1.dp, Color(0xfff0dfce))
                     HomeWeather(ui,weather)
                 }
                 HomeRoom(ui,clothes)
-                Column(Modifier.padding(start=8.dp,end=8.dp,top=1.dp,bottom=12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Column(Modifier.padding(start=HouseStyle.page,end=HouseStyle.page,top=1.dp,bottom=HouseStyle.section),verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
                     OutfitCard(ui, clothes) { weather++ }
                     ReadingCard(ui)
                     HomeLink({ui.go("garments/reminders/")},Color(0xfffaede0)) {
                         Icon(Icons.Outlined.Notifications,null,Modifier.size(15.dp),tint=peach)
-                        Text(reminder,fontSize=13.sp,lineHeight=19.sp)
+                        Text(reminder,style=HouseStyle.type(14))
                     }
                     if (!ui.readOnly) {
                         HomeLink({ui.go("costs")}) {
-                            Text("本月净投入",fontSize=12.sp)
-                            Text("¥" + java.math.BigDecimal.valueOf(net,2).stripTrailingZeros().toPlainString(),fontWeight=FontWeight.Bold,color=blue,fontSize=12.sp)
+                            Text("本月净投入",style=HouseStyle.type(14))
+                            Text("¥" + java.math.BigDecimal.valueOf(net,2).stripTrailingZeros().toPlainString(),color=HouseStyle.sea,style=HouseStyle.type(14,true))
                         }
                         if (draftCount > 0) {
                             var opened by rememberSaveable { mutableStateOf(false) }
-                            HomeLink({opened=!opened}) { Text("录入待办 $draftCount 项",fontSize=13.sp) }
-                            if (opened) Row {
-                                TextButton({ui.go("tasks/drafts")}) { Text("草稿 $draftCount 份") }
-                                TextButton({ui.go("tasks/jobs")}) { Text("查看素材任务") }
+                            HomeLink({opened=!opened}) { Text("录入待办 $draftCount 项",style=HouseStyle.type(14)) }
+                            if (opened) HouseActionRow {
+                                HouseButton("草稿 $draftCount 份", actionCell(), compact=true) { ui.go("tasks/drafts") }
+                                HouseButton("查看素材任务", actionCell(), compact=true) { ui.go("tasks/jobs") }
                             }
                         }
                     }
@@ -116,49 +112,30 @@ private val edge = BorderStroke(1.dp, Color(0xfff0dfce))
         if (!ui.readOnly) {
             var open by remember { mutableStateOf(false) }
             BackHandler(open) { open=false }
-            Surface(Modifier.align(Alignment.BottomEnd).padding(10.dp),shape=RoundedCornerShape(16.dp),
-                color=Color(0xf7fffaf3),border=edge,shadowElevation=3.dp) {
-                Column(horizontalAlignment=Alignment.End) {
-                    Row(Modifier.clickable {open=!open}.heightIn(min=44.dp).padding(horizontal=12.dp),
-                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                        Picture("/assets/icons/camera-96x96.png",Modifier.size(15.dp))
-                        Text("拍照录入",fontSize=12.sp,color=cocoa,fontWeight=FontWeight.Bold)
-                    }
-                    if(open) Row(Modifier.padding(start=8.dp,end=8.dp,bottom=8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                        HomeButton("拍衣物",true) {ui.go("capture/garments")}
-                        HomeButton("拍图书") {ui.go("capture/books")}
-                    }
+            Column(Modifier.align(Alignment.BottomEnd).padding(HouseStyle.page), horizontalAlignment=Alignment.End,
+                verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
+                HouseAction(compact=true, onClick={open=!open}) {
+                    Picture("/assets/icons/camera-96x96.png",Modifier.size(16.dp))
+                    Text("拍照录入")
+                }
+                if(open) Row(horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
+                    HouseButton("拍衣物",primary=true,compact=true) {ui.go("capture/garments")}
+                    HouseButton("拍图书",compact=true) {ui.go("capture/books")}
                 }
             }
         }
     }
 }
 
-@Composable private fun HomeLink(onClick:()->Unit, color:Color=cream, content:@Composable RowScope.()->Unit) {
-    Surface(onClick,Modifier.fillMaxWidth(),shape=RoundedCornerShape(15.dp),color=color,contentColor=cocoa,border=edge) {
-        Row(Modifier.heightIn(min=36.dp).padding(horizontal=10.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
-            Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically,content=content)
-            Text("›",fontWeight=FontWeight.Bold,fontSize=15.sp)
-        }
+@Composable private fun HomeLink(onClick:()->Unit, color:Color=HouseStyle.paper, content:@Composable RowScope.()->Unit) {
+    Row(Modifier.fillMaxWidth().houseCard(color).clickable(onClick=onClick).heightIn(min=HouseStyle.action)
+        .padding(horizontal=HouseStyle.inset,vertical=HouseStyle.gap),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap),verticalAlignment=Alignment.CenterVertically,content=content)
+        Text("›",style=HouseStyle.type(16,true))
     }
 }
 
-@Composable private fun HomeCard(content:@Composable ColumnScope.()->Unit) {
-    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),shadowElevation=2.dp,color=cream,contentColor=cocoa,border=edge) {
-        Column(Modifier.padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
-    }
-}
-
-@Composable private fun HomeButton(label:String,primary:Boolean=false, click:()->Unit) {
-    Surface(click,shape=RoundedCornerShape(19.dp),color=if(primary)blue else Color.White,
-        contentColor=if(primary) Color.White else blue,border=if(primary)null else BorderStroke(1.dp,Color(0xff88adba))) {
-        Box(Modifier.heightIn(min=36.dp).padding(horizontal=10.dp),contentAlignment=Alignment.Center) {
-            Text(label,fontSize=12.sp,fontWeight=FontWeight.Bold,lineHeight=16.sp)
-        }
-    }
-}
-
-@Composable private fun OutfitCard(ui: Desk, clothes: List<JSONObject>, openWeather:()->Unit) = HomeCard {
+@Composable private fun OutfitCard(ui: Desk, clothes: List<JSONObject>, openWeather:()->Unit) = HouseCard {
     val suggestion = ui.savedWeather(false)?.let { ui.manualAdvice(it) }
     val garments = ui.usable()
     val former = ui.rows("garments").any { !it.optBoolean("deleted") && it.lib("assignedChildId").ifBlank {ui.childId} == ui.childId }
@@ -179,52 +156,52 @@ private val edge = BorderStroke(1.dp, Color(0xfff0dfce))
             drawPath(shirt, peach)
             drawContext.canvas.restore()
         }
-        Text("今日穿搭",Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=17.sp,lineHeight=23.sp)
-        Text(source,Modifier.clip(CircleShape).background(Color(0xfff1f2ec)).clickable(onClick=openWeather).padding(horizontal=8.dp,vertical=4.dp),fontSize=11.sp,lineHeight=16.sp)
+        Text("今日穿搭",Modifier.weight(1f),style=HouseStyle.type(16,true))
+        Text(source,Modifier.clip(CircleShape).background(HouseStyle.tint).clickable(onClick=openWeather).padding(horizontal=HouseStyle.gap,vertical=4.dp),style=HouseStyle.type(12),color=HouseStyle.sea)
     }
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
         if(empty) {
-            Text(when { garments.isNotEmpty() -> "没有合身可穿的衣物"; former -> "目前没有在用衣物"; else -> "还没录入衣物" },Modifier.weight(1f),fontSize=13.sp)
-            if (garments.isEmpty() && !ui.readOnly) HomeButton("拍照录入") {ui.go("capture/garments")}
-            else HomeButton("查看衣柜") {ui.go("garments")}
-        } else if(clothes.isEmpty()) Text("未选择单品",Modifier.weight(1f),fontSize=13.sp)
+            Text(when { garments.isNotEmpty() -> "没有合身可穿的衣物"; former -> "目前没有在用衣物"; else -> "还没录入衣物" },Modifier.weight(1f),style=HouseStyle.type(14))
+            if (garments.isEmpty() && !ui.readOnly) HouseButton("拍照录入",compact=true) {ui.go("capture/garments")}
+            else HouseButton("查看衣柜",compact=true) {ui.go("garments")}
+        } else if(clothes.isEmpty()) Text("未选择单品",Modifier.weight(1f),style=HouseStyle.type(14))
         else Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             for(g in clothes) {
                 val photo=g.lib("photo")
-                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xfff5eada))
+                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(HouseStyle.small)).background(Color(0xfff5eada))
                     .clickable { ui.go(if(g.libId.startsWith("sample-")) "tryon" else "garments/detail/${g.libId}") }
                     .semantics { contentDescription=g.libName }.padding(5.dp),contentAlignment=Alignment.Center) {
-                    if(photo.isNotBlank()) Picture(photo,Modifier.fillMaxSize()) else Text(g.libName,fontSize=12.sp,maxLines=2,lineHeight=16.sp)
+                    if(photo.isNotBlank()) Picture(photo,Modifier.fillMaxSize()) else Text(g.libName,style=HouseStyle.type(12),maxLines=2)
                 }
             }
         }
-        if (!empty) HomeButton("更换穿搭",true) {ui.go("tryon")}
+        if (!empty) HouseButton("更换穿搭",primary=true,compact=true) {ui.go("tryon")}
     }
     if (suggestion != null && suggestion.missing.isNotEmpty()) {
-        Text("还缺：" + suggestion.missing.joinToString("、"),Modifier.clickable {ui.go("garments")}.padding(4.dp),fontSize=12.sp,color=blue)
+        Text("还缺：" + suggestion.missing.joinToString("、"),Modifier.clickable {ui.go("garments")}.padding(4.dp),style=HouseStyle.type(12),color=HouseStyle.sea)
     }
 }
 
-@Composable private fun ReadingCard(ui: Desk) = HomeCard {
+@Composable private fun ReadingCard(ui: Desk) = HouseCard {
     val books = ui.rows("books").filter { it.liveRecord }
     val (book,count) = tonightBook(books,ui.rows("reading"),ui.childId,houseDay().toString())
     val detail = { ui.go(if (book == null) "books" else "books/detail/${book.libId}") }
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
         val cover=book?.lib("photo").orEmpty()
         Picture(cover.ifEmpty {"/assets/decorations/decoration-little-book.svg"},Modifier.size(62.dp,70.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xfff5eada)).clickable(onClick=detail))
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 Picture("/assets/icons/book-open-96x96.png",Modifier.size(16.dp))
-                Text("今晚一起读",fontWeight=FontWeight.Bold,fontSize=16.sp,lineHeight=22.sp)
+                Text("今晚一起读",style=HouseStyle.type(16,true))
             }
             Text(when {book!=null->"《${book.libName.removeSurrounding("《","》")}》";books.isEmpty()->"书架还没有图书";else->"暂时没有可推荐的单册"},
-                Modifier.clickable(onClick=detail),fontWeight=FontWeight.Bold,fontSize=13.sp,lineHeight=18.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
-            Text(when { count>0->"已共读 $count 次";book!=null->"还没有这本书的共读记录";books.isEmpty()->"放进第一本想共读的书";else->"可去书架查看现有藏书" },fontSize=11.sp,lineHeight=16.sp,color=Color(0xff786a60))
+                Modifier.clickable(onClick=detail),style=HouseStyle.type(14,true),maxLines=2,overflow=TextOverflow.Ellipsis)
+            Text(when { count>0->"已共读 $count 次";book!=null->"还没有这本书的共读记录";books.isEmpty()->"放进第一本想共读的书";else->"可去书架查看现有藏书" },style=HouseStyle.type(12),color=HouseStyle.muted)
         }
         when {
-            book!=null && !ui.readOnly -> HomeButton("记录共读"){ ui.go("books/reading/new:${book.libId}") }
-            books.isEmpty() && !ui.readOnly -> HomeButton("录入一本书"){ui.go("capture/books")}
-            else -> HomeButton("去书架"){ui.go("books")}
+            book!=null && !ui.readOnly -> HouseButton("记录共读",compact=true){ ui.go("books/reading/new:${book.libId}") }
+            books.isEmpty() && !ui.readOnly -> HouseButton("录入一本书",compact=true){ui.go("capture/books")}
+            else -> HouseButton("去书架",compact=true){ui.go("books")}
         }
     }
 }

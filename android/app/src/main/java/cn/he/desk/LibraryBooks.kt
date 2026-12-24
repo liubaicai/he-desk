@@ -77,14 +77,7 @@ internal val JSONObject.ageText get()=when {
         coil.compose.AsyncImage("file:///android_asset/assets/decorations/m53-wishlist-books-original.webp",null,Modifier.fillMaxWidth(.51f).height(39.dp),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
     }
     BookSearch("搜索书名",q,{q=it.take(100)})
-    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-        for(tab in listOf("","想读","已购买")) {
-            val active=filter==tab
-            Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(17.dp))
-                .background(if(active) Color(0xFF427F94) else Color(0xFFF4E3D2)).semantics { selected=active }.clickable { filter=tab },
-                contentAlignment=Alignment.Center) { BookText(tab.ifEmpty { "全部" },14,true,if(active) Color.White else bookMuted) }
-        }
-    }
+    HouseTabs(listOf("全部","想读","已购买"),filter.ifEmpty { "全部" }) { filter=if(it=="全部") "" else it }
     val selected=rows("wishlist").filter {
         val paid=it.lib("status")=="已购买" || it.lib("ownedId").isNotBlank()
         it.libMatches(q) && when(filter) {
@@ -233,9 +226,9 @@ internal val JSONObject.ageText get()=when {
         }
         if(rows("reading").any { it.lib("editionId")==id }) BookButton("查看这本的共读"){open("history",id)}
     }
-    Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-        if(wish!=null) BookButton("查看想读清单",Modifier.weight(1f)){open("wish")}
-        else if(writable) BookButton("♡ 加入想读清单",Modifier.weight(1f)){addWish(b)}
-        BookButton(if(writable) "查重后录入" else "查看查重结果",Modifier.weight(1f),true){open("check",ref)}
+    HouseActionRow {
+        if(wish!=null) BookButton("查看想读清单",actionCell()){open("wish")}
+        else if(writable) BookButton("加入想读清单",actionCell()){addWish(b)}
+        BookButton(if(writable) "查重后录入" else "查看查重结果",actionCell(),true){open("check",ref)}
     }
 }

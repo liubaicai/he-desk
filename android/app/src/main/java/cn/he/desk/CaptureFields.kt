@@ -209,10 +209,13 @@ internal fun CaptureFields(row: JSONObject, book: Boolean, change: (String, Stri
         var menu by remember { mutableStateOf(false) }
         Box {
             val value = row.captureText(key).ifBlank { fallback }
-            Row(Modifier.fillMaxWidth().clickable { menu = true }.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.width(88.dp), color = capBrown)
-                Text(value.ifBlank { "待确认" }, Modifier.weight(1f).background(Color.White, RoundedCornerShape(12.dp)).padding(10.dp), color = capInk)
-                Text("⌄", Modifier.padding(6.dp), color = capBlue)
+            Row(Modifier.fillMaxWidth().clickable { menu = true }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+                Text(label, Modifier.width(80.dp), color = capInk, style = HouseStyle.type(14, true))
+                Row(Modifier.weight(1f).heightIn(min = HouseStyle.field).border(1.dp, capEdge, RoundedCornerShape(HouseStyle.control))
+                    .padding(horizontal = HouseStyle.inset), verticalAlignment = Alignment.CenterVertically) {
+                    Text(value.ifBlank { "待确认" }, Modifier.weight(1f), color = capInk, style = HouseStyle.type(15))
+                    Text("⌄", color = capBlue)
+                }
             }
             DropdownMenu(menu, { menu = false }) {
                 (values + "").forEach { option -> DropdownMenuItem({ Text(option.ifEmpty { "未选择" }) }, { change(key, option); menu = false }) }
@@ -246,12 +249,12 @@ internal fun CaptureFields(row: JSONObject, book: Boolean, change: (String, Stri
         pick("language", "语言", listOf("中文", "英文", "双语", "其他"))
         pick("medium", "形式", listOf("精装绘本", "平装", "纸板书", "翻翻书", "其他"))
         val set = row.captureText("format") == "set"
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!set, { change("format", "single") }, { Text("单册") })
-            FilterChip(set, { change("format", "set") }, { Text("套装") })
+        Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            HouseChip("单册", !set) { change("format", "single") }
+            HouseChip("套装", set) { change("format", "set") }
         }
         if (set) {
-            OutlinedTextField(row.captureText("setCount"), { change("setCount", it) }, Modifier.fillMaxWidth(), label = { Text("套装总册数") })
+            OutlinedTextField(row.captureText("setCount"), { change("setCount", it) }, Modifier.fillMaxWidth(), label = { Text("套装总册数") }, shape = RoundedCornerShape(HouseStyle.control))
             val members = row.optJSONArray("members").captureObjects()
             var member by rememberSaveable { mutableStateOf("") }
             members.forEachIndexed { index, item ->
@@ -260,11 +263,11 @@ internal fun CaptureFields(row: JSONObject, book: Boolean, change: (String, Stri
                     TextButton({ change("members", JSONArray(members.filterIndexed { i, _ -> i != index }).toString()) }) { Text("移除册目") }
                 }
             }
-            OutlinedTextField(member, { member = it }, Modifier.fillMaxWidth(), label = { Text("册目名称") })
-            TextButton({
+            OutlinedTextField(member, { member = it }, Modifier.fillMaxWidth(), label = { Text("册目名称") }, shape = RoundedCornerShape(HouseStyle.control))
+            HouseButton("添加册目", compact = true, enabled = member.isNotBlank() && members.size < 99) {
                 change("members", JSONArray(members).put(JSONObject().put("name", member.trim())).toString())
                 member = ""
-            }, enabled = member.isNotBlank() && members.size < 99) { Text("添加册目") }
+            }
         }
     }
     CaptureFold("版本与译者", row.lib("publisher").ifBlank { "待完善" }) {
@@ -286,21 +289,21 @@ internal fun CaptureFields(row: JSONObject, book: Boolean, change: (String, Stri
             change("editorPurchase", JSONObject(purchase.toString()).put(key, value).toString())
         }
         val source = purchase.captureText("source")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             for ((key, label) in mapOf("none" to "不登记", "paid" to "购买", "gift" to "礼物", "unknown" to "未知")) {
-                FilterChip(source == key, { editPurchase("source", key) }, { Text(label) })
+                HouseChip(label, source == key) { editPurchase("source", key) }
             }
         }
-        if (source == "paid") OutlinedTextField(purchase.captureText("amount"), { editPurchase("amount", it) }, Modifier.fillMaxWidth(), label = { Text("实付金额（元）") })
+        if (source == "paid") OutlinedTextField(purchase.captureText("amount"), { editPurchase("amount", it) }, Modifier.fillMaxWidth(), label = { Text("实付金额（元）") }, shape = RoundedCornerShape(HouseStyle.control))
         if (source != "none") {
-            OutlinedTextField(purchase.captureText("date"), { editPurchase("date", it) }, Modifier.fillMaxWidth(), label = { Text("购买日期 YYYY-MM-DD · 可留空") })
+            OutlinedTextField(purchase.captureText("date"), { editPurchase("date", it) }, Modifier.fillMaxWidth(), label = { Text("购买日期 YYYY-MM-DD · 可留空") }, shape = RoundedCornerShape(HouseStyle.control))
         }
     }
 }
 
 @Composable internal fun CaptureHero(row: JSONObject, book: Boolean, retake: (String) -> Unit) {
     var zoom by remember { mutableStateOf("") }
-    CaptureCard(color = Color(0xfff9ede0), padding = 9) {
+    CaptureCard(color = Color(0xfff9ede0), padding = 9.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val slots = if (book) listOf("photo") else listOf("photo", "back")
             for (slot in slots) {
@@ -336,7 +339,7 @@ internal fun CaptureFields(row: JSONObject, book: Boolean, change: (String, Stri
             Text(label, Modifier.width(84.dp), color = capMuted)
             Text(data.captureText(key), Modifier.weight(1f), color = capInk)
         }
-        if (applyValues != null) CaptureButton("使用建议并继续核对", Modifier.fillMaxWidth(), tint = true) {
+        if (applyValues != null) CaptureButton("使用建议并继续核对", Modifier.fillMaxWidth()) {
             values.keys.forEach { applyValues(it, data.captureText(it)) }
         }
     }

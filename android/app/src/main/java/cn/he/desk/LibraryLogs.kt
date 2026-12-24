@@ -21,17 +21,17 @@ internal fun LibraryNav.CareActions(x: JSONObject) {
     Text("洗护状态", fontWeight = FontWeight.Bold)
     LibRow {
         LibraryRules.care.forEach { state ->
-            FilterChip(x.lib("care") == state, {
+            HouseChip(state, x.lib("care") == state) {
                 if (x.lib("care") != state) save(kind, x.libCopy().put("care", state), false)
-            }, { Text(state) })
+            }
         }
     }
     Text("合身复查  ${x.lib("fitCheckedAt")}", style = MaterialTheme.typography.labelLarge)
     LibRow {
         LibraryRules.fits.forEach { fit ->
-            FilterChip(x.lib("fit") == fit, {
+            HouseChip(fit, x.lib("fit") == fit) {
                 save(kind, x.libCopy().put("fit", fit).put("fitCheckedAt", LibraryRules.today().takeUnless { fit == "待复查" }), false)
-            }, { Text(fit) })
+            }
         }
     }
 }
@@ -95,7 +95,7 @@ internal fun LibraryNav.WearEditor() {
             } else {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text("搭配名称",fontWeight=FontWeight.Bold)
-                    OutlinedTextField(form["name"],{form["name"]=it.take(80)},Modifier.weight(1f),placeholder={Text("给这套搭配起个名字",fontSize=14.sp)},shape=RoundedCornerShape(16.dp),singleLine=true)
+                    OutlinedTextField(form["name"],{form["name"]=it.take(80)},Modifier.weight(1f),placeholder={Text("给这套搭配起个名字",style=HouseStyle.typography.bodyMedium)},shape=HouseStyle.shapes.small,singleLine=true)
                 }
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     JournalSelect(form["season"].ifBlank{"季节不限"},listOf("" to "季节不限")+LibraryRules.seasons.map{it to it},Modifier.width(122.dp)){form["season"]=it}

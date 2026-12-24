@@ -20,12 +20,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.launch
@@ -37,17 +34,17 @@ internal fun SpendField(label: String, value: String, placeholder: String = "", 
                         large: Boolean = false, change: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (label.isNotBlank()) SpendText(label,13,spendTan,true)
-        val shape = RoundedCornerShape(10.dp)
-        val ink = if (large) Color(0xff224c5b) else Color(0xff40342c)
+        val shape = RoundedCornerShape(HouseStyle.control)
+        val ink = if (large) spendTeal else spendInk
         val size = if (large) 30 else 15
-        Row(Modifier.fillMaxWidth().heightIn(min = if (multiline) 72.dp else if (large) 49.dp else 42.dp)
-            .background(if (large) Color(0xffddecf0) else spendPaper,shape)
-            .border(1.dp, if (large) Color.Transparent else Color(0xffe5d4c6),shape).padding(horizontal = 10.dp, vertical = 4.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = if (multiline) 72.dp else HouseStyle.field)
+            .background(if (large) HouseStyle.tint else spendPaper,shape)
+            .border(1.dp, if (large) Color.Transparent else HouseStyle.edge,shape).padding(horizontal = HouseStyle.inset, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (money) SpendText("¥ ",size,ink,true)
             BasicTextField(value, { if (it.length <= limit || it.length < value.length) change(it) },
                 Modifier.weight(1f).semantics { contentDescription = label.ifBlank { if (money) "购买金额" else placeholder } },
-                singleLine = !multiline, textStyle = TextStyle(ink, size.sp, if (large) FontWeight.Bold else FontWeight.Normal),
+                singleLine = !multiline, textStyle = HouseStyle.type(size, large).copy(color = ink),
                 keyboardOptions = KeyboardOptions(keyboardType = when { money -> KeyboardType.Decimal; number -> KeyboardType.Number; else -> KeyboardType.Text }),
                 decorationBox = { inner -> Box { if (value.isEmpty()) SpendText(placeholder,size,ink.copy(alpha = .55f),large); inner() } })
         }
@@ -60,12 +57,12 @@ internal fun SpendSelect(label: String, value: String, options: List<String>, ch
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (label.isNotBlank()) SpendText(label,13,spendTan,true)
         Box {
-            val shape = RoundedCornerShape(10.dp)
-            Row(Modifier.fillMaxWidth().heightIn(min = 42.dp).clip(shape).background(spendPaper).border(1.dp, Color(0xffe5d4c6),shape)
-                .clickable { expanded = true }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                SpendText(value,14,spendInk,true,Modifier.weight(1f)); SpendText("⌄")
+            val shape = RoundedCornerShape(HouseStyle.control)
+            Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.field).clip(shape).background(spendPaper).border(1.dp, HouseStyle.edge,shape)
+                .clickable { expanded = true }.padding(horizontal = HouseStyle.inset), verticalAlignment = Alignment.CenterVertically) {
+                SpendText(value,15,spendInk,true,Modifier.weight(1f)); SpendText("⌄")
             }
-            DropdownMenu(expanded, { expanded = false }) {
+            DropdownMenu(expanded, { expanded = false }, containerColor = spendPaper) {
                 options.forEach { option -> DropdownMenuItem({ SpendText(option) }, { change(option); expanded = false }) }
             }
         }
@@ -76,22 +73,22 @@ internal fun SpendSelect(label: String, value: String, options: List<String>, ch
 internal fun SpendMonth(label: String, value: String, change: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     SpendText(label,13,spendTan,true)
-    SpendButton(value.replace("-", "年") + "月  ▾", Modifier.fillMaxWidth(), size = 15, height = 42) { expanded = true }
+    HouseButton(value.replace("-", "年") + "月  ▾", Modifier.fillMaxWidth()) { expanded = true }
     if (expanded) {
         var year by remember { mutableStateOf(value.take(4)) }
         AlertDialog(onDismissRequest = { expanded = false }, title = { SpendText(label,18,spendInk,true) }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val y = year.toIntOrNull() ?: 0
-                    SpendButton("‹", enabled = y > 1, size = 18) { year = (y-1).toString().padStart(4,'0') }
+                    HouseButton("‹", compact = true, enabled = y > 1) { year = (y-1).toString().padStart(4,'0') }
                     Box(Modifier.weight(1f).padding(horizontal = 5.dp)) { SpendField("", year, "年份",4,number = true) { year = it } }
-                    SpendButton("›", enabled = y in 1..9998, size = 18) { year = (y+1).toString().padStart(4,'0') }
+                    HouseButton("›", compact = true, enabled = y in 1..9998) { year = (y+1).toString().padStart(4,'0') }
                 }
                 repeat(4) { row -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(3) { col ->
                         val month = row*3+col+1
                         val date = "$year-${month.toString().padStart(2,'0')}"
-                        SpendButton("${month}月", Modifier.weight(1f), value == date, 14, 42,
+                        HouseChip("${month}月", value == date, Modifier.weight(1f),
                             year.length == 4 && (year.toIntOrNull() ?: 0) in 1..9999) { change(date); expanded = false }
                     }
                 } }
@@ -106,18 +103,18 @@ internal fun String.costDate() = if (isHouseDate()) "${take(4)}年${substring(5,
 @Composable
 internal fun SpendDate(label: String, value: String, optional: Boolean = true, change: (String) -> Unit) {
     val context = LocalContext.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(11.dp)).background(spendPaper).clickable {
+    Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.field).clip(RoundedCornerShape(HouseStyle.control)).background(spendPaper).clickable {
         val d = if (value.isHouseDate()) LocalDate.parse(value) else houseDay()
         DatePickerDialog(context, { _, y, m, day -> change(LocalDate.of(y,m+1,day).toString()) },d.year,d.monthValue-1,d.dayOfMonth).apply {
             if (optional) setButton(DialogInterface.BUTTON_NEUTRAL,"清空") { _, _ -> change("") }
         }.show()
-    }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    }.padding(horizontal = HouseStyle.gap, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         Picture("/assets/icons/calendar-96x96.png",Modifier.size(19.dp))
-        SpendText(label,14,Color(0xff362722),true,Modifier.weight(.43f))
-        Row(Modifier.weight(.75f).background(Color(0xffe8eef0),RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
+        SpendText(label,14,spendInk,true,Modifier.weight(.43f))
+        Row(Modifier.weight(.75f).background(HouseStyle.tint,RoundedCornerShape(HouseStyle.small)).padding(horizontal = HouseStyle.gap, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            SpendText(value.costDate(),14,Color(0xff44565e),true,Modifier.weight(1f)); SpendText("›",17)
+            SpendText(value.costDate(),14,spendInk,true,Modifier.weight(1f)); SpendText("›",17)
         }
     }
 }
@@ -164,23 +161,21 @@ private fun LedgerRange(filter: CostFilter, set: (CostFilter) -> Unit) {
     }
     var opened by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(Color(0xffe7edef))
-            .clickable { opened = true }.padding(horizontal = 17.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Picture("/assets/icons/calendar-96x96.png",Modifier.size(17.dp)); SpendText("$text  ⌄",17,Color(0xff2c5667),true)
+        HouseAction(onClick = { opened = true }) {
+            Picture("/assets/icons/calendar-96x96.png",Modifier.size(17.dp)); Text("$text  ⌄")
         }
-        DropdownMenu(opened,{ opened = false },Modifier.width(300.dp)) {
+        DropdownMenu(opened,{ opened = false },Modifier.width(300.dp), containerColor = spendPaper) {
             var month by remember { mutableStateOf(selected.ifBlank { YearMonth.from(houseDay()).toString() }) }
             var range by remember { mutableStateOf(filter) }
-            Column(Modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(horizontal = HouseStyle.inset), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 SpendMonth("按月查看",month) { month = it }
-                SpendButton("查看所选月份",Modifier.fillMaxWidth(),height = 42) {
+                HouseButton("查看所选月份",Modifier.fillMaxWidth()) {
                     set(filter.copy(from = "$month-01",to = YearMonth.parse(month).atEndOfMonth().toString())); opened = false
                 }
                 SpendDate("起始日",range.from) { range = range.copy(from = it) }
                 SpendDate("截止日",range.to) { range = range.copy(to = it) }
-                if (!range.valid) SpendText("日期范围无效，请重新选择。",12,Color(0xffa5493b))
-                SpendButton("查看日期范围",Modifier.fillMaxWidth(),height = 42,enabled = range.valid) { set(range); opened = false }
+                if (!range.valid) SpendText("日期范围无效，请重新选择。",12,HouseStyle.danger)
+                HouseButton("查看日期范围",Modifier.fillMaxWidth(),enabled = range.valid) { set(range); opened = false }
                 SpendButton("全部日期") { set(filter.copy(from = "",to = "")); opened = false }
             }
         }
@@ -200,22 +195,21 @@ internal fun SpendingLedger(ui: Desk, orders: List<JSONObject>, inventory: Map<S
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     fun submit() { focus.clearFocus(); set(filter.copy(query = search.trim())) }
-    Column(Modifier.fillMaxSize().background(Color(0xfffdf4eb)).imePadding()) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp,vertical = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(HouseStyle.canvas).imePadding()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = HouseStyle.page,vertical = HouseStyle.gap),
+            verticalArrangement = Arrangement.spacedBy(HouseStyle.gap), horizontalAlignment = Alignment.CenterHorizontally) {
             LedgerRange(filter,set)
             SpendCard(pad = 0) { SpendingTotals(listOf("实付" to paid.cash(),"退款" to (paid-net).cash(),"净投入" to net.cash())) }
             if (entries.any { it.refund != null && it.order.gText("date").isHouseDate() && !filter.includes(it.order.gText("date")) })
                 SpendText("本结果中有退款的原付款不在所选日期内。净投入只按当前筛选计算。",12,spendTan)
-            Column(Modifier.fillMaxWidth().background(Color(0xfffff9f1),RoundedCornerShape(17.dp)).padding(9.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).background(Color(0xfff7f2eb),RoundedCornerShape(50))
-                    .border(1.dp,Color(0xffe5dace),RoundedCornerShape(50)), verticalAlignment = Alignment.CenterVertically) {
+            HouseCard {
+                Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.field).background(spendPaper,RoundedCornerShape(HouseStyle.control))
+                    .border(1.dp,HouseStyle.edge,RoundedCornerShape(HouseStyle.control)), verticalAlignment = Alignment.CenterVertically) {
                     Picture("/assets/icons/search-96x96.png",Modifier.size(43.dp).semantics { contentDescription = "搜索" }.clickable { submit() }.padding(13.dp))
                     BasicTextField(search,{ if (it.length <= 140) search = it },Modifier.weight(1f).semantics { contentDescription = "搜索物品或渠道" },singleLine = true,
-                        textStyle = TextStyle(color = spendInk,fontSize = 16.sp),keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        textStyle = HouseStyle.type(15).copy(color = spendInk),keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submit() }),decorationBox = { inner ->
-                            Box { if (search.isEmpty()) SpendText("搜索物品或渠道（如：绘本、淘宝）",15,Color(0xff817d79)); inner() }
+                            Box { if (search.isEmpty()) SpendText("搜索物品或渠道（如：绘本、淘宝）",15,spendTan); inner() }
                         })
                     if (search.isNotEmpty()) SpendText("×",20,modifier = Modifier.clickable { search = ""; submit() }.padding(horizontal = 10.dp))
                 }
@@ -223,27 +217,24 @@ internal fun SpendingLedger(ui: Desk, orders: List<JSONObject>, inventory: Map<S
                     listOf("全部","衣物","图书","礼物").forEach { label ->
                         val gift = filter.type == "礼物"
                         val active = when (label) { "礼物" -> gift; "全部" -> !gift && filter.category.isEmpty(); else -> filter.category == label }
-                        Box(Modifier.weight(1f).heightIn(min = 38.dp).clip(RoundedCornerShape(50))
-                            .background(if (active) spendTeal else Color(0xfff3e8dc)).clickable {
-                                set(when (label) {
-                                    "全部" -> filter.copy(category = "",type = if (gift) "全部" else filter.type)
-                                    "礼物" -> filter.copy(type = if (gift) "全部" else "礼物")
-                                    else -> filter.copy(category = label)
-                                })
-                            },Alignment.Center) { SpendText(label,14,if (active) Color.White else Color(0xff6c5b4a),true) }
+                        HouseChip(label, active, Modifier.weight(1f)) {
+                            set(when (label) {
+                                "全部" -> filter.copy(category = "",type = if (gift) "全部" else filter.type)
+                                "礼物" -> filter.copy(type = if (gift) "全部" else "礼物")
+                                else -> filter.copy(category = label)
+                            })
+                        }
                     }
                 }
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp),horizontalArrangement = Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("全部","付款","退款").forEach { type ->
-                        val active = type == filter.type
-                        SpendText(if (type == "全部") "全部流水" else "只看$type",11,if (active) spendTeal else spendTan,true,
-                            Modifier.clip(RoundedCornerShape(50)).background(if (active) Color(0xffe8eff0) else Color.Transparent)
-                                .clickable { set(filter.copy(type = type)) }.padding(8.dp))
+                        HouseChip(if (type == "全部") "全部流水" else "只看$type", type == filter.type, Modifier.weight(1f)) {
+                            set(filter.copy(type = type))
+                        }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    SpendButton(if (busy) "刷新中…" else "刷新流水",height = 44,enabled = !busy) {
+                    HouseButton(if (busy) "刷新中…" else "刷新流水",compact = true,enabled = !busy) {
                         busy = true
                         scope.launch {
                             try {
@@ -270,8 +261,8 @@ internal fun SpendingLedger(ui: Desk, orders: List<JSONObject>, inventory: Map<S
                     if (rows.size > count) SpendButton("显示更多") { count += 30 }
                 }
             }
-            if (entries.isEmpty()) Column(Modifier.fillMaxWidth().background(spendPaper,RoundedCornerShape(15.dp)).padding(vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (entries.isEmpty()) Column(Modifier.fillMaxWidth().houseCard().padding(vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 SpendText("没有符合条件的购买流水",17,spendInk,true)
                 SpendButton("清空筛选") { search = ""; set(CostFilter()) }
             }
@@ -283,8 +274,8 @@ internal fun SpendingLedger(ui: Desk, orders: List<JSONObject>, inventory: Map<S
         }
         Box(Modifier.fillMaxWidth().background(spendPaper)) {
             Picture("/assets/decorations/m34-open-book-original.webp",Modifier.align(Alignment.TopEnd).offset(y = (-35).dp).size(98.dp,37.dp))
-            Row(Modifier.padding(horizontal = 12.dp,vertical = 9.dp),horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                SpendButton("＋ 新增购买",Modifier.weight(1f),true,18,44,action = create)
+            Row(Modifier.padding(horizontal = HouseStyle.page,vertical = HouseStyle.gap),horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+                HouseButton("＋ 新增购买",Modifier.weight(1f),true,onClick = create)
                 LedgerExport(ui,filter,entries)
             }
         }
@@ -299,7 +290,7 @@ private fun LedgerEntry(entry: CostEntry, years: Boolean, inventory: Map<String,
     val amount = entry.amount?.cash().orEmpty()
     val stacked = amount.length >= 9 || LocalDensity.current.fontScale > 1.1f
     val photo = costPhoto(p,inventory)
-    val color = if (refund) Color(0xffbc6457) else spendTeal
+    val color = if (refund) HouseStyle.danger else spendTeal
     Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = 7.dp), horizontalAlignment = Alignment.End) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp),horizontalArrangement = Arrangement.spacedBy(7.dp),verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(56.dp)) {

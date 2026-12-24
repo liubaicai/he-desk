@@ -46,9 +46,9 @@ import org.json.JSONObject
     val current=index.coerceIn(0,last)
     val focus=LocalFocusManager.current
     val bg=Brush.verticalGradient(listOf(Color(0xFFFCF2E7),Color(0xFFFFF8F0),Color(0xFFFAEFE1)))
-    Column(Modifier.fillMaxSize().background(bg).verticalScroll(rememberScrollState()).padding(top=7.dp,bottom=22.dp),
-        verticalArrangement=Arrangement.spacedBy(7.dp)) {
-        val inset=Modifier.fillMaxWidth().padding(horizontal=11.dp)
+    Column(Modifier.fillMaxSize().background(bg).verticalScroll(rememberScrollState()).padding(top=HouseStyle.section,bottom=22.dp),
+        verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
+        val inset=Modifier.fillMaxWidth().padding(horizontal=HouseStyle.page)
         Box(inset) { BookSearch("搜书名 / ISBN",q,{q=it;index=0},scan={open("check","scan")}) }
         Box(inset) { ThemeRail(theme) { focus.clearFocus();theme=it;index=0 } }
         ShelfFurniture(filtered.drop(current*6).take(6),reading) { open("detail",it.libId) }
@@ -62,28 +62,25 @@ import org.json.JSONObject
                 }
             }
         }
-        if(last>0) Row(inset,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-            Box(Modifier.weight(1f),contentAlignment=Alignment.Center) { if(current>0) BookButton("‹ 上一架"){index=current-1} }
-            BookText("第 ${current+1} / ${last+1} 架 · ${filtered.size} 项藏书",11,color=bookMuted)
-            Box(Modifier.weight(1f),contentAlignment=Alignment.Center) { if(current<last) BookButton("下一架 ›"){index=current+1} }
+        if(last>0) Row(inset,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
+            if(current>0) BookButton("‹ 上一架",compact=true){index=current-1}
+            BookText("第 ${current+1} / ${last+1} 架 · ${filtered.size} 项藏书",12,color=bookMuted,modifier=Modifier.weight(1f),center=true)
+            if(current<last) BookButton("下一架 ›",compact=true){index=current+1}
         }
-        Column(inset,verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        Column(inset,verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
             if(all.isNotEmpty()) {
                 val record=writable && all.any { it.availableCopy }
-                val shape=RoundedCornerShape(15.dp)
-                Row(Modifier.fillMaxWidth().shadow(2.dp,shape).background(Color(0xFFFFFAF4),shape).border(1.dp,Color(0xFFF0DFCA),shape)
-                    .heightIn(min=74.dp).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().houseCard().heightIn(min=74.dp).padding(HouseStyle.inset),
+                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
                     if(top!=null) BookCover(top,Modifier.size(58.dp))
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         BookText(if(top!=null) "继续一起读" else "一起读一本",16,true)
                         BookText(if(top!=null) "${top.libName} · 已共读 ${reading.readCount} 次" else "从现有书目选择，或查看共读记录",11,color=bookMuted)
                         if(top!=null && reading.liked(top)) BookText("♥ 喜欢",11,true,Color(0xFFA63B37),Modifier.background(Color(0xFFFFE8E3),RoundedCornerShape(8.dp)).padding(horizontal=6.dp))
                     }
-                    Row(Modifier.clip(RoundedCornerShape(23.dp)).background(Brush.verticalGradient(listOf(Color(0xFF4A91A4),Color(0xFF31768B))))
-                        .clickable(role=Role.Button) { if(record) open("reading","new:${top?.libId.orEmpty()}") else open("history") }
-                        .heightIn(min=44.dp).padding(horizontal=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    HouseAction(primary=true,compact=true,onClick={ if(record) open("reading","new:${top?.libId.orEmpty()}") else open("history") }) {
                         if(record) coil.compose.AsyncImage("file:///android_asset/assets/icons/book-open-48x48.png",null,Modifier.size(16.dp),colorFilter=ColorFilter.tint(Color.White))
-                        BookText(if(record) "记录共读" else "查看共读",12,true,Color.White)
+                        androidx.compose.material3.Text(if(record) "记录共读" else "查看共读")
                     }
                 }
             }
@@ -134,23 +131,19 @@ import org.json.JSONObject
     val themes=listOf("")+LibraryRules.themes
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width=((maxWidth+22.dp)*.149f).coerceIn(52.dp,58.dp)
-        val overflow=width*themes.size+52.dp>maxWidth
+        val overflow=scroll.canScrollForward || scroll.canScrollBackward
         val end=!scroll.canScrollForward && scroll.canScrollBackward
         LaunchedEffect(active) {
             if(active.isEmpty()) scroll.scrollTo(0)
             else if(themes.indexOf(active)>=5) scroll.scrollTo(scroll.maxValue)
         }
         Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-            Row(Modifier.weight(1f).horizontalScroll(scroll).padding(horizontal=5.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.weight(1f).horizontalScroll(scroll),horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
                 for(tag in themes) {
-                    val on=active==tag
-                    Box(Modifier.widthIn(min=width).heightIn(min=44.dp).clip(RoundedCornerShape(24.dp)).background(if(on) Color(0xFF4885A0) else Color(0xFFF5E8D8))
-                        .clickable { change(tag) }.semantics { selected=on }.padding(horizontal=9.dp),contentAlignment=Alignment.Center) {
-                        BookText(tag.ifEmpty { "全部" },13,true,if(on) Color.White else Color(0xFF674A35))
-                    }
+                    HouseChip(tag.ifEmpty { "全部" },active==tag,Modifier.widthIn(min=width)) { change(tag) }
                 }
             }
-            if(overflow) Box(Modifier.size(44.dp).clip(RoundedCornerShape(18.dp)).background(bookCream).border(1.dp,Color(0xFFC1D2D6),RoundedCornerShape(18.dp))
+            if(overflow) Box(Modifier.size(HouseStyle.compact).clip(HouseStyle.shapes.small).background(bookCream).border(1.dp,HouseStyle.edge,HouseStyle.shapes.small)
                 .clickable { scope.launch { scroll.animateScrollTo(if(end) 0 else scroll.maxValue) } }
                 .semantics { contentDescription=if(end) "返回前面的主题" else "查看后面的主题" },contentAlignment=Alignment.Center) {
                 Picture("/assets/icons/chevron-right.svg",Modifier.size(16.dp).rotate(if(end)180f else 0f))

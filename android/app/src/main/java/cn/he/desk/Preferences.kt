@@ -7,19 +7,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
 @Composable internal fun PrefInput(label: String, value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) =
-    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = prefLine, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White))
+    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(HouseStyle.control))
 
 @Composable internal fun PrefToggle(label: String, on: Boolean, set: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f)); Switch(on, set)
+    Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.field), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        Text(label, Modifier.weight(1f), style = HouseStyle.type(15)); Switch(on, set)
     }
 }
 
@@ -41,13 +38,13 @@ import org.json.JSONObject
             conflicts.forEach { row ->
                 val kind = row.getString("kind"); val id = row.getString("id")
                 PrefCard {
-                    Text("$kind · " + row.optString("error"), fontWeight = FontWeight.Bold)
+                    Text("$kind · " + row.optString("error"), style = HouseStyle.type(16, true))
                     Text("本机内容"); Text(row.optJSONObject("local")?.toString(2) ?: "已删除")
                     Text("家庭服务"); Text(row.optJSONObject("remote")?.toString(2) ?: "无此记录")
-                    Row { listOf(true,false).forEach { local ->
-                        TextButton(enabled = !local || !ui.readOnly, onClick = {
+                    HouseActionRow { listOf(true,false).forEach { local ->
+                        HouseButton(if(local) "保留本机并重试" else "采用服务端", actionCell(), compact = true, enabled = !local || !ui.readOnly) {
                             runCatching { ui.store.resolve(kind,id,local); ui.refresh() }.onFailure { ui.message(it.message.orEmpty()) }
-                        }) { Text(if(local) "保留本机并重试" else "采用服务端") }
+                        }
                     } }
                 }
             }
@@ -86,38 +83,36 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
     if (picking) {
         var draft by rememberSaveable { mutableStateOf(city) }
         AlertDialog(onDismissRequest = { picking = false }, title = { Text("选择天气城市") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 PrefInput("手动输入城市或区县", draft) { draft = it.take(40) }
-                Text("常用城市", Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold)
+                Text("常用城市", style = HouseStyle.type(16, true))
                 listOf("北京","上海","广州","深圳","杭州","成都","南京","武汉","西安").chunked(3).forEach { cities ->
-                    Row { cities.forEach { name -> TextButton({ draft = name }, Modifier.weight(1f)) { Text(name) } } }
+                    HouseActionRow {
+                        cities.forEach { name -> HouseChip(name, draft == name, actionCell()) { draft = name } }
+                    }
                 }
                 PrefSmall("仅按手动选择的城市查询天气，不读取设备定位。")
             }
-        }, confirmButton = { TextButton({ city = draft.trim(); picking = false }) { Text("确定") } },
-            dismissButton = { TextButton({ picking = false }) { Text("取消") } })
+        }, confirmButton = { HouseButton("确定", primary = true, compact = true) { city = draft.trim(); picking = false } },
+            dismissButton = { HouseButton("取消", compact = true) { picking = false } })
     }
     PrefPage(ui, "偏好与提醒") {
         if(edit) {
             PrefFold("穿衣与天气", "heart", initial = true) {
-                Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("体感", Modifier.width(78.dp),fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+                    Text("体感", Modifier.width(78.dp), style = HouseStyle.type(15, true))
                     listOf("偏冷", "适中", "偏热").forEach { name ->
-                        Box(Modifier.weight(1f).background(if(feeling == name) Color(0xff408094) else Color(0xfffcf4ec),RoundedCornerShape(23.dp))
-                            .border(1.dp,if(feeling == name) Color(0xff408094) else prefLine,RoundedCornerShape(23.dp))
-                            .clickable { feeling = name }.heightIn(min = 44.dp),contentAlignment = Alignment.Center) {
-                            Text(if(feeling == name) "✓ $name" else name,color = if(feeling == name) Color.White else prefInk)
-                        }
+                        HouseChip(name, feeling == name, Modifier.weight(1f)) { feeling = name }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("城市",Modifier.width(78.dp),fontWeight = FontWeight.Bold)
-                    Box(Modifier.weight(1f).background(Color(0xfffcf4ec),RoundedCornerShape(12.dp)).border(1.dp,prefLine,RoundedCornerShape(12.dp))) {
+                Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+                    Text("城市",Modifier.width(78.dp), style = HouseStyle.type(15, true))
+                    Box(Modifier.weight(1f).border(1.dp,prefLine,RoundedCornerShape(HouseStyle.control))) {
                         PrefLink(if(city.isEmpty()) "手动选择或输入" else "$city · 手动选择") { picking = true }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("默认活动",Modifier.width(78.dp),fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+                    Text("默认活动",Modifier.width(78.dp), style = HouseStyle.type(15, true))
                     PrefSelect("", choices("日常","户外散步","公园玩耍","出游"), activity) { activity = it }
                 }
             }
@@ -129,7 +124,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
             PrefFold("库存与尺码提醒", "database") {
                 PrefSmall("留空或填 0 不提醒。尺码复查按最后一次手动确认日期计算。")
                 inventoryKinds.indices.chunked(2).forEach { indices ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                         indices.forEach { i -> PrefInput(inventoryKinds[i]+"最低数量", mins[i], Modifier.weight(1f)) { v ->
                             if (v.length <= 2 && v.all { it in '0'..'9' }) mins = ArrayList(mins).apply { set(i,v) }
                         } }
@@ -213,16 +208,18 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
             PrefInput("远程或组网地址",remote){remote=it.trim()}
             PrefToggle("局域网优先",first){first=it};PrefToggle("连接失败自动切换",auto){auto=it}
             PrefToggle("仅 Wi-Fi 上传原图",wifi){wifi=it};PrefToggle("允许后台同步",background){background=it}
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                OutlinedButton(enabled=!busy,onClick={start{
+            HouseActionRow {
+                HouseButton("测试连接", actionCell(), enabled = !busy) { start {
                     val client=okhttp3.OkHttpClient.Builder().followRedirects(false).callTimeout(8,java.util.concurrent.TimeUnit.SECONDS).build()
                     SyncProtocol.addresses(lan,remote,first,true).joinToString("\n"){url->
                         val state=runCatching{client.newCall(okhttp3.Request.Builder().url("$url/api/family/session").build()).execute().use{r->
                             check(r.isSuccessful);val json=JSONObject(r.body!!.string());when(json.getString("mode")){"local"->"家庭服务可用";"mail"->"需邮箱登录";else->error("未知服务")}
                         }}.getOrElse{"连接失败"};"$url  $state"
                     }.ifBlank{"请先填写服务地址"}
-                }}){Text("测试连接")}
-                Button(enabled=!busy,onClick={runCatching{if(addresses().isEmpty())save() else confirm=true}.onFailure{result=it.message.orEmpty()}}){Text("保存设置")}
+                } }
+                HouseButton("保存设置", actionCell(), primary = true, enabled = !busy) {
+                    runCatching{if(addresses().isEmpty())save() else confirm=true}.onFailure{result=it.message.orEmpty()}
+                }
             }
         }
         PrefLink("资源与版本", "download") { ui.go("updates") }

@@ -15,10 +15,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -61,23 +59,23 @@ import org.json.JSONObject
                 members.take(3).forEachIndexed { i, m ->
                     LibThumb(copies[m.lib("bookId")] ?: m, true, Modifier.weight(.71f).height(91.dp).rotate((i - 1) * 5f))
                 }
-                if (missing > 0) Box(Modifier.weight(.44f).height(88.dp).background(detailPaper, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) { Text("?", fontSize = 24.sp) }
+                if (missing > 0) Box(Modifier.weight(.44f).height(88.dp).background(detailPaper, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) { Text("?", style = HouseStyle.type(24)) }
             }
         }
         Column(Modifier.fillMaxWidth(.92f).background(Color(0xFFF9E7D4), RoundedCornerShape(18.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(set.libName, color = detailSea, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text((total?.let { "共 $it 册 · " } ?: "") + "登记册名 $named 册 · 已关联藏书 $linked 册", fontSize = 12.sp)
+            Text(set.libName, color = detailSea, style = HouseStyle.type(20, true), textAlign = TextAlign.Center)
+            Text((total?.let { "共 $it 册 · " } ?: "") + "登记册名 $named 册 · 已关联藏书 $linked 册", style = HouseStyle.type(13))
             val pending = (total ?: members.size) - named
             val issues = listOfNotNull(if (total == null) "总册数待核实" else null, if (pending > 0) "待补 $pending 册" else null,
                 if (linked < members.size) "待核对关联 ${members.size - linked} 册" else null)
-            if (issues.isNotEmpty()) Text(issues.joinToString(" · "), color = detailRust, fontSize = 12.sp)
+            if (issues.isNotEmpty()) Text(issues.joinToString(" · "), color = detailRust, style = HouseStyle.type(13))
         }
     }
     if (writable) ItemPaper(tint = detailPeach) {
-        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(HouseStyle.inset), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.ShoppingCart, null, tint = detailRust)
-            Text("整套${if (pay.amount != null) "实付" else "费用"} ${pay.text}", Modifier.weight(1f), color = detailRust, fontWeight = FontWeight.Bold)
-            Text("拆册不新增支出", fontSize = 12.sp)
+            Text("整套${if (pay.amount != null) "实付" else "费用"} ${pay.text}", Modifier.weight(1f), color = detailRust, style = HouseStyle.type(15, true))
+            Text("拆册不新增支出", style = HouseStyle.type(12))
         }
     }
     @Composable fun memberForm(index: Int) {
@@ -103,9 +101,9 @@ import org.json.JSONObject
                 }
             }
             LibPanel {
-                Text(if (target == null) "补充一个册目" else "关联第${index + 1}册 · ${target.libName}", fontWeight = FontWeight.Bold)
+                Text(if (target == null) "补充一个册目" else "关联第${index + 1}册 · ${target.libName}", style = HouseStyle.type(16, true))
                 LibField("搜索已有单册", query, 140) { query = it; chosen = "" }
-                if (assigned.isNotEmpty()) Text("已在其他在用套装的单册需先解除原关联。", fontSize = 12.sp)
+                if (assigned.isNotEmpty()) Text("已在其他在用套装的单册需先解除原关联。", style = HouseStyle.type(13))
                 fun label(x: JSONObject) = "${x.libName} · ${x.libLine("edition", "isbn", "position")} · ${x.libId}"
                 val visible = choices.filter { it.libMatches(query) || it.libId.contains(query, true) }
                 ItemSelect("关联已有单册", copy?.let { label(it) }.orEmpty(), visible.map { label(it) }, if (target == null) "先记录册名，不关联实物" else "请选择已有单册") { value ->
@@ -116,9 +114,9 @@ import org.json.JSONObject
                     LibField("简介（选填）", summary, 400, 2) { summary = it }
                     Text("只登记册目或关联已有单册，不会新增支出。")
                 } else Text("保留原册目名称、简介与顺序，不增加库存或支出。")
-                Button({
+                HouseButton(if (target == null) "保存册目" else "确认关联", Modifier.fillMaxWidth(), primary = true) {
                     if (target != null && copy != null && LibraryRules.norm(title) != LibraryRules.norm(copy.libName)) confirm = true else submit()
-                }, Modifier.fillMaxWidth()) { Text(if (target == null) "保存册目" else "确认关联") }
+                }
                 if (target != null) TextButton({ slot = -1 }) { Text("取消本次关联") }
             }
             if (confirm && copy != null) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("请核对不同的书名") },
@@ -147,7 +145,7 @@ import org.json.JSONObject
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 LibThumb(copy ?: member, true, Modifier.size(55.dp, 64.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(name, fontWeight = FontWeight.Bold)
+                    Text(name, style = HouseStyle.type(16, true))
                     LibRow { ItemTag(state); if (count > 0) ItemTag("本册共读 $count 次") }
                 }
                 Icon(if (show) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight, null)
@@ -169,7 +167,7 @@ import org.json.JSONObject
         if (editing && slot == i && linkedId.isBlank()) memberForm(i)
     } }
     repeat(missing.coerceAtMost(3)) { i ->
-        ItemPaper { Text("第${members.size + i + 1}册 待补充 · 册目未齐，查重结果可能不完整", Modifier.fillMaxWidth().clickable(enabled = canEdit) { manage = true; slot = -1 }.padding(12.dp), color = detailRust, fontSize = 13.sp) }
+        ItemPaper { Text("第${members.size + i + 1}册 待补充 · 册目未齐，查重结果可能不完整", Modifier.fillMaxWidth().clickable(enabled = canEdit) { manage = true; slot = -1 }.padding(HouseStyle.inset), color = detailRust, style = HouseStyle.type(13)) }
     }
     if (missing > 3) Text("另有 ${missing - 3} 册待补充。")
     if (editing) {
@@ -177,17 +175,17 @@ import org.json.JSONObject
             if (members.size < minOf(99, total ?: 99)) memberForm(-1)
             else Text("套装册目已满。可在已有册目位置点「关联到该册」，或先调整总册数。")
         }
-        OutlinedButton({ open("edit", id) }) { Text("编辑套装信息") }
-    } else if (canEdit) Button({ manage = true; slot = -1 }, Modifier.fillMaxWidth()) { Text("⊕ 补充或关联单册") }
-    if (canEdit || pay.order != null) OutlinedButton({ ui.openItemCost(kind, set) }, Modifier.fillMaxWidth()) { Text(if (pay.order != null) "查看整套购买" else "登记整套购买") }
+        HouseButton("编辑套装信息") { open("edit", id) }
+    } else if (canEdit) HouseButton("⊕ 补充或关联单册", Modifier.fillMaxWidth(), primary = true) { manage = true; slot = -1 }
+    if (canEdit || pay.order != null) HouseButton(if (pay.order != null) "查看整套购买" else "登记整套购买", Modifier.fillMaxWidth()) { ui.openItemCost(kind, set) }
     if (writable) ItemFold("金额分析分摊 · 可选", Icons.Rounded.PieChart) {
         if (pay.amount != null && total != null) Text("按 $total 册均分，平均约 ${((pay.amount + total / 2) / total).yuanLabel()} / 册。仅为实付估算，不会写入单册、账本或退款。")
         else Text("需要填写总册数和实付金额后才能估算。不产生新的账目。")
     }
     BookInfo(set)
     LibRow {
-        OutlinedButton({ open("compare", "books:$id") }) { Text("内容比较") }
-        if (canEdit) OutlinedButton({ addWish(set, catalog = false) }) { Text("加入想读") }
+        HouseButton("内容比较", compact = true) { open("compare", "books:$id") }
+        if (canEdit) HouseButton("加入想读", compact = true) { addWish(set, catalog = false) }
     }
     if (canEdit && set.libStock == "借出") ItemFold("登记归还", Icons.Rounded.MenuBook) { BookLoan(set) }
     ItemArchive(set)

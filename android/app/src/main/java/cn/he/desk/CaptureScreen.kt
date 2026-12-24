@@ -49,7 +49,7 @@ fun CaptureScreen(ui: Desk, path: String) {
     if (ui.readOnly || (!fresh && row == null)) {
         CapturePage(title) {
             Text(if (ui.readOnly) "当前账号只能查看，请联系家庭管理员。" else "这份资料已变化，请返回核对。")
-            OutlinedButton({ ui.back() }) { Text("返回") }
+            HouseButton("返回") { ui.back() }
         }
         return
     }
@@ -261,7 +261,7 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
             book -> "\n确认后会移除草稿，并更新关联的想读记录。"
             else -> "\n仅保存照片和资料，不发布模型。"
         } + if (manual) "\n立即保存到本机，连接家庭服务后同步。" else "\n关联操作将在联网后提交。") },
-        confirmButton = { Button({ confirm = false; save("confirm") }) { Text("确认入库") } },
+        confirmButton = { HouseButton("确认入库", primary = true, compact = true) { confirm = false; save("confirm") } },
         dismissButton = { TextButton({ confirm = false }) { Text("返回核对") } })
     if (pending != null) {
         CapturePage(title) {
@@ -320,7 +320,7 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                 CaptureFields(row, book, ::change, { slot = it; show("photos") }, { show("matches") })
                 if (!book && build) CaptureCard {
                     CaptureNote(disclosure)
-                    CaptureButton(if (recognize) "识别并生成 3D" else "生成 3D 贴图", Modifier.fillMaxWidth(), tint = true) { save(buildMode) }
+                    CaptureButton(if (recognize) "识别并生成 3D" else "生成 3D 贴图", Modifier.fillMaxWidth()) { save(buildMode) }
                 }
                 CaptureButton(if (book) "确认加入书架" else "✓  确认保存", Modifier.fillMaxWidth(), true,
                     enabled = row.captureText("name").isNotBlank()) { confirm = true }
@@ -343,7 +343,7 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                     CaptureNote("ⓘ 无 ISBN 也能手动录入", Modifier.fillMaxWidth(), center = true)
                     CaptureNote("照片随草稿保存。扫码在设备上完成。", Modifier.fillMaxWidth(), center = true)
                 } else {
-                    CaptureCard(padding = 10) {
+                    CaptureCard {
                         if (!inventory) CaptureToggle("拍好后自动生成 3D", automatic, online && !importing) {
                             automatic = it
                             autoPhoto = if (it && hasFront) text else ""
@@ -362,12 +362,12 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                         CaptureButton(label, Modifier.fillMaxWidth(), true, enabled = hasPhotos && !importing) { save(mode) }
                         if (build && recognize) CaptureButton("仅识别衣物资料", Modifier.fillMaxWidth(), enabled = !importing) { save("recognize") }
                         if (mode != "check") CaptureButton("仅核对照片", Modifier.fillMaxWidth(), enabled = !importing) { save("check") }
-                        TextButton({ show("review") }, Modifier.fillMaxWidth(), enabled = !importing) { Text("手动录入 ›") }
+                        CaptureButton("手动录入 ›", Modifier.fillMaxWidth(), enabled = !importing) { show("review") }
                     }
                     CaptureNote(if (inventory) "ⓘ 补拍会更新衣物照片。" else "ⓘ 草稿暂存照片。确认 3D 入库后使用透明图，清理未被共用的拍摄原图。")
                 }
                 if (!dirty && !inventory && !importing && ui.rows("drafts").any { it.captureText("kind") == initial.captureText("kind") }) {
-                    TextButton({ ui.go("tasks/drafts") }, Modifier.fillMaxWidth()) { Text("继续上次的草稿") }
+                    CaptureButton("继续上次的草稿", Modifier.fillMaxWidth()) { ui.go("tasks/drafts") }
                 }
             }
         }
@@ -375,9 +375,9 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
 }
 
 @Composable internal fun CaptureToggle(label: String, checked: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled) { set(!checked) }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled) { set(!checked) }.heightIn(min = HouseStyle.action), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked, null, enabled = enabled, modifier = Modifier.size(28.dp), colors = CheckboxDefaults.colors(checkedColor = capBlue))
-        Spacer(Modifier.width(6.dp))
-        CaptureLabel(label, color = capBrown)
+        Spacer(Modifier.width(HouseStyle.gap))
+        CaptureLabel(label)
     }
 }

@@ -12,11 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -115,20 +112,15 @@ fun TasksScreen(ui: Desk, page: String = "") {
         val scoped = jobs.filter { type.isBlank() || it.optString("type") == type }
         val local = queued.filter { type.isBlank() || type == (if (it.optBoolean("inventory")) "garment-ai" else "photo-check") }
         fun localStatus(task: JSONObject) = when { task.has("token") -> "needs_review"; task.has("error") -> "failed"; else -> "queued" }
-        Row(Modifier.fillMaxWidth().background(Color(0xfffbefe4), RoundedCornerShape(15.dp)).border(1.dp, capEdge, RoundedCornerShape(15.dp)).padding(3.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             for (label in listOf("全部", "运行中", "待确认", "失败", "已结束")) {
                 val n = scoped.count { matchesState(it.optString("status"), label) } + local.count { matchesState(localStatus(it), label) }
-                val active = filter == label
-                Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (active) capBlue else Color.Transparent)
-                    .clickable { filter = label; limit = 20 }.heightIn(min = 44.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, color = if (active) Color.White else capBrown, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Text(" $n", color = if (active) Color.White else capBrown, fontSize = 10.sp)
-                }
+                HouseChip("$label $n", filter == label) { filter = label; limit = 20 }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             for ((key, label) in mapOf("" to "全部类型", "photo-check" to "照片核对", "template-input" to "3D 素材", "garment-ai" to "衣物贴图")) {
-                CaptureButton(label, primary = type == key, small = true) { type = key; limit = 20 }
+                HouseChip(label, type == key) { type = key; limit = 20 }
             }
         }
         val waiting = local.filter { matchesState(localStatus(it), filter) }
@@ -141,8 +133,8 @@ fun TasksScreen(ui: Desk, page: String = "") {
             val status = job.optString("status")
             val thumbnail = item?.captureText("photo").orEmpty().takeIf { status != "cancelled" && job.optBoolean("currentThumbnail", true) }.orEmpty()
             val intent = when (status) { "needs_review" -> "去确认"; "failed" -> "查看问题"; "succeeded" -> "查看结果"; in processing -> "查看进度"; else -> "查看详情" }
-            CaptureCard(Modifier.clickable { selected = job.getString("id") }, padding = 8) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            CaptureCard(Modifier.clickable { selected = job.getString("id") }, padding = HouseStyle.gap) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     Box(Modifier.size(50.dp, 60.dp).background(Color(0xfffaefe2), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                         if (thumbnail.isNotBlank()) Picture(thumbnail, Modifier.fillMaxSize()) else Icon(Icons.Outlined.PhotoCamera, null, tint = capBrown)
                     }
@@ -159,7 +151,7 @@ fun TasksScreen(ui: Desk, page: String = "") {
                 }
             }
         }
-        if (filtered.size > limit) TextButton({ limit += 20 }) { Text("查看更多") }
+        if (filtered.size > limit) HouseButton("查看更多", compact = true) { limit += 20 }
         if (!loading && waiting.isEmpty() && filtered.isEmpty()) CaptureCard {
             Picture("/assets/ui/ui-state-empty-tasks-480x360.png", Modifier.fillMaxWidth().height(75.dp))
             CaptureLabel("这里没有对应的任务", Modifier.align(Alignment.CenterHorizontally))
@@ -186,17 +178,17 @@ private fun QueuedCapture(ui: Desk, task: JSONObject, refresh: () -> Unit) {
     if (cancel) AlertDialog(onDismissRequest = { cancel = false }, title = { Text("停止本机补交？") }, text = { Text("仍会保存草稿。已发出的请求可能已经执行，请联网后核对。") },
         confirmButton = { TextButton({ ui.remove(captureQueue, id); cancel = false }) { Text("停止补交") } }, dismissButton = { TextButton({ cancel = false }) { Text("返回") } })
     CaptureCard {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             CaptureLabel("${captureModes[task.getString("mode")]} · ${task.captureText("name").ifBlank { "待提交" }}")
             CaptureNote(problem.ifEmpty { "等待照片上传和资料同步，联网后自动提交。" })
             if (ui.readOnly) return@Column
             if (task.has("token")) {
                 Text("书架已有《${task.captureText("duplicateName")}》，请确认是否为另一册。")
-                Button({
+                HouseButton("确认登记为另一册", primary = true) {
                     val next = JSONObject(task.toString()).put("duplicate", task.getString("token"))
                     next.remove("token"); next.remove("error")
                     ui.save(captureQueue, next); ui.store.schedule(); refresh()
-                }) { Text("确认登记为另一册") }
+                }
             }
             Row {
                 if (!task.has("token")) TextButton({

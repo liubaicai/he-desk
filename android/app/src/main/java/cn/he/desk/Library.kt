@@ -158,16 +158,13 @@ fun LibraryScreen(ui: Desk, kind: String, initialPage: String = "home/") = key(k
 
 @Composable
 internal fun LibRow(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap),
         verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 @Composable
 internal fun LibPanel(content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, Color(0x35AC8359))) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
-    }
+    HouseCard(content = content)
 }
 
 @Composable
@@ -185,14 +182,14 @@ internal fun LibArt(art: String, title: String, detail: String) {
 @Composable
 internal fun LibChoice(values: List<String>, current: String, empty: String = "全部", choose: (String) -> Unit) {
     LibRow {
-        for (v in (listOf("") + values).distinct()) FilterChip(selected = v == current, onClick = { choose(v) }, label = { Text(v.ifEmpty { empty }) })
+        for (v in (listOf("") + values).distinct()) HouseChip(v.ifEmpty { empty }, v == current) { choose(v) }
     }
 }
 
 @Composable
 internal fun LibField(label: String, value: String, limit: Int = 160, lines: Int = 1, change: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= limit || it.length < value.length) change(it) }, Modifier.fillMaxWidth(),
-        label = { Text(label) }, singleLine = lines == 1, minLines = lines, shape = RoundedCornerShape(15.dp))
+        label = { Text(label) }, singleLine = lines == 1, minLines = lines, shape = HouseStyle.shapes.small)
 }
 
 @Composable
@@ -259,7 +256,7 @@ internal fun LibraryNav.Batch(pageRows: List<JSONObject>, finish: () -> Unit) {
             }
         }
         LibRow {
-            for (action in actions) OutlinedButton({ pending = action }, enabled = chosen.isNotEmpty()) { Text(action) }
+            for (action in actions) HouseButton(action, compact = true, enabled = chosen.isNotEmpty()) { pending = action }
         }
         for (row in pageRows) Row(verticalAlignment = Alignment.CenterVertically) {
             fun toggle() { selected = ArrayList(if (row.libId in selected) selected - row.libId else selected + row.libId) }

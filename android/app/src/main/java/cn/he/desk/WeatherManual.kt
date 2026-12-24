@@ -9,15 +9,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -32,46 +28,36 @@ private fun WeatherSummary(plan: Boolean, city: String, saved: JSONObject?, prio
         Picture("/assets/decorations/m18-cottage-original.webp", Modifier.align(Alignment.TopEnd).fillMaxWidth(.49f).height(148.dp))
         val sky = if (prior?.lib("rain") == "no") "partly" else "overcast"
         Picture("/assets/decorations/m18-sky-$sky-original.webp", Modifier.align(Alignment.TopCenter).offset(y = 14.dp).size(60.dp, 45.dp))
-        Column(Modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.padding(horizontal = HouseStyle.inset), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             WeatherCityBadge(city.ifEmpty { if (enabled) "设置城市" else "城市未设置" }, manual = true, enabled = enabled, click = edit)
             val info = if (prior != null) {
                 Row(Modifier.heightIn(min = 51.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(prior.getDouble("temp").degrees(), color = Color(0xff315164), fontWeight = FontWeight.Black, fontSize = 48.sp, lineHeight = 54.sp)
-                    Text("°C ", Modifier.align(Alignment.Top), color = Color(0xff315164), fontSize = 26.sp, fontWeight = FontWeight.Black)
-                    Text(rainfall[prior.lib("rain")] ?: "降雨待确认", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(prior.getDouble("temp").degrees(), color = weatherBlue, style = HouseStyle.type(48, true))
+                    Text("°C ", Modifier.align(Alignment.Top), color = weatherBlue, style = HouseStyle.type(26, true))
+                    Text(rainfall[prior.lib("rain")] ?: "降雨待确认", style = HouseStyle.type(20, true))
                 }
                 val stamp = prior.lib("recordedAt").ifBlank { prior.lib("updated") }
                 val updated = runCatching { weatherStamp(Instant.parse(stamp).toEpochMilli()) }.getOrDefault("时间未记录")
                 val source = if (plan) "未来计划假设" else "手动输入"
                 "$source · ${periods[prior.lib("period")] ?: "任意时段"} · $updated · 非实时预报"
             } else {
-                Text(if (plan) "待填计划条件" else "待填天气", Modifier.padding(top = 18.dp), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (plan) "待填计划条件" else "待填天气", Modifier.padding(top = 18.dp), style = HouseStyle.type(20, true))
                 if (saved == null) "可查逐时预报，也可手动输入。" else {
                     val date = saved.lib("date").ifBlank { saved.lib("updated") }
                     "历史／缓存条件 · $date · ${saved.lib("temp")}°C，不会用于新建议"
                 }
             }
             Text(info, Modifier.background(Color(0xdffff7ed), RoundedCornerShape(6.dp)).padding(3.dp),
-                fontSize = 11.sp, lineHeight = 17.sp, color = Color(0xff61636a))
+                style = HouseStyle.type(12), color = HouseStyle.muted)
         }
     }
 }
 
 @Composable
 private fun WeatherModes(plan: Boolean, switch: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(Modifier.fillMaxWidth().background(Color(0xfffff9ef), shape).border(1.dp, Color(0xffedd9c4), shape).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        listOf("今天的条件", "未来出行计划").forEachIndexed { i, label ->
-            val active = plan == (i == 1)
-            Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
-                .background(if (active) Color(0xffe0eef1) else Color.Transparent).clickable(enabled = !active, onClick = switch),
-                contentAlignment = Alignment.Center) {
-                Text(label, color = if (active) Color(0xff255775) else Color(0xff4f5e61),
-                    fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-            }
-        }
-    }
+    val labels = listOf("今天的条件", "未来出行计划")
+    val current = labels[if (plan) 1 else 0]
+    HouseTabs(labels, current) { if (it != current) switch() }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -81,17 +67,17 @@ private fun WeatherCityFields(ui: Desk, draft: String, update: (String) -> Unit,
     val known = (listOf(ui.home().lib("city")) + ui.rows("weather").filter { it.liveRecord }.map { it.lib("city") })
         .filter { it.isNotBlank() }.distinct().take(3)
     LibField("城市", draft, 40, change = update)
-    if (known.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        known.forEach { city -> WeatherButton(city) { update(city) } }
+    if (known.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        known.forEach { city -> HouseChip(city, draft == city) { update(city) } }
     }
-    Text((if (showCities) "▾ " else "▸ ") + "选一个支持预报的城市", Modifier.fillMaxWidth().clickable { showCities = !showCities }.padding(vertical = 9.dp), fontSize = 14.sp)
-    if (showCities) FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        weatherCities.forEach { city -> WeatherButton(city) { update(city) } }
+    Text((if (showCities) "▾ " else "▸ ") + "选一个支持预报的城市", Modifier.fillMaxWidth().clickable { showCities = !showCities }.padding(vertical = 9.dp), style = HouseStyle.type(14))
+    if (showCities) FlowRow(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        weatherCities.forEach { city -> HouseChip(city, draft == city) { update(city) } }
     }
-    Text("不使用定位，只有点击查看预报才查询选定城市。", fontSize = 12.sp, lineHeight = 17.sp, color = weatherBrown)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        WeatherButton("撤销城市修改", click = cancel)
-        WeatherButton("使用这个城市", click = applyCity)
+    Text("不使用定位，只有点击查看预报才查询选定城市。", style = HouseStyle.type(12), color = weatherBrown)
+    HouseActionRow {
+        WeatherButton("撤销城市修改", actionCell(), click = cancel)
+        WeatherButton("使用这个城市", actionCell(), primary = true, click = applyCity)
     }
 }
 
@@ -173,11 +159,11 @@ internal fun WeatherManual(ui: Desk, plan: Boolean, scroll: ScrollState) {
     }
     BackHandler(enabled && changed) { pending = "back" }
     if (pending.isNotEmpty()) AlertDialog(onDismissRequest = { pending = "" }, title = { Text("天气条件还没保存") },
-        text = { Text("切换后会丢失本次输入。确定切换？") }, dismissButton = { TextButton({ pending = "" }) { Text("继续填写") } },
-        confirmButton = { TextButton({ val next = pending; pending = ""; leave(next) }) { Text("确定切换") } })
+        text = { Text("切换后会丢失本次输入。确定切换？") }, dismissButton = { HouseButton("继续填写", compact = true) { pending = "" } },
+        confirmButton = { HouseButton("确定切换", primary = true, compact = true) { val next = pending; pending = ""; leave(next) } })
     if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("天气说明") },
         text = { Text("首页和天气详情自动查询当前城市的逐时预报，只使用城市地名或粗略中心坐标和日期，不读取定位。管理员切换城市可更新家庭默认城市。手填天气和出行计划单独保存，过期预报只供查看。") },
-        confirmButton = { TextButton({ help = false }) { Text("关闭") } })
+        confirmButton = { HouseButton("关闭", compact = true) { help = false } })
     fun save() {
         focus.clearFocus()
         val value = temp.toDoubleOrNull()
@@ -214,7 +200,7 @@ internal fun WeatherManual(ui: Desk, plan: Boolean, scroll: ScrollState) {
         } else jump = "advice"
     }
     WeatherSummary(plan, draft.trim(), saved, prior, enabled, ::editCity)
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         WeatherModes(plan, ::switch)
         OutingForecast(ui, draft.trim(), date, period, ::editCity) { h ->
             temp = h.temp.degrees()
@@ -238,49 +224,43 @@ internal fun WeatherManual(ui: Desk, plan: Boolean, scroll: ScrollState) {
             jump = ""
         }
     }
-    val shape = RoundedCornerShape(13.dp)
-    Column(Modifier.fillMaxWidth().onGloballyPositioned { cityY = it.positionInParent().y.toInt() }
-        .background(Color(0xfffff8ef), shape).border(1.dp, Color(0xfff3e4d3), shape).padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text("📍 城市设置", Modifier.fillMaxWidth().clickable(enabled = enabled) { location = !location }.padding(vertical = 10.dp), fontWeight = FontWeight.Bold)
+    HouseCard(Modifier.onGloballyPositioned { cityY = it.positionInParent().y.toInt() }, padding = HouseStyle.gap) {
+        Text("📍 城市设置", Modifier.fillMaxWidth().clickable(enabled = enabled) { location = !location }.padding(vertical = HouseStyle.gap), style = HouseStyle.type(16, true))
         if (location && enabled) WeatherCityFields(ui, draft, ::changeCity, ::cancelCity) {
             if (draft.isBlank()) ui.message("请填写城市名称。") else useCity()
         }
     }
-    Column(Modifier.fillMaxWidth().onGloballyPositioned { manualY = it.positionInParent().y.toInt() }
-        .background(Color(0xffeaf0f4), shape).border(1.dp, Color(0xffe3eaf0), shape).padding(horizontal = 12.dp, vertical = 7.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { manual = !manual },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    HouseCard(Modifier.onGloballyPositioned { manualY = it.positionInParent().y.toInt() }, color = HouseStyle.tint, padding = HouseStyle.gap) {
+        Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.compact).clickable { manual = !manual },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             WeatherArt(0, true)
-            Text("手动填写温度与降雨", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("手动填写温度与降雨", Modifier.weight(1f), style = HouseStyle.type(15, true))
             Text(if (manual) "⌃" else "⌄")
         }
-        if (manual) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (manual) Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("温度（°C）", fontSize = 13.sp)
+                Text("温度（°C）", style = HouseStyle.type(13))
                 OutlinedTextField(temp, { temp = it.take(8); status = "" }, Modifier.fillMaxWidth(), enabled = enabled,
-                    shape = RoundedCornerShape(11.dp), singleLine = true)
+                    shape = RoundedCornerShape(HouseStyle.control), singleLine = true)
             }
             Column(Modifier.weight(1f)) {
-                Text("降雨", fontSize = 13.sp)
+                Text("降雨", style = HouseStyle.type(13))
                 WeatherPicker(rain, rainfall, enabled) { rain = it }
             }
         }
     }
-    Text("ⓘ 改日期、城市或时段后，请重新填写天气。", Modifier.padding(horizontal = 12.dp), fontSize = 11.sp, lineHeight = 16.sp, color = Color(0xff606971))
-    if (status.isNotBlank()) Text(status, Modifier.padding(horizontal = 12.dp), color = Color(0xff873e2f), fontSize = 12.sp, lineHeight = 17.sp)
-    if (enabled) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(28.dp))
-        .background(Brush.linearGradient(listOf(Color(0xff5696aa), Color(0xff2a5b75)))).clickable(onClick = ::save),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+    Text("ⓘ 改日期、城市或时段后，请重新填写天气。", Modifier.padding(horizontal = HouseStyle.inset), style = HouseStyle.type(12), color = HouseStyle.muted)
+    if (status.isNotBlank()) Text(status, Modifier.padding(horizontal = HouseStyle.inset), color = HouseStyle.danger, style = HouseStyle.type(12))
+    if (enabled) HouseAction(Modifier.fillMaxWidth(), primary = true, onClick = ::save) {
         WeatherArt(1, true)
-        Text("生成穿搭建议", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = Color.White)
-    } else Text("仅可查看。家庭编辑成员可以生成建议。", fontSize = 13.sp)
+        Text("生成穿搭建议")
+    } else Text("仅可查看。家庭编辑成员可以生成建议。", style = HouseStyle.type(13))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         val caption = when { plan -> "计划条件"; prior != null -> "今天条件"; saved != null -> "缓存条件"; else -> "手动天气" }
-        Text("$caption · ", fontSize = 11.sp, color = weatherBrown)
-        Text(if (plan) "查看今天" else "查看出行计划", Modifier.clickable(onClick = ::switch), color = weatherBlue, fontSize = 11.sp)
-        Text(" · ", fontSize = 11.sp)
-        Text("天气说明", Modifier.clickable { help = true }, color = weatherBlue, fontSize = 11.sp)
+        Text("$caption · ", style = HouseStyle.type(12), color = weatherBrown)
+        Text(if (plan) "查看今天" else "查看出行计划", Modifier.clickable(onClick = ::switch), color = weatherBlue, style = HouseStyle.type(12))
+        Text(" · ", style = HouseStyle.type(12))
+        Text("天气说明", Modifier.clickable { help = true }, color = weatherBlue, style = HouseStyle.type(12))
     }
     if (prior != null) Box(Modifier.onGloballyPositioned { adviceY = it.positionInParent().y.toInt() }) { ManualAdvice(ui, prior, changed) }
 }
@@ -289,20 +269,20 @@ internal fun WeatherManual(ui: Desk, plan: Boolean, scroll: ScrollState) {
 internal fun WeatherSaveActions(ui: Desk, manual: JSONObject, pieces: List<JSONObject>) {
     var action by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("${manual.lib("city")} ${manual.lib("activity")}") }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        WeatherButton("收藏为搭配", primary = true) { action = "outfits" }
-        if (manual.libId == "home") WeatherButton("记下实际穿着") { action = "wear" }
+    HouseActionRow {
+        WeatherButton("收藏为搭配", actionCell(), primary = true) { action = "outfits" }
+        if (manual.libId == "home") WeatherButton("记下实际穿着", actionCell()) { action = "wear" }
     }
     if (action.isEmpty()) return
     val outfit = action == "outfits"
     AlertDialog(onDismissRequest = { action = "" }, title = { Text(if (outfit) "收藏为搭配" else "记下实际穿着") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 Text(pieces.joinToString("、") { it.libName })
                 LibField(if (outfit) "搭配名称" else "穿着标题", name, 80) { name = it }
             }
-        }, dismissButton = { TextButton({ action = "" }) { Text("取消") } }, confirmButton = {
-            Button({
+        }, dismissButton = { HouseButton("取消", compact = true) { action = "" } }, confirmButton = {
+            HouseButton("确认保存", primary = true, compact = true, enabled = name.isNotBlank()) {
                 val row = JSONObject().put("name", name.trim()).put("childId", ui.childId).put("scene", manual.lib("activity"))
                     .put("garmentIds", JSONArray(pieces.map { it.libId })).put("items", JSONArray(pieces.map { item ->
                         JSONObject().put("id", item.libId).put("name", item.libName).put("category", item.lib("category")).put("photo", item.lib("photo"))
@@ -314,6 +294,6 @@ internal fun WeatherSaveActions(ui: Desk, manual: JSONObject, pieces: List<JSONO
                 val before = ui.rows(action)
                 ui.save(action, row)
                 if (before !== ui.rows(action)) { action = ""; ui.message("已保存") }
-            }, enabled = name.isNotBlank()) { Text("确认保存") }
+            }
         })
 }

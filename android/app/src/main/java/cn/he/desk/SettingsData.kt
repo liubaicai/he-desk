@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -90,9 +89,9 @@ private data class ExportOptions(val format: String,val assets: String,val start
 }
 
 @Composable private fun DataBanner(title: String, hint: String, artwork: String, color: Color) {
-    Row(Modifier.fillMaxWidth().background(color,RoundedCornerShape(12.dp)).padding(8.dp),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Row(Modifier.fillMaxWidth().background(color,RoundedCornerShape(HouseStyle.control)).padding(HouseStyle.gap),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         PrefIcon(if(artwork == "shelf") "download" else "database", 26.dp)
-        Column(Modifier.weight(1f)) { Text(title,fontWeight = FontWeight.Bold,fontSize = 18.sp); PrefSmall(hint) }
+        Column(Modifier.weight(1f)) { Text(title, style = HouseStyle.type(18, true)); PrefSmall(hint) }
         PrefArt("m45-export-$artwork-original",Modifier.size(78.dp,42.dp))
     }
 }
@@ -126,9 +125,9 @@ private data class ExportOptions(val format: String,val assets: String,val start
     PrefPage(ui,"数据导出与备份") {
         PrefCard {
             DataBanner("导出家庭数据","将小屋记录保存为本地文件","shelf",prefIce)
-            Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 Text("导出格式",Modifier.weight(1f)); listOf("json","csv").forEach { typ ->
-                    FilterChip(format == typ, { format = typ; assets = "none" },{ Text(typ.uppercase()) },Modifier.weight(1f))
+                    HouseChip(typ.uppercase(), format == typ, Modifier.weight(1f)) { format = typ; assets = "none" }
                 }
             }
             if(format == "json") PrefSelect("附加内容",mapOf("none" to "不附加","list" to "照片清单","media" to "照片包（ZIP）"),assets) { assets = it }
@@ -153,7 +152,7 @@ private data class ExportOptions(val format: String,val assets: String,val start
         }
         PrefCard {
             DataBanner("最近导出","下载仅向当前小屋管理员提供","recent",Color(0xfffae8d5))
-            Text(recent.ifBlank { "本页还没有导出。服务器不保留报告文件，也不生成共享链接。" },fontSize = 14.sp)
+            Text(recent.ifBlank { "本页还没有导出。服务器不保留报告文件，也不生成共享链接。" }, style = HouseStyle.type(14))
         }
         PrefCard {
             DataBanner("最近备份与恢复","自动备份尚未配置","restore",prefPeach)
@@ -204,17 +203,17 @@ private fun localPhotos(ui: Desk): List<JSONObject> {
         if(!busy) { manage = !manage; chosen = emptySet(); current = "照片" }
     }
     PrefPage(ui,"照片与模型") {
-        Row(Modifier.fillMaxWidth().background(Color(0xfff9e7d3),RoundedCornerShape(15.dp)),verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().houseCard(Color(0xfff9e7d3)),verticalAlignment = Alignment.CenterVertically) {
             PrefArt("m46-hero-whale-original",Modifier.size(74.dp,67.dp))
-            Column(Modifier.weight(1f)) { Text("本小屋的珍贵资料",fontWeight = FontWeight.Bold); PrefSmall("${photos.size} 张照片 / ${garments.size + 1} 个模型") }
+            Column(Modifier.weight(1f)) { Text("本小屋的珍贵资料", style = HouseStyle.type(16, true)); PrefSmall("${photos.size} 张照片 / ${garments.size + 1} 个模型") }
             PrefArt("m46-hero-cottage-original",Modifier.size(53.dp,60.dp))
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            for(label in listOf("全部","照片","宝宝模型","衣物模型")) FilterChip(current == label,{ current = label },{ Text(label) })
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            for(label in listOf("全部","照片","宝宝模型","衣物模型")) HouseChip(label, current == label) { current = label }
         }
-        if(error.isNotBlank()) Text(error,color = MaterialTheme.colorScheme.error)
+        if(error.isNotBlank()) Text(error,color = HouseStyle.danger)
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if(current == "全部" || current == "照片") PrefCard(9.dp) {
+        if(current == "全部" || current == "照片") PrefCard(HouseStyle.gap) {
             PrefHeading("照片 · ${photos.size} 张","photo")
             PrefSmall(if(connected) "原图与预览分开保存。旧录入只有缩略图，不会被当作原图。" else "本机显示关联的照片。可在原记录中更换照片，连接服务后可管理家庭原图。")
             if(manage) {
@@ -222,7 +221,7 @@ private fun localPhotos(ui: Desk): List<JSONObject> {
                 if(ui.store.pending() != 0) PrefLink("请先同步本机变更","database") { ui.go("sync") }
             }
             photos.take(limit).chunked(2).forEach { cells ->
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     for(photo in cells) {
                         val id = photo.lib("id")
                         val owners = photo.optJSONArray("owners").records()
@@ -231,7 +230,8 @@ private fun localPhotos(ui: Desk): List<JSONObject> {
                         val display = ref?.lib("name").orEmpty().ifEmpty { if(ref == null) "未关联照片" else "关联记录" }
                         val fields = ref?.optJSONArray("fields")?.toString().orEmpty()
                         val label = when { kind == "books" -> "封面原图"; "back" in fields -> "背面原图"; "label" in fields -> "标签原图"; kind == "garments" -> "正面原图"; else -> "照片" }
-                        Row(Modifier.weight(1f).background(if(id in chosen) prefIce else prefPaper,RoundedCornerShape(9.dp)).border(1.dp,prefLine,RoundedCornerShape(9.dp))
+                        val shape = RoundedCornerShape(HouseStyle.small)
+                        Row(Modifier.weight(1f).background(if(id in chosen) prefIce else prefPaper,shape).border(1.dp,prefLine,shape)
                             .clickable {
                                 if(manage) {
                                     if(id in chosen) chosen = chosen - id else if(chosen.size < 12) chosen = chosen + id else ui.message("每批最多选择 12 张")
@@ -239,8 +239,8 @@ private fun localPhotos(ui: Desk): List<JSONObject> {
                             }.padding(5.dp),verticalAlignment = Alignment.CenterVertically) {
                             Picture(photo.lib("preview"),Modifier.weight(1f).height(77.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(label,fontSize = 12.sp,fontWeight = FontWeight.Bold)
-                                Text(display,maxLines = 2,fontSize = 12.sp,lineHeight = 15.sp)
+                                Text(label, style = HouseStyle.type(12, true))
+                                Text(display,maxLines = 2, style = HouseStyle.type(12))
                                 PrefSmall(if(id in chosen) "✓ 已选择" else if(ref == null) "未关联" else "已关联")
                             }
                         }
@@ -248,8 +248,8 @@ private fun localPhotos(ui: Desk): List<JSONObject> {
                     if(cells.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            if(photos.size > limit) TextButton({ limit += 24 }) { Text("加载更多") }
-            TextButton({ revision++ },enabled = !busy) { Text("刷新照片") }
+            if(photos.size > limit) HouseButton("加载更多", compact = true) { limit += 24 }
+            HouseButton("刷新照片", compact = true, enabled = !busy) { revision++ }
         }
         if(current == "全部" || current == "宝宝模型") PrefCard {
             PrefHeading("宝宝模型","identity"); PrefSmall("通用宝宝底模 · atelier-v3 · 内置资源，不参与照片清理。")

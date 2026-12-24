@@ -10,15 +10,16 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.content.FileProvider
@@ -61,7 +62,7 @@ import androidx.lifecycle.compose.currentStateAsState
         AlertDialog(onDismissRequest = ::decline,
             title = { Text("允许小鲸成长屋安装更新？") },
             text = { Text("系统需要开启“允许来自此来源的应用”。授权返回后会再次校验安装包，并由系统询问是否安装。") },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { HouseButton("去授权", primary = true, compact = true) {
                 model.consumeInstall()
                 try {
                     permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -69,8 +70,8 @@ import androidx.lifecycle.compose.currentStateAsState
                 } catch (_: Exception) {
                     model.stopped("无法打开授权页，请在系统设置中允许小鲸成长屋安装未知应用。")
                 }
-            }) { Text("去授权") } },
-            dismissButton = { TextButton(onClick = ::decline) { Text("稍后") } })
+            } },
+            dismissButton = { HouseButton("稍后", compact = true, onClick = ::decline) })
         return
     }
     LaunchedEffect(apk) {
@@ -94,13 +95,10 @@ import androidx.lifecycle.compose.currentStateAsState
         PrefHeading("应用更新", "download")
         Text("当前版本 ${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}")
         PrefSmall("GitHub Releases · ${BuildConfig.UPDATE_REPOSITORY}")
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("自动检查并下载新版", Modifier.weight(1f))
-            Switch(checked = model.automatic, onCheckedChange = model::changeAutomatic)
-        }
+        PrefToggle("自动检查并下载新版", model.automatic, model::changeAutomatic)
         PrefSmall("开启后，进入前台时每 6 小时最多自动检查一次。手动和自动检查发现新版都会立即下载，安装时需在系统中确认。")
         if (model.status.isNotBlank()) Text(model.status)
-        if (model.error.isNotBlank()) Text(model.error, color = MaterialTheme.colorScheme.error)
+        if (model.error.isNotBlank()) Text(model.error, color = HouseStyle.danger)
         if (model.checking) LinearProgressIndicator(Modifier.fillMaxWidth())
         model.progress?.let { percent ->
             LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
@@ -108,18 +106,16 @@ import androidx.lifecycle.compose.currentStateAsState
         }
         model.release?.let { target ->
             PrefSmall("${target.filename} · ${Formatter.formatFileSize(context, target.size)}")
-            if (!model.busy) Button(onClick = { if (model.ready) model.prepareInstall() else model.download() }) {
-                Text(if (model.ready) "继续安装" else "重新下载并安装")
+            if (!model.busy) PrefButton(if (model.ready) "继续安装" else "重新下载并安装") {
+                if (model.ready) model.prepareInstall() else model.download()
             }
         }
-        OutlinedButton(enabled = !model.busy, onClick = { model.checkVersion() }) { Text("检查应用更新") }
-        HorizontalDivider()
+        HouseButton("检查应用更新", Modifier.fillMaxWidth(), enabled = !model.busy) { model.checkVersion() }
+        HorizontalDivider(color = prefLine)
         PrefSmall(if (model.configured) "已配置只读令牌，保存在本机加密存储。" else "公开仓库无需令牌。私有仓库可配置只读访问。")
-        Row {
-            TextButton(enabled = !model.busy, onClick = { tokenDialog = true }) {
-                Text(if (model.configured) "更换令牌" else "配置只读令牌")
-            }
-            if (model.configured) TextButton(enabled = !model.busy, onClick = { model.saveToken(null) }) { Text("移除令牌") }
+        HouseActionRow {
+            HouseButton(if (model.configured) "更换令牌" else "配置只读令牌", actionCell(), compact = true, enabled = !model.busy) { tokenDialog = true }
+            if (model.configured) HouseButton("移除令牌", actionCell(), compact = true, enabled = !model.busy) { model.saveToken(null) }
         }
     }
     if (tokenDialog) {
@@ -129,19 +125,19 @@ import androidx.lifecycle.compose.currentStateAsState
         AlertDialog(onDismissRequest = { tokenDialog = false }, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
             title = { Text("GitHub 只读令牌") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     Text("请创建仅限 ${BuildConfig.UPDATE_REPOSITORY} 的细粒度令牌，Contents 选择 Read-only。令牌仅发往该仓库的 GitHub API，不参与家庭同步或备份。")
                     OutlinedTextField(value = token, onValueChange = { token = it.trim() }, label = { Text("github_pat_…") },
-                        singleLine = true, isError = token.isNotEmpty() && !valid,
+                        shape = RoundedCornerShape(HouseStyle.control), singleLine = true, isError = token.isNotEmpty() && !valid,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         visualTransformation = PasswordVisualTransformation())
                 }
             },
-            confirmButton = { TextButton(enabled = valid && !model.busy, onClick = {
+            confirmButton = { HouseButton("保存并检查", primary = true, compact = true, enabled = valid && !model.busy) {
                 model.saveToken(token)
                 token = ""
                 tokenDialog = false
-            }) { Text("保存并检查") } },
-            dismissButton = { TextButton(onClick = { tokenDialog = false }) { Text("取消") } })
+            } },
+            dismissButton = { HouseButton("取消", compact = true) { tokenDialog = false } })
     }
 }

@@ -34,7 +34,7 @@ internal fun refundBudgets(order: JSONObject, editing: JSONObject?): List<Refund
     }
 }
 
-private val refundColor = Color(0xffa74d40)
+private val refundColor = HouseStyle.danger
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -66,7 +66,7 @@ internal fun PurchaseDetail(ui: Desk, order: JSONObject, focus: String, inventor
             GrowthPhoto(cover,Modifier.fillMaxWidth(.27f).height(82.dp).rotate(-6f).then(if (cover.startsWith("/assets/icons/"))
                 Modifier.background(Color(0xfffaeee0),RoundedCornerShape(8.dp)).padding(19.dp) else Modifier))
             Column(Modifier.weight(1f).padding(end = 32.dp),verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                SpendText(order.gText("name"),19,Color(0xff422c21),true)
+                SpendText(order.gText("name"),20,spendInk,true)
                 if (book.gText("format") == "set" && book.gText("setCount").isNotEmpty()) SpendText("${book.gText("setCount")} 册",13,spendTeal,true)
                 SpendText("购买日期：${order.gText("date").costDate()}",13,spendTan)
                 if (order.gText("channel").isNotEmpty()) SpendText("渠道：${order.gText("channel")}",12,spendTan)
@@ -95,7 +95,7 @@ internal fun PurchaseDetail(ui: Desk, order: JSONObject, focus: String, inventor
             item == null -> " · 已移出库存"; !item.liveRecord -> " · 已归档"; else -> " ›"
         }
         SpendCard {
-            Row(Modifier.fillMaxWidth().heightIn(min = 35.dp),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.compact),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 SpendText("关联物品",12,spendTan,true)
                 SpendText((if (lines.size > 1) "${index+1}. " else "") + label,14,spendTeal,true,
                     Modifier.weight(1f).clickable(item != null) { ui.go("$kind/detail/${line.gId}") }.padding(vertical = 5.dp))
@@ -108,7 +108,7 @@ internal fun PurchaseDetail(ui: Desk, order: JSONObject, focus: String, inventor
     }
     SpendCard {
         PurchaseHeading("退款历史",Icons.Outlined.History)
-        if (history.isEmpty()) SpendText("还没有退款。",14,spendTan,modifier = Modifier.fillMaxWidth().padding(12.dp),center = true)
+        if (history.isEmpty()) SpendText("还没有退款。",14,spendTan,modifier = Modifier.fillMaxWidth().padding(HouseStyle.inset),center = true)
         history.sortedByDescending { it.gText("date") }.forEach { r ->
             val id = r.gText("key")
             val line = lines.find { it.lineKey == r.gText("lineId") }
@@ -116,8 +116,8 @@ internal fun PurchaseDetail(ui: Desk, order: JSONObject, focus: String, inventor
             val note = listOf(line.gText("name"),r.gText("reason")).filter { it.isNotBlank() }.joinToString(" · ")
             val label = when { problem != null -> "历史退款"; r.cents == paid -> "全额退款"; else -> "部分退款" }
             val focusRow = remember { BringIntoViewRequester() }
-            Column(Modifier.fillMaxWidth().bringIntoViewRequester(focusRow).background(if (active) Color(0xfffce6c9) else Color(0xfffdf1e9),RoundedCornerShape(10.dp)).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.fillMaxWidth().bringIntoViewRequester(focusRow).background(if (active) Color(0xfffce6c9) else Color(0xfffdf1e9),RoundedCornerShape(HouseStyle.small)).padding(HouseStyle.gap),
+                verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 SpendText("${r.gText("date").costDate()} · $label  ${r.cents?.cash() ?: "待核对"}",14,refundColor,true)
                 if (note.isNotBlank()) SpendText(note,12,spendTan)
                 if (id.matches(Regex("[a-zA-Z0-9_-]{1,64}"))) Row(Modifier.align(Alignment.End),horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -129,7 +129,7 @@ internal fun PurchaseDetail(ui: Desk, order: JSONObject, focus: String, inventor
         }
         if (problem != null) SpendText("退款有待核对，修正前不计入汇总。$problem",13,refundColor)
     }
-    if (remaining > 0 && history.size < 100) SpendButton("＋ 添加退款   剩余可退 ${remaining.cash()}",Modifier.fillMaxWidth(),true,16,47) { open() }
+    if (remaining > 0 && history.size < 100) HouseButton("＋ 添加退款   剩余可退 ${remaining.cash()}",Modifier.fillMaxWidth(),true) { open() }
     else SpendText(when {
         problem != null -> "请先核对历史退款，再添加退款。"
         gift -> "礼物不计入支出，不能退款。"
@@ -149,7 +149,7 @@ internal fun PurchaseDetail(ui: Desk, order: JSONObject, focus: String, inventor
         LaunchedEffect(Unit) { scroll.bringIntoView() }
     }
     PurchaseFold("更多操作",Icons.Outlined.Tune,true) {
-        SpendButton("删除购买",height = 40) { deleting = order }
+        HouseButton("删除购买",compact = true) { deleting = order }
         SpendText("从统计中移除这笔购买及其所有退款，保留关联的库存与阅读记录。",13,spendTan)
     }
     SpendText(if (order.optBoolean("demo")) "演示数据" else "仅记录退款，不会向商家发起退款",12,spendTan,modifier = Modifier.fillMaxWidth(),center = true)
@@ -198,7 +198,7 @@ private fun RefundEditor(ui: Desk, order: JSONObject, refundKey: String, selecte
     SpendButton("退回剩余 ${max.cash()}",enabled = max > 0) { amount = max.priceInput() }
     SpendDate("实际退款日期",date,false) { date = it }
     SpendField("退款原因",reason,"例如：退回一本书（可留空）",200) { reason = it }
-    SpendButton("保存退款",Modifier.fillMaxWidth(),true,16,44) {
+    HouseButton("保存退款",Modifier.fillMaxWidth(),true) {
         val value = parseYuan(amount)
         when {
             order.optLong("_rev") != revision -> ui.message("订单已更新，请返回核对后再操作。")

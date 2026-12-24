@@ -3,6 +3,12 @@ package cn.he.desk
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -12,7 +18,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -82,12 +89,15 @@ private val papers = listOf(0xFFB4DADA, 0xFFFDCCB8, 0xFFF5DB97, 0xFFBFDAB1, 0xFF
     }
 }
 
-@Composable private fun LibraryNav.WishButton(b: JSONObject, local: Boolean, modifier: Modifier) {
+@Composable private fun LibraryNav.WishButton(b: JSONObject, local: Boolean, modifier: Modifier, compact: Boolean = false, showIcon: Boolean = false) {
     val wished = rows("wishlist").any { local && it.lib("editionId") == b.libId } || kidsWished(b, rows("wishlist"))
-    if (wished) BookButton("已加入想读", modifier) { open("wish") }
-    else if (writable) BookButton("♡ 加入想读", modifier, true, compact=true) {
-        if (local) addWish(b) else addWish(b.libCopy().put("notes", listOf(b.kidsSource, b.lib("ageLabel"), b.lib("tip"))
+    if (!wished && !writable) return
+    HouseAction(modifier, primary = !wished, compact = compact, onClick = {
+        if (wished) open("wish") else if (local) addWish(b) else addWish(b.libCopy().put("notes", listOf(b.kidsSource, b.lib("ageLabel"), b.lib("tip"))
             .filter(String::isNotBlank).joinToString(" · ").take(600)), false)
+    }) {
+        if (showIcon) Icon(if (wished) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, null, Modifier.size(18.dp))
+        Text(if (wished) "已加入想读" else "加入想读", textAlign = TextAlign.Center)
     }
 }
 
@@ -109,9 +119,15 @@ private val papers = listOf(0xFFB4DADA, 0xFFFDCCB8, 0xFFF5DB97, 0xFFBFDAB1, 0xFF
         if (b.lib("award").isNotBlank()) BookText(b.lib("award"), 14, true, bookBlue)
         if (b.lib("publisher").isNotBlank()) BookText(b.lib("publisher"))
         if (b.shelfIsbn.isNotEmpty()) BookText("ISBN ${b.shelfIsbn}") else BookText("未核实简体出版版本，购书前请对照书名和作者。", 12, color=bookMuted)
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            BookButton("买前查重", Modifier.weight(1f)) { open("check", b.shelfIsbn.ifBlank { b.libName }) }
-            WishButton(b, false, Modifier.weight(1f))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val showIcons = (maxWidth - HouseStyle.gap) / 2 >= 48.dp + 75.dp * LocalDensity.current.fontScale
+            HouseActionRow {
+                HouseAction(actionCell(), onClick = { open("check", b.shelfIsbn.ifBlank { b.libName }) }) {
+                    if (showIcons) Icon(Icons.Rounded.Search, null, Modifier.size(18.dp))
+                    Text("买前查重", textAlign = TextAlign.Center)
+                }
+                WishButton(b, false, actionCell(), showIcon = showIcons)
+            }
         }
     }
     val prompt = when (b.lib("tag")) {
@@ -164,9 +180,9 @@ private val papers = listOf(0xFFB4DADA, 0xFFFDCCB8, 0xFFF5DB97, 0xFFBFDAB1, 0xFF
         hidden = next
         ui.prefs.edit().putStringSet(pref, next).apply()
     }
-    var query by rememberSaveable { mutableStateOf("") }
+    val query = filters.text
     var category by rememberSaveable { mutableStateOf("") }
-    val args = filters.copy(text=query.trim(), collection=category)
+    val args = filters.copy(collection=category)
     val local = rows("editions")
     val owned = rows()
     val wishes = rows("wishlist")
@@ -183,17 +199,17 @@ private val papers = listOf(0xFFB4DADA, 0xFFFDCCB8, 0xFFF5DB97, 0xFFBFDAB1, 0xFF
         val entries = index ?: return@LaunchedEffect
         results = withContext(Dispatchers.Default) { rankKids(entries, owned, wishes, liked, hidden, args, day) }
     }
-    BookSearch("书名、作者、主题或 ISBN", query, { query = it })
     val groups = remember(books) {
         linkedMapOf("" to "为你选", "cn" to "简体精选", "moe" to "分龄书单", "nlpi" to "圆梦绘本").apply {
             if (books?.any { it.lib("award").isNotBlank() } == true) put("award", "获奖绘本")
             put("gap", "补充主题")
         }
     }
-    LibRow {
+    val strip = rememberScrollState()
+    LaunchedEffect(category) { if (category.isEmpty()) strip.scrollTo(0) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(strip).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         for ((code, label) in groups) {
-            val selected = category == code
-            BookButton(label, Modifier.semantics { this.selected = selected }, primary=selected, compact=true) { category = code }
+            HouseChip(label, category == code) { category = code }
         }
     }
     val matches = results
@@ -202,20 +218,34 @@ private val papers = listOf(0xFFB4DADA, 0xFFFDCCB8, 0xFFF5DB97, 0xFFBFDAB1, 0xFF
         var pageIndex by rememberSaveable(args) { mutableIntStateOf(0) }
         val last = matches.lastIndex.coerceAtLeast(0) / 6
         val current = pageIndex.coerceIn(0, last)
-        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
             val count = if (current == 0) "${matches.size} 条 · 离线可查" else "第 ${current + 1} / ${last + 1} 组"
-            BookText(count, 13, true, bookBlue, Modifier.weight(1f))
-            BookButton("重置", compact=true) { query=""; category=""; reset() }
+            BookText(count, 13, color=bookMuted, modifier=Modifier.weight(1f))
+            if (args != KidsFilter()) TextButton(onClick = { category=""; reset() }, contentPadding=PaddingValues(horizontal=6.dp)) {
+                Text("重置", style=HouseStyle.typography.labelMedium)
+            }
             if (last > 0) {
-                if (current > 0) BookButton("上一组", compact=true) { pageIndex = current - 1 }
-                BookButton(if (current == last) "回到首组" else "换一组", compact=true) { pageIndex = (current + 1) % (last + 1) }
+                val iconOnly = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 340 * LocalDensity.current.fontScale
+                if (current > 0) TextButton(onClick={ pageIndex = current - 1 }, contentPadding=PaddingValues(horizontal=6.dp)) {
+                    if (iconOnly) Icon(Icons.Rounded.ChevronLeft, "上一组", Modifier.size(22.dp))
+                    else Text("上一组", style=HouseStyle.typography.labelMedium)
+                }
+                TextButton(onClick={ pageIndex = (current + 1) % (last + 1) }, contentPadding=PaddingValues(horizontal=6.dp)) {
+                    val label = if (current == last) "回到首组" else "换一组"
+                    if (iconOnly && current > 0) Icon(if (current == last) Icons.Rounded.Refresh else Icons.Rounded.ChevronRight, label, Modifier.size(22.dp))
+                    else {
+                        Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(label, style=HouseStyle.typography.labelMedium)
+                    }
+                }
             }
         }
         if (filters.cents != null) BookText("已剔除已知超预算的版本。价格待核实的书仍会显示。", 12, color=bookMuted)
         if (matches.isEmpty()) BookCard {
             BookText(if (books.isNullOrEmpty()) "本机书库暂不可用，请到书库检查更新。" else "没有符合条件的新书，试试放宽月龄或主题。", 15, true)
             BookActions {
-                BookButton("查看全部新书") { query=""; category=""; reset() }
+                BookButton("查看全部新书") { category=""; reset() }
                 if (query.isNotBlank()) BookButton("查家中藏书") { open("check", query.trim()) }
             }
         }
@@ -235,13 +265,13 @@ private val papers = listOf(0xFFB4DADA, 0xFFFDCCB8, 0xFFF5DB97, 0xFFBFDAB1, 0xFF
                         if (entry.local || filters.cents != null) BookText(b.priceText, 12, color=bookMuted)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp), verticalAlignment=Alignment.CenterVertically) {
-                    if (writable) BookButton("不感兴趣", compact=true) {
+                HouseActionRow {
+                    if (writable) BookButton("不感兴趣", actionCell(1.1f), compact=true) {
                         if (entry.local) save("editions", b.libCopy().put("exclude", true), false)
                         else setHidden(hidden + entry.key)
                     }
-                    BookButton("详情", Modifier.weight(1f), compact=true) { detail() }
-                    WishButton(b, entry.local, Modifier.weight(1.4f))
+                    BookButton("详情", actionCell(.8f), compact=true) { detail() }
+                    WishButton(b, entry.local, actionCell(1.4f), compact=true)
                 }
             }
         }
@@ -253,10 +283,12 @@ private val papers = listOf(0xFFB4DADA, 0xFFFDCCB8, 0xFFF5DB97, 0xFFBFDAB1, 0xFF
             for (b in batch) BookButton("恢复${b.bookTitle}") { setHidden(hidden - b.libId) }
         }
     }
-    BookActions {
-        BookButton("想读清单") { open("wish") }
-        BookButton("买前查重") { open("check", query.trim()) }
-        BookButton("阅读偏好") { ui.go("preferences") }
-        BookButton("书库与来源") { open("kidsInfo") }
+    HouseActionRow {
+        BookButton("想读清单", actionCell()) { open("wish") }
+        BookButton("买前查重", actionCell()) { open("check", query) }
+    }
+    HouseActionRow {
+        BookButton("阅读偏好", actionCell()) { ui.go("preferences") }
+        BookButton("书库与来源", actionCell()) { open("kidsInfo") }
     }
 }

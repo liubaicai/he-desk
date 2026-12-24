@@ -13,18 +13,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
-internal val prefInk = Color(0xff252a2e)
-internal val prefSea = Color(0xff105671)
-internal val prefHint = Color(0xff69554b)
-internal val prefLine = Color(0xffead8cd)
-internal val prefPaper = Color(0xfffffaf7)
-internal val prefIce = Color(0xffe4edf0)
+internal val prefInk = HouseStyle.ink
+internal val prefSea = HouseStyle.sea
+internal val prefHint = HouseStyle.muted
+internal val prefLine = HouseStyle.edge
+internal val prefPaper = HouseStyle.paper
+internal val prefIce = HouseStyle.tint
 internal val prefPeach = Color(0xfffae4dd)
-internal val prefBack = Brush.verticalGradient(listOf(Color(0xfffff9f1), Color(0xfffcf2eb)))
+internal val prefBack = HouseStyle.canvas
 internal val Desk.accountInfo get() = store.session().optJSONObject("account")
 internal val Desk.localFamily get() = store.addresses().isEmpty() || store.session().optString("mode") == "local"
 internal val Desk.canManageFamily get(): Boolean {
@@ -78,34 +77,31 @@ private val marks = mapOf(
     Picture(path, Modifier.size(size).clip(CircleShape).background(Color(0xffdcecf0)).border(2.dp, Color.White, CircleShape).padding(2.dp))
 }
 @Composable internal fun PrefArt(name: String, modifier: Modifier) = Picture("/assets/decorations/$name.webp", modifier)
-@Composable internal fun PrefSmall(label: String) = Text(label, fontSize = 13.sp, lineHeight = 19.sp, color = prefHint)
+@Composable internal fun PrefSmall(label: String) = Text(label, style = HouseStyle.type(13), color = prefHint)
 @Composable internal fun PrefHeading(label: String, icon: String = "book") {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         PrefIcon(icon, 20.dp)
-        Text(label, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = prefSea)
+        Text(label, style = HouseStyle.type(18, true), color = prefSea)
     }
 }
-@Composable internal fun PrefCard(padding: Dp = 13.dp, content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = prefPaper, contentColor = prefInk,
-        border = BorderStroke(1.dp, prefLine), shadowElevation = 1.dp) {
-        Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(if(padding == 0.dp) 0.dp else 9.dp), content = content)
-    }
+@Composable internal fun PrefCard(padding: Dp = HouseStyle.inset, content: @Composable ColumnScope.() -> Unit) {
+    HouseCard(padding = padding, gap = if (padding == 0.dp) 0.dp else HouseStyle.gap, content = content)
 }
 @Composable internal fun PrefPage(ui: Desk, title: String, content: @Composable ColumnScope.() -> Unit) {
     WebTitle(title)
     BackHandler { ui.back() }
-    val spacing = if (title == "设置") 7.dp else 12.dp
-    Column(Modifier.fillMaxSize().background(prefBack).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = spacing),
+    val spacing = if (title == "设置") HouseStyle.gap else HouseStyle.section
+    Column(Modifier.fillMaxSize().background(prefBack).imePadding().verticalScroll(rememberScrollState()).padding(HouseStyle.page),
         verticalArrangement = Arrangement.spacedBy(spacing)) {
         content()
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(HouseStyle.gap))
     }
 }
 @Composable internal fun PrefLink(label: String, icon: String = "next", hint: String = "", compact: Boolean = false, click: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = click).heightIn(min = if(compact) 40.dp else 44.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = click).heightIn(min = if(compact) HouseStyle.compact else HouseStyle.action).padding(horizontal = HouseStyle.inset, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         if(icon != "next") PrefIcon(icon, 23.dp)
-        Text(label, Modifier.weight(1f), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = prefInk)
+        Text(label, Modifier.weight(1f), style = HouseStyle.type(16, true), color = prefInk)
         if(hint.isNotBlank()) PrefSmall(hint)
         PrefIcon("next", 15.dp)
     }
@@ -113,27 +109,28 @@ private val marks = mapOf(
 @Composable internal fun PrefFold(label: String, icon: String = "book", hint: String = "", initial: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(initial) }
     PrefCard(0.dp) {
-        Row(Modifier.fillMaxWidth().padding(4.dp).clip(RoundedCornerShape(11.dp))
-            .background(if(expanded) prefIce else Color(0xfff8eee4)).clickable { expanded = !expanded }.heightIn(min = 44.dp).padding(horizontal = 9.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.fillMaxWidth().padding(4.dp).clip(RoundedCornerShape(HouseStyle.control))
+            .background(if(expanded) prefIce else prefBack).clickable { expanded = !expanded }.heightIn(min = HouseStyle.action).padding(horizontal = HouseStyle.gap, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             PrefIcon(icon)
-            Row(Modifier.weight(1f),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(label, Modifier.weight(1f,false), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = prefInk)
+            Row(Modifier.weight(1f),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+                Text(label, Modifier.weight(1f,false), style = HouseStyle.type(16, true), color = prefInk)
                 if(hint.isNotEmpty()) PrefSmall(hint)
             }
             PrefIcon(if(expanded) "up" else "down", 16.dp)
         }
-        if(expanded) Column(Modifier.padding(horizontal = 13.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+        if(expanded) Column(Modifier.padding(horizontal = HouseStyle.inset).padding(bottom = HouseStyle.inset), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap), content = content)
     }
 }
 @Composable internal fun PrefSelect(label: String, items: Map<String,String>, selected: String, set: (String) -> Unit) {
     var pop by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, prefLine, RoundedCornerShape(12.dp))
-            .clickable { pop = true }.heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if(label.isNotEmpty()) Text(label, Modifier.weight(1f), color = prefInk)
-            Text(items[selected] ?: selected, if(label.isEmpty()) Modifier.weight(1f) else Modifier.widthIn(max = 175.dp), color = prefSea, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val shape = RoundedCornerShape(HouseStyle.control)
+        Row(Modifier.fillMaxWidth().clip(shape).background(prefPaper).border(1.dp, prefLine, shape)
+            .clickable { pop = true }.heightIn(min = HouseStyle.field).padding(horizontal = HouseStyle.inset, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            if(label.isNotEmpty()) Text(label, Modifier.weight(1f), color = prefInk, style = HouseStyle.type(15))
+            Text(items[selected] ?: selected, if(label.isEmpty()) Modifier.weight(1f) else Modifier.widthIn(max = 175.dp), color = prefSea, style = HouseStyle.type(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
             PrefIcon("down", 15.dp)
         }
         DropdownMenu(pop, { pop = false }, modifier = Modifier.heightIn(max = 320.dp)) {
@@ -142,44 +139,43 @@ private val marks = mapOf(
     }
 }
 @Composable internal fun PrefButton(label: String, enabled: Boolean = true, action: () -> Unit) {
-    Button(action, Modifier.fillMaxWidth().heightIn(min = 46.dp), enabled = enabled, colors = ButtonDefaults.buttonColors(containerColor = Color(0xff306c80))) {
-        Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-    }
+    HouseButton(label, Modifier.fillMaxWidth(), primary = true, enabled = enabled, onClick = action)
 }
 @Composable internal fun PrefConfirm(question: String, body: String, cancel: () -> Unit, confirm: () -> Unit) {
     AlertDialog(onDismissRequest = cancel, title = { Text(question) }, text = { Text(body) },
-        confirmButton = { TextButton(confirm) { Text("确认") } }, dismissButton = { TextButton(cancel) { Text("取消") } })
+        confirmButton = { HouseButton("确认", primary = true, compact = true, onClick = confirm) },
+        dismissButton = { HouseButton("取消", compact = true, onClick = cancel) })
 }
 
 @Composable private fun FamilyBanner(ui: Desk) {
     val home = ui.home()
     val parent = ui.accountInfo
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(HouseStyle.radius)
     Box(Modifier.fillMaxWidth().heightIn(min = 90.dp).clip(shape).border(1.dp, Color(0xffebcfb9), shape)
         .background(Brush.linearGradient(listOf(Color(0xfff6e4d2), Color(0xfffff9f2), Color(0xfff5d6ae))))) {
         PrefArt("m38-family-frame-original", Modifier.align(Alignment.TopEnd).fillMaxWidth(.27f))
         PrefArt("m38-family-whale-original", Modifier.align(Alignment.BottomEnd).fillMaxWidth(.22f))
         PrefArt("m38-family-wave-original", Modifier.align(Alignment.BottomStart).fillMaxWidth(.52f))
-        Row(Modifier.fillMaxWidth().align(Alignment.Center).padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1.13f).clickable { ui.go("settings/account") }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().align(Alignment.Center).padding(HouseStyle.inset), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1.13f).clickable { ui.go("settings/account") }.heightIn(min = HouseStyle.action), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 Image(androidx.compose.ui.res.painterResource(R.drawable.whale), null,
                     Modifier.size(42.dp).clip(CircleShape).border(2.dp, Color.White, CircleShape))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(ui.householdName(), Modifier.weight(1f, false), fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xff163a49))
+                        Text(ui.householdName(), Modifier.weight(1f, false), style = HouseStyle.type(16, true), color = prefInk)
                         PrefIcon("home", 14.dp)
                     }
                     Text(if(ui.localFamily) "独立模式 · 本机资料" else if(parent == null) "未登录" else "家长：${parent.lib("nickname").ifBlank { parent.lib("email") }} · ${roleName(parent.lib("role"))}",
-                        color = prefHint, fontSize = 12.sp, lineHeight = 15.sp)
+                        color = prefHint, style = HouseStyle.type(12))
                 }
             }
             VerticalDivider(Modifier.padding(start = 9.dp).height(50.dp), color = Color(0xffddc7b7))
-            Column(Modifier.weight(1f).clickable { ui.go("profile") }.heightIn(min = 48.dp).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("当前孩子", fontSize = 12.sp, lineHeight = 16.sp, color = prefHint)
+            Column(Modifier.weight(1f).clickable { ui.go("profile") }.heightIn(min = HouseStyle.action).padding(start = HouseStyle.gap), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("当前孩子", style = HouseStyle.type(12), color = prefHint)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PrefPhoto(avatarPath(if(ui.readOnly) "" else home.lib("avatarPreset")), 28.dp)
-                    Text(home.lib("nickname").ifBlank { "未设置昵称" }, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xff163a49))
+                    Text(home.lib("nickname").ifBlank { "未设置昵称" }, style = HouseStyle.type(16, true), color = prefInk)
                 }
             }
         }
@@ -192,7 +188,7 @@ private val marks = mapOf(
     @Composable fun links(vararg rows: Triple<String, String, String>?) {
         PrefCard(0.dp) {
             rows.filterNotNull().forEachIndexed { index, (label, icon, route) ->
-                if(index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp), thickness = Dp.Hairline, color = Color(0xffece0d7))
+                if(index > 0) HorizontalDivider(Modifier.padding(horizontal = HouseStyle.inset), thickness = Dp.Hairline, color = prefLine)
                 PrefLink(label, icon, compact = true) { ui.go(route) }
             }
         }
@@ -216,7 +212,7 @@ private val marks = mapOf(
     }
     var more by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().clip(CircleShape).background(prefIce).clickable { more = !more }.heightIn(min = 44.dp).padding(horizontal = 12.dp),
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(HouseStyle.control)).background(prefIce).clickable { more = !more }.heightIn(min = HouseStyle.action).padding(horizontal = HouseStyle.inset),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             PrefHeading("归档与帮助")
             PrefIcon(if(more) "up" else "down", 15.dp)
@@ -227,5 +223,5 @@ private val marks = mapOf(
     PrefCard(0.dp) {
         PrefLink("检查更新", "download", "v${BuildConfig.VERSION_NAME}") { ui.go("updates") }
     }
-    if(ui.home().optBoolean("demo", false)) Text("演示数据", Modifier.align(Alignment.CenterHorizontally), color = prefHint, fontSize = 12.sp)
+    if(ui.home().optBoolean("demo", false)) Text("演示数据", Modifier.align(Alignment.CenterHorizontally), color = prefHint, style = HouseStyle.type(12))
 }

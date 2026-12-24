@@ -12,35 +12,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 
-internal val detailInk = Color(0xFF473B33)
-internal val detailSea = Color(0xFF275466)
-internal val detailPaper = Color(0xFFFFF9F2)
-internal val detailCream = Color(0xFFEEDBC9)
-internal val detailBlue = Color(0xFFE2EFF3)
+internal val detailInk = HouseStyle.ink
+internal val detailSea = HouseStyle.sea
+internal val detailPaper = HouseStyle.paper
+internal val detailCream = HouseStyle.edge
+internal val detailBlue = HouseStyle.tint
 internal val detailPeach = Color(0xFFFCE6DB)
 internal val detailRust = Color(0xFF984A37)
 internal val JSONObject.retired get() = lib("lifecycle") in listOf("已送人", "已出售", "已退货")
 
 @Composable internal fun ItemPaper(modifier: Modifier = Modifier, tint: Color = detailPaper, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = tint, contentColor = detailInk,
-        border = BorderStroke(1.dp, detailCream), shadowElevation = 2.dp) { Column(content = content) }
+    CompositionLocalProvider(LocalContentColor provides detailInk) {
+        HouseCard(modifier, tint, padding = 0.dp, gap = 0.dp, content = content)
+    }
 }
 
 @Composable internal fun ItemTag(label: String, bg: Color = detailBlue, ink: Color = detailSea) {
-    if (label.isNotBlank()) Text(label, Modifier.background(bg, RoundedCornerShape(16.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
-        color = ink, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
+    if (label.isNotBlank()) Text(label, Modifier.background(bg, RoundedCornerShape(HouseStyle.radius)).padding(horizontal = HouseStyle.gap, vertical = 3.dp),
+        color = ink, style = HouseStyle.type(12, true))
 }
 
 @Composable internal fun ItemSummary(title: String, icon: ImageVector, hint: String = "", expanded: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 46.dp).padding(horizontal = 11.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = HouseStyle.action).padding(horizontal = HouseStyle.inset, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(21.dp), tint = detailSea)
-        Text(title, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = detailInk)
+        Text(title, Modifier.weight(1f), style = HouseStyle.type(16, true), color = detailInk)
         if (hint.isNotBlank()) Box(Modifier.widthIn(max = 128.dp)) { ItemTag(hint) }
         Icon(if (expanded) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight, null, tint = detailSea)
     }
@@ -50,17 +49,18 @@ internal val JSONObject.retired get() = lib("lifecycle") in listOf("已送人", 
     var expanded by rememberSaveable { mutableStateOf(initial) }
     ItemPaper {
         ItemSummary(title, icon, hint, expanded) { expanded = !expanded }
-        if (expanded) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp), content = content)
+        if (expanded) Column(Modifier.padding(start = HouseStyle.inset, end = HouseStyle.inset, bottom = HouseStyle.inset), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap), content = content)
     }
 }
 
 @Composable internal fun ItemSelect(label: String, value: String, values: List<String>, empty: String? = "全部", choose: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.fillMaxWidth().clickable { open = true }.heightIn(min = 45.dp).padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label, fontWeight = FontWeight.Medium)
-            Text(value.ifBlank { empty.orEmpty() }, Modifier.weight(1f), color = detailSea)
+        Row(Modifier.fillMaxWidth().border(1.dp, detailCream, HouseStyle.shapes.small).clickable { open = true }
+            .heightIn(min = HouseStyle.field).padding(horizontal = HouseStyle.inset, vertical = HouseStyle.gap),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+            Text(label, style = HouseStyle.type(14, true))
+            Text(value.ifBlank { empty.orEmpty() }, Modifier.weight(1f), color = detailSea, style = HouseStyle.type(15))
             Icon(Icons.Rounded.ExpandMore, null, tint = detailSea)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -101,7 +101,7 @@ internal fun LibraryNav.itemPayment(x: JSONObject): ItemPayment {
 @Composable internal fun LibraryNav.ItemArchive(x: JSONObject) {
     if (!writable || (books && x.libStock == "借出")) return
     LibRow {
-        if (x.libArchived) Button({
+        if (x.libArchived) HouseButton(if (books) "恢复到家中" else "恢复并复查尺码", primary = true) {
             val restored = x.libCopy().put("archived", false)
             restored.remove("archiveReason")
             if (books) restored.libStates("在家") else {
@@ -109,7 +109,7 @@ internal fun LibraryNav.itemPayment(x: JSONObject): ItemPayment {
                 restored.put("fit", "待复查").remove("fitCheckedAt")
             }
             save(kind, restored)
-        }) { Text(if (books) "恢复到家中" else "恢复并复查尺码") }
+        }
         else LibConfirm(if (books) "归档图书" else "归档衣物", "将「${x.libName}」移入归档，历史记录保留。") {
             save(kind, x.libCopy().put("archived", true))
         }

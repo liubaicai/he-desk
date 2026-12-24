@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -129,8 +128,8 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
     var draft by rememberSaveable(name) { mutableStateOf(name) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         PrefArt("m41-home-left-original",Modifier.size(78.dp,55.dp))
-        Text(name,Modifier.weight(1f,false), fontSize = 22.sp, color = prefSea, fontWeight = FontWeight.Bold)
-        if(admin || f.local) TextButton({ editing = !editing }) { Text("编辑") }
+        Text(name,Modifier.weight(1f,false), style = HouseStyle.type(22, true), color = prefSea)
+        if(admin || f.local) HouseButton("编辑", compact = true) { editing = !editing }
         PrefArt("m41-home-right-original",Modifier.size(76.dp,55.dp))
     }
     if(editing && (admin || f.local)) PrefCard {
@@ -145,13 +144,13 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
     }
     val members = if(f.offline) listOf(payload("nickname" to "本机家长","role" to "admin","id" to "local")) else f.members.optJSONArray("members").records()
     PrefCard {
-        Box(Modifier.fillMaxWidth().background(prefIce,RoundedCornerShape(14.dp)).padding(6.dp)) { PrefHeading("已加入（${members.size}）","family") }
+        Box(Modifier.fillMaxWidth().background(prefIce,RoundedCornerShape(HouseStyle.control)).padding(HouseStyle.gap)) { PrefHeading("已加入（${members.size}）","family") }
         for(person in members) key(person.lib("id")) {
             val id = person.lib("id"); val role = person.lib("role"); val self = f.local || id == account?.lib("id")
-            Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 PrefPhoto("/assets/brand/mark-light.svg",38.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(person.lib("nickname") + if(self) "（我）" else "",fontWeight = FontWeight.Bold)
+                    Text(person.lib("nickname") + if(self) "（我）" else "", style = HouseStyle.type(16, true))
                     PrefSmall(when(role) { "admin" -> "可管理家庭、成员与邀请"; "editor" -> "可查看、添加与编辑家庭内容"; else -> "仅可查看共享内容，不能编辑" })
                 }
                 PrefSmall(roleName(role))
@@ -162,13 +161,15 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
                 }
             }
         }
-        if(!f.offline && account != null) TextButton({ f.request("members") },enabled = !f.busy) { Text("刷新成员") }
+        if(!f.offline && account != null) HouseButton("刷新成员", compact = true, enabled = !f.busy) { f.request("members") }
     }
-    if(f.local) Box(Modifier.fillMaxWidth().background(Color(0xffffeed7),RoundedCornerShape(14.dp)).padding(12.dp)) { PrefSmall("目前只供此设备使用。家庭邀请需要启用邮箱登录。") }
+    if(f.local) HouseCard(color = Color(0xffffeed7)) { PrefSmall("目前只供此设备使用。家庭邀请需要启用邮箱登录。") }
     else if(admin) InvitePanel(f) else if(account != null) PrefSmall("仅家庭管理员可查看完整成员及管理邀请。")
     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween,verticalAlignment = Alignment.CenterVertically) {
         PrefArt("m41-footer-books-original",Modifier.size(78.dp,44.dp))
-        if(!f.local && !account?.lib("home").isNullOrBlank()) TextButton({ f.confirm("退出此家庭？") { f.request("leave",JSONObject()) { ui.go("settings/account") } } }) { Text("退出此家庭") }
+        if(!f.local && !account?.lib("home").isNullOrBlank()) HouseButton("退出此家庭", compact = true) {
+            f.confirm("退出此家庭？") { f.request("leave",JSONObject()) { ui.go("settings/account") } }
+        }
         PrefArt("m41-footer-whale-original",Modifier.size(84.dp,44.dp))
     }
 }
@@ -181,8 +182,10 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
     PrefCard {
         PrefHeading("待接受邀请（${invites.size}）","family")
         for(i in invites) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(roleName(i.lib("role"))+" · "+familyTime(i.optLong("expires")),Modifier.weight(1f),fontSize = 13.sp)
-            TextButton({ f.confirm("撤销这条邀请？") { f.request("revoke-invite",payload("id" to i.lib("id"))) { f.link = ""; f.request("members") } } }) { Text("撤销邀请") }
+            Text(roleName(i.lib("role"))+" · "+familyTime(i.optLong("expires")),Modifier.weight(1f), style = HouseStyle.type(13))
+            HouseButton("撤销邀请", compact = true) {
+                f.confirm("撤销这条邀请？") { f.request("revoke-invite",payload("id" to i.lib("id"))) { f.link = ""; f.request("members") } }
+            }
         }
     }
     PrefCard {
@@ -199,11 +202,11 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
         }
         PrefSmall("链接需手动分享，不会自动发送。至少保留一位管理员。")
         if(f.link.isNotBlank()) {
-            OutlinedTextField(f.link,{},Modifier.fillMaxWidth(),readOnly = true,label = { Text("邀请链接") })
-            TextButton({
+            OutlinedTextField(f.link,{},Modifier.fillMaxWidth(),readOnly = true,label = { Text("邀请链接") }, shape = RoundedCornerShape(HouseStyle.control))
+            HouseButton("分享邀请链接", compact = true) {
                 val send = Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_TEXT,f.link) }
                 f.ui.context.startActivity(Intent.createChooser(send,"分享邀请").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }) { Text("分享邀请链接") }
+            }
         }
     }
 }
@@ -211,12 +214,12 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
 @Composable private fun FamilyLogin(f: FamilyController) {
     val ui = f.ui
     Picture("/assets/backgrounds/bg-login-house-art.webp",Modifier.fillMaxWidth().height(132.dp))
-    Column(Modifier.fillMaxWidth().padding(horizontal=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Text("欢迎回到小鲸成长屋",fontSize=28.sp,fontWeight=FontWeight.Black,color=Color(0xff482d20))
-        Text("用邮箱，安心开启家庭小屋",fontWeight=FontWeight.Bold,color=Color(0xff72513e),fontSize=15.sp)
+    Column(Modifier.fillMaxWidth().padding(horizontal=HouseStyle.inset),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(HouseStyle.section)) {
+        Text("欢迎回到小鲸成长屋", style = HouseStyle.type(28, true), color = prefInk)
+        Text("用邮箱，安心开启家庭小屋", style = HouseStyle.type(15, true), color = prefHint)
         if(f.local) {
-            Column(Modifier.fillMaxWidth().background(Color(0xffffefd6),RoundedCornerShape(14.dp)).padding(14.dp)) {
-                Text("当前是本机模式",fontWeight=FontWeight.Bold,color=Color(0xff705635))
+            HouseCard(color = Color(0xffffefd6)) {
+                Text("当前是本机模式", style = HouseStyle.type(16, true), color = prefInk)
                 PrefSmall("不用邮箱，资料只保存在当前设备。")
             }
             val hasHouse = if(f.offline) ui.home().lib("household").isNotBlank() else !f.account?.lib("home").isNullOrBlank()
@@ -229,7 +232,7 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
             var agreed by rememberSaveable { mutableStateOf(false) }
             PrefInput("家长邮箱",email) { email = it.trim().take(254); code = "" }
             PrefInput("验证码",code) { code = it.filter(Char::isDigit).take(6) }
-            OutlinedButton({ f.request("code",payload("email" to email)) },enabled = !f.busy && email.contains('@')) { Text("发送验证码") }
+            HouseButton("发送验证码", enabled = !f.busy && email.contains('@')) { f.request("code",payload("email" to email)) }
             PrefButton("验证并登录", agreed && !f.busy && code.length == 6 && email.contains('@')) {
                 f.request("verify",payload("email" to email,"code" to code)) {
                     code = ""; ui.go(if(f.account?.isNull("home") == true) "settings/onboarding" else "family")
@@ -238,7 +241,10 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
             PrefSmall("首次验证将创建家长账号")
             Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(agreed,{ agreed = it }); Text("我已阅读并同意") }
         }
-        Row { TextButton({ ui.go("settings/help/privacy") }) { Text("《隐私政策》") }; TextButton({ ui.go("settings/help/terms") }) { Text("《服务条款》") } }
+        HouseActionRow {
+            HouseButton("《隐私政策》", actionCell(), compact = true) { ui.go("settings/help/privacy") }
+            HouseButton("《服务条款》", actionCell(), compact = true) { ui.go("settings/help/terms") }
+        }
     }
     Picture("/assets/backgrounds/bg-login-original-footer.webp",Modifier.fillMaxWidth().height(78.dp))
 }
@@ -324,7 +330,7 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
                 }
             }.onFailure { ui.message(it.message ?: "请检查输入") }
         }
-        if(step > 0) TextButton({ step-- },enabled = !f.busy) { Text("上一步") }
+        if(step > 0) HouseButton("上一步", compact = true, enabled = !f.busy) { step-- }
         PrefLink("我有家庭邀请","family") { ui.go("settings/invite") }
     }
 }
@@ -332,11 +338,11 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
 @Composable private fun AccountPanel(f: FamilyController) {
     val ui = f.ui; val user = f.account; val signed = !f.local && user != null
     val email = user?.lib("email").orEmpty()
-    Row(Modifier.fillMaxWidth().background(Color(0xffffedd9),RoundedCornerShape(14.dp)).padding(11.dp),
-        verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    Row(Modifier.fillMaxWidth().houseCard(Color(0xffffedd9)).padding(HouseStyle.inset),
+        verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         PrefPhoto("/assets/brand/mark-light.svg",60.dp)
         Column(Modifier.weight(1f)) {
-            Text(user?.lib("nickname").orEmpty().ifBlank { if(f.local) "本机家长" else "家长" },fontWeight = FontWeight.Bold,fontSize = 20.sp)
+            Text(user?.lib("nickname").orEmpty().ifBlank { if(f.local) "本机家长" else "家长" }, style = HouseStyle.type(20, true))
             PrefSmall(email.ifBlank { "无邮箱会话" }); PrefSmall(if(f.local) "本机使用" else if(signed) "已验证" else "未登录")
         }
         PrefArt(if(f.local) "prop-whale-plush" else "m49-account-original",Modifier.size(63.dp))
@@ -366,13 +372,17 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
                 Text(d.lib("device") + if(d.optBoolean("current")) " · 当前设备" else "")
                 PrefSmall("登录于 ${familyTime(d.optLong("created"))}")
             }
-            if(current != null && others.isNotEmpty()) TextButton({ f.confirm("退出其他设备？") {
-                f.request("revoke-devices",payload("currentId" to current.lib("id"), "deviceIds" to JSONArray(others.map { it.lib("id") }))) { f.request("devices") }
-            } }) { Text("退出其他设备") }
-            TextButton({ f.request("devices") },enabled = !f.busy) { Text("刷新登录设备") }
+            if(current != null && others.isNotEmpty()) HouseButton("退出其他设备", compact = true) {
+                f.confirm("退出其他设备？") {
+                    f.request("revoke-devices",payload("currentId" to current.lib("id"), "deviceIds" to JSONArray(others.map { it.lib("id") }))) { f.request("devices") }
+                }
+            }
+            HouseButton("刷新登录设备", compact = true, enabled = !f.busy) { f.request("devices") }
         }
     }
-    if(signed) OutlinedButton({ f.confirm("退出登录并锁定本机资料？") { f.request("logout",JSONObject()) { ui.go("settings/login") } } },Modifier.fillMaxWidth()) { Text("退出登录") }
+    if(signed) HouseButton("退出登录", Modifier.fillMaxWidth()) {
+        f.confirm("退出登录并锁定本机资料？") { f.request("logout",JSONObject()) { ui.go("settings/login") } }
+    }
     PrefCard {
         PrefHeading("注销账号","shield")
         PrefSmall(if(f.local) "本机模式未创建邮箱账号。" else "若是唯一管理员，请先交接家庭管理权。")
@@ -387,11 +397,11 @@ private class FamilyController(val ui: Desk, val scope: CoroutineScope) {
 @Composable private fun AccountVerify(f: FamilyController, change: Boolean) {
     var email by remember { mutableStateOf("") }; var code by remember { mutableStateOf("") }; var next by remember { mutableStateOf("") }
     PrefInput("原邮箱验证码",code) { code = it.filter(Char::isDigit).take(6) }
-    TextButton({ f.request("code",payload("purpose" to "confirm")) },enabled = !f.busy) { Text("发送原邮箱验证码") }
+    HouseButton("发送原邮箱验证码", compact = true, enabled = !f.busy) { f.request("code",payload("purpose" to "confirm")) }
     if(change) {
         PrefInput("新邮箱",email) { email = it.trim(); next = "" }
         PrefInput("新邮箱验证码",next) { next = it.filter(Char::isDigit).take(6) }
-        TextButton({ f.request("code",payload("purpose" to "change","email" to email)) },enabled = !f.busy) { Text("发送新邮箱验证码") }
+        HouseButton("发送新邮箱验证码", compact = true, enabled = !f.busy) { f.request("code",payload("purpose" to "change","email" to email)) }
     }
     PrefButton(if(change) "确认更换邮箱" else "验证并注销本人账号", !f.busy && code.length == 6 && (!change || next.length == 6)) {
         f.confirm(if(change) "更换登录邮箱并退出其他设备？" else "永久注销本人账号？") {

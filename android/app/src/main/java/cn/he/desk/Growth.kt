@@ -21,28 +21,26 @@ import androidx.compose.ui.window.Dialog
 import org.json.JSONObject
 import java.time.LocalDate
 
-internal val growthInk = Color(0xFF235267)
-internal val growthCream = Color(0xFFFFF8EF)
-internal val growthShape = RoundedCornerShape(18.dp)
+internal val growthInk = HouseStyle.ink
+internal val growthCream = HouseStyle.paper
+internal val growthShape = HouseStyle.shapes.medium
 
 @Composable
 internal fun GrowthCard(modifier: Modifier = Modifier, tint: Color = growthCream, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier.fillMaxWidth(), shape = growthShape, color = tint, contentColor = growthInk, shadowElevation = 2.dp) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
-    }
+    HouseCard(modifier, tint, content = content)
 }
 
 @Composable
 internal fun GrowthOptions(labels: List<String>, selected: String, change: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        labels.forEach { label -> FilterChip(label == selected, { change(label) }, { Text(label) }) }
+    LibRow {
+        labels.forEach { label -> HouseChip(label, label == selected) { change(label) } }
     }
 }
 
 @Composable
 internal fun GrowthInput(label: String, value: String, limit: Int = 140, money: Boolean = false, multiline: Boolean = false, change: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= limit || it.length < value.length) change(it) }, Modifier.fillMaxWidth(),
-        label = { Text(label) }, minLines = if (multiline) 3 else 1, singleLine = !multiline,
+        label = { Text(label) }, minLines = if (multiline) 3 else 1, singleLine = !multiline, shape = HouseStyle.shapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = if (money) KeyboardType.Decimal else KeyboardType.Text))
 }
 
@@ -50,10 +48,10 @@ internal fun GrowthInput(label: String, value: String, limit: Int = 140, money: 
 internal fun GrowthDate(title: String, value: String, clear: Boolean = true, change: (String) -> Unit) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton({
+        HouseButton("$title  ${value.ifBlank { "请选择" }}", Modifier.weight(1f)) {
             val d = if (value.isHouseDate()) LocalDate.parse(value) else houseDay()
             DatePickerDialog(context, { _, y, m, day -> change(LocalDate.of(y, m + 1, day).toString()) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
-        }, Modifier.weight(1f)) { Text("$title  ${value.ifBlank { "请选择" }}") }
+        }
         if (clear && value.isNotEmpty()) TextButton({ change("") }) { Text("清空") }
     }
 }
@@ -63,7 +61,7 @@ internal fun GrowthDelete(label: String, name: String, remove: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     TextButton({ confirm = true }) { Text(label, color = MaterialTheme.colorScheme.error) }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("确认${label}？") },
-        text = { Text(name) }, confirmButton = { Button({ confirm = false; remove() }) { Text("确认删除") } },
+        text = { Text(name) }, confirmButton = { TextButton({ confirm = false; remove() }) { Text("确认删除", color = HouseStyle.danger) } },
         dismissButton = { TextButton({ confirm = false }) { Text("取消") } })
 }
 

@@ -6,8 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
@@ -29,15 +27,15 @@ import org.json.JSONObject
     if(current != null && connected) body(current)
     else PrefCard {
         Text(when { !connected -> "当前使用本机资料。连接家庭服务后可管理此项设置。"; error.isNotEmpty() -> error; else -> "正在读取设置…" })
-        if(error.isNotEmpty()) TextButton({ load++ }) { Text("重新读取") }
+        if(error.isNotEmpty()) HouseButton("重新读取", compact = true) { load++ }
         PrefLink("服务器与同步","database") { ui.go("sync") }
         PrefLink("家长账号与安全","identity") { ui.go("settings/account") }
     }
 }
 
 @Composable internal fun SettingsAI(ui: Desk) = PrefPage(ui,"衣物与图书 · AI 服务") {
-    Box(Modifier.fillMaxWidth().background(prefIce,RoundedCornerShape(14.dp)).padding(12.dp)) {
-        Text("全家共用识图与生图服务，按需单独开启。未启用时仅在本地处理。",color = prefSea,fontWeight = FontWeight.Bold)
+    HouseCard(color = prefIce) {
+        Text("全家共用识图与生图服务，按需单独开启。未启用时仅在本地处理。", color = prefSea, style = HouseStyle.type(15, true))
     }
     PrefFold("查看传输范围、安全与模型目录说明","shield") {
         PrefSmall("衣物建模发送去背景的正背面。图书识别发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。")
@@ -126,7 +124,7 @@ import org.json.JSONObject
     PrefCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(enabled,{ enabled = it; revision++ })
-            Text(if(vision) "启用识图 · 衣物与图书" else "启用生图 · 衣物贴图与图书封面",Modifier.weight(1f),fontWeight = FontWeight.Bold)
+            Text(if(vision) "启用识图 · 衣物与图书" else "启用生图 · 衣物贴图与图书封面",Modifier.weight(1f), style = HouseStyle.type(16, true))
             PrefSmall(if(enabled) "已启用" else "未启用")
         }
         if(vision) {
@@ -136,13 +134,14 @@ import org.json.JSONObject
         PrefSelect("API 格式", formats, format) { format = it; changed() }
         PrefInput("基础地址",url) { url = it.take(512); secret = ""; changed() }
         OutlinedTextField(secret, { secret = it.take(2048); changed() }, Modifier.fillMaxWidth(), label = { Text("API 密钥（可选）") },
+            shape = RoundedCornerShape(HouseStyle.control),
             placeholder = { Text(if(hasKey) "已保存，留空保留" else "请输入密钥") },visualTransformation = PasswordVisualTransformation(),singleLine = true)
         if(hasKey) Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(clear,{ clear = it; changed() }); Text("删除已保存的密钥") }
         if(names.isNotEmpty()) {
             PrefInput("筛选可用模型",filter) { filter = it }
             PrefSelect("可用模型",names.filter { it.contains(filter,true) }.take(100).associateWith { it },model.ifBlank { "可手动填写模型 ID" }) { model = it; revision++ }
         }
-        OutlinedButton({ request(false) },enabled = !busy) { Text("刷新列表") }
+        HouseButton("刷新列表", compact = true, enabled = !busy) { request(false) }
         PrefInput("模型 ID（可手动填写）",model) { model = it.take(160); revision++ }
         if(info.isNotEmpty()) PrefSmall(info)
         if(progress.isNotEmpty()) PrefSmall(progress)

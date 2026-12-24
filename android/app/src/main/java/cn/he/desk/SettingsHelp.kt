@@ -9,8 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
@@ -28,21 +26,21 @@ import org.json.JSONObject
     val image = status?.optBoolean("image") == true
     val unknown = connected && status == null
     PrefPage(ui,"隐私与 AI 授权") {
-        Row(Modifier.fillMaxWidth().background(if(vision || image) prefPeach else prefIce,RoundedCornerShape(14.dp)).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().houseCard(if(vision || image) prefPeach else prefIce).padding(start = HouseStyle.inset), verticalAlignment = Alignment.CenterVertically) {
             PrefIcon("shield")
-            Column(Modifier.weight(1f).padding(start=8.dp)) {
-                Text(when { unknown -> "授权状态待确认"; vision || image -> "已开启外部增强"; else -> "未开启外部增强" },fontSize = 17.sp,fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f).padding(start = HouseStyle.gap)) {
+                Text(when { unknown -> "授权状态待确认"; vision || image -> "已开启外部增强"; else -> "未开启外部增强" }, style = HouseStyle.type(18, true))
                 PrefSmall(listOfNotNull(if(vision) "识图" else null,if(image) "图像生成" else null).joinToString("、").ifBlank { if(unknown) error else "本地处理" })
             }
             PrefArt("m44-privacy-original",Modifier.size(127.dp,66.dp))
         }
         listOf("衣物照片识别","图书照片识别","衣物 3D 生成").forEachIndexed { i,label ->
             val enabled = if(i == 2) image else vision
-            PrefCard(8.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            PrefCard(HouseStyle.gap) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     Picture("/assets/"+listOf("samples/garments/sample-garment-cardigan-blue-thumb.webp","samples/books/sample-book-animal-friends-thumb.webp","decorations/decoration-little-book.svg")[i], Modifier.size(47.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(label,fontWeight = FontWeight.Bold)
+                        Text(label, style = HouseStyle.type(16, true))
                         PrefSmall(listOf("发送  衣物抠图和录入预览","发送  图书照片预览","发送  衣物抠图")[i])
                         PrefSmall(listOf("用途  衣物资料、版型和主色","用途  识别书目和生成封面","用途  增强纹理")[i])
                     }
@@ -60,22 +58,22 @@ import org.json.JSONObject
             }
         }
         PrefCard {
-            Text("已启用的外部查询",fontWeight = FontWeight.Bold)
+            Text("已启用的外部查询", style = HouseStyle.type(16, true))
             PrefSmall("打开本页不会发起天气查询。")
             PrefFold("逐时天气 · Open-Meteo","bell") { PrefSmall("按手动填写的城市和日期查询，可能通过家庭服务或直接请求天气服务。不会读取设备精确定位。") }
-            Text("撤回与已提交任务",fontWeight = FontWeight.Bold)
+            Text("撤回与已提交任务", style = HouseStyle.type(16, true))
             PrefSmall("管理员可在衣物与图书 · AI 服务中分别关闭识图和图像生成。关闭后停止新的发送，已发出的图片无法撤回，留存时间由相应服务商决定。")
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
-            if(ui.canManageFamily) OutlinedButton({ ui.go("settings/assets") }, contentPadding = PaddingValues(8.dp)) { Text("管理素材") }
-            OutlinedButton({ ui.go("tasks/jobs") },contentPadding = PaddingValues(8.dp)) { Text("查看任务") }
-            OutlinedButton({ ui.go("settings/account") },contentPadding = PaddingValues(8.dp)) { Text("账号和注销") }
+        HouseActionRow {
+            if(ui.canManageFamily) HouseButton("管理素材", actionCell(), compact = true) { ui.go("settings/assets") }
+            HouseButton("查看任务", actionCell(), compact = true) { ui.go("tasks/jobs") }
+            HouseButton("账号和注销", actionCell(), compact = true) { ui.go("settings/account") }
         }
         if(ui.canManageFamily) PrefButton("衣物与图书 · AI 服务") { ui.go("settings/garment-ai") }
         PrefLink("查看隐私说明","shield") { ui.go("settings/help/privacy") }
         PrefFold("本机数据管理","database") {
             PrefSmall("更换家庭前，请先同步或导出本机记录。")
-            TextButton({ confirm = true }) { Text("清除本机数据",color = MaterialTheme.colorScheme.error) }
+            HouseAction(compact = true, onClick = { confirm = true }) { Text("清除本机数据",color = HouseStyle.danger) }
         }
     }
     if(confirm) PrefConfirm("清除本机数据？","将永久清除本机记录、照片、登录信息及 ${ui.store.pending()} 条待同步变更。不会删除家庭服务器数据。", { confirm = false }) {
@@ -108,26 +106,26 @@ private val helpTopics = listOf(
     val id = if(article == "version") "feedback" else article.ifBlank { "photo" }
     var query by rememberSaveable { mutableStateOf("") }
     val terms = query.trim().lowercase().split(Regex("\\s+")).filter(String::isNotEmpty)
-    Row(Modifier.fillMaxWidth().background(prefPeach,RoundedCornerShape(15.dp)).padding(start = 10.dp),verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().houseCard(prefPeach).padding(start = HouseStyle.inset),verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             PrefSmall("小鲸成长屋")
-            Text("一起把小屋用得更顺手。",fontWeight = FontWeight.Bold,fontSize = 18.sp)
+            Text("一起把小屋用得更顺手。", style = HouseStyle.type(18, true))
             PrefSmall("拍照、换装、记账、共读和数据说明。")
         }
         PrefArt("m50-help-whale-original",Modifier.size(130.dp,110.dp))
     }
     PrefInput("搜索使用问题",query) { query = it.take(70) }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         listOf("photo","try-on").forEachIndexed { n,link ->
-            Row(Modifier.weight(1f).background(if(n == 0) prefIce else prefPeach,RoundedCornerShape(12.dp)).clickable { ui.go("settings/help/$link") }.padding(6.dp),verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).houseCard(if(n == 0) prefIce else prefPeach).clickable { ui.go("settings/help/$link") }.padding(HouseStyle.gap),verticalAlignment = Alignment.CenterVertically) {
                 PrefArt(if(n == 0) "m50-help-camera-original" else "m50-help-tryon-original",Modifier.size(44.dp,60.dp))
-                Column { Text(if(n == 0) "拍照小技巧" else "3D 试穿说明", fontWeight = FontWeight.Bold,fontSize = 14.sp); PrefSmall(if(n == 0) "衣物、图书拍摄更清晰" else "直观地看模板搭配") }
+                Column { Text(if(n == 0) "拍照小技巧" else "3D 试穿说明", style = HouseStyle.type(14, true)); PrefSmall(if(n == 0) "衣物、图书拍摄更清晰" else "直观地看模板搭配") }
             }
         }
     }
     val list = helpTopics.filter { topic -> if(terms.isEmpty()) topic.id == id || topic.id in listOf("photo","label-size","spending","growth","install","restore")
         else terms.all { it in (topic.title + topic.body + topic.search).lowercase() } }.sortedByDescending { it.id == id }
-    Text(if(terms.isEmpty()) "常见问题" else "搜索结果 · ${list.size} 条",fontSize = 18.sp,fontWeight = FontWeight.Bold)
+    Text(if(terms.isEmpty()) "常见问题" else "搜索结果 · ${list.size} 条", style = HouseStyle.type(18, true))
     if(list.isEmpty()) PrefLink("没有找到匹配的问题，查看全部帮助") { query = "" }
     for(topic in list) key(topic.id,terms.isEmpty()) {
         PrefFold(topic.title,if(topic.id.startsWith("photo")) "photo" else "book",initial = topic.id == id || terms.isNotEmpty()) {
@@ -135,7 +133,7 @@ private val helpTopics = listOf(
                 listOf("","-back").forEach { side -> Picture("/assets/samples/garments/sample-garment-cardigan-blue$side-thumb.webp",Modifier.weight(1f).height(90.dp)) }
                 Column(Modifier.weight(1f)) { PrefArt("m50-photo-tip-original",Modifier.size(24.dp)); PrefSmall("单件平铺，正背面分别拍摄。") }
             }
-            Text(topic.body,color = prefHint,fontSize = 14.sp,lineHeight = 21.sp)
+            Text(topic.body,color = prefHint, style = HouseStyle.type(14))
             if(topic.id == "feedback") {
                 val version = ui.context.packageManager.getPackageInfo(ui.context.packageName,0).versionName.orEmpty()
                 Text("应用版本 $version")
@@ -145,10 +143,10 @@ private val helpTopics = listOf(
             }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
         mapOf("privacy" to "隐私政策","terms" to "服务条款","version" to "版本说明","feedback" to "反馈问题").forEach { (link,label) ->
-            Column(Modifier.weight(1f).background(prefIce,RoundedCornerShape(12.dp)).clickable { ui.go("settings/help/$link") }.padding(vertical = 8.dp),horizontalAlignment = Alignment.CenterHorizontally) {
-                PrefArt("m50-footer-$link-original",Modifier.size(21.dp)); Text(label,fontSize = 13.sp,color = prefSea)
+            Column(Modifier.weight(1f).background(prefIce,RoundedCornerShape(HouseStyle.control)).clickable { ui.go("settings/help/$link") }.padding(vertical = HouseStyle.gap),horizontalAlignment = Alignment.CenterHorizontally) {
+                PrefArt("m50-footer-$link-original",Modifier.size(21.dp)); Text(label, style = HouseStyle.type(13),color = prefSea)
             }
         }
     }

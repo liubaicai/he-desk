@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
 @Composable internal fun CaptureNewActions(ui: Desk, type: String = "") {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally)) {
-        if (type != "books") CaptureButton("录入衣物", Modifier.width(101.dp), true) { ui.go("capture/garments") }
-        if (type != "garments") CaptureButton("录入图书", Modifier.width(101.dp), type == "books") { ui.go("capture/books") }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap, Alignment.CenterHorizontally)) {
+        if (type != "books") CaptureButton("录入衣物", Modifier.widthIn(min = 101.dp), true) { ui.go("capture/garments") }
+        if (type != "garments") CaptureButton("录入图书", Modifier.widthIn(min = 101.dp), type == "books") { ui.go("capture/books") }
     }
 }
 
@@ -36,10 +36,10 @@ import org.json.JSONObject
             CaptureButton("查看已入库衣物") { ui.go("garments") }
             return@CapturePage
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CaptureButton("全部", Modifier.weight(1f), type.isBlank()) { type = "" }
-            CaptureButton("衣物", Modifier.weight(1f), type == "garments", Icons.Outlined.Checkroom) { type = "garments" }
-            CaptureButton("图书", Modifier.weight(1f), type == "books", Icons.Outlined.MenuBook) { type = "books" }
+        HouseActionRow {
+            CaptureButton("全部", actionCell(), type.isBlank(), small = true) { type = "" }
+            CaptureButton("衣物", actionCell(), type == "garments", Icons.Outlined.Checkroom, small = true) { type = "garments" }
+            CaptureButton("图书", actionCell(), type == "books", Icons.Outlined.MenuBook, small = true) { type = "books" }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Icon(Icons.Outlined.Visibility, null, Modifier.size(19.dp), tint = capBrown)
@@ -61,7 +61,7 @@ import org.json.JSONObject
             DraftCard(ui, draft, manage, draft.libId in confirmed && draft.lib("kind") == "garments", draft.libId in queued)
         }
         var more by rememberSaveable { mutableStateOf(false) }
-        CaptureCard(Modifier.clickable { more = !more }, capTint, 8) {
+        CaptureCard(Modifier.clickable { more = !more }, capTint, HouseStyle.gap) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Outlined.Spa, null, Modifier.size(18.dp), tint = capBlue)
                 CaptureNote("草稿会保留到你确认或主动清理。", Modifier.weight(1f), capBlue)
@@ -71,7 +71,7 @@ import org.json.JSONObject
             if (more) CaptureNote("草稿先保存在本机，连接家庭服务后同步。丢弃草稿不会删除已入库物品。")
         }
         if (all.isNotEmpty()) CaptureFold("拍照录入", "选择衣物或图书") { CaptureNewActions(ui) }
-        TextButton({ ui.go("tasks/jobs") }, Modifier.align(Alignment.CenterHorizontally)) { Text("查看素材任务") }
+        HouseButton("查看素材任务", Modifier.align(Alignment.CenterHorizontally), compact = true) { ui.go("tasks/jobs") }
     }
 }
 
@@ -93,8 +93,8 @@ import org.json.JSONObject
         text = { Text("$name\n同步后其他设备也会移除此草稿，不会删除已入库物品。") },
         confirmButton = { TextButton({ discard = false; ui.remove("drafts", id) }) { Text("丢弃") } },
         dismissButton = { TextButton({ discard = false }) { Text("保留") } })
-    CaptureCard(padding = 8) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    CaptureCard(padding = HouseStyle.gap) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             Row(Modifier.weight(.84f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (slot in if (book) listOf("photo") else listOf("photo", "back")) {
                     val photo = draft.lib(slot)

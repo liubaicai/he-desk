@@ -15,11 +15,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -37,9 +34,9 @@ import org.json.JSONObject
         Picture("/assets/backgrounds/bg-book-editor-original-ledge.webp", Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(16.dp))
         Row(Modifier.fillMaxWidth().padding(9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             if (x.lib("photo").isBlank()) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.MenuBook, null); Text("暂无封面", fontSize = 12.sp)
+                Icon(Icons.Rounded.MenuBook, null); Text("暂无封面", style = HouseStyle.type(12))
             } else ItemPhoto(x.lib("photo"), "封面", Modifier.size(78.dp, 96.dp))
-            Text(form["name"].ifBlank { "新图书" }, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = detailSea)
+            Text(form["name"].ifBlank { "新图书" }, Modifier.weight(1f), style = HouseStyle.type(20, true), color = detailSea)
             Picture("/assets/backgrounds/bg-book-editor-original-reader.webp", Modifier.size(85.dp, 100.dp))
         }
     }
@@ -48,8 +45,8 @@ import org.json.JSONObject
         form.select("language", "语言", listOf("中文", "英文", "双语", "其他"))
         form.select("medium", "形式", listOf("精装绘本", "平装", "纸板书", "翻翻书", "其他"))
         LibRow {
-            Text("类型")
-            for (choice in listOf(false, true)) FilterChip(set == choice, { changeSet(choice) }, { Text(if (choice) "套装" else "单册") }, enabled = id.isBlank() || set == choice)
+            Text("类型", style = HouseStyle.type(14, true))
+            for (choice in listOf(false, true)) HouseChip(if (choice) "套装" else "单册", set == choice, enabled = id.isBlank() || set == choice) { changeSet(choice) }
         }
         if (set) {
             form.field("setCount", "套装总册数", 3)
@@ -87,7 +84,7 @@ import org.json.JSONObject
         if (parent != null) TextButton({ open("detail", parent.libId) }) { Text("到套装主记录补充") }
         else TextButton({ ui.openItemCost(kind, x) }) { Text(if (pay.order == null) "登记一笔购买" else "查看或编辑原账目") }
     }
-    Text("ⓘ 未知字段可稍后补充。", fontSize = 13.sp, color = detailSea)
+    Text("ⓘ 未知字段可稍后补充。", style = HouseStyle.type(13), color = detailSea)
 }
 
 private val measureKeys = listOf("lengthCm", "chestCm", "sleeveCm")
@@ -185,34 +182,34 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
                     Text(if (old == null) name else "补拍$name", Modifier.align(Alignment.BottomEnd)
                         .clickable(enabled = old != null) { openCapture(ui, kind, id, true, slot = slot) }
                         .padding(5.dp).background(detailPaper, RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 3.dp),
-                        fontSize = 11.sp, lineHeight = 14.sp, color = detailSea)
+                        style = HouseStyle.type(12), color = detailSea)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 43.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = HouseStyle.field), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Picture("/assets/decorations/m11-name-whale-original.webp", Modifier.size(58.dp, 29.dp))
             BasicTextField(form["name"], { if (it.length <= 120 || it.length < form["name"].length) form["name"] = it },
                 Modifier.fillMaxWidth(.59f).semantics { contentDescription = "衣物名称" }.padding(vertical = 9.dp), singleLine = true,
-                textStyle = TextStyle(textAlign = TextAlign.Center, color = detailSea, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold),
+                textStyle = HouseStyle.type(20, true).copy(textAlign = TextAlign.Center, color = detailSea),
                 decorationBox = { input -> Box(contentAlignment = Alignment.Center) {
-                    if (form["name"].isBlank()) Text("衣物名称 *", fontSize = 16.sp, color = detailSea)
+                    if (form["name"].isBlank()) Text("衣物名称 *", style = HouseStyle.type(16), color = detailSea)
                     input()
                 } })
             Picture("/assets/decorations/m11-name-rays-original.webp", Modifier.size(19.dp, 23.dp))
         }
     }
     if (stale) {
-        Text("衣物或草稿有更新。请核对最新记录，本页输入仍保留。", color = detailRust)
-        TextButton({ reviewed = rev; draftSnapshot = stored?.toString() }) { Text("已核对最新记录，保留本页输入") }
-    } else if (stored != null) Text("已载入暂存的草稿，尚未改动衣柜记录。", fontSize = 13.sp)
+        Text("衣物或草稿有更新。请核对最新记录，本页输入仍保留。", color = HouseStyle.danger)
+        HouseButton("已核对最新记录，保留本页输入") { reviewed = rev; draftSnapshot = stored?.toString() }
+    } else if (stored != null) Text("已载入暂存的草稿，尚未改动衣柜记录。", style = HouseStyle.type(13))
     ItemFold("基本信息", Icons.Rounded.Info, initial = true) {
         form.select("category", "类别", LibraryRules.categories, "待分类")
         form.field("color", "颜色"); form.field("size", "尺码")
         form.select("season", "季节", LibraryRules.seasons)
         form.field("material", "材质")
         var show by rememberSaveable { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth().clickable { show = !show }, verticalAlignment = Alignment.CenterVertically) {
-            Text("合身与洗护摘要", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Row(Modifier.fillMaxWidth().clickable { show = !show }.heightIn(min = HouseStyle.action), verticalAlignment = Alignment.CenterVertically) {
+            Text("合身与洗护摘要", Modifier.weight(1f), style = HouseStyle.type(14, true))
             ItemTag(form["fit"].ifBlank { "待确认" } + " · " + form["care"].ifBlank { "待确认" })
             Picture("/assets/decorations/m11-laundry-original.webp", Modifier.size(42.dp))
             Icon(if (show) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight, null)
@@ -229,7 +226,7 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
     ItemFold("购买信息", Icons.Rounded.ShoppingCart, if (purchased) pay?.text.orEmpty() else "价格未知") {
         if (!purchased) {
             LibField("价格备注（元）", price, 14) { price = it }
-            Text("仅作备注，不计入账本。", fontSize = 13.sp)
+            Text("仅作备注，不计入账本。", style = HouseStyle.type(13))
         }
         if (old != null) TextButton({ ui.openItemCost(kind, old) }) { Text(if (purchased) "查看或编辑原账目" else "登记一笔购买") }
     }
@@ -247,11 +244,11 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
     if (old != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.ViewInAr, null, tint = detailSea)
-            Text(" 保存后生成 3D 贴图", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Text(" 保存后生成 3D 贴图", Modifier.weight(1f), style = HouseStyle.type(16, true))
             Checkbox(build, { build = it }, enabled = canBuild || build)
         }
-        Text("需要正背面原图和小屋连接。若已开启外部增强，会发送抠图后的衣物图片，可能产生费用。", fontSize = 12.sp, lineHeight = 17.sp)
+        Text("需要正背面原图和小屋连接。若已开启外部增强，会发送抠图后的衣物图片，可能产生费用。", style = HouseStyle.type(13), color = HouseStyle.muted)
     }
-    Button({ commit(false) }, Modifier.fillMaxWidth()) { Text("✓  确认保存") }
-    if (old != null) Text("生成后可在后台任务预览并确认启用。", fontSize = 12.sp)
+    HouseButton("✓  确认保存", Modifier.fillMaxWidth(), primary = true) { commit(false) }
+    if (old != null) Text("生成后可在后台任务预览并确认启用。", style = HouseStyle.type(13), color = HouseStyle.muted)
 }

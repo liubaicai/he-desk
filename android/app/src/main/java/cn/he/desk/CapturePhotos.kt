@@ -27,8 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -165,22 +163,23 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
         }.onFailure { ui.message("无法打开${if (take) "相机" else "相册"}，请检查设备设置") }
     }
     val photo = if (scanning) "" else row.captureText(slot)
-    if (book) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        CaptureButton(if (row.captureText("photo").isNotEmpty()) "拍封面 ✓" else "拍封面", Modifier.weight(1.18f), slot == "photo", Icons.Outlined.PhotoCamera, !busy) { select("photo") }
-        CaptureButton("扫ISBN", Modifier.weight(1f), scanning, Icons.Outlined.QrCodeScanner, !busy) { select("isbn") }
-        CaptureButton("手动输入", Modifier.weight(1.02f), icon = Icons.Outlined.Edit, enabled = !busy, action = manual)
+    if (book) HouseActionRow {
+        val icons = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 360 * androidx.compose.ui.platform.LocalDensity.current.fontScale
+        CaptureButton(if (row.captureText("photo").isNotEmpty()) "拍封面 ✓" else "拍封面", actionCell(if (icons) 1.18f else 1f), slot == "photo", Icons.Outlined.PhotoCamera.takeIf { icons }, !busy, small = true) { select("photo") }
+        CaptureButton("扫ISBN", actionCell(), scanning, Icons.Outlined.QrCodeScanner.takeIf { icons }, !busy, small = true) { select("isbn") }
+        CaptureButton("手动输入", actionCell(1.02f), icon = Icons.Outlined.Edit.takeIf { icons }, enabled = !busy, small = true, action = manual)
     } else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         HorizontalDivider(Modifier.fillMaxWidth(.75f), color = Color(0xffd4b7a5))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
             slots.entries.forEachIndexed { index, (key, title) ->
                 val filled = row.captureText(key).isNotBlank()
-                Row(Modifier.clip(CircleShape).background(if (slot == key) Color(0xffd9e8e7) else Color(0xfffaece0))
-                    .clickable(enabled = !busy) { select(key) }.heightIn(min = 44.dp).padding(horizontal = 12.dp),
+                Row(Modifier.clip(RoundedCornerShape(HouseStyle.control)).background(if (slot == key) capTint else capPaper)
+                    .clickable(enabled = !busy) { select(key) }.heightIn(min = HouseStyle.compact).padding(horizontal = HouseStyle.inset),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(Modifier.size(20.dp).background(if (filled) Color(0xff55938f) else Color(0xffbd9480), CircleShape), contentAlignment = Alignment.Center) {
-                        Text(if (filled) "✓" else "${index + 1}", fontSize = 12.sp, lineHeight = 15.sp, color = Color.White)
+                        Text(if (filled) "✓" else "${index + 1}", style = HouseStyle.type(12), color = Color.White)
                     }
-                    Text(title, color = if (slot == key) capInk else capBrown, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(title, color = if (slot == key) capBlue else capInk, style = HouseStyle.type(14, true))
                 }
             }
         }
@@ -225,7 +224,7 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
                 }
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp).background(Color(0xeefff3e7), CircleShape).padding(horizontal = 13.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp), tint = capBrown)
-                    Text("  $prompt", color = capBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("  $prompt", color = capBrown, style = HouseStyle.type(13, true))
                 }
             }
             else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -247,14 +246,14 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
             }, enabled = !busy) { Text(if (photo.isBlank()) "撤回移除" else "撤回新照片") }
         }
     }
-    if (!book) CaptureCard(color = Color(0xfffff4e8), padding = 7) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (!book) CaptureCard(color = Color(0xfffff4e8), padding = HouseStyle.gap) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             Picture("/assets/decorations/m10-capture-whale-original.webp", Modifier.size(46.dp, 36.dp))
             VerticalDivider(Modifier.height(22.dp), color = capEdge)
             CaptureNote("✓  三张请拍同一件，背面和标签可稍后补拍", color = capBrown)
         }
-    } else if (!scanning) CaptureCard(color = Color(0xfff9f0e6), padding = 9) {
-        Row(Modifier.fillMaxWidth().clickable { more = !more }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    } else if (!scanning) CaptureCard(color = Color(0xfff9f0e6), padding = HouseStyle.gap) {
+        Row(Modifier.fillMaxWidth().clickable { more = !more }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             Icon(Icons.Outlined.LibraryBooks, null, tint = capBlue)
             Column(Modifier.weight(1f)) {
                 CaptureLabel("补充资料 · 选填")
@@ -264,15 +263,15 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
             }
             Icon(if (more) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = capInk)
         }
-        if (more) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (more) HouseActionRow {
             slots.entries.drop(1).forEach { (key, title) ->
-                CaptureButton(title + if (row.captureText(key).isNotEmpty()) " ✓" else "", Modifier.weight(1f), key == slot, enabled = !busy, small = true) { select(key) }
+                HouseChip(title + if (row.captureText(key).isNotEmpty()) " ✓" else "", key == slot, actionCell(), enabled = !busy) { select(key) }
             }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        CaptureButton(if (scanning) "拍条码" else if (photo.isBlank()) "拍照" else "重拍", Modifier.weight(1f), !book, Icons.Outlined.PhotoCamera, !busy, tint = book) { launch(slot, true) }
-        CaptureButton(if (scanning) "从相册读条码" else if (book) "从相册选" else "从相册选择", Modifier.weight(1f), icon = Icons.Outlined.PhotoLibrary, enabled = !busy, tint = !book) { launch(slot, false) }
+    HouseActionRow {
+        CaptureButton(if (scanning) "拍条码" else if (photo.isBlank()) "拍照" else "重拍", actionCell(), !book, Icons.Outlined.PhotoCamera, !busy) { launch(slot, true) }
+        CaptureButton(if (scanning) "从相册读条码" else if (book) "从相册选" else "从相册选择", actionCell(), icon = Icons.Outlined.PhotoLibrary, enabled = !busy) { launch(slot, false) }
     }
     if (zoom && photo.isNotBlank()) CaptureZoom(photo) { zoom = false }
 }

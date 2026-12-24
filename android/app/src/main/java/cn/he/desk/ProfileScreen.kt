@@ -5,13 +5,13 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
@@ -56,9 +56,9 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
         ui.store.saveProfile(edit.home, edit.patch)
         ui.refresh(); ui.message("已保存到本机")
     }
-    LazyColumn(Modifier.fillMaxSize().background(prefBack).imePadding(), contentPadding = PaddingValues(11.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(prefBack).imePadding(), contentPadding = PaddingValues(HouseStyle.page), verticalArrangement = Arrangement.spacedBy(HouseStyle.section)) {
         item {
-            Box(Modifier.fillMaxWidth().height(120.dp)) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 120.dp)) {
                 PrefArt("prop-oak-plank-thumb",Modifier.fillMaxWidth().height(22.dp).align(Alignment.BottomCenter))
                 PrefArt("m40-avatar-shelf-original",Modifier.size(94.dp,76.dp).align(Alignment.BottomEnd))
                 PrefArt("prop-pothos-thumb",Modifier.size(40.dp).align(Alignment.TopEnd))
@@ -67,7 +67,7 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
                 PrefArt("m33-timeline-whale-original",Modifier.size(58.dp).align(Alignment.CenterStart))
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     PrefPhoto(avatarPath(if(viewer) "" else avatar), 77.dp)
-                    if(!viewer) TextButton({ picking = !picking }, Modifier.height(40.dp)) { Text("更换头像 ›") }
+                    if(!viewer) HouseButton("更换头像 ›", compact = true) { picking = !picking }
                 }
             }
             if(picking && !viewer) PrefCard { PrefSelect("预设头像", avatars, avatar) { avatar = it; picking = false } }
@@ -91,7 +91,7 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
                     PrefHeading(when { stamp.isNotBlank() -> "最近测量 · $stamp"
                         home.lib("height").isNotBlank() || home.lib("weight").isNotBlank() -> "初始数据 · 未记录日期"
                         else -> "最近测量" }, "draft")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                         var shown = false
                         for(field in profileDimensions.take(2)) {
                             val row = history.firstOrNull { field.value(it).isNotBlank() } ?: home
@@ -100,7 +100,7 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                 PrefArt("m39-measure-${field.key}-original", Modifier.size(46.dp))
                                 Column {
-                                    PrefSmall(field.label); Text("${field.value(row)} ${field.unit}", color = prefSea, fontWeight = FontWeight.Bold)
+                                    PrefSmall(field.label); Text("${field.value(row)} ${field.unit}", color = prefSea, style = HouseStyle.type(16, true))
                                     if(row.lib("date") != stamp) PrefSmall(row.lib("date").ifBlank { "初始数据" })
                                 }
                             }
@@ -108,7 +108,7 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
                         if(!shown) PrefSmall("还没有身高、体重数据。")
                     }
                     PrefSmall("测量自愿填写，不会覆盖已启用的模型。")
-                    OutlinedButton({ adding = !adding }, Modifier.fillMaxWidth()) { Text("新增测量") }
+                    HouseButton("新增测量", Modifier.fillMaxWidth()) { adding = !adding }
                     if(adding) MeasureFields(null) { save(it); adding = false }
                 }
             }
@@ -129,8 +129,8 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
                     val ordinal = if(counts.getValue(date) > 1) " · 同日记录 ${index - first.getValue(date) + 1}" else ""
                     PrefCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(date + ordinal, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            TextButton({ revision = row.toString() }) { Text("更正") }
+                            Text(date + ordinal, Modifier.weight(1f), style = HouseStyle.type(16, true))
+                            HouseButton("更正", compact = true) { revision = row.toString() }
                         }
                         Text(profileDimensions.filter { it.value(row).isNotBlank() }.joinToString("  ·  ") { "${it.label} ${it.value(row)} ${it.unit}" })
                     }
@@ -149,10 +149,10 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
     if(!viewer) revision?.let { raw ->
         val base = remember(raw) { JSONObject(raw) }
         AlertDialog(onDismissRequest = { revision = null }, title = { Text("更正测量") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 MeasureFields(base) { save(it, base); revision = null }
             }
-        }, confirmButton = { TextButton({ revision = null }) { Text("取消") } })
+        }, confirmButton = { HouseButton("取消", compact = true) { revision = null } })
     }
 }
 
@@ -169,7 +169,7 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
     PrefInput("测量日期 · 年-月-日",data.lib("date")) { change("date", it) }
     PrefSmall("至少填一项，最多保留一位小数。" + if(base != null) "清空的项目会从这条记录中移除。" else "")
     for(field in profileDimensions) OutlinedTextField(data.lib(field.key), { change(field.key,it) }, Modifier.fillMaxWidth(), singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), label = { Text("${field.label}（${field.unit}）") })
-    if(error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+        shape = RoundedCornerShape(HouseStyle.control), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), label = { Text("${field.label}（${field.unit}）") })
+    if(error.isNotEmpty()) Text(error, color = HouseStyle.danger)
     PrefButton("保存测量") { runCatching { submit(data) }.onFailure { error = it.message ?: "保存失败" } }
 }
