@@ -1,7 +1,7 @@
 import {childPreferences} from './preferences.mjs';
 import {displayClosetPhoto} from './wardrobe.display.mjs';
 import {fittingRoom} from './views.mjs';
-import {syncCDN,bindCDN,mountPage,cdnModel} from './cdn.mjs';
+import {syncCDN,mountPage,cdnModel} from './cdn.mjs';
 import {stageLibrary,loadScene,sceneProgress,mountIntakeStage} from './intake-stage.mjs';
 import {templateSpec} from './model-spec.mjs';
 import {canPreview3D,linkedPreview} from './wardrobe.mjs';
@@ -406,11 +406,11 @@ async function showAIStatus(main){
   banner.textContent=names?'已开启外部增强':'当前服务商：未配置或已关闭';
   banner.nextElementSibling.textContent=names||'暂无云端处理授权，仅在本地处理衣物';
   const rows=main.querySelectorAll('.m44-grant');
-  for(const [i,enabled] of [[0,flags.vision],[2,flags.image]]){
+  for(const [i,enabled] of [[0,flags.vision],[1,flags.vision],[2,flags.image]]){
    const row=rows[i],input=row.querySelector('input');input.checked=enabled;
    input.setAttribute('aria-label',row.querySelector('h3').textContent+(enabled?'已启用':'已关闭'));
    input.nextElementSibling.textContent=enabled?'已启用':'已关闭';
-    row.querySelector('.m44-grant-head small').textContent=i===0&&flags.intake?'发送衣物抠图和录入预览':enabled?'发送：衣物抠图':'发送：无';
+    row.querySelector('.m44-grant-head small').textContent=!enabled?'发送：无':i===1?'发送：图书照片预览':i===0&&flags.intake?'发送衣物抠图和录入预览':'发送：衣物抠图';
    const cells=row.querySelectorAll('dd');cells[0].textContent=enabled?'家庭管理员指定的服务':'未配置或已关闭';
    cells[2].textContent='已发送内容的留存时间由服务商决定。';
   }
@@ -560,12 +560,19 @@ function renderPage(scroll=false,m46Selection){
  pageFrame(context);
  bindCurrentWeather();
  if(shelfPage)bindShelfThemeRail();
- if(m40){bindAISettings(app);bindCDN(app,userFlow.session);}
+ if(m40)bindAISettings(app);
  if(m44||m11||m10){
   const main=app.querySelector('main'),settings=showAIStatus(main);
   if(m11)bindIntake(main,context,settings);
  }
- if(m21)updateBookPhotoJob(camera);
+ if(m21){
+  const c=camera,main=app.querySelector('main'),check=main.querySelector('[data-book-ai]');
+  updateBookPhotoJob(c);
+  if(check){
+   check.onchange=()=>updateBookPhotoJob(c);
+   showAIStatus(main).then(flags=>{if(main.isConnected&&flags?.vision){c.bookAI=flags;updateBookPhotoJob(c);}});
+  }
+ }
  if(context.page?.id==='M18'){
   const f=app.querySelector('form[data-form=weather]');
   if(f)f.dataset.m18Initial=JSON.stringify([...new FormData(f)]);
@@ -592,7 +599,14 @@ function renderPage(scroll=false,m46Selection){
   if(panel)requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:'nearest'});});
  }
  if(m37){const f=app.querySelector('form[data-form=m37]');if(f)f.m37Initial=JSON.stringify([...snapshotPriceForm(f)]);}
- if(m23){const f=document.querySelector('#m23-editor');if(f){updateBookEditor(f);f.dataset.initial=JSON.stringify(editorSnapshot(f));}}
+ if(m23){const f=document.querySelector('#m23-editor');if(f){updateBookEditor(f);f.dataset.initial=JSON.stringify(editorSnapshot(f));
+  const choice=f.elements.useOriginal,cover=app.querySelector('img.m23-cover');
+  if(choice&&cover){
+   const book=one('drafts',f.dataset.id);
+   choice.onchange=()=>{cover.src=choice.checked?book.bookOriginal:book.photo;};
+  }
+  if(f.dataset.draft==='yes'&&context.url.searchParams.has('bookJob'))void watchBookIntake(f,context);
+ }}
 
  if(isMedia(context)){
   mediaRows=null;mediaLastSync=null;mediaBusy=false;
@@ -1531,7 +1545,46 @@ function bookPhotoCheckAvailable(c){
  return c.kind==='books'&&captureSlots('books').some(([slot])=>c.pending[slot]||String(c.source[slot]||'').startsWith('/api/media/'));
 }
 function updateBookPhotoJob(c){
- const job=app.querySelector('[data-action=capture-book-photo-check]');if(job)job.hidden=!bookPhotoCheckAvailable(c);
+ const job=app.querySelector('[data-action=capture-book-photo-check]'),options=app.querySelector('.book-ai-options');
+ if(!job||!options)return;
+ const available=bookPhotoCheckAvailable(c);
+ options.hidden=!available||!c.bookAI;
+ job.hidden=!available||!!c.bookAI;
+ const useAI=!options.hidden&&options.querySelector('input').checked;
+ const cover=c.bookAI?.image&&(c.pending.photo||c.source.photo?.startsWith('/api/media/'));
+ const button=app.querySelector('.m21-next');
+ button.textContent=useAI?(cover?'AI 识别并生成封面':'AI 识别图书'):'查找书目 →';
+ options.querySelector('small').textContent=useAI?'所选照片预览将发送至识图服务。'+(manifest.catalogLookupAvailable?'仅用 ISBN 查询 Open Library。':'')+(cover?'生图服务将收到封面和书目信息。':'')+'请避开个人信息，调用可能收费。':'仅查找本机书目。';
+}
+async function watchBookIntake(form,page){
+ const id=page.url.searchParams.get('bookJob'),session=userFlow.session;
+ if(!/^[\da-f-]{36}$/.test(id))return;
+ const active=()=>page===context&&session===userFlow.session&&form.isConnected;
+ const scope=JSON.stringify([session.mode,session.account?.id,session.mode==='local'?null:session.account?.home]);
+ const panel=document.createElement('div');panel.className='book-ai-options';panel.setAttribute('role','status');
+ panel.textContent='正在读取图书任务…';form.before(panel);form.hidden=true;form.inert=true;
+ const save=app.querySelector('.m23-draft');if(save)save.disabled=true;
+ try{
+  while(active()){
+   const job=await info('jobs/'+id,undefined,deadlineSignal(9000));
+   if(!active())return;
+   if(!job.bookAI||job.target!==page.id)throw Error();
+   panel.textContent=job.step;
+   if(!['running','queued','cancel_requested'].includes(job.status)){
+    await refreshDraftReturn(page.id,scope,active,'books');if(!active())return;
+    const url=new URL(page.url);url.searchParams.delete('bookJob');
+    go(url.pathname+url.search,{replace:true});
+    panel.textContent=job.step;
+    app.querySelector('.m23-cover-hero')?.after(panel);
+    return;
+   }
+   await new Promise(resolve=>setTimeout(resolve,1200));
+  }
+ }catch{
+  if(!active())return;
+  panel.textContent='暂时无法读取进度。草稿已保存，请刷新核对结果。';
+  const retry=document.createElement('button');retry.className='btn';retry.textContent='重新读取';retry.onclick=()=>render(false);panel.append(retry);
+ }
 }
 function captureBusy(c){
  const blocked=c.busy;
@@ -3931,6 +3984,11 @@ async function click(e){
    if(v==='isbn'){openISBN();break;}
    if(!camera.busy&&captureSlots(camera.kind).some(([k])=>k===v)){camera.slot=v;showPhoto();}break;
   case 'capture-review':case 'capture-manual':
+   if(v==='books'&&a==='capture-review'&&camera.bookAI&&bookPhotoCheckAvailable(camera)&&app.querySelector('[data-book-ai]:checked')){
+    const p=context.url.searchParams,fromCheck=camera.target?.mode==='new'&&p.get('from')==='check';
+    const name=fromCheck&&p.get('title')?.trim().slice(0,140),isbn=fromCheck&&isbnKey(p.get('isbn'));
+    await draft(v,{...(name?{name}:{}),...(isbn?{isbn,isbnSource:'entered'}:{})},'book-ai');break;
+   }
    if(v==='books'&&camera.target?.mode==='new'&&context.url.searchParams.get('from')==='check'){
     const p=context.url.searchParams,name=(p.get('title')||'').trim().slice(0,140),isbn=isbnKey(p.get('isbn'));
     await draft(v,{...(name?{name}:{}),...(isbn?{isbn,isbnSource:'entered'}:{})},a==='capture-review'?'matches':'review');break;
@@ -4538,6 +4596,7 @@ async function draft(kind,extra={},step='review'){
    if(!d){
     let value={name:kind==='books'?'新图书':'新衣物',kind,created:day(),
      ...(kind==='garments'&&!row?{childId:c.childId}:{}),...row,...prepared,updated:day(),id:c.draftId};
+    if(kind==='books'&&Object.hasOwn(c.pending,'photo'))delete value.bookOriginal;
     if(kind==='books'&&value.editionSelection?.cover&&Object.hasOwn(c.pending,'photo')){
      const {cover,...selection}=value.editionSelection;value={...value,editionSelection:selection};
     }
@@ -4546,7 +4605,7 @@ async function draft(kind,extra={},step='review'){
      const exact=list('books').filter(b=>isbnKey(b.isbn)===value.isbn);
      if(value.isbn&&exact.length===1&&!value.editionNeedsReview&&origin.get('from')!=='check'){
       value=editionPatch(value,exact[0],value.isbn);
-      step='review';
+      if(step!=='book-ai')step='review';
      }
     }else value={...value,...extra};
     const prior={before:row,attempt:value,scope,snapshot,extra:JSON.stringify(extra),step};
@@ -4567,6 +4626,14 @@ async function draft(kind,extra={},step='review'){
    if(kind==='garments'&&mode==='draft'&&origin.get('editor')==='1'){
     updateEditorPhotoRevision(mode,row,d);
     if(!build){go(garmentEditorURL(false,d.id,origin),{replace:true});if(snapshot.length)pop('照片已更新');return;}
+   }
+   if(step==='book-ai'){
+    const to=new URL(bookDraftContinuationLink(path+'review',origin,d),location.origin);
+    try{
+     const job=await info('jobs',{type:'photo-check',kind:'drafts',target:d.id,bookAI:true,revision:c.bookAI.revision,draftRev:baseRev(d),lookup:manifest.catalogLookupAvailable===true},deadlineSignal(12000));
+     if(active()){to.searchParams.set('bookJob',job.id);go(to.pathname+to.search,{replace:true});}
+    }catch(e){if(active()){go(to.pathname+to.search,{replace:true});pop('草稿已保存。'+e.message);}}
+    return;
    }
    if(step==='check'){
     const to=kind==='books'?bookDraftContinuationLink(path+'matches',origin,d):wardrobeOriginURL(path+'review',origin);
@@ -4844,6 +4911,7 @@ function applyBookEditorChanges(f,changes){
    else if(values.length)el.value=values[0];
   }
  }
+ f.elements.useOriginal?.onchange?.();
  updateBookEditor(f);applyBookCopyQuery(f.querySelector('.m23-link-copies'));
 }
 function restoreBookHistory(held){
@@ -4986,14 +5054,15 @@ async function saveBookEditor(f,data,mode){
    if((subject.chosenFrom||subject.editionId||subject.wishlistId)&&fields.isbn!==isbnKey(subject.isbn))throw Error('请先用“更正 ISBN 或补拍资料”更新号码，再核对书目信息。');
    if(mode==='draft'){
     const editorView=bookEditorViewState(f),picks=bookEditorMembers(members,bid=>one('books',bid),fields,id,{partial:true});
-    const saved=await saveBookEditorRow({...subject,...fields,members:picks,editorNameEntered:!!fields.name,editorPurchase:purchase,_rev:rev,updated:day()},()=>context===scope,{draft:true});
+    const selected=form.useOriginal==='yes'?{photo:subject.bookOriginal,bookOriginal:null}:{};
+    const saved=await saveBookEditorRow({...subject,...fields,...selected,members:picks,editorNameEntered:!!fields.name,editorPurchase:purchase,_rev:rev,updated:day()},()=>context===scope,{draft:true});
     if(context===scope){
      render(false);restoreBookEditorView(app.querySelector('#m23-editor'),editorView);
      const panel=app.querySelector('.m23-status');panel.hidden=false;panel.firstElementChild.textContent='草稿已保存，还没有加入书架。';
     }
     return saved;
    }
-   const payload={revision:rev,fields,members,purchase};
+   const payload={revision:rev,fields,members,purchase,...(form.useOriginal==='yes'?{useOriginal:true}:{})};
    f.m23IntakeReceipt={...historyDraft,receipt:payload,wishlistId:subject.wishlistId};
    try{row=await confirmBookDraft(id,payload,()=>context===scope);}
    catch(e){

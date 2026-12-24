@@ -22,6 +22,7 @@ export function mapRecordPhotos(kind,row,visit){
   if(items.some((item,index)=>item!==row.items[index]))next={...next,items};
  }
  if(kind==='drafts'&&row.kind==='books'){
+  next=mapFields(next,['bookOriginal'],'record');
   const editionSelection=mapFields(row.editionSelection,['cover'],'edition');
   if(editionSelection!==row.editionSelection)next={...next,editionSelection};
  }

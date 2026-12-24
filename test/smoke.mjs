@@ -139,8 +139,10 @@ test('66 URL contracts, record write/read/delete and manual-cost semantics', asy
  const routes=await request('/api/pages').then(r=>r.json());
  assert.equal(routes.pages.length,55);
  const paths=routes.pages.flatMap(p=>p.routes);
- assert.equal(paths.length,67);
- assert(paths.includes('/settings/cdn')&&paths.includes('/settings/garment-ai'));
+ assert.equal(paths.length,66);
+ assert(paths.includes('/settings/garment-ai'));
+ assert(!paths.includes('/settings/cdn'));
+ assert.equal((await request('/settings/cdn')).status,404);
  assert.equal((await request('/avatar')).status,404);
  for(const p of paths)assert.equal((await request(p.replace(/:[a-z]+/ig,'demo-id'))).status,200,p);
  assert.equal((await request('/nonexistent')).status,404);

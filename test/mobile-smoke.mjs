@@ -2361,10 +2361,8 @@ try{
 
  assert(await js(`!document.querySelector('a[href^="/avatar"]')`));
  await open('/settings','宝宝资料',familyOrigin);
- assert(await js(`!document.querySelector('[href="/avatar"], [data-cdn], [data-garment-ai]')`));
- await click('a[href="/settings/cdn"]');
- await wait('!!document.querySelector("[data-cdn] form:not([hidden])")');
- await click('a[aria-label="返回设置"]');await wait('!!document.querySelector(".m38-rows")');
+ assert(await js(`!document.querySelector('[href="/avatar"], [href="/settings/cdn"], [href^="/api/cdn/"], [data-cdn], [data-garment-ai]')`));
+ assert(await js(`!!document.querySelector('.m38-rows a[href="/settings/garment-ai"]')`));
  const adminCookie=(await c('Network.getCookies',{urls:[familyOrigin]})).cookies.find(x=>x.name==='he_session');
  const api41=async(path,payload,cookie)=>{
   const r=await fetch(familyOrigin+'/api/family/'+path,{method:'POST',headers:{'content-type':'application/json',origin:familyOrigin,...(cookie?{cookie}:{})},body:JSON.stringify(payload)});

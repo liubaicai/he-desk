@@ -139,7 +139,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
   }});
   const ai=garmentAI(db,{family});
   const cdn=cdnAPI(db,{family,publicOrigin,acceptsGzip});
-  const media=mediaAPI(db,{family,all,put,get,ai,generate:input=>model.generate(input),delay:jobDelay,timer:jobTimer});
+  const media=mediaAPI(db,{family,all,put,get,ai,catalogLookup,generate:input=>model.generate(input),delay:jobDelay,timer:jobTimer});
   const lookup=catalogAPI(family,catalogLookup);
   const model=modelAPI(db,{family,get,media,ai});
   function publishGarment(req,scope,id,x){
@@ -443,7 +443,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!x.fields||typeof x.fields!=='object'||Array.isArray(x.fields))return json(res,400,{error:'请填写书目信息'});
         const fields=readBookEditor(x.fields),purchase=bookEditorPurchase(x.purchase,id.length<=80?id:createHash('sha256').update(id).digest('hex'),fields.name);
         if(purchase)purchase.bookId=id;
-        const signature=createHash('sha256').update(JSON.stringify([x.revision,fields,x.members??[],purchase])).digest('hex');
+        const signature=createHash('sha256').update(JSON.stringify([x.revision,fields,x.members??[],purchase,...(x.useOriginal===true?['original']:[])])).digest('hex');
         const readConfirmation=()=>db.prepare('SELECT signature FROM book_confirmations WHERE scope=? AND id=?').get(scope,id);
         if(bookConfirm[2]==='receipt'){
           // Check the exact previous intent; this branch cannot enter the write transaction.
@@ -480,6 +480,11 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
             if(purchase&&(read('purchases',purchase.id)||purchaseDuplicate(scope,purchase,purchase.id,(k,bid)=>bid===id&&k==='books'?{...fields,members}:read(k,bid))))fail(409,'这册或套装册目已有购买记录');
             if(purchase){const problem=validatePurchase(purchase,null);if(problem)fail(422,problem);}
             const photos=Object.fromEntries(bookMediaFields.filter(k=>typeof draft[k]==='string'&&draft[k]).map(k=>[k,draft[k]]));
+            if(x.useOriginal===true){
+              if(!draft.bookOriginal)fail(409,'原封面已变化，请刷新后重新核对');
+              media.checkPhotos(scope,draft);
+              photos.photo=draft.bookOriginal;
+            }
             const book={...fields,...photos,...bookStates(null,{...fields,inventoryStatus:bookEditorInventory(null,fields)}),members,id,_rev:1};
             if(draft.editionId)book.editionId=draft.editionId;
             media.checkPhotos(scope,book);

@@ -9,7 +9,6 @@ import {editionReading,lastBookReaction,filterReading,readingMoods,readingListRe
 import {wearView} from './wear-ui.mjs';
 import {outfitIds,outfitPieces,garmentSlot,tryOnOrigin,wearPath,outfitListOrigin,outfitSource} from './outfits.mjs';
 import {aiSettingsHTML} from './garment-ai-settings.mjs';
-import {cdnSettingsHTML} from './cdn.mjs';
 import {editorThumb,m15Icon,outfitEditorView} from './outfit-editor.mjs';
 import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentSlots,garmentEditorURL,garmentEditDraftSource,isGarmentEditDraft} from './capture.mjs';
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
@@ -98,7 +97,7 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
  ];
  const rows=[
   ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','衣物资料、版型和主色','录入识别会发送所选正背面及标签预览，建模只发送去背景的正背面。请避开人脸或个人信息。',canRecord?'录入衣物':'','/wardrobe/items/new'],
-  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','匹配书目','不向外部识别服务发送封面或封底。扫码和买前查重的封面读字在设备上运行，不上传选中的照片。',canRecord?'扫码或手动录入':'','/books/new'],
+  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','识别书目和生成封面','点击 AI 识别后，所选图书照片预览会发给识图服务。启用生图后，封面预览和书目信息会发给生图服务。扫码和本机读字仍在设备上运行。',canRecord?'录入图书':'','/books/new'],
   ['衣物 3D 生成','decorations/decoration-little-book.svg','增强纹理','开启图像生成后，会将抠图后的正背面分别交给所选服务处理。不会发送标签、宝宝模型或尺寸。','查看内置试穿','/try-on'],
  ];
  const mark=(k)=>icon(k);
@@ -110,7 +109,7 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
  '<details><summary>查看处理规则 '+mark('chevron-down')+'</summary><dl><dt>服务商</dt><dd>未配置</dd><dt>发送内容</dt><dd>'+body+'</dd><dt>服务商保留</dt><dd>未向这项用途的服务商发送资料。</dd></dl>'+(alternative?btn(alternative,href,'tiny m44-alternate'):'')+'</details></article>').join('')+'</section>'+
  (optionalSources.length?'<section class="m44-withdraw m44-optional-sources"><h2>已启用的外部查询</h2><p>以下不是 AI 照片处理，打开此页不会发起查询。</p>'+
   optionalSources.map(([title,body,label,href])=>'<details><summary>'+title+'</summary><p>'+body+'</p>'+(canRecord?btn(label,href,'tiny m44-alternate'):'')+'</details>').join('')+'</section>':'')+
-  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>管理员可在设置中的「衣物建模 · 外部增强」分别关闭识图和图像生成。关闭后停止新的发送，已发出的图片无法撤回，留存时间由相应服务商决定。</p></section>'+
+  '<section class="m44-withdraw"><h2>撤回与已提交任务</h2><p>管理员可在设置中的「衣物与图书 · AI 服务」分别关闭识图和图像生成。关闭后停止新的发送，已发出的图片无法撤回，留存时间由相应服务商决定。</p></section>'+
  '<section class="m44-actions" aria-label="资料与隐私说明">'+(manage?link('管理素材','/settings/assets?fromPrivacy=1','camera')+link('查看任务','/tasks?fromPrivacy=1','settings'):'')+
  link('账号和注销','/settings/account?fromPrivacy=1','observation')+'</section>'+btn('查看隐私说明','/help?article=privacy&from=privacy#privacy','primary m44-privacy-link')+
  '<footer class="m44-footer">'+media('decorations/m44-footer-books-original.webp','m44-footer-art')+
@@ -384,12 +383,13 @@ function bookCapture({url:u,canEdit}){
  <details class="m21-more"${slot==='photo'?'':' open'}><summary>${media('icons/book-set.svg')}<span><b>补充资料 · 选填</b><small>版权页、目录、套装外盒，无需上传整本书。</small><small class="m21-extra-status" data-m21-extra-status role="status"${extrasStatus?'':' hidden'}>${tx(extrasStatus)}</small></span></summary><div class="m21-slots">${bookSlots.slice(1).map(([k,l])=>slotButton(k,l)).join('')}</div></details>
  <div class="m21-sources"><label class="btn">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
  <label class="btn">${captureIcon('album')} 从相册选<input class="visuallyhidden" type="file" aria-label="从相册选" accept="${localPhotoAccept}" data-photo></label></div>
+ <div class="book-ai-options" hidden><label><input type="checkbox" data-book-ai checked> AI 识别图书</label><small data-book-disclosure></small></div>
  ${control(captureIcon('scan')+' 查找书目 <span aria-hidden="true">→</span>','capture-review','books','primary m21-next')}
  <button class="btn m21-photo-job" type="button" data-action="capture-book-photo-check" hidden>存草稿并核对照片</button>
  <p class="m21-tip">ⓘ 无 ISBN 也能手动录入</p>
  <p class="m21-status" data-m10-status role="status"></p>
  <div class="m21-cover-text" data-m21-cover-words hidden></div>
- <p class="m21-private">封面和补充照片仅在保存时存入小屋。可扫 ISBN 或手动录入。选择新封面后也可在设备上尝试读字；文字仅作书名候选。</p>`;
+ <p class="m21-private">照片随草稿保存。扫码和本机读字在设备上完成。</p>`;
 }
 
 const editorGlyph=(kind)=>`<svg class="m11-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${({
@@ -774,6 +774,7 @@ function bookEdit({id,url:u,canEdit=true}){
  return `<header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':catalogBack?'返回书目详情':wishBack?'返回想读清单':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
  <section class="m23-cover-hero">${img(b.photo,b.name,'m23-cover')||`<div class="m23-cover m23-cover-empty">${icon('book-closed')}<small>暂无封面</small></div>`}<div class="m23-hero-name"><span>${tx(viaMatch)}</span><h2>${tx(title)}</h2></div>${media('backgrounds/bg-book-editor-original-reader.webp','m23-plush')}</section>
  <form id="m23-editor" class="m23-form" data-form="book" data-id="${tx(id)}" data-draft="${fresh?'yes':'no'}" data-rev="${b._rev??(b.demo?0:1)}">
+ ${fresh&&b.bookOriginal&&b.photo?'<label class="book-ai-options"><span><input type="checkbox" name="useOriginal" value="yes"> 改用实拍封面</span><small>请核对生成封面的书名、作者和插画。</small></label>':''}
  <section class="m23-basics"><h2>${icon('book-open')} 基本信息</h2><div class="m23-basics-fields">
  ${field(basicLabel('book-open','书名',true),'name',fresh&&b.name==='新图书'&&!b.editionSelection&&!b.editorNameEntered?'':b.name,'text','required maxlength="160" placeholder="请输入书名"')}${field(basicLabel('user','作者'),'author',b.author,'text','maxlength="160" placeholder="未知"')}
  ${select(basicLabel('language','语言'),'language',values(b.language,['中文','英文','双语','其他']),b.language||'')}${select(basicLabel('layers','形式'),'medium',values(b.medium,['精装绘本','平装','纸板书','翻翻书','其他']),b.medium||'')}
@@ -3067,8 +3068,7 @@ function childSettings({id,url,canEdit}){
  (canEdit?'<button form="m39-profile" class="btn primary m39-save" type="submit"><span aria-hidden="true">✓</span> 保存资料</button>':'');
 }
 const serviceSettings=[
- {title:'衣物建模 · 外部增强',path:'/settings/garment-ai',symbol:'photo',render:aiSettingsHTML},
- {title:'资源加速 · CDN',path:'/settings/cdn',symbol:'download',render:cdnSettingsHTML}
+ {title:'衣物与图书 · AI 服务',path:'/settings/garment-ai',symbol:'photo',render:aiSettingsHTML},
 ];
 function serviceSettingsPage({path,canExport}){
  const service=serviceSettings.find(item=>item.path===path);

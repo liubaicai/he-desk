@@ -1,4 +1,4 @@
-const kinds={vision:'衣物识图与版型分析',image:'增强正背面贴图'};
+const kinds={vision:'识图 · 衣物与图书',image:'生图 · 衣物贴图与图书封面'};
 const formats={
  vision:{openai:'OpenAI · Chat Completions',responses:'OpenAI · Responses',anthropic:'Anthropic · Messages',gemini:'Google · Gemini'},
  image:{openai:'OpenAI · Images Edits',gemini:'Google · Gemini'}
@@ -9,13 +9,13 @@ const url='/api/garment-ai/';
 export function aiSettingsHTML(){
  return `<section class="card" data-garment-ai>
  <div class="fields">
- <p>默认仅在本地建模。打开后，全家建模时会向对应服务发送去背景的正背面衣物图。请先确认照片中只有衣物，并核对服务商的收费与留存规则。</p>
+ <p>全家共用这两项服务。衣物建模发送去背景的正背面。选择图书识别会发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。</p>
  <small>基础地址需包含版本路径。建议使用 HTTPS，内网 HTTP 会明文传输图片和密钥。更换地址将清除旧密钥。</small>
  <small>已配置的服务会自动查询模型。新地址填完密钥后离开输入框即可查询，免密服务可直接点「刷新列表」。参数来自小屋缓存的 models.dev 公共目录。查询不发送衣物图片。</small>
  <p role="status" data-load-status>正在读取设置…</p>
  ${Object.entries(kinds).map(([kind,label])=>`<form class="card" data-ai-kind="${kind}" autocomplete="off" hidden>
  <div class="fields"><label class="line"><input type="checkbox" name="enabled"> 启用${label}</label>
- ${kind==='vision'?`<label><input type="checkbox" name="intake"> 录入时也使用识图模型</label>
+ ${kind==='vision'?`<label><input type="checkbox" name="intake"> 衣物录入时也使用识图模型</label>
  <small>开启后，拍照录入默认自动发送所选正面、背面和标签预览，包含背景。请避开人脸和个人信息。可在拍照页关闭自动生成，或在倒计时结束前只存草稿。</small>`:''}
  <label class="field">API 格式<select name="format">${Object.entries(formats[kind]).map(([id,title])=>`<option value="${id}">${title}</option>`).join('')}</select></label>
  <label class="field">基础地址<input name="baseURL" type="url" maxlength="512" autocapitalize="none" spellcheck="false"></label>
@@ -27,7 +27,7 @@ export function aiSettingsHTML(){
  <small role="status" data-model-status></small>
  <label class="field">模型 ID（可手动填写）<input name="model" maxlength="160" autocapitalize="none" spellcheck="false"></label>
  <div data-model-info aria-live="polite"></div>
- <button type="submit" class="btn primary">保存${kind==='vision'?'识图':'贴图'}设置</button>
+ <button type="submit" class="btn primary">保存${kind==='vision'?'识图':'生图'}设置</button>
  <small role="status" data-save-status></small></div></form>`).join('')}
  </div></section>`;
 }

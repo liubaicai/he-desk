@@ -217,7 +217,7 @@ function timeline(j){
 function task(j,role,u){
  const id=encodeURIComponent(j.target);
  const book=j.kind==='drafts'&&j.draftKind==='books';
- const target=j.targetAvailable?(book?bookDraftContinuationLink('/books/drafts/'+id+'/matches',u.searchParams,one('drafts',j.target)):
+ const target=j.targetAvailable?(book?bookDraftContinuationLink('/books/drafts/'+id+(j.bookAI?'/review?bookJob='+encodeURIComponent(j.id):'/matches'),u.searchParams,one('drafts',j.target)):
   j.kind==='drafts'?garmentEditorURL(false,j.target,u.searchParams):wardrobeOriginURL('/wardrobe/items/'+id,u.searchParams)):null;
  const generated=j.type==='garment-ai';
  const edit=j.canManage,processing=['queued','running'].includes(j.status),review=j.status==='needs_review'&&j.inputsCurrent,reviewed=j.status==='succeeded'&&j.inputsCurrent,tpl=generated||j.type==='template-input';
@@ -246,7 +246,7 @@ function task(j,role,u){
  const recheck=edit&&draft&&j.addedDraftPhoto===true&&!j.inputsCurrent?
   book?bookDraftContinuationLink('/books/new?draftId='+id,u.searchParams,draft):
    captureURL(u.searchParams,{draftId:j.target,slot:captureBack?garmentOrigin[0]:'photo'}):'';
- const guidance=j.build&&ready?'请核对 3D 和衣物信息，确认后一起入库。':suggestions?'识别建议供参考，请逐项核对后保存。':
+ const guidance=j.bookAI?(processing?'正在处理图书照片，完成后可在草稿中核对。':j.status==='succeeded'?'请核对书目信息和封面。':fallback):j.build&&ready?'请核对 3D 和衣物信息，确认后一起入库。':suggestions?'识别建议供参考，请逐项核对后保存。':
   recognize&&!j.inputsCurrent&&j.targetAvailable&&['needs_review','succeeded'].includes(j.status)?'原照片或草稿已变化，请重新识别或手动填写。':
   recognize&&processing?'识别完成后可在这里核对建议，也可以先手动填写。':
   recognize&&j.status==='failed'?'这次未能识别衣物，可继续手动填写。':
