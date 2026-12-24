@@ -38,6 +38,13 @@ android {
 }
 
 tasks.register('bundleOffline', Sync) {
+    inputs.property('catalogAsset', 'books.bin')
+    from('../../catalog') {
+        include 'books.json.gz', 'manifest.json'
+        // AAPT silently inflates *.gz assets. Preserve the exact bytes verified by the manifest.
+        rename 'books[.]json[.]gz', 'books.bin'
+        into 'catalog'
+    }
     from('../../public') {
         include 'assets/**/*.png','assets/**/*.jpg','assets/**/*.webp','assets/**/*.svg',
                 'assets/models/try-on/atelier-v3/*.glb','assets/models/try-on/atelier-v3/manifest.json'

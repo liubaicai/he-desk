@@ -104,7 +104,7 @@ import org.json.JSONObject
                     BookText(" ✦ ",12,color=Color(0xFFBD822E)); BookText("下一本读什么",16,true); BookText(" ✦",12,color=Color(0xFFBD822E))
                 }
                 if(next==null) Row(Modifier.fillMaxWidth().padding(top=5.dp).background(Color(0xFFFFF1DF),RoundedCornerShape(14.dp))
-                    .border(1.dp,bookEdge,RoundedCornerShape(14.dp)).clickable { open("recommend") }.padding(horizontal=11.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                    .border(1.dp,bookEdge,RoundedCornerShape(14.dp)).clickable { open("recommend","discover") }.padding(horizontal=11.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
                     BookText("为宝宝找本好书",13,modifier=Modifier.weight(1f)); BookText("›",20,color=bookMuted)
                 } else Row(Modifier.fillMaxWidth().clickable { open("detail",next.book.libId) }.padding(horizontal=5.dp,vertical=4.dp),
                     horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {

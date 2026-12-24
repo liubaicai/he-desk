@@ -1,0 +1,51 @@
+name: Offline book catalog
+on:
+  push:
+    branches: [main]
+    paths: ['catalog/**', '.github/workflows/catalog.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: offline-book-catalog
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test and rebuild the reviewed sources
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/books"
+          source "$RUNNER_TEMP/books/bin/activate"
+          python -m pip install -r catalog/requirements.txt
+          python -m unittest discover -s catalog
+          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE:catalog/manifest.json"; then
+            git show "$BEFORE:catalog/manifest.json" > "$RUNNER_TEMP/previous.json"
+            python catalog/publish.py "$RUNNER_TEMP/previous.json"
+          else
+            python catalog/publish.py
+          fi
+      - name: Commit a changed catalog without triggering an APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- catalog/manifest.json catalog/books.json.gz
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update offline book catalog'
+          gh auth setup-git
+          git push origin HEAD:main

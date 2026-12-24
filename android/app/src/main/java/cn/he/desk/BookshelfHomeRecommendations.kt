@@ -62,7 +62,8 @@ import java.time.temporal.ChronoUnit
 @Composable internal fun LibraryNav.BookRecommendations() {
     val settings=ui.home()
     val age=runCatching { ChronoUnit.MONTHS.between(YearMonth.parse(settings.lib("birth")),YearMonth.parse(LibraryRules.today().take(7))) }.getOrNull()?.takeIf { it in 0L..216L }?.toString().orEmpty()
-    var discover by rememberSaveable { mutableStateOf(id=="discover") }
+    var section by rememberSaveable { mutableStateOf(if(id=="discover") "发现新书" else "家里选一本") }
+    val discover=section!="家里选一本"
     var month by rememberSaveable { mutableStateOf(age) };var theme by rememberSaveable { mutableStateOf(settings.lib("readingTheme")) }
     var language by rememberSaveable { mutableStateOf(settings.lib("readingLanguage")) };var budget by rememberSaveable { mutableStateOf(settings.lib("readingBudget")) }
     var usedMonth by rememberSaveable { mutableStateOf(month) };var usedTheme by rememberSaveable { mutableStateOf(theme) }
@@ -76,27 +77,30 @@ import java.time.temporal.ChronoUnit
     }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            for(mode in listOf(false,true)) {
-                val on=discover==mode
+            for(mode in listOf("家里选一本","发现新书","已登记")) {
+                val on=section==mode
                 val shape=RoundedCornerShape(24.dp)
                 Box(Modifier.clip(shape).background(if(on) Color(0xFFDFECEE) else Color(0xFFF8ECDD)).border(1.dp,if(on) bookBlue else bookEdge,shape)
-                    .heightIn(min=44.dp).clickable { discover=mode }.semantics { selected=on }.padding(horizontal=11.dp),contentAlignment=Alignment.Center) {
-                    BookText(if(mode) "发现新书" else "家里选一本",12,true,if(on) bookBlue else bookInk)
+                    .heightIn(min=44.dp).clickable { section=mode }.semantics { selected=on }.padding(horizontal=7.dp),contentAlignment=Alignment.Center) {
+                    BookText(mode,12,true,if(on) bookBlue else bookInk)
                 }
             }
             Spacer(Modifier.weight(1f));BookButton("筛选推荐"){applyFilters()}
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-            ShelfFilter("月龄",month){month=it};ShelfFilter("主题",theme,LibraryRules.themes){theme=it}
+            ShelfFilter("月龄",month){month=it};ShelfFilter("主题",theme,kidsThemes){theme=it}
             ShelfFilter("语言",language,listOf("中文","英文","双语","其他")){language=it}
             if(discover) ShelfFilter("预算（元）",budget){budget=it}
         }
     }
+    val cents=usedBudget.toBigDecimalOrNull()?.movePointRight(2)
+    val months=usedMonth.toIntOrNull()
+    if(section=="发现新书") return KidsDiscovery(KidsFilter(months,usedTheme,usedLanguage,cents)) {
+        month="";theme="";language="";budget="";applyFilters()
+    }
     val owned=rows();val catalog=rows("editions");val reading=shelfReading()
     val source=if(discover) catalog else owned
     val stock=owned.map { it.shelfIsbn }.filter(String::isNotEmpty).toSet()
-    val cents=usedBudget.toBigDecimalOrNull()?.movePointRight(2)
-    val months=usedMonth.toIntOrNull()
     val filtered=source.filter { b -> !b.optBoolean("exclude") && (usedTheme.isBlank() || b.lib("tag")==usedTheme) &&
         (usedLanguage.isBlank() || b.lib("language")==usedLanguage) && (months==null || months in b.optInt("minMonths",0)..b.optInt("maxMonths",216)) &&
         (!discover || b.shelfIsbn !in stock && (cents==null || b.isNull("referencePrice") || b.optLong("referencePrice").toBigDecimal()<=cents)) }

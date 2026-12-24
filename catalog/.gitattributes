@@ -1,0 +1,3 @@
+sources/* binary
+books.json.gz binary
+manifest.json text eol=lf

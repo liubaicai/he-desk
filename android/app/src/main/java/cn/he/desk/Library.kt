@@ -109,6 +109,8 @@ fun LibraryScreen(ui: Desk, kind: String, initialPage: String = "home/") = key(k
         "catalog" -> if (nav.id.isBlank()) "馆外书目" else "书目详情"
         "catalogEdit" -> "登记书目"
         "recommend" -> "为宝宝找本好书"
+        "kids" -> "童书详情"
+        "kidsInfo" -> "离线童书库"
         "wear" -> "记录穿着"
         "wearHistory" -> "穿着记录"
         "outfits" -> "搭配收藏"
@@ -143,6 +145,8 @@ fun LibraryScreen(ui: Desk, kind: String, initialPage: String = "home/") = key(k
                 "detail" -> nav.Detail()
                 "edit", "catalogEdit", "wishEdit" -> nav.ItemEditor()
                 "wish", "recommend", "catalog" -> nav.BookDiscovery()
+                "kids" -> nav.KidsDetail()
+                "kidsInfo" -> nav.KidsInfo()
                 "check", "compare" -> nav.BookCheck()
                 "reminders" -> nav.Reminders()
                 "wearHistory", "outfits", "care" -> nav.WardrobeLogs()

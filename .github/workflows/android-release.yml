@@ -4,6 +4,7 @@ on:
   push:
     branches: ['**']
     tags-ignore: ['android-v*']
+    paths-ignore: ['catalog/**', '.github/workflows/catalog.yml']
 
 # Serialize the version read, build and publication. Do not replace waiting pushes.
 concurrency:
@@ -50,6 +51,7 @@ jobs:
           python3 -m unittest discover -s ci
           ./gradlew --no-daemon -PreleasePatch="$PATCH" -PupdateRepository="$GITHUB_REPOSITORY" \
             :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+          python3 ci/check_catalog.py app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.version.outputs.patch != ''
         with:
