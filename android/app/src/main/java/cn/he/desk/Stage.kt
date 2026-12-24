@@ -1,0 +1,491 @@
+package cn.he.desk
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.SurfaceTexture
+import android.os.Handler
+import android.os.HandlerThread
+import android.util.Log
+import android.view.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.filament.Camera
+import com.google.android.filament.Engine
+import com.google.android.filament.EntityManager
+import com.google.android.filament.IndirectLight
+import com.google.android.filament.LightManager
+import com.google.android.filament.Renderer
+import com.google.android.filament.SwapChain
+import com.google.android.filament.SwapChainFlags
+import com.google.android.filament.Viewport
+import com.google.android.filament.android.FilamentHelper
+import com.google.android.filament.gltfio.*
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.*
+
+@Composable
+fun BabyStage(clothes: List<JSONObject>, modifier: Modifier = Modifier, home: Boolean = false, onExample: (() -> Unit)? = null,
+              angle: Int? = null, isolated: Boolean = false, onReady: ((Boolean) -> Unit)? = null, poseRequest: Int = 0) {
+    val session = LocalStageSession.current
+    val reduce = LocalReduceMotion.current
+    val revision by SyncStore.changes.collectAsState()
+    var status by remember(home) { mutableStateOf(if (home) "正在加载 3D…" else "正在准备试穿…") }
+    val notify by rememberUpdatedState(onReady)
+    LaunchedEffect(status) { notify?.invoke(status.isEmpty()) }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        key(home) {
+            AndroidView(factory = { StageSurface(it, session, home) { text -> status = text } },
+                modifier = Modifier.fillMaxSize(), onRelease = { it.close() },
+                update = { it.reduceMotion = reduce; it.outfit(clothes, revision); it.preview(angle, isolated, poseRequest) })
+        }
+        if (home) {
+            val example = clothes.isNotEmpty() && clothes.all { it.optString("id").startsWith("sample-") }
+            val hint = if (example) "3D 示例" else "拖动旋转"
+            Text(status.ifEmpty { hint }, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 10.dp)
+                .then(if (example && onExample != null) Modifier.clickable(onClickLabel = "更换穿搭", onClick = onExample) else Modifier)
+                .background(Color(0xdcfff8ee), RoundedCornerShape(14.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
+                color = Color(0xff685039), fontSize = 12.sp, lineHeight = 16.sp)
+        } else if (status.isNotEmpty()) Text(status, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+private val LocalStageSession = staticCompositionLocalOf<StageSession> { error("Missing stage session") }
+
+@Composable internal fun WithStageSession(content: @Composable () -> Unit) {
+    val session = remember { StageSession() }
+    DisposableEffect(session) { onDispose { session.close() } }
+    CompositionLocalProvider(LocalStageSession provides session, content = content)
+}
+
+// The scene belongs to the activity, not the tab's TextureView. Keep the GPU
+// buffers and the skeleton together across window changes, including try-on.
+private class StageSession {
+    val worker = Handler(HandlerThread("Atelier").apply { start() }.looper)
+    private var engine: Engine? = null
+    private var stage: StageRenderer? = null
+    private var owner: StageSurface? = null
+
+    fun acquire(next: StageSurface, home: Boolean): StageRenderer {
+        owner?.relinquish()
+        owner = next
+        val current = stage ?: run {
+            Gltfio.init()
+            val gpu = engine ?: Engine.create().also { engine = it }
+            StageRenderer(next.context.applicationContext, gpu) { owner?.window }.also { stage = it }
+        }
+        current.resetCamera(home)
+        return current
+    }
+
+    fun release(previous: StageSurface) {
+        if (owner !== previous) return
+        previous.relinquish()
+        owner = null
+    }
+
+    fun close() {
+        worker.post {
+            owner?.relinquish()
+            owner = null
+            stage?.close()
+            engine?.destroy()
+            worker.looper.quitSafely()
+        }
+    }
+}
+
+private class StageWindow(val texture: SurfaceTexture, val width: Int, val height: Int)
+
+private class StageSurface(context: Context, private val session: StageSession, private val home: Boolean, private val status: (String) -> Unit) :
+    TextureView(context), TextureView.SurfaceTextureListener {
+    private val worker = session.worker
+    @Volatile var window: StageWindow? = null
+        private set
+    private var renderer: StageRenderer? = null
+    private var requested: List<String>? = null
+    private var revision = -1L
+    @Volatile private var generation = 0
+    @Volatile private var closed = false
+    var reduceMotion = false
+    private var dragging = false
+    private var pose: Triple<Int?, Boolean, Int>? = null
+    fun preview(angle: Int?, isolated: Boolean, poseRequest: Int) {
+        if (angle == null && !isolated && pose == null) return
+        val next = Triple(angle, isolated, poseRequest)
+        if (pose == next) return
+        pose = next
+        worker.post { if (!closed) renderer?.preview(angle ?: 0, isolated) }
+    }
+    private val pinch = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            val factor = detector.scaleFactor.toDouble()
+            worker.post { renderer?.zoom(factor) }
+            return true
+        }
+    }).apply { isQuickScaleEnabled = false }
+    private val gesture = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent) = true
+        override fun onSingleTapConfirmed(e: MotionEvent): Boolean = performClick()
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            if (pose == null) worker.post { renderer?.isolate() }
+            return true
+        }
+        override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+            if (pinch.isInProgress || e2.pointerCount > 1) return true
+            if (!dragging && abs(distanceX) < abs(distanceY)) return false
+            dragging = true
+            parent?.requestDisallowInterceptTouchEvent(true)
+            // Web OrbitControls uses the canvas height for both axes.
+            val dx = distanceX * Math.PI * 2 / max(1, if (home) height else width)
+            val dy = distanceY * (if (home) Math.PI * 2 else 1.0) / max(1, height)
+            worker.post { renderer?.rotate(dx, dy) }
+            return true
+        }
+    }).apply {
+        if (home) {
+            setOnDoubleTapListener(null)
+            setIsLongpressEnabled(false)
+        }
+    }
+    init {
+        isOpaque = false
+        contentDescription = if (home) "拖动旋转试穿形象" else "试穿形象，拖动旋转，双指缩放，轻点挥手，双击切换单看衣物"
+        surfaceTextureListener = this
+        worker.post {
+            if (closed) return@post
+            try {
+                renderer = session.acquire(this, home)
+            } catch (error: Throwable) {
+                Log.e("Atelier", "Filament initialization failed", error)
+                post { if (!closed) status("此设备无法初始化三维显示") }
+            }
+        }
+    }
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) dragging = false
+        if (!home) {
+            if (event.pointerCount > 1) parent?.requestDisallowInterceptTouchEvent(true)
+            pinch.onTouchEvent(event)
+        }
+        gesture.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL || event.actionMasked == MotionEvent.ACTION_UP)
+            parent?.requestDisallowInterceptTouchEvent(false)
+        return true
+    }
+    override fun performClick(): Boolean {
+        if (home) return super.performClick()
+        super.performClick(); if (!reduceMotion) worker.post { renderer?.wave() }; return true
+    }
+    fun outfit(clothes: List<JSONObject>, revision: Long) {
+        val snapshot = clothes.map { it.toString() }
+        if (closed || (snapshot == requested && this.revision == revision)) return
+        requested = snapshot; this.revision = revision
+        val token = ++generation
+        worker.post {
+            if (closed || token != generation) return@post
+            val stage = renderer ?: return@post
+            val message = try {
+                stage.dress(snapshot.map { JSONObject(it) }) { !closed && token == generation }
+            } catch (error: Exception) {
+                Log.e("Atelier", "Could not assemble outfit", error)
+                "试穿资源加载失败"
+            }
+            post { if (!closed && token == generation) status(message) }
+        }
+    }
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (!closed) worker.post { renderer?.visible(isVisible) }
+    }
+    override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+        if (closed) return
+        val next = StageWindow(texture, width, height)
+        window = next
+        val shown = isShown && windowVisibility == VISIBLE
+        worker.post {
+            if (window !== next) return@post
+            try {
+                renderer?.attach(next, shown)
+            } catch (error: RuntimeException) {
+                renderer?.detach()
+                Log.e("Atelier", "Cannot attach stage surface", error)
+                post { if (window === next) status("三维显示暂不可用") }
+            }
+        }
+    }
+    override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {
+        if (window?.texture === texture) onSurfaceTextureAvailable(texture, width, height)
+    }
+    override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+    override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+        if (window?.texture === texture) window = null
+        // Compose can release the view before or after this callback. In both
+        // orders keep the texture until Filament has drained its native window.
+        return !worker.post {
+            try { renderer?.detach(texture) } finally { texture.release() }
+        }
+    }
+    fun close() {
+        if (closed) return
+        closed = true
+        window = null
+        worker.post { session.release(this) }
+    }
+    fun relinquish() {
+        renderer?.detach()
+        renderer = null
+    }
+}
+
+private class StageRenderer(private val context: Context, private val engine: Engine,
+    private val currentWindow: () -> StageWindow?) : Choreographer.FrameCallback {
+    private var home = false
+    private var reducedMotion = false
+    fun resetCamera(today: Boolean) {
+        home = today
+        reducedMotion = SyncStore(context).rows("settings").any { it.optString("id")=="home" && it.optString("motion")=="reduce" }
+        yaw = Math.PI / 12
+        pitch = 0.0
+        scale = 1.0
+        waveTime = -1f
+        isolated = false
+        showBase()
+    }
+    private val choreographer = Choreographer.getInstance()
+    private val entities = EntityManager.get()
+    private val scene = engine.createScene()
+    private val view = engine.createView()
+    private val camera = engine.createCamera(entities.create())
+    private val renderer = engine.createRenderer()
+    private val materials = UbershaderProvider(engine)
+    private val loader = AssetLoader(engine, materials, entities)
+    private val resources = ResourceLoader(engine, true)
+    private val manifest by lazy { JSONObject(String(resourceBytes(context, STAGE_DIR+"manifest.json"), Charsets.UTF_8)) }
+    private var window: StageWindow? = null
+    private var surface: Surface? = null
+    private var chain: SwapChain? = null
+    private var active = false
+    private var queued = false
+    private var dirty = true
+    private var aspect = 1.0
+    private var yaw = Math.PI / 12
+    private var pitch = 0.0
+    private var scale = 1.0
+    private var isolated = false
+    private var base: FilamentAsset? = null
+    private lateinit var rig: Pair<List<String>, FloatArray>
+    private var idle = -1
+    private var wave = -1
+    private var waveTime = -1f
+    private var time = 0f
+    private var lastFrame = 0L
+    private val layers = mutableMapOf<StageItem, FilamentAsset>()
+    private var hidden = emptySet<String>()
+    private val ambient = IndirectLight.Builder().irradiance(1, floatArrayOf(.95f,.90f,.85f)).intensity(24500f).build(engine)
+    private fun light(r: Float,g: Float,b: Float,intensity: Float,x: Float,y: Float,z: Float, key: Boolean = false): Int {
+        val entity = entities.create()
+        // Filament selects only one directional light per view.
+        val builder = if (key) LightManager.Builder(LightManager.Type.DIRECTIONAL).direction(-x,-y,-z)
+            else LightManager.Builder(LightManager.Type.POINT).position(x,y+.46f,z).falloff(7f)
+        builder.color(r,g,b).intensity(intensity).castShadows(false).build(engine,entity)
+        scene.addEntity(entity)
+        return entity
+    }
+    private val lights = listOf(light(1f,.94f,.88f,64000f,-2f,3f,4f,true),
+        light(.80f,.91f,1f,900000f,1.5f,.5f,1f), light(1f,.94f,.86f,1650000f,.5f,1f,-1.5f))
+    init {
+        camera.setExposure(16f, 1f/125f, 100f)
+        view.scene = scene; view.camera = camera
+        scene.indirectLight = ambient
+        view.blendMode = com.google.android.filament.View.BlendMode.TRANSLUCENT
+        renderer.clearOptions = Renderer.ClearOptions().apply {
+            clear = true
+            discard = false
+            clearColor = floatArrayOf(0f,0f,0f,0f)
+        }
+    }
+    fun attach(next: StageWindow, shown: Boolean) {
+        if (next.width < 1 || next.height < 1 || next.texture.isReleased) {
+            detach()
+            return
+        }
+        if (window?.texture !== next.texture) {
+            detach()
+            val target = Surface(next.texture)
+            if (!target.isValid) { target.release(); return }
+            surface = target
+            chain = engine.createSwapChain(target, SwapChainFlags.CONFIG_TRANSPARENT)
+        } else {
+            FilamentHelper.synchronizePendingFrames(engine)
+        }
+        window = next
+        view.viewport = Viewport(0, 0, next.width, next.height)
+        aspect = next.width.toDouble() / next.height
+        project()
+        visible(shown)
+    }
+    fun detach(texture: SurfaceTexture? = null) {
+        if (texture != null && window?.texture !== texture) return
+        visible(false)
+        window = null
+        lastFrame = 0L
+        chain?.let { engine.destroySwapChain(it); engine.flushAndWait() }
+        chain = null; surface?.release(); surface = null
+    }
+    fun visible(value: Boolean) {
+        active = value
+        if (value) request() else { choreographer.removeFrameCallback(this); queued = false }
+    }
+    private fun request() {
+        dirty = true
+        if (active && chain != null && !queued) { queued = true; choreographer.postFrameCallback(this) }
+    }
+    private fun project() {
+        val half = if (home) .64 else max(.64,.35/aspect)/scale
+        camera.setProjection(Camera.Projection.ORTHO,-half*aspect,half*aspect,-half,half,.03,30.0)
+        val radius = 2.14*cos(pitch)
+        camera.lookAt(radius*sin(yaw),.46+2.14*sin(pitch),radius*cos(yaw),0.0,.46,0.0,0.0,1.0,0.0)
+        request()
+    }
+    fun rotate(dx: Double,dy: Double) { yaw += dx; pitch = (pitch-dy).coerceIn(-.10,.25); project() }
+    fun zoom(factor: Double) { scale = (scale*factor).coerceIn(.8,2.0); project() }
+    fun wave() { if (wave >= 0 && !isolated && ValueAnimator.areAnimatorsEnabled()) { waveTime = 0f; request() } }
+    fun isolate() { isolated = !isolated && layers.isNotEmpty(); showBase() }
+    fun preview(angle: Int, single: Boolean) {
+        yaw = Math.toRadians(angle.toDouble())
+        pitch = 0.0
+        isolated = single && layers.isNotEmpty()
+        showBase()
+        project()
+    }
+    private fun showBase() {
+        val asset = base ?: return
+        for (entity in asset.renderableEntities) {
+            if (isolated || asset.getName(entity) in hidden) scene.removeEntity(entity) else scene.addEntity(entity)
+        }
+        request()
+    }
+    private fun load(data: ByteArray): FilamentAsset {
+        val source = ByteBuffer.allocateDirect(data.size).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put(data)
+            flip()
+        }
+        val asset = requireNotNull(loader.createAsset(source))
+        try {
+            resources.loadResources(asset)
+            require(asset.instance.skinCount == 1 && asset.instance.getJointCountAt(0) == manifest.getInt("jointCount"))
+            // Initialize every renderable in bind pose before any skin is
+            // transferred to the avatar. Drain uploads before releasing the GLB.
+            asset.instance.animator.resetBoneMatrices()
+            engine.flushAndWait()
+            asset.releaseSourceData()
+            val manager = engine.renderableManager
+            for (entity in asset.renderableEntities) manager.setCulling(manager.getInstance(entity), false)
+            return asset
+        } catch (error: Throwable) { loader.destroyAsset(asset); throw error }
+    }
+    private fun remove(asset: FilamentAsset) {
+        for (entity in asset.renderableEntities) {
+            scene.removeEntity(entity); base?.instance?.detachSkin(0,entity)
+        }
+        loader.destroyAsset(asset)
+    }
+    fun dress(clothes: List<JSONObject>, current: () -> Boolean): String {
+        val body = base ?: load(resourceBytes(context,STAGE_DIR+manifest.getString("base")).also { data ->
+            rig = StageGarment(data).rig()
+            require(rig.first.size == manifest.getInt("jointCount"))
+        }).also {
+            base = it
+            val animator = it.instance.animator
+            for (i in 0 until animator.animationCount) when (animator.getAnimationName(i)) {
+                "Idle" -> idle = i
+                "Wave" -> wave = i
+            }
+        }
+        val outfit = stageOutfit(manifest, clothes)
+        val fresh = mutableMapOf<StageItem, FilamentAsset>()
+        val missing = mutableSetOf<StageItem>()
+        try {
+            for (item in outfit) {
+                if (item in layers && item !in fallback) continue
+                if (!current()) return ""
+                val raw = resourceBytes(context, STAGE_DIR+item.spec.getString("file"))
+                val garment = StageGarment(raw)
+                val (joints, matrices) = garment.rig()
+                require(joints == rig.first && matrices.indices.all { abs(matrices[it]-rig.second[it]) < .0001f })
+                val data = garment.build(context,item) { missing.add(item) }
+                if (!current()) return ""
+                fresh[item] = load(data)
+            }
+            if (!current()) return ""
+            for (old in layers.keys.toList()) if (old !in outfit || old in fresh) remove(layers.remove(old)!!)
+            for ((item,asset) in fresh) {
+                // All bundled skins use the same 37 joint indices and inverse binds.
+                // The body's animator drives all live garments through a single skin.
+                for (entity in asset.renderableEntities) {
+                    body.instance.attachSkin(0,entity); scene.addEntity(entity)
+                }
+                layers[item] = asset
+            }
+            fresh.clear()
+            fallback = missing
+            hidden = outfit.flatMap { it.spec.getJSONArray("hideBase").strings() }.toSet()
+            if (outfit.isEmpty()) isolated = false
+            body.instance.animator.updateBoneMatrices()
+            showBase()
+            return if (missing.isEmpty()) "" else "照片未缓存，暂用模板颜色"
+        } finally {
+            for (unused in fresh.values) if (unused !in layers.values) loader.destroyAsset(unused)
+        }
+    }
+    private var fallback: Set<StageItem> = emptySet()
+    override fun doFrame(frameTimeNanos: Long) {
+        queued = false
+        val swap = chain ?: return
+        if (!active || window !== currentWindow() || surface?.isValid != true) return
+        val animate = ValueAnimator.areAnimatorsEnabled() && idle >= 0 && (!reducedMotion || waveTime >= 0)
+        if (dirty || frameTimeNanos-lastFrame >= 30_000_000L) {
+            val delta = ((frameTimeNanos-lastFrame)*1e-9f).coerceIn(0f,.067f)
+            lastFrame = frameTimeNanos
+            base?.instance?.animator?.let { animator ->
+                if (animate) time += delta
+                if (idle >= 0) animator.applyAnimation(idle,time % max(.001f,animator.getAnimationDuration(idle)))
+                if (waveTime >= 0 && wave >= 0 && animate) {
+                    animator.applyAnimation(wave,waveTime); waveTime += delta
+                    if (waveTime >= animator.getAnimationDuration(wave)) waveTime = -1f
+                }
+                animator.updateBoneMatrices()
+            }
+            if (renderer.beginFrame(swap,frameTimeNanos)) {
+                renderer.render(view); renderer.endFrame(); dirty = false
+            }
+        }
+        if (dirty || animate) { queued = true; choreographer.postFrameCallback(this) }
+    }
+    fun close() {
+        detach()
+        layers.values.forEach(::remove); layers.clear()
+        base?.let { scene.removeEntities(it.entities); loader.destroyAsset(it) }; base = null
+        resources.destroy(); loader.destroy(); materials.destroyMaterials(); materials.destroy()
+        engine.destroyView(view); engine.destroyRenderer(renderer); engine.destroyScene(scene)
+        engine.destroyIndirectLight(ambient)
+        lights.forEach { engine.destroyEntity(it); entities.destroy(it) }
+        val entity = camera.entity
+        engine.destroyCameraComponent(entity); entities.destroy(entity)
+        engine.flushAndWait()
+    }
+}

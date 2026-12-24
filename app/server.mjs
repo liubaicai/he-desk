@@ -1,3 +1,4 @@
+import {androidUpdates} from './android-updates.mjs';
 import {childPreferences} from './preferences.mjs';
 import {childProfile,currentChildId,childForNewRecord,profilePatch,measurementInput} from './child-profile.mjs';
 import {priceBatchLimit,recordRevision,priceGap,dateGap,setMembers as registeredSetMembers,backfillKey,backfillId,backfillInput} from './price-backfill.mjs';
@@ -196,6 +197,7 @@ export async function createApp({file=process.env.HE_DESK_DB || join(root,'data'
         if(!['GET','HEAD'].includes(req.method)||/^\/(?:api|assets|app|vendor)(?:\/|$)/.test(u.pathname))return json(res,400,{error:'路径格式不正确'});
         p='/not-found';malformedBrowser=true;
       }
+      if(p==='/api/android/updates'&&req.method==='GET')return json(res,200,await androidUpdates());
       if(p==='/api/pages'&&req.method==='GET'){
         const compressed=acceptsGzip(req.headers['accept-encoding']);
         const body=compressed?await(compressedPageManifest??=gzipStatic(publicPageManifest,{level:4})):publicPageManifest;

@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/updates_panel" android:padding="8dp">
+    <TextView android:id="@+id/updates_weather" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:paddingHorizontal="10dp"
+        android:textSize="15sp" android:textStyle="bold" android:textColor="#154654" android:maxLines="1"
+        android:ellipsize="end" android:text="小鲸成长屋 · 今日天气" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.15" android:orientation="horizontal">
+        <TextView android:id="@+id/updates_outfit" style="@style/UpdatesTile" android:text="穿搭" />
+        <TextView android:id="@+id/updates_read" style="@style/UpdatesTile" android:text="共读" />
+        <TextView android:id="@+id/updates_wash" style="@style/UpdatesTile" android:text="洗护" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.15" android:orientation="horizontal">
+        <TextView android:id="@+id/updates_camera" style="@style/UpdatesTile" android:text="拍衣物" />
+        <TextView android:id="@+id/updates_book" style="@style/UpdatesTile" android:text="拍图书" />
+        <TextView android:id="@+id/updates_cost" style="@style/UpdatesTile" android:text="记账" />
+    </LinearLayout>
+</LinearLayout>

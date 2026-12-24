@@ -1,0 +1,68 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// Local builds stay at the bootstrap version. CI passes the next published patch.
+def releasePatch = providers.gradleProperty('releasePatch').getOrElse('0')
+def updateRepo = providers.gradleProperty('updateRepository').getOrElse('liubaicai/he-desk')
+if (!(releasePatch ==~ /0|[1-9][0-9]{0,9}/) || releasePatch.toLong() >= 2100000000L) {
+    throw new GradleException('Invalid releasePatch')
+}
+if (!(updateRepo ==~ /[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+/) || updateRepo.split('/')[1] in ['.', '..']) {
+    throw new GradleException('Invalid updateRepository')
+}
+
+android {
+    namespace 'cn.he.desk'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cn.he.desk'
+        minSdk 26
+        targetSdk 35
+        versionCode releasePatch.toInteger() + 1
+        versionName "1.0.${releasePatch}"
+        buildConfigField 'String', 'UPDATE_REPOSITORY', '"' + updateRepo + '"'
+        ndk { abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a' }
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    buildFeatures { compose true; buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('bundled')
+    packaging { resources.excludes += ['/META-INF/{AL2.0,LGPL2.1}'] }
+}
+
+tasks.register('bundleOffline', Sync) {
+    from('../../public') {
+        include 'assets/**/*.png','assets/**/*.jpg','assets/**/*.webp','assets/**/*.svg',
+                'assets/models/try-on/atelier-v3/*.glb','assets/models/try-on/atelier-v3/manifest.json'
+    }
+    into layout.buildDirectory.dir('bundled')
+}
+preBuild.dependsOn bundleOffline
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.activity:activity-compose:1.10.0'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.work:work-runtime-ktx:2.10.0'
+    implementation 'androidx.exifinterface:exifinterface:1.3.7'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'io.coil-kt:coil-compose:2.7.0'
+    implementation 'io.coil-kt:coil-svg:2.7.0'
+    ['filament','gltfio','filament-utils'].each { implementation "com.google.android.filament:${it}-android:1.56.0" }
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation platform('androidx.compose:compose-bom:2024.12.01')
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+}

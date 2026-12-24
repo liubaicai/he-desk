@@ -25,7 +25,10 @@ export function sendmail(path,from){
 
 export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.now,setHome}){
  if(!['local','mail'].includes(mode))throw Error('HE_DESK_MODE must be local or mail');
- const local=mode==='local', key=randomBytes(32);
+  const local=mode==='local', key=randomBytes(32);
+  db.exec(`CREATE TABLE IF NOT EXISTS server_identity (singleton INTEGER PRIMARY KEY CHECK(singleton=1),uuid TEXT NOT NULL)`);
+  db.prepare('INSERT OR IGNORE INTO server_identity VALUES(1,?)').run(randomUUID());
+  const instanceId=db.prepare('SELECT uuid FROM server_identity').get().uuid;
  db.exec(`
   CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,nickname TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS homes (id TEXT PRIMARY KEY,name TEXT NOT NULL);
@@ -86,7 +89,7 @@ export function familyAPI(db,{mode='local',deliver=null,secure=false,now=Date.no
   };
   const sessionData=()=>({mode,mailAvailable:!!deliver&&!local,account:u?{id:u.id,nickname:u.nickname,email:u.email,role:u.role,home:local?u.name?LOCAL:null:u.home,name:u.name}:null,draft:u&&!(local?u.name:u.home)?draft(u.id):null});
   if(req.method==='GET'){
-   if(path==='session')return reply(sessionData());
+   if(path==='session')return reply({...sessionData(),instanceId});
    if(path.startsWith('invite/')){
     const account=req.headers['x-he-invite-account'];
     if(account!==undefined&&(local||!u||u.id!==account))throw pass(409,'登录账号已变化，请重新核对邀请。');
