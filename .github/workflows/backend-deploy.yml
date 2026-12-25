@@ -1,0 +1,29 @@
+name: Deploy LAN backend
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: he-desk-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'liubaicai/he-desk' && github.ref == 'refs/heads/main'
+    runs-on: he-desk-production
+    timeout-minutes: 25
+    steps:
+      # The host fetches main independently. Never execute checkout contents as the runner.
+      - name: Build, test and activate latest main
+        shell: bash
+        run: |
+          sudo -n /usr/bin/systemctl start he-deploy.service
+          read -r live < /opt/he-desk/deployed-sha
+          [[ "$live" =~ ^[0-9a-f]{40}$ ]]
+          echo "Live commit: $live" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$live" != "$GITHUB_SHA" ]]; then
+            echo "::notice::main changed since this run was queued. Deployed $live"
+          fi
