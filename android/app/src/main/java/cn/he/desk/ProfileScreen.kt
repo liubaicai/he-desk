@@ -76,7 +76,7 @@ private fun ProfileDimension.value(row: JSONObject) = row.lib(key).removeSuffix(
             PrefCard {
                 if(viewer) {
                     Text("昵称  ${home.lib("nickname")}")
-                    PrefSmall("出生月份和测量记录不向只读成员展示。")
+                    PrefSmall("当前无法显示出生月份和测量记录。")
                 } else {
                     PrefInput("昵称", name) { name = it.take(24) }
                     PrefInput("出生月份", birth) { birth = it.take(7) }

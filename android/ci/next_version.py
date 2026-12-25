@@ -4,8 +4,8 @@ import re
 import sys
 
 
-def next_patch(pages, run_id):
-    latest = 0
+def next_patch(pages, run_id, *, last_local_patch=0):
+    latest = last_local_patch
     marker = f'<!-- whale-android-run:{run_id} -->'
     for page in pages:
         for release in page:
@@ -23,6 +23,7 @@ def next_patch(pages, run_id):
 
 
 if __name__ == '__main__':
-    patch = next_patch(json.load(sys.stdin), sys.argv[1])
+    # Signed LAN builds 1.0.5 and 1.0.6 circulated outside GitHub Releases.
+    patch = next_patch(json.load(sys.stdin), sys.argv[1], last_local_patch=6)
     if patch is not None:
         print(f'patch={patch}')

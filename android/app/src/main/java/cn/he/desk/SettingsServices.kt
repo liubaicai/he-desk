@@ -11,41 +11,43 @@ import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
-@Composable private fun RemoteSettings(ui: Desk, section: String, body: @Composable (JSONObject) -> Unit) {
-    var data by remember { mutableStateOf<JSONObject?>(null) }
-    var error by remember { mutableStateOf("") }
-    var load by remember { mutableIntStateOf(0) }
-    val connected = ui.store.addresses().isNotEmpty()
-    LaunchedEffect(connected,load) {
-        if(connected) {
-            error = ""
-            try { data = withContext(Dispatchers.IO) { JSONObject(ui.store.request("/api/$section/settings")) } }
-            catch(e: Exception) { error = e.message ?: "无法读取设置" }
-        }
+@Composable internal fun ExternalServices(ui: Desk) = PrefPage(ui,"外部服务") {
+    val addresses = ui.store.addresses()
+    val account = ui.accountInfo?.lib("id")
+    HouseCard(color = prefIce) {
+        PrefHeading("衣物与图书 AI", "shield")
+        PrefSmall("识图和生图可以分别开启。关闭并保存后停止新的发送，已发送的内容无法撤回。")
     }
-    val current = data
-    if(current != null && connected) body(current)
-    else PrefCard {
-        Text(when { !connected -> "当前使用本机资料。连接家庭服务后可管理此项设置。"; error.isNotEmpty() -> error; else -> "正在读取设置…" })
-        if(error.isNotEmpty()) HouseButton("重新读取", compact = true) { load++ }
-        PrefLink("服务器与同步","database") { ui.go("sync") }
-        PrefLink("家长账号与安全","identity") { ui.go("settings/account") }
+    if (addresses.isEmpty()) {
+        PrefCard { Text("本机模式不使用外部 AI。请先在设置中连接服务器。") }
+        return@PrefPage
+    }
+    key(addresses, account) {
+        var data by remember { mutableStateOf<JSONObject?>(null) }
+        var error by remember { mutableStateOf("") }
+        var load by remember { mutableIntStateOf(0) }
+        LaunchedEffect(load) {
+            error = ""
+            try { data = withContext(Dispatchers.IO) { JSONObject(ui.store.request("/api/garment-ai/settings")) } }
+            catch (e: CancellationException) { throw e }
+            catch (e: java.io.IOException) { error = "无法读取 AI 设置，请检查服务器连接后重试。" }
+            catch (e: Exception) { error = e.message ?: "无法读取设置" }
+        }
+        val current = data
+        if (current == null) PrefCard {
+            Text(error.ifBlank { "正在读取设置…" })
+            if (error.isNotBlank()) HouseButton("重新读取", compact = true) { load++ }
+        } else {
+            for (kind in listOf("vision", "image")) key(kind) {
+                ServiceEditor(ui, kind, current)
+            }
+        }
     }
 }
 
-@Composable internal fun SettingsAI(ui: Desk) = PrefPage(ui,"衣物与图书 · AI 服务") {
-    HouseCard(color = prefIce) {
-        Text("全家共用识图与生图服务，按需单独开启。未启用时仅在本地处理。", color = prefSea, style = HouseStyle.type(15, true))
-    }
-    PrefFold("查看传输范围、安全与模型目录说明","shield") {
-        PrefSmall("衣物建模发送去背景的正背面。图书识别发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。")
-        PrefSmall("基础地址需包含版本路径。建议使用 HTTPS，内网 HTTP 会明文传输图片和密钥。更换地址将清除旧密钥。刷新模型列表不会发送家庭照片。")
-    }
-    RemoteSettings(ui,"garment-ai") { data ->
-        listOf("vision","image").forEach { kind -> key(kind) { ServiceEditor(ui,kind,data) } }
-    }
-    PrefLink("隐私与 AI 授权","shield") { ui.go("privacy") }
-    PrefLink("资源加速 · CDN","download") { ui.go("settings/cdn") }
+@Composable private fun ServiceScope(vision: Boolean) {
+    PrefSmall(if (vision) "识别时发送图书照片预览或去背景的衣物正背图。"
+        else "生成贴图时发送去背景的衣物图，生成封面时发送封面预览和书目信息。")
 }
 
 @Composable private fun ServiceEditor(ui: Desk, kind: String, data: JSONObject) {
@@ -102,7 +104,6 @@ import org.json.JSONObject
             finally { busy = false }
         }
     }
-    LaunchedEffect(Unit) { if(url.isNotBlank()) request(false) }
     LaunchedEffect(model,url,format) {
         info = ""
         if(model.isNotBlank() && url.isNotBlank()) {
@@ -122,16 +123,14 @@ import org.json.JSONObject
         }
     }
     PrefCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(enabled,{ enabled = it; revision++ })
-            Text(if(vision) "启用识图 · 衣物与图书" else "启用生图 · 衣物贴图与图书封面",Modifier.weight(1f), style = HouseStyle.type(16, true))
-            PrefSmall(if(enabled) "已启用" else "未启用")
-        }
-        if(vision) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(intake,{ intake = it; revision++ }); Text("衣物录入时也使用识图模型") }
-            PrefSmall("开启后，拍照录入会发送所选正面、背面和标签预览（含背景），请避开人脸与隐私信息。")
+        PrefToggle(if(vision) "AI 识图" else "AI 生图", enabled) { enabled = it; revision++; progress = "保存后生效" }
+        ServiceScope(vision)
+        if(vision && enabled) {
+            PrefToggle("拍照录入衣物时识图", intake) { intake = it; revision++; progress = "保存后生效" }
+            if(intake) PrefSmall("录入会发送含背景的正面、背面和标签预览，请避开人脸和隐私信息。")
         }
         PrefSelect("API 格式", formats, format) { format = it; changed() }
+        PrefSmall("地址需包含版本路径，建议使用 HTTPS。HTTP 明文传输图片和密钥，更换地址会清除旧密钥。")
         PrefInput("基础地址",url) { url = it.take(512); secret = ""; changed() }
         OutlinedTextField(secret, { secret = it.take(2048); changed() }, Modifier.fillMaxWidth(), label = { Text("API 密钥（可选）") },
             shape = RoundedCornerShape(HouseStyle.control),
@@ -141,47 +140,10 @@ import org.json.JSONObject
             PrefInput("筛选可用模型",filter) { filter = it }
             PrefSelect("可用模型",names.filter { it.contains(filter,true) }.take(100).associateWith { it },model.ifBlank { "可手动填写模型 ID" }) { model = it; revision++ }
         }
-        HouseButton("刷新列表", compact = true, enabled = !busy) { request(false) }
+        HouseButton("获取模型列表", compact = true, enabled = !busy) { request(false) }
         PrefInput("模型 ID（可手动填写）",model) { model = it.take(160); revision++ }
         if(info.isNotEmpty()) PrefSmall(info)
         if(progress.isNotEmpty()) PrefSmall(progress)
         PrefButton(if(vision) "保存识图设置" else "保存生图设置",!busy) { request(true) }
-    }
-}
-
-@Composable internal fun SettingsCDN(ui: Desk) = PrefPage(ui,"资源加速 · CDN") {
-    PrefCard {
-        PrefHeading("公共资源加速","download")
-        PrefSmall("管理家庭网页版的公共模型、图片与引擎。安卓应用优先使用内置文件和已校验的本机更新。")
-        PrefLink("版本与公共资源","settings") { ui.go("updates") }
-    }
-    RemoteSettings(ui,"cdn") { data ->
-        var enabled by remember { mutableStateOf(data.optBoolean("enabled")) }
-        var url by remember { mutableStateOf(data.lib("baseURL")) }
-        var models by remember { mutableStateOf(data.optBoolean("models")) }
-        var images by remember { mutableStateOf(data.optBoolean("images")) }
-        var engine by remember { mutableStateOf(data.optBoolean("engine")) }
-        var local by remember { mutableStateOf(data.optBoolean("lanFirst")) }
-        var strategy by remember { mutableStateOf(data.lib("strategy")) }
-        var busy by remember { mutableStateOf(false) }
-        var status by remember { mutableStateOf("") }
-        val scope = rememberCoroutineScope()
-        PrefCard {
-            PrefToggle("启用 CDN",enabled) { enabled = it }
-            PrefInput("HTTPS 资源地址",url) { url = it.trim().take(512) }
-            PrefToggle("公共模型",models) { models = it }; PrefToggle("公共图片",images) { images = it }
-            PrefToggle("网页引擎",engine) { engine = it }; PrefToggle("局域网优先",local) { local = it }
-            PrefSelect("加载策略", mapOf("auto" to "自动","local" to "本地优先","cdn" to "CDN 优先"),strategy) { strategy = it }
-            PrefButton("保存加速设置",!busy) {
-                val body = JSONObject().put("actor",data.lib("actor")).put("enabled",enabled).put("baseURL",url).put("models",models)
-                    .put("images",images).put("engine",engine).put("lanFirst",local).put("strategy",strategy)
-                busy = true; status = "正在保存…"
-                scope.launch {
-                    status = runCatching { withContext(Dispatchers.IO) { ui.store.request("/api/cdn/settings","POST",body) }; "已保存" }.getOrElse { it.message ?: "保存失败" }
-                    busy = false
-                }
-            }
-            if(status.isNotEmpty()) PrefSmall(status)
-        }
     }
 }

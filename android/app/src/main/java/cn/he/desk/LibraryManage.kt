@@ -42,12 +42,13 @@ import java.util.Locale
     fun clear() { term = ""; alert = ""; bay = ""; wearable = false; filters = "{}"; expanded = false }
     val all = rows(kind, true)
     val archive = if (books) f.lib("stock") == "曾经持有" else f.lib("archive").isNotEmpty()
+    val samples = if (batch || archive || alert.isNotBlank()) emptyList() else wardrobeSamples(all)
     val reminder = if (alert.isBlank()) null else libraryReminders(rows(), ui.home(), LibraryRules.today()).find { it.key == alert }
     val scope = if (alert.isBlank()) null else reminder?.ids.orEmpty().toSet()
     val isbn = LibraryRules.isbn(term)
     val text = LibraryRules.norm(term)
     val comparator = remember { (Collator.getInstance(Locale.CHINA) as RuleBasedCollator).apply { setNumericCollation(true) } }
-    val matches = all.filter { x ->
+    val matches = (all + samples).filter { x ->
         if ((x.libArchived || (!books && x.retired)) != archive) return@filter false
         fun same(k: String, value: String = x.lib(k)) = f.lib(k).isBlank() || f.lib(k) == value
         if (books) {
@@ -168,7 +169,13 @@ import java.util.Locale
                     Picture("/assets/decorations/m20-whale-original.webp", Modifier.align(Alignment.BottomStart).size(43.dp, 31.dp))
                     Picture("/assets/decorations/m20-rainbow-original.webp", Modifier.align(Alignment.BottomEnd).size(51.dp, 33.dp))
                 }
-            } else pageRows.forEach { garment -> ManagedGarment(garment) }
+            } else pageRows.forEach { garment ->
+                if (garment in samples) ItemPaper {
+                    LibItem(garment, false, garment.libLine("category", "season") + " · 示例 · 去试穿") {
+                        ui.go("tryon/${garment.libId}")
+                    }
+                } else ManagedGarment(garment)
+            }
         }
     }
     if (books) {

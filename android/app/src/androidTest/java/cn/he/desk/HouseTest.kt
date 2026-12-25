@@ -9,7 +9,49 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
 class HouseTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val rule = createAndroidComposeRule<MainActivity>()
+    private val offline = object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            val prefs = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("desk", 0)
+            check(prefs.edit().putString("lan", "").putString("remote", "").commit())
+        }
+    }
+    @get:Rule val rules = org.junit.rules.RuleChain.outerRule(offline).around(rule)
+
+    @Test fun settingsAreDirect() {
+        rule.onNodeWithContentDescription("设置").performClick()
+        rule.onNodeWithText("隐私与 AI 授权").assertDoesNotExist()
+        rule.onNodeWithText("家庭成员").assertDoesNotExist()
+        rule.onNodeWithText("家长账号与安全").assertDoesNotExist()
+        rule.onNodeWithText("衣物与图书 · AI 服务").assertDoesNotExist()
+        rule.onNodeWithText("外部服务").performScrollTo().performClick()
+        rule.onNodeWithText("衣物与图书 AI").assertExists()
+        rule.onNodeWithText("CDN", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("返回").performClick()
+        rule.onNodeWithText("偏好与提醒").performScrollTo().performClick()
+        rule.onNodeWithText("天气", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("显示示例衣物和绘本").assertExists()
+        rule.onNodeWithContentDescription("返回").performClick()
+        rule.onNodeWithText("服务器与同步").performScrollTo().performClick()
+        rule.onNodeWithText("核对变更", substring = true).performScrollTo().performClick()
+        rule.onNodeWithContentDescription("返回").performClick()
+        rule.onNodeWithText("外部服务").assertExists()
+    }
+
+    @Test fun sampleShelves() {
+        rule.onAllNodesWithText("衣柜").onLast().performClick()
+        rule.onNodeWithText("试穿示例 16 件", substring = true).assertExists()
+        rule.onNodeWithContentDescription("短袖连衣裙").performClick()
+        rule.onNodeWithText("短袖连衣裙 ×").assertExists()
+        rule.onNodeWithContentDescription("返回").performClick()
+        rule.onAllNodesWithText("书架").onLast().performClick()
+        rule.onNodeWithContentDescription("动物朋友，示例").performClick()
+        rule.onNodeWithText("示例绘本 · 认知 · 共读提示").assertExists()
+        rule.onNodeWithText("回到书架").performClick()
+        val store = rule.activity.desk.store
+        assertTrue(store.rows("books").isEmpty() && store.rows("garments").isEmpty())
+        assertEquals(0, store.pending())
+    }
 
     @Test fun offlinePages() {
         listOf("衣柜","书架","成长","花费","今日").forEach {
@@ -31,7 +73,7 @@ class HouseTest {
         rule.onNodeWithText("短袖连衣裙 ×").assertExists()
         rule.onNodeWithContentDescription("返回").performClick()
         rule.onNodeWithContentDescription("设置").performClick()
-        listOf("宝宝资料","家庭成员","偏好与提醒","隐私与 AI 授权","衣物与图书 · AI 服务","导出与备份","照片与模型","后台任务").forEach {
+        listOf("宝宝资料","偏好与提醒","外部服务","导出与备份","照片与模型","后台任务").forEach {
             rule.onNodeWithText(it).performScrollTo().performClick()
             rule.waitForIdle()
             rule.onAllNodesWithContentDescription("返回").onFirst().performClick()
@@ -62,10 +104,36 @@ class HouseTest {
             val pair=store.conflicts().single()
             assertEquals("厦门",pair.getJSONObject("local").getString("city"))
             assertEquals("苏州",pair.getJSONObject("remote").getString("city"))
-            store.resolve("settings","home",true)
+            store.resolve("settings","home",true,pair)
             assertEquals(store.sync(),0,store.pending())
             assertEquals("厦门",store.rows("settings").single().getString("city"))
             assertEquals(3,store.rows("settings").single().getInt("_rev"))
+            fun home() = store.rows("settings").single()
+            fun otherDevice(edit: JSONObject.() -> Unit) {
+                val other = home().apply(edit)
+                store.request("/api/records/settings/home", "PUT", other, mapOf("If-Match" to "\"${other.getLong("_rev")}\""))
+            }
+            val sameCity = home().put("city", "杭州")
+            otherDevice { put("city", "杭州") }
+            store.save("settings", sameCity)
+            assertEquals(store.sync(), 0, store.pending())
+            assertEquals(4, home().getInt("_rev")) // no duplicate write
+            otherDevice { put("activity", "户外") }
+            store.save("settings", home().put("city", "成都"))
+            store.save("settings", home().put("city", "重庆"))
+            assertEquals(store.sync(), 0, store.pending())
+            assertEquals(6, home().getInt("_rev"))
+            assertEquals("重庆", home().getString("city"))
+            assertEquals("户外", home().getString("activity"))
+            otherDevice { put("city", "苏州") }
+            store.save("settings", home().put("city", "北京"))
+            store.sync()
+            val stale = store.conflicts().single()
+            store.save("settings", home().put("city", "上海"))
+            assertTrue(runCatching { store.resolve("settings", "home", false, stale) }.isFailure)
+            assertEquals("上海", home().getString("city"))
+            store.resolve("settings", "home", false, store.conflicts().single())
+            assertEquals("苏州", home().getString("city"))
             val plan=checkAssets(ctx,store)
             assertTrue(plan.files.size>800)
             assertEquals("内置资源和服务器不一致",0,plan.pending.size)

@@ -192,7 +192,7 @@ private fun CurrentWeather(ui: Desk) {
                 ui.save("settings", ui.home().libCopy().put("city", next))
                 if (ui.home().lib("city") != next) return
             }
-        } else ui.message("仅本次查看，家庭默认城市可由管理员修改")
+        } else ui.message("仅本次查看，默认城市未更改")
         if (city == next) state.retry++
         city = next
         editor = false
@@ -228,7 +228,7 @@ private fun CurrentWeather(ui: Desk) {
         AlertDialog(onDismissRequest = { editor = false }, title = { Text("当前城市") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                 LibField("城市或区县，如杭州市余杭区", input, 40) { input = it }
-                Text(if (ui.canSaveWeatherCity()) "选择后将更新默认城市。" else "仅本次查看，家庭默认城市由管理员修改。", style = HouseStyle.type(13))
+                Text(if (ui.canSaveWeatherCity()) "选择后将更新默认城市。" else "仅本次查看，默认城市未更改。", style = HouseStyle.type(13))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     weatherCities.forEach { WeatherButton(it) { choose(it) } }
                 }

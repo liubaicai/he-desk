@@ -104,7 +104,7 @@ private fun ReviewConfigure(ui: Desk, garment: JSONObject, data: JSONObject?, op
         }
     }
     if (!editable || options.isEmpty()) {
-        if (data != null) ReviewNote(if (options.isEmpty()) "衣物类别没有已验证的 3D 模板，仍可二维试穿。" else "仅编辑成员可以配置模板。")
+        if (data != null) ReviewNote(if (options.isEmpty()) "衣物类别没有已验证的 3D 模板，仍可二维试穿。" else "当前无法编辑模板。")
         return
     }
     if (sources) ReviewCard("从照片生成 3D 贴图") {

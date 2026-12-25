@@ -151,12 +151,12 @@ private data class ExportOptions(val format: String,val assets: String,val start
             if(connected && ui.store.pending() > 0) PrefLink("有待同步记录，前往同步","database") { ui.go("sync") }
         }
         PrefCard {
-            DataBanner("最近导出","下载仅向当前小屋管理员提供","recent",Color(0xfffae8d5))
+            DataBanner("最近导出","请妥善保管导出的文件","recent",Color(0xfffae8d5))
             Text(recent.ifBlank { "本页还没有导出。服务器不保留报告文件，也不生成共享链接。" }, style = HouseStyle.type(14))
         }
         PrefCard {
-            DataBanner("最近备份与恢复","自动备份尚未配置","restore",prefPeach)
-            PrefFold("查看恢复流程","database") { PrefSmall("请由部署管理员在隔离环境中核对整库备份的版本、家庭范围和已删除资料，验证无误后再恢复。") }
+            DataBanner("最近备份与恢复","整库快照由服务器管理","restore",prefPeach)
+            PrefFold("查看恢复流程","database") { PrefSmall("请在隔离环境中核对整库备份的版本、数据范围和已删除资料，验证无误后再恢复。") }
         }
     }
 }

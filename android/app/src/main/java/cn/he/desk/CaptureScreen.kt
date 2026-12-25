@@ -48,7 +48,7 @@ fun CaptureScreen(ui: Desk, path: String) {
     BackHandler { ui.back() }
     if (ui.readOnly || (!fresh && row == null)) {
         CapturePage(title) {
-            Text(if (ui.readOnly) "当前账号只能查看，请联系家庭管理员。" else "这份资料已变化，请返回核对。")
+            Text(if (ui.readOnly) "当前资料只读，请检查同步状态。" else "这份资料已变化，请返回核对。")
             HouseButton("返回") { ui.back() }
         }
         return

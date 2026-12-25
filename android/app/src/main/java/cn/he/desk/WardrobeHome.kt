@@ -46,7 +46,9 @@ internal fun LibraryNav.WardrobeHome() {
     }
     fun clear() { season = ""; submit("") }
     fun items(bay: String = "", filter: String = "") = open("items", WardrobeFilter(keyword, season, filter, bay).route())
-    val visible = rows().filter { (season.isEmpty() || it.lib("season") == season) && wardrobeMatches(it, keyword, "") }
+    val owned = rows()
+    val samples = wardrobeSamples(owned)
+    val visible = (owned + samples).filter { (season.isEmpty() || it.lib("season") == season) && wardrobeMatches(it, keyword, "") }
     val hasArchive = rows(kind, true).any { !it.optBoolean("demo") && (it.libArchived || it.lib("lifecycle") in listOf("已送人", "已出售", "已退货")) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth.coerceAtMost(600.dp)
@@ -105,7 +107,9 @@ internal fun LibraryNav.WardrobeHome() {
                         Modifier.weight(1f), color = HouseStyle.muted, style = HouseStyle.type(12))
                     HouseButton("清空筛选", compact = true) { clear() }
                 }
-                WardrobeCabinet(width, rackScale, visible, { items(it) }, { open("detail", it) })
+                WardrobeCabinet(width, rackScale, visible, { items(it) }) { key ->
+                    if (samples.any { it.libId == key }) ui.go("tryon/$key") else open("detail", key)
+                }
                 HouseActionRow {
                     if (writable) HouseAction(actionCell(), primary = true, onClick = { ui.go("capture/garments") }) {
                         Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(20.dp))
@@ -116,8 +120,10 @@ internal fun LibraryNav.WardrobeHome() {
                         Text("去试穿")
                     }
                 }
-                if (!focused && visible.isEmpty()) Text("衣柜 0 件 · 内置示例仅供试穿", Modifier.align(Alignment.CenterHorizontally),
-                    color = HouseStyle.muted, style = HouseStyle.type(13))
+                val sampleCount = visible.count { it in samples }
+                if (sampleCount > 0 || !focused && visible.isEmpty()) Text(
+                    if (sampleCount > 0) "我的衣物 ${visible.size - sampleCount} 件 · 试穿示例 $sampleCount 件" else "衣柜 0 件",
+                    Modifier.align(Alignment.CenterHorizontally), color = HouseStyle.muted, style = HouseStyle.type(13))
                 if (hasArchive) HouseButton("查看衣物收藏箱", Modifier.fillMaxWidth()) { open("archive") }
                 // Keep the native management shortcuts reachable even with an empty closet.
                 HouseAction(Modifier.fillMaxWidth(), compact = true, onClick = { manage = !manage }) {

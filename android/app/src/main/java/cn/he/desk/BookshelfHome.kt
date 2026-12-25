@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -25,6 +26,23 @@ import org.json.JSONObject
 
 @Composable internal fun LibraryNav.BookshelfHome() {
     val all=rows()
+    val showSamples=ui.home().optBoolean("demo",true)
+    val samples=remember(showSamples,all) {
+        if (showSamples) sampleBooks().filterNot { book ->
+            all.any { it.libId==book.libId || it.libName==book.libName }
+        } else emptyList()
+    }
+    var preview by rememberSaveable { mutableStateOf("") }
+    samples.find { it.libId==preview }?.let { book ->
+        AlertDialog(onDismissRequest={ preview="" },title={ BookText(book.libName,20,true) },
+            text={
+                Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Picture(book.lib("photo"),Modifier.fillMaxWidth().height(220.dp))
+                    BookText("示例绘本 · ${book.lib("tag")} · 共读提示",14,true,color=bookBlue)
+                    BookText(book.lib("prompt"),16)
+                }
+            }, confirmButton={ BookButton("回到书架") { preview="" } })
+    }
     val reading=shelfReading()
     val top=reading.latest
     val next=remember(all,reading) {
@@ -34,9 +52,9 @@ import org.json.JSONObject
     var q by rememberSaveable { mutableStateOf("") }
     var theme by rememberSaveable { mutableStateOf(id) }
     var index by rememberSaveable { mutableIntStateOf(0) }
-    val filtered=remember(all,q,theme) {
+    val filtered=remember(all,samples,q,theme) {
         val term=LibraryRules.norm(q); val isbn=LibraryRules.isbn(q)
-        all.filter { b -> (theme.isBlank() || b.lib("tag")==theme) && when {
+        (all+samples).filter { b -> (theme.isBlank() || b.lib("tag")==theme) && when {
             q.isBlank() -> true
             isbn.isNotBlank() -> LibraryRules.isbn(b.lib("isbn"))==isbn
             else -> term.isNotEmpty() && listOf("name","author","tag","isbn").any { term in LibraryRules.norm(b.lib(it)) }
@@ -51,7 +69,9 @@ import org.json.JSONObject
         val inset=Modifier.fillMaxWidth().padding(horizontal=HouseStyle.page)
         Box(inset) { BookSearch("搜书名 / ISBN",q,{q=it;index=0},scan={open("check","scan")}) }
         Box(inset) { ThemeRail(theme) { focus.clearFocus();theme=it;index=0 } }
-        ShelfFurniture(filtered.drop(current*6).take(6),reading) { open("detail",it.libId) }
+        ShelfFurniture(filtered.drop(current*6).take(6),reading) {
+            if (it in samples) preview=it.libId else open("detail",it.libId)
+        }
         if(filtered.isEmpty()) Box(inset) {
             BookCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -64,7 +84,7 @@ import org.json.JSONObject
         }
         if(last>0) Row(inset,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
             if(current>0) BookButton("‹ 上一架",compact=true){index=current-1}
-            BookText("第 ${current+1} / ${last+1} 架 · ${filtered.size} 项藏书",12,color=bookMuted,modifier=Modifier.weight(1f),center=true)
+            BookText("第 ${current+1} / ${last+1} 架 · ${filtered.count { it !in samples }} 项藏书",12,color=bookMuted,modifier=Modifier.weight(1f),center=true)
             if(current<last) BookButton("下一架 ›",compact=true){index=current+1}
         }
         Column(inset,verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {

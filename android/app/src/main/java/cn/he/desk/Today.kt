@@ -43,6 +43,9 @@ private val samplePhotos = mapOf("cardigan" to "cardigan-blue", "floral-skirt" t
     "puffer" to "jacket-beige", "short-sleeve" to "tshirt-peach", "knit-beanie" to "hat-blue")
 private fun example(key:String)=JSONObject().put("id","sample-$key").put("template",key)
     .put("photo", "/assets/samples/garments/sample-garment-${samplePhotos[key] ?: key}-thumb.webp")
+internal fun fittingStock(catalog: JSONObject) = catalog.keys().asSequence().map { key ->
+    example(key).put("name", catalog.getJSONObject(key).getString("name"))
+}.toList()
 private val starter=listOf("cardigan","floral-skirt","mary-jane")
 private fun Desk.todayOutfit():List<JSONObject>{
     val day=LocalDate.now(china).toString()
@@ -94,7 +97,7 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
 @Composable internal fun TryOn(ui:Desk,id:String){
     val catalog=remember{JSONObject(resourceBytes(ui.context,STAGE_DIR+"manifest.json").decodeToString()).getJSONObject("templates")}
     val personal=ui.usable().map(::dressed)
-    val stock=remember{catalog.keys().asSequence().map{example(it).put("name",catalog.getJSONObject(it).getString("name"))}.toList()}
+    val stock=remember(catalog){ fittingStock(catalog) }
     fun slot(g:JSONObject)=catalog.optJSONObject(g.templateId())?.optString("slot").orEmpty()
     val sets=ui.rows("outfits").filter {it.liveRecord && it.lib("childId").ifBlank{ui.childId}==ui.childId}
     val initialSet=sets.find {id=="set/${it.libId}"}
@@ -156,7 +159,7 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
                     Text(if(demo) "内置示例 ${pool.size} 件" else "衣柜单品 ${pool.size} 件",Modifier.weight(1f),style=HouseStyle.type(16,true))
                     JournalCaption("已选 ${chosen.size} 件 · 未选 ${selection.remaining} 件")
                 }
-                if(demo) JournalCaption(if (sets.isEmpty()) "示例仅供试穿，不计入衣柜。" else "我的衣柜 ${personal.size} 件 · 示例仅供试穿，不计入衣柜。")
+                if(demo) JournalCaption(if (sets.isEmpty()) "示例仅供试穿，不计入库存。" else "我的衣柜 ${personal.size} 件 · 示例仅供试穿，不计入库存。")
                 groups.chunked(2).forEach { pair ->
                     Row(horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
                         pair.forEach { (group,options) ->

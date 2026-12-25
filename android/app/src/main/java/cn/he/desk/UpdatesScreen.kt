@@ -70,8 +70,6 @@ fun UpdatesScreen(ui: Desk) {
             }
             HouseButton("恢复内置资源", compact = true, enabled = !busy && bytes > 0) { confirmClear = true }
         }
-        if (ui.canManageFamily) PrefLink("资源加速 · CDN", "download") { ui.go("settings/cdn") }
-        PrefLink("服务器与同步", "database") { ui.go("sync") }
         PrefSmall("在桌面长按空白处，选择小组件，添加小鲸成长屋即可查看今日记录和快捷入口。")
     }
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false },

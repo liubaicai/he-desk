@@ -105,12 +105,18 @@ class Desk(val context:Context, private val stack: MutableList<String>) {
     fun go(route:String){
         if(route=="today" && route==this.route) scrollHome++
         if(route==this.route) return
+        // Switching between settings panels keeps Back one tap away from the list.
+        if (stack.getOrNull(stack.lastIndex - 1) == "settings" &&
+            (route.startsWith("settings/") || route in setOf("family", "preferences", "sync", "conflicts", "updates", "privacy"))) {
+            stack[stack.lastIndex] = route
+            return
+        }
         if(route in tabs) stack.clear()
         stack.add(route)
     }
     fun back(){ if(stack.size>1) stack.removeAt(stack.lastIndex) else go("today") }
     private fun write(block:()->Unit): Boolean {
-        if(readOnly) {message("当前账号仅可查看");return false}
+        if(readOnly) {message("当前资料只读");return false}
         return runCatching { block();refresh() }.onFailure {message(it.message?:"保存失败，请重试")}.isSuccess
     }
     fun save(kind:String,row:JSONObject)=write {

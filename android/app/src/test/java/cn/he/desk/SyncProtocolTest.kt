@@ -5,12 +5,63 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
 class SyncProtocolTest {
+    @Test fun equalRowsIgnoreOnlyTheRootRevisionAndKeyOrder() {
+        val local = JSONObject("""{"id":"home","_rev":1,"nested":[{"x":1,"b":null}]}""")
+        val remote = JSONObject("""{"nested":[{"b":null,"x":1.0}],"_rev":2,"id":"home"}""")
+        val op = SyncMutation(1, "settings", "home", 1, null, local)
+        assertEquals(remote, SyncProtocol.merge(op, remote))
+        remote.getJSONArray("nested").getJSONObject(0).remove("b")
+        assertNull(SyncProtocol.merge(op, remote))
+        assertFalse(SyncProtocol.same(JSONArray("[1,2]"), JSONArray("[2,1]")))
+        assertFalse(SyncProtocol.same("1", 1))
+    }
+
+    @Test fun threeWayMergeKeepsBothEditsWithoutMutatingInputs() {
+        val base = JSONObject("""{"id":"home","_rev":2,"city":"杭州","activity":"室内","readingTheme":"动物"}""")
+        val local = JSONObject(base.toString()).put("city", "苏州").apply { remove("readingTheme") }
+        val remote = JSONObject(base.toString()).put("activity", "户外").put("_rev", 4)
+        val op = SyncMutation(1, "settings", "home", 2, null, local, base)
+        val merged = requireNotNull(SyncProtocol.merge(op, remote))
+        assertEquals("苏州", merged.getString("city"))
+        assertFalse(merged.has("readingTheme"))
+        assertEquals("户外", merged.getString("activity"))
+        assertEquals(4, merged.getInt("_rev"))
+        assertEquals("杭州", remote.getString("city"))
+        assertEquals("室内", local.getString("activity"))
+        assertNull(SyncProtocol.merge(op.copy(base = null), remote))
+        assertNull(SyncProtocol.merge(op.copy(payload = null), remote))
+        assertNull(SyncProtocol.merge(op.copy(refund = "r"), remote))
+        assertNull(SyncProtocol.merge(op, JSONObject(remote.toString()).put("_rev", 2)))
+        assertNull(SyncProtocol.merge(op, JSONObject(remote.toString()).put("childId", "other")))
+        assertNull(SyncProtocol.merge(op, remote.put("city", "厦门")))
+    }
+
+    @Test fun overlappingNestedPreferencesAndProfileOperationsNeedReview() {
+        val base = JSONObject("""{"id":"home","_rev":1,"thresholds":{"a":1,"b":2}}""")
+        val local = JSONObject(base.toString()).put("thresholds", JSONObject("""{"a":3,"b":2}"""))
+        val remote = JSONObject(base.toString()).put("_rev", 2).put("thresholds", JSONObject("""{"a":1,"b":4}"""))
+        val op = SyncMutation(1, "settings", "home", 1, null, local, base)
+        assertNull(SyncProtocol.merge(op, remote))
+        assertNull(SyncProtocol.merge(op.copy(payload = local.put("_childPatch", JSONObject())), remote))
+    }
+
+    @Test fun onlyUnconfiguredInstallsUseTheBuiltInServer() {
+        val default = listOf("http://192.168.2.229:4173")
+        assertEquals(default, SyncProtocol.addresses(null, null, true, true))
+        assertEquals(default, SyncProtocol.addresses(null, null, false, false))
+        val custom = "https://desk.example.org"
+        assertEquals(listOf(custom), SyncProtocol.addresses(custom, null, true, true))
+        assertEquals(listOf(custom), SyncProtocol.addresses(null, custom, true, true))
+        assertEquals(emptyList<String>(), SyncProtocol.addresses("", null, true, true))
+    }
+
     @Test fun routesHonorPreferenceAndSwitching() {
         val lan = "http://192.168.0.10:8090"
         val remote = "https://desk.example.org"

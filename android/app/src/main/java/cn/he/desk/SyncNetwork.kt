@@ -21,8 +21,8 @@ internal class SyncNetwork(context: Context) {
     private val loginPath = "/api/family/verify"
     private val logoutPath = "/api/family/logout"
 
-    fun addresses() = SyncProtocol.addresses(options.getString("lan", "").orEmpty(),
-        options.getString("remote", "").orEmpty(), options.getBoolean("lanFirst", true), options.getBoolean("auto", true))
+    fun addresses() = SyncProtocol.addresses(options.getString("lan", null),
+        options.getString("remote", null), options.getBoolean("lanFirst", true), options.getBoolean("auto", true))
 
     fun session() = JSONObject(auth.getString("session", "{}") ?: "{}")
 
@@ -51,7 +51,9 @@ internal class SyncNetwork(context: Context) {
                     builder.header("x-he-record-scope", JSONArray(listOf(uid, home, account.getString("role"))).toString())
                 }
             }
-            val response = client.newCall(builder.method(method, body).build()).execute()
+            // A stale LAN keep-alive may be closed by Node between requests. Only replay reads.
+            val transport = if (method == "GET") readClient else client
+            val response = transport.newCall(builder.method(method, body).build()).execute()
             if (!response.isSuccessful) response.use { throw SyncHttpException(it.code, it.peekBody(128 * 1024L).string()) }
             return response
         }
@@ -66,7 +68,7 @@ internal class SyncNetwork(context: Context) {
                 if (path == loginPath) {
                     val token = Cookie.parseAll(response.request.url, response.headers).firstOrNull {
                         it.name == "he_session" && it.value.matches(Regex("[A-Za-z0-9_-]{43}"))
-                    } ?: throw IOException("没有收到家庭登录凭据")
+                    } ?: throw IOException("未收到服务器登录凭据")
                     check(!token.secure || response.request.url.isHttps) { "请通过 HTTPS 登录" }
                     check(auth.edit().putString("token", token.value).putBoolean("secure", token.secure)
                         .putLong("expires", token.expiresAt).putString("issuer", base)
@@ -82,7 +84,7 @@ internal class SyncNetwork(context: Context) {
     // Probe with a safe GET before choosing a route. Never replay a failed POST
     // on another server: the original request may already have committed.
     fun connect(familyOnly: Boolean = false, requiredBase: String? = null): Connection {
-        var failure: IOException = IOException("请先设置家庭服务地址")
+        var failure: IOException = IOException("请先设置服务器地址")
         var unauthorized = false
         val routes = if (requiredBase != null) listOf(requiredBase) else addresses()
         for (base in routes) {
@@ -109,7 +111,7 @@ internal class SyncNetwork(context: Context) {
                     val identity = SyncProtocol.identity(profile, base)
                     synchronized(bindingLock) {
                         val bound = auth.getString("binding", null)
-                        if (bound != null && bound != identity) throw IOException("服务、账号、家庭或角色已变化，已阻止跨家庭同步")
+                        if (bound != null && bound != identity) throw IOException("服务器或同步身份已变化，已暂停同步以保护本机资料")
                         if (bound == null) check(auth.edit().putString("binding", identity).commit())
                     }
                 }
@@ -118,7 +120,7 @@ internal class SyncNetwork(context: Context) {
             } catch (e: IOException) {
                 failure = e
             } catch (_: org.json.JSONException) {
-                failure = IOException("地址未返回有效的家庭服务信息")
+                failure = IOException("地址未返回有效的服务器信息")
             }
         }
         if (unauthorized) auth.edit().remove("session").putBoolean("verified", false).apply()
@@ -140,5 +142,6 @@ internal class SyncNetwork(context: Context) {
             .readTimeout(30, TimeUnit.SECONDS).writeTimeout(50, TimeUnit.SECONDS)
             .callTimeout(90, TimeUnit.SECONDS).retryOnConnectionFailure(false)
             .followRedirects(false).followSslRedirects(false).build()
+        private val readClient = client.newBuilder().retryOnConnectionFailure(true).build()
     }
 }

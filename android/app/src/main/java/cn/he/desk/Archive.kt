@@ -260,21 +260,18 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
     val forbidden = ledger || ui.route.substringBefore('/') == "forbidden"
     val offline = !forbidden && ui.route.substringBefore('/') == "offline"
     val missing = !offline && !forbidden
-    val local = ui.localFamily
-    val signedIn = ui.accountInfo != null
     val scope = rememberCoroutineScope()
     var retrying by remember { mutableStateOf(false) }
     val heading = when { offline -> "暂时连不上小屋"; forbidden -> "现在无法访问"; else -> "这个页面暂时找不到了。" }
     val explanation = when {
         offline -> "先检查网络。没有可恢复的原页面地址，重试会打开今日小屋。已经保存在小屋里的草稿不会因此被清空。"
-        forbidden -> (if (ledger) "当前账号仅可查看，无法访问花费账本。" else "此页面仅向家庭管理员开放。") +
-            if (local) "本机模式不能切换邮箱账号。你可以返回今日小屋或查看帮助。" else "你可以请家庭管理员核对权限，或换一个家长账号。"
+        forbidden -> "暂时无法访问，请检查服务器连接与同步状态。"
         else -> "内容可能已移走，或链接已经失效。"
     }
     val primary = when {
         retrying -> "正在重试…"
         offline -> "重试打开小屋"
-        forbidden && !local -> if (signedIn) "切换家长账号" else "登录家长账号"
+        forbidden -> "检查同步"
         else -> "回到今日小屋"
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp).padding(top = 15.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -298,11 +295,11 @@ private fun Desk.archivedItems(): List<ArchivedItem> = listOf("garments", "books
                     }
                     ui.refresh(); ui.go("today")
                 }
-                forbidden && !local -> ui.go(if (signedIn) "settings/account" else "settings/login")
+                forbidden -> ui.go("sync")
                 else -> ui.go("today")
             }
         }
-        if (offline || (forbidden && !local)) {
+        if (offline || forbidden) {
             Spacer(Modifier.height(HouseStyle.gap))
             HouseButton("回到今日小屋", Modifier.fillMaxWidth()) { ui.go("today") }
         }

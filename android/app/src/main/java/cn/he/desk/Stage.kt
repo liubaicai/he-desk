@@ -295,6 +295,7 @@ private class StageRenderer(private val context: Context, private val engine: En
     private var lastFrame = 0L
     private val layers = mutableMapOf<StageItem, FilamentAsset>()
     private var hidden = emptySet<String>()
+    private var softSmile = false
     private val ambient = IndirectLight.Builder().irradiance(1, floatArrayOf(.95f,.90f,.85f)).intensity(24500f).build(engine)
     private fun light(r: Float,g: Float,b: Float,intensity: Float,x: Float,y: Float,z: Float, key: Boolean = false): Int {
         val entity = entities.create()
@@ -375,7 +376,9 @@ private class StageRenderer(private val context: Context, private val engine: En
     private fun showBase() {
         val asset = base ?: return
         for (entity in asset.renderableEntities) {
-            if (isolated || asset.getName(entity) in hidden) scene.removeEntity(entity) else scene.addEntity(entity)
+            val name = asset.getName(entity)
+            val insideMouth = softSmile && (name == "Milk_Teeth" || name == "Tongue")
+            if (isolated || insideMouth || name in hidden) scene.removeEntity(entity) else scene.addEntity(entity)
         }
         request()
     }
@@ -406,8 +409,10 @@ private class StageRenderer(private val context: Context, private val engine: En
     }
     fun dress(clothes: List<JSONObject>, current: () -> Boolean): String {
         val body = base ?: load(resourceBytes(context,STAGE_DIR+manifest.getString("base")).also { data ->
-            rig = StageGarment(data).rig()
+            val avatar = StageGarment(data)
+            rig = avatar.rig()
             require(rig.first.size == manifest.getInt("jointCount"))
+            softSmile = avatar.softenSmile()
         }).also {
             base = it
             val animator = it.instance.animator

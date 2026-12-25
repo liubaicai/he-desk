@@ -182,6 +182,51 @@ internal class StageGarment(private val bytes: ByteArray) {
     private val materials = json.getJSONArray("materials")
     private val extra = ByteArrayOutputStream()
     private fun offset(a: JSONObject) = start + views.getJSONObject(a.getInt("bufferView")).optInt("byteOffset") + a.optInt("byteOffset")
+    // Atelier v3 has a separate 63 by 33 inner lip surface. Compress it and
+    // the matching edges of the portrait together, preserving the smile arc.
+    // Only touch our in-memory copy, after the resource integrity check.
+    fun softenSmile(): Boolean {
+        val meshes = json.getJSONArray("meshes").objects()
+        fun positions(name: String, count: Int): JSONObject? {
+            val mesh = meshes.singleOrNull { it.optString("name") == name } ?: return null
+            val prim = mesh.getJSONArray("primitives").objects().singleOrNull() ?: return null
+            val a = accessors.getJSONObject(prim.getJSONObject("attributes").getInt("POSITION"))
+            if (a.optInt("count") != count || a.optInt("componentType") != 5126 ||
+                a.optString("type") != "VEC3" || !a.has("bufferView") || a.has("sparse")) return null
+            val view = views.getJSONObject(a.getInt("bufferView"))
+            if (view.optInt("byteStride", 12) != 12 || offset(a) !in start..bytes.size-count*12) return null
+            return a
+        }
+        val face = positions("Body_Face", 56941) ?: return false
+        val mouth = positions("Smile", 63*33) ?: return false
+        val first = offset(mouth)
+        val gap = buf.getFloat(first+31*12+4) - buf.getFloat(first+(32*63+31)*12+4)
+        if (gap !in .019f.. .022f || abs(buf.getFloat(first+31*12+4)-.795f) > .001f) return false
+
+        for (a in listOf(face, mouth)) {
+            val base = offset(a)
+            for (i in 0 until a.getInt("count")) {
+                val p = base + 12*i
+                val x = buf.getFloat(p)
+                val y = buf.getFloat(p+4)
+                val z = buf.getFloat(p+8)
+                // Fade to zero before the nose, chin and cheeks. Move in depth
+                // along the facial slope so the two lips also meet in profile.
+                if (z > .085f && abs(x) < .045f) {
+                    val dy = y - (.7845f + 5f*x*x)
+                    val side = ((.045f-abs(x))/.013f).coerceIn(0f,1f)
+                    val height = ((.023f-abs(dy))/.012f).coerceIn(0f,1f)
+                    val shift = -.50f*dy*side*height
+                    buf.putFloat(p+4, y+shift)
+                    buf.putFloat(p+8, z+.34f*shift)
+                }
+            }
+        }
+        // The new vertices stay within the original bounds. Keep the original
+        // GLB header byte-for-byte so Filament can resolve embedded texture MIME types.
+        return true
+    }
+
     // Reject incompatible partial updates before attaching a foreign skin.
     fun rig(): Pair<List<String>, FloatArray> {
         val nodes = json.getJSONArray("nodes")

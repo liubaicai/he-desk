@@ -23,39 +23,70 @@ import org.json.JSONObject
 @Composable internal fun PreferencesScreen(ui: Desk) = key(ui.route) {
     val route = ui.route
     ui.home()
-    if (route in listOf("settings/assets", "settings/garment-ai", "settings/data", "settings/cdn") && !ui.canManageFamily) {
-        PrefPage(ui, "设置") {
-            PrefCard { Text("仅家庭管理员可以管理此项设置。") }
-            PrefLink("家长账号与安全", "identity") { ui.go("settings/account") }
-        }
-    } else when (route) {
+    when (route) {
         "preferences", "settings/preferences" -> PersonalSettings(ui)
         "sync" -> ServerPanel(ui)
-        "family", "settings/family", "settings/account", "settings/login", "settings/onboarding", "settings/invite" -> SettingsFamily(ui)
-        "conflicts" -> PrefPage(ui, "核对变更") {
-            val conflicts = ui.store.conflicts()
-            if(conflicts.isEmpty()) Text("没有需要处理的变更")
-            conflicts.forEach { row ->
-                val kind = row.getString("kind"); val id = row.getString("id")
-                PrefCard {
-                    Text("$kind · " + row.optString("error"), style = HouseStyle.type(16, true))
-                    Text("本机内容"); Text(row.optJSONObject("local")?.toString(2) ?: "已删除")
-                    Text("家庭服务"); Text(row.optJSONObject("remote")?.toString(2) ?: "无此记录")
-                    HouseActionRow { listOf(true,false).forEach { local ->
-                        HouseButton(if(local) "保留本机并重试" else "采用服务端", actionCell(), compact = true, enabled = !local || !ui.readOnly) {
-                            runCatching { ui.store.resolve(kind,id,local); ui.refresh() }.onFailure { ui.message(it.message.orEmpty()) }
-                        }
-                    } }
-                }
-            }
-        }
-        "privacy", "settings/privacy" -> SettingsPrivacy(ui)
-        "settings/garment-ai" -> SettingsAI(ui)
-        "settings/cdn" -> SettingsCDN(ui)
+        "conflicts" -> ReviewChanges(ui)
+        "privacy", "settings/privacy", "settings/garment-ai", "settings/services" -> ExternalServices(ui)
         "settings/assets" -> SettingsPhotos(ui)
         "settings/data" -> SettingsExport(ui)
         "settings/children/home" -> ProfileScreen(ui)
         else -> if(route.startsWith("settings/help")) SettingsHelp(ui, route.removePrefix("settings/help").trim('/')) else SettingsHome(ui)
+    }
+}
+
+private val conflictLabels = mapOf(
+    "settings" to "偏好与资料", "garments" to "衣物", "books" to "图书", "wear" to "穿搭",
+    "purchases" to "购买记录", "name" to "名称", "city" to "城市", "nickname" to "昵称",
+    "photo" to "照片", "size" to "尺码", "date" to "日期", "note" to "备注", "demo" to "显示示例",
+    "activity" to "默认活动", "layerFeeling" to "穿衣体感", "thresholds" to "库存提醒"
+)
+
+@Composable private fun ReviewChanges(ui: Desk) = PrefPage(ui, "核对变更") {
+    val conflicts = ui.store.conflicts()
+    if (conflicts.isEmpty()) Text("没有需要处理的变更")
+    for (row in conflicts) key(row.toString()) {
+        val kind = row.getString("kind")
+        val id = row.getString("id")
+        val local = row.optJSONObject("local")?.takeUnless { row.optBoolean("deleted") }
+        val remote = row.optJSONObject("remote")?.takeUnless { it.optBoolean("deleted") }
+        val title = local?.lib("name").orEmpty().ifBlank { remote?.lib("name").orEmpty() }
+        var keep by remember { mutableStateOf<Boolean?>(null) }
+        PrefCard {
+            PrefHeading(listOfNotNull(conflictLabels[kind] ?: kind, title.ifBlank { null }).joinToString(" · "), "draft")
+            PrefSmall(row.optString("error"))
+            val fields = listOfNotNull(local, remote).flatMap { it.keys().asSequence().toList() }.distinct()
+                .filter { it !in setOf("id", "_rev", "updatedAt") && local?.opt(it)?.toString() != remote?.opt(it)?.toString() }
+            fun describe(value: JSONObject?) = when {
+                value == null -> "已删除或不存在"
+                fields.isEmpty() -> "没有可显示的字段差异"
+                else -> fields.joinToString("\n") { field ->
+                    val text = if (value.isNull(field)) "未填写" else value.optString(field).ifBlank { "空" }
+                    "${conflictLabels[field] ?: field}  ${text.take(120)}${if (text.length > 120) "…" else ""}"
+                }
+            }
+            for ((label, value) in listOf("本机" to local, "服务器" to remote)) {
+                Text(label, style = HouseStyle.type(15, true))
+                Text(describe(value))
+            }
+            PrefFold("完整记录", "database") {
+                Text(local?.toString(2) ?: "本机无记录")
+                Text(remote?.toString(2) ?: "服务器无记录")
+            }
+            HouseActionRow {
+                HouseButton("保留本机", actionCell(), compact = true, enabled = !ui.readOnly) { keep = true }
+                HouseButton("采用服务器", actionCell(), compact = true) { keep = false }
+            }
+        }
+        keep?.let { useLocal ->
+            PrefConfirm(if (useLocal) "保留本机版本？" else "采用服务器版本？",
+                if (useLocal) "下次同步时会尝试用本机版本更新服务器。" else "将放弃这条记录在本机尚未同步的修改。",
+                { keep = null }) {
+                keep = null
+                runCatching { ui.store.resolve(kind, id, useLocal, row) }.onFailure { ui.message(it.message.orEmpty()) }
+                ui.refresh()
+            }
+        }
     }
 }
 
@@ -66,9 +97,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
     val home = ui.home()
     val uid = ui.accountInfo?.optString("id").orEmpty()
     val edit = !ui.readOnly
-    val local = ui.localFamily
     val defaults = home.optJSONObject("thresholds") ?: JSONObject().put("上装", 2).put("下装", 2).put("鞋袜", 2)
-    var city by rememberSaveable { mutableStateOf(home.lib("city")) }
     var activity by rememberSaveable { mutableStateOf(home.lib("activity").ifEmpty { "日常" }) }
     var feeling by rememberSaveable { mutableStateOf(home.lib("layerFeeling").ifEmpty { "适中" }) }
     var language by rememberSaveable { mutableStateOf(home.lib("readingLanguage")) }
@@ -76,39 +105,20 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
     var budget by rememberSaveable { mutableStateOf(home.lib("readingBudget").removeSuffix(".0")) }
     var fit by rememberSaveable { mutableStateOf(home.lib("fitReviewDays")) }
     var mins by rememberSaveable { mutableStateOf(ArrayList(inventoryKinds.map { defaults.lib(it) })) }
-    var demo by rememberSaveable { mutableStateOf(home.optBoolean("demo", false)) }
+    var demo by rememberSaveable { mutableStateOf(home.optBoolean("demo", true)) }
     var large by rememberSaveable { mutableStateOf(ui.prefs.getString("displayScale.$uid", home.lib("displayScale")) == "large") }
     var reduced by rememberSaveable { mutableStateOf(ui.prefs.getString("motion.$uid", home.lib("motion")) == "reduce") }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    if (picking) {
-        var draft by rememberSaveable { mutableStateOf(city) }
-        AlertDialog(onDismissRequest = { picking = false }, title = { Text("选择天气城市") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
-                PrefInput("手动输入城市或区县", draft) { draft = it.take(40) }
-                Text("常用城市", style = HouseStyle.type(16, true))
-                listOf("北京","上海","广州","深圳","杭州","成都","南京","武汉","西安").chunked(3).forEach { cities ->
-                    HouseActionRow {
-                        cities.forEach { name -> HouseChip(name, draft == name, actionCell()) { draft = name } }
-                    }
-                }
-                PrefSmall("仅按手动选择的城市查询天气，不读取设备定位。")
-            }
-        }, confirmButton = { HouseButton("确定", primary = true, compact = true) { city = draft.trim(); picking = false } },
-            dismissButton = { HouseButton("取消", compact = true) { picking = false } })
-    }
     PrefPage(ui, "偏好与提醒") {
         if(edit) {
-            PrefFold("穿衣与天气", "heart", initial = true) {
+            PrefCard {
+                PrefToggle("显示示例衣物和绘本", demo) { demo = it }
+                PrefSmall("在衣柜和书架中展示，不计入实际库存和花费。")
+            }
+            PrefFold("穿衣偏好", "heart", initial = true) {
                 Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     Text("体感", Modifier.width(78.dp), style = HouseStyle.type(15, true))
                     listOf("偏冷", "适中", "偏热").forEach { name ->
                         HouseChip(name, feeling == name, Modifier.weight(1f)) { feeling = name }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
-                    Text("城市",Modifier.width(78.dp), style = HouseStyle.type(15, true))
-                    Box(Modifier.weight(1f).border(1.dp,prefLine,RoundedCornerShape(HouseStyle.control))) {
-                        PrefLink(if(city.isEmpty()) "手动选择或输入" else "$city · 手动选择") { picking = true }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
@@ -132,7 +142,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
                 }
                 PrefInput("尺码复查天数", fit) { fit = it }
             }
-        } else PrefSmall("当前角色只能在此设备修改字体和动态效果。")
+        } else PrefSmall("当前仅可修改设备显示设置。")
         PrefFold("通知方式", "bell", "应用内") {
             PrefSmall("目前只显示应用内提醒，不会请求定位或外部推送。")
             PrefLink("查看或暂缓提醒") { ui.go("garments/reminders/") }
@@ -140,10 +150,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
         PrefFold("显示与无障碍", "settings", "字体 / 减少动态", !edit) {
             PrefSelect("字体", mapOf("false" to "标准", "true" to "大字"), large.toString()) { large = it.toBoolean() }
             PrefSelect("动态效果", mapOf("false" to "标准", "true" to "减少动态"), reduced.toString()) { reduced = it.toBoolean() }
-            PrefSmall("保存只影响当前账号在这台设备的显示。")
-        }
-        if (local && edit) PrefFold("演示数据", "identity") {
-            PrefSelect("示例衣物与绘本", mapOf("true" to "显示示例", "false" to "仅显示我录入的数据"), demo.toString()) { demo = it.toBoolean() }
+            PrefSmall("保存只影响这台设备的显示。")
         }
         PrefButton("保存偏好") {
             runCatching {
@@ -152,11 +159,11 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
                         (Regex("[0-9]{1,7}(\\.[0-9]{1,2})?").matches(budget) && budget.toDouble() <= 1000000))) { "请核对预算与复查天数" }
                     val threshold = JSONObject()
                     inventoryKinds.forEachIndexed { i, kind -> threshold.put(kind, mins[i].toIntOrNull() ?: 0) }
-                    val row = JSONObject(home.toString()).put("city",city.trim()).put("activity",activity).put("layerFeeling",feeling)
+                    val row = JSONObject(home.toString()).put("activity",activity).put("layerFeeling",feeling)
                         .put("readingLanguage",language).put("readingTheme",theme).put("readingBudget",budget.toDoubleOrNull() ?: JSONObject.NULL)
                         .put("fitReviewDays",fit.toIntOrNull() ?: 0).put("thresholds", threshold)
-                    if (local) row.put("demo",demo)
-                    check(!ui.readOnly && uid == ui.accountInfo?.optString("id").orEmpty()) { "账号或权限已更改" }
+                    row.put("demo",demo)
+                    check(!ui.readOnly && uid == ui.accountInfo?.optString("id").orEmpty()) { "连接状态已变化，请重新打开偏好设置" }
                     ui.store.save("settings",row)
                 }
                 ui.prefs.edit().putString("displayScale.$uid",if(large) "large" else "normal")
@@ -174,7 +181,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
 
 @Composable private fun ServerPanel(ui: Desk) {
     val p=ui.prefs
-    var lan by rememberSaveable{mutableStateOf(p.getString("lan","").orEmpty())}
+    var lan by rememberSaveable{mutableStateOf(SyncProtocol.lanAddress(p.getString("lan",null), p.getString("remote",null)))}
     var remote by rememberSaveable{mutableStateOf(p.getString("remote","").orEmpty())}
     var first by rememberSaveable{mutableStateOf(p.getBoolean("lanFirst",true))}
     var auto by rememberSaveable{mutableStateOf(p.getBoolean("auto",true))}
@@ -183,6 +190,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
     var result by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
     var confirm by remember{mutableStateOf(false)}
+    var clearLocal by remember { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
     fun start(block:suspend ()->String){
         busy=true;result="正在连接…"
@@ -199,12 +207,11 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
             Text(ui.store.status())
             PrefButton("立即同步", !busy && ui.store.addresses().isNotEmpty()) { start { ui.store.sync() } }
             PrefLink("核对变更 (${ui.store.conflicts().size})", "draft") { ui.go("conflicts") }
-            PrefLink("家长账号与安全", "identity") { ui.go("settings/account") }
             if(result.isNotBlank()) Text(result, color = prefSea)
         }
         PrefCard {
-            PrefSmall("留空即可仅保存在手机。远程连接建议使用 HTTPS 或可信组网，HTTP 会明文传输家庭数据。")
-            PrefInput("局域网地址，如 http://192.168.1.10:4173",lan){lan=it.trim()}
+            PrefSmall("留空即可仅保存在手机。远程连接建议使用 HTTPS 或可信组网，HTTP 会明文传输数据。")
+            PrefInput("局域网地址",lan){lan=it.trim()}
             PrefInput("远程或组网地址",remote){remote=it.trim()}
             PrefToggle("局域网优先",first){first=it};PrefToggle("连接失败自动切换",auto){auto=it}
             PrefToggle("仅 Wi-Fi 上传原图",wifi){wifi=it};PrefToggle("允许后台同步",background){background=it}
@@ -213,7 +220,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
                     val client=okhttp3.OkHttpClient.Builder().followRedirects(false).callTimeout(8,java.util.concurrent.TimeUnit.SECONDS).build()
                     SyncProtocol.addresses(lan,remote,first,true).joinToString("\n"){url->
                         val state=runCatching{client.newCall(okhttp3.Request.Builder().url("$url/api/family/session").build()).execute().use{r->
-                            check(r.isSuccessful);val json=JSONObject(r.body!!.string());when(json.getString("mode")){"local"->"家庭服务可用";"mail"->"需邮箱登录";else->error("未知服务")}
+                            check(r.isSuccessful);val json=JSONObject(r.body!!.string());when(json.getString("mode")){"local"->"服务器可用";"mail"->"此服务需要登录，请使用单用户服务";else->error("未知服务")}
                         }}.getOrElse{"连接失败"};"$url  $state"
                     }.ifBlank{"请先填写服务地址"}
                 } }
@@ -222,7 +229,11 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
                 }
             }
         }
-        PrefLink("资源与版本", "download") { ui.go("updates") }
+        HouseAction(compact = true, onClick = { clearLocal = true }) { Text("清除本机数据", color = HouseStyle.danger) }
     }
-    if(confirm) PrefConfirm("连接家庭服务？", "请确认这些地址都指向自己的家庭服务器。同步会发送本机待处理的记录和照片，并下载家庭资料。\n" + addresses().joinToString("\n"), { confirm=false }) { confirm=false;save() }
+    if(clearLocal) PrefConfirm("清除本机数据？", "将永久清除本机记录、照片、连接信息及 ${ui.store.pending()} 条待同步变更。不会删除服务器数据。", { clearLocal = false }) {
+        clearLocal = false
+        runCatching { ui.store.resetLocal(); ui.refresh(); ui.go("today") }.onFailure { ui.message(it.message ?: "清除失败") }
+    }
+    if(confirm) PrefConfirm("连接服务器？", "请确认这些地址都指向自己的服务器。同步会发送本机待处理的记录和照片，并下载服务器资料。\n" + addresses().joinToString("\n"), { confirm=false }) { confirm=false;save() }
 }

@@ -63,7 +63,7 @@ class SyncStore(context: Context) {
 
     private fun modify(kind: String, action: () -> Unit) {
         lifetime.read {
-            check(!locked) { "请重新登录原家庭" }
+            check(!locked) { "请先重新验证原同步身份" }
             action()
         }
         val local = kind.startsWith("local_")
@@ -73,7 +73,7 @@ class SyncStore(context: Context) {
 
     fun save(kind: String, row: JSONObject) = modify(kind) { db.edit(kind, row.getString("id"), row) }
     internal fun saveCostBatch(rows: List<JSONObject>) = modify("purchases") {
-        check(session().optJSONObject("account")?.optString("role") != "viewer") { "当前账号仅可查看" }
+        check(session().optJSONObject("account")?.optString("role") != "viewer") { "当前仅可查看" }
         val sql = db.writableDatabase
         sql.beginTransaction()
         try {
@@ -90,7 +90,10 @@ class SyncStore(context: Context) {
     fun refund(order: JSONObject, key: String, body: JSONObject?) = modify("purchases") {
         db.edit("purchases", order.getString("id"), body, key, order)
     }
-    fun resolve(kind: String, id: String, keepLocal: Boolean) = modify(kind) { db.resolve(kind, id, keepLocal) }
+    fun resolve(kind: String, id: String, keepLocal: Boolean, expected: JSONObject) = modify(kind) {
+        check(syncLock.tryLock()) { "同步中，请完成后重新核对" }
+        try { db.resolve(kind, id, keepLocal, expected) } finally { syncLock.unlock() }
+    }
 
     fun resetLocal() {
         check(syncLock.tryLock()) { "同步中，稍后再清除本机资料" }
@@ -109,7 +112,7 @@ class SyncStore(context: Context) {
     fun cacheFile(path: String): File = if (locked) File(app.cacheDir, "locked-media") else media.file(path)
 
     fun download(path: String): File = credentials.read {
-        check(!locked) { "请重新登录原家庭" }
+        check(!locked) { "请先重新验证原同步身份" }
         val target = media.file(path)
         if (target.isFile) target else media.download(network.connect(), path).also { changed(false) }
     }
@@ -118,7 +121,7 @@ class SyncStore(context: Context) {
                 headers: Map<String, String> = emptyMap()): String {
         val family = path.startsWith("/api/family/")
         if (family && method != "GET") {
-            check(syncLock.tryLock()) { "同步中，请稍后重试家庭操作" }
+            check(syncLock.tryLock()) { "同步中，请稍后重试" }
             // Keep the local database readable during slow login requests.
             return try { credentials.write { network.request(path, method, body, headers) } }
             finally { syncLock.unlock(); changed() }
@@ -126,8 +129,7 @@ class SyncStore(context: Context) {
         return credentials.read { network.request(path, method, body, headers) }
     }
 
-    internal fun backgroundEnabled() = options.getBoolean("background", true) &&
-        listOf("lan", "remote").any { !options.getString(it, "").isNullOrBlank() }
+    internal fun backgroundEnabled() = options.getBoolean("background", true) && addresses().isNotEmpty()
 
     fun schedule() {
         val work = WorkManager.getInstance(app)
@@ -172,13 +174,14 @@ class SyncStore(context: Context) {
         val cutoff = db.cutoff()
         val uploaded = mutableMapOf<String, String>()
         var cursor = 0L
+        var retried = -1L
         var wifi = false
         while (cursor < cutoff) {
             currentCoroutineContext().ensureActive()
             val op = db.next(cursor, cutoff) ?: break
             cursor = op.seq
             try {
-                val body = op.payload
+                val body = op.payload?.let { JSONObject(it.toString()) }
                 if (op.kind == "settings" && body != null && !body.has("_childPatch") &&
                     session().optJSONObject("account")?.optString("role") == "editor") {
                     val form = body.captureSubset(listOf("city", "activity", "layerFeeling", "readingLanguage", "readingTheme", "fitReviewDays", "readingBudget"))
@@ -217,6 +220,13 @@ class SyncStore(context: Context) {
                 if (e.code !in setOf(400, 404, 409, 412, 413, 415, 422)) throw e
                 val remote = snapshot(connection)[op.kind to op.id]
                 if (op.deleteRecord && remote == null) db.accepted(op, null)
+                else if ((e.code == 409 || e.code == 412) && remote != null &&
+                    (session().optString("mode") == "local" || session().optJSONObject("account")?.optString("role") == "admin") &&
+                    db.reconcile(op, remote, retried != op.seq)) {
+                    // Re-read the rebased queue entry. If it was already identical it is gone.
+                    retried = op.seq
+                    cursor = op.seq - 1
+                }
                 else db.reject(op, remote, e.message ?: "请核对记录")
             }
         }

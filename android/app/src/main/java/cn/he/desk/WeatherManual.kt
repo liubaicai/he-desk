@@ -162,7 +162,7 @@ internal fun WeatherManual(ui: Desk, plan: Boolean, scroll: ScrollState) {
         text = { Text("切换后会丢失本次输入。确定切换？") }, dismissButton = { HouseButton("继续填写", compact = true) { pending = "" } },
         confirmButton = { HouseButton("确定切换", primary = true, compact = true) { val next = pending; pending = ""; leave(next) } })
     if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("天气说明") },
-        text = { Text("首页和天气详情自动查询当前城市的逐时预报，只使用城市地名或粗略中心坐标和日期，不读取定位。管理员切换城市可更新家庭默认城市。手填天气和出行计划单独保存，过期预报只供查看。") },
+        text = { Text("首页和天气详情自动查询当前城市的逐时预报，只使用城市地名或粗略中心坐标和日期，不读取定位。切换城市可更新默认城市。手填天气和出行计划单独保存，过期预报只供查看。") },
         confirmButton = { HouseButton("关闭", compact = true) { help = false } })
     fun save() {
         focus.clearFocus()
