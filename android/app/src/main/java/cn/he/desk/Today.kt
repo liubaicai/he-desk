@@ -56,14 +56,14 @@ internal fun homePicks(garments: List<JSONObject>): List<JSONObject> {
 }
 
 /** Keep the home thumbnails, stage and initial fitting-room selection in sync. */
-internal fun Desk.homeLook(): List<JSONObject> {
+internal fun Desk.homeLook(forecast: WeatherHour? = null): List<JSONObject> {
     val garments = usable()
     val byId = garments.associateBy { it.libId }
     val preview = previewIds().mapNotNull { key -> byId[key]?.let(::dressed) }
     if (preview.isNotEmpty()) return preview
     val worn = todayOutfit()
     if (worn.isNotEmpty()) return worn
-    val picks = todayWeatherOutfit(this) ?: homePicks(garments)
+    val picks = todayWeatherOutfit(this, forecast) ?: homePicks(garments)
     return picks.map(::dressed)
 }
 @Composable private fun Room(items:List<JSONObject>,modifier:Modifier){

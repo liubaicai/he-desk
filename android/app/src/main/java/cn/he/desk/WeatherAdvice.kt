@@ -65,4 +65,6 @@ internal fun Desk.savedWeather(plan: Boolean): JSONObject? {
 internal fun Desk.manualAdvice(w: JSONObject) = weatherAdvice(rows("garments"), home(), w.getDouble("temp"),
     w.lib("rain") in listOf("light", "heavy"), w.lib("space") != "室内", w.optInt("minutes", 60))
 
-internal fun todayWeatherOutfit(ui: Desk): List<JSONObject>? = ui.savedWeather(false)?.let { ui.manualAdvice(it).pieces() }
+internal fun todayWeatherOutfit(ui: Desk, forecast: WeatherHour? = null): List<JSONObject>? =
+    ui.savedWeather(false)?.let { ui.manualAdvice(it).pieces() }
+        ?: forecast?.let { weatherAdvice(ui.rows("garments"), ui.home(), it.temp, it.wet).pieces().takeIf { p -> p.isNotEmpty() } }

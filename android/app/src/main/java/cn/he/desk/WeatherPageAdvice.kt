@@ -26,7 +26,7 @@ private fun Desk.tryWeatherOutfit(pieces: List<JSONObject>) {
 
 private fun WeatherAdvice.temperatureTip(temp: Double) = "按${temp.forecastLabel()}°C 和家庭体感偏好，优先${target}款"
 private fun WeatherAdvice.layerTip(manual: Boolean) = when {
-    wet && manual -> "手填有降雨，先核对外套和鞋袜是否真的防水"
+    wet && manual -> "预报有降雨，先核对外套和鞋袜是否防水"
     wet -> "外出注意防水防滑"
     layer -> "考虑准备一件外套，方便增减"
     else -> "当前不额外叠加外套"
@@ -67,7 +67,7 @@ internal fun ManualAdvice(ui: Desk, saved: JSONObject, changed: Boolean) = Weath
     val temp = saved.getDouble("temp")
     val space = saved.optString("space", "室外")
     val minutes = saved.optInt("minutes", 60)
-    if (changed) Text("旧建议 · ${saved.lib("city")} · ${temp.degrees()}℃ · $space · ${minutes}分钟。条件已改，重新生成后可操作。",
+    if (changed) Text("条件已调整，点击「生成穿搭建议」更新。",
         color = weatherBrown, style = HouseStyle.type(12))
     Text("从衣柜选这套", style = HouseStyle.type(18, true))
     pieces.forEach { piece ->

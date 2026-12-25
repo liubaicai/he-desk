@@ -29,6 +29,14 @@ internal fun Double.degrees() = toString().removeSuffix(".0")
 
 internal data class WeatherHour(val time: String, val temp: Double, val sky: String, val rain: Int? = null) {
     val wet get() = sky.any { it in "雨雪雷雹" }
+    val forecastRain get() = when {
+        listOf("大雨", "暴雨", "雷", "雹", "暴雪", "大雪").any { it in sky } -> "heavy"
+        wet -> "light"
+        (rain ?: 0) >= 60 -> "heavy"
+        (rain ?: 0) >= 30 -> "light"
+        sky != "天气未提供" -> "no"
+        else -> "unknown"
+    }
     val precipitation get() = rain?.let { "降水 $it%" } ?: "降水未知"
     val mark get() = when {
         '雷' in sky -> "⛈️"

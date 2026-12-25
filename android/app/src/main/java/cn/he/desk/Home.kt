@@ -46,7 +46,9 @@ private val peach = Color(0xffdf8e70)
 }
 
 @Composable internal fun TodayScreen(ui: Desk) {
-    val look = ui.homeLook()
+    val city = ui.forecastCity()
+    val weatherState = currentWeatherState(ui, city)
+    val look = ui.homeLook(weatherState.current)
     val clothes = remember(look.toString()) { look }
     var weather by rememberSaveable { mutableIntStateOf(0) }
     val day = houseDay()
@@ -74,11 +76,11 @@ private val peach = Color(0xffdf8e70)
                             Icon(Icons.Rounded.Favorite,null,Modifier.padding(top=3.dp).size(12.dp).rotate(14f),tint=peach)
                         }
                     }
-                    HomeWeather(ui,weather)
+                    HomeWeather(ui, city, weatherState, weather)
                 }
                 HomeRoom(ui,clothes)
                 Column(Modifier.padding(start=HouseStyle.page,end=HouseStyle.page,top=1.dp,bottom=HouseStyle.section),verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
-                    OutfitCard(ui, clothes) { weather++ }
+                    OutfitCard(ui, clothes, city, weatherState) { weather++ }
                     ReadingCard(ui)
                     HomeLink({ui.go("garments/reminders/")},Color(0xfffaede0)) {
                         Icon(Icons.Outlined.Notifications,null,Modifier.size(15.dp),tint=peach)
@@ -145,15 +147,19 @@ private val peach = Color(0xffdf8e70)
     }
 }
 
-@Composable private fun OutfitCard(ui: Desk, clothes: List<JSONObject>, openWeather:()->Unit) = HouseCard {
-    val suggestion = ui.savedWeather(false)?.let { ui.manualAdvice(it) }
+@Composable private fun OutfitCard(ui: Desk, clothes: List<JSONObject>, city: String, weatherState: WeatherState, openWeather:()->Unit) = HouseCard {
+    val manual = ui.savedWeather(false)?.let { ui.manualAdvice(it) }
+    val forecast = weatherState.current
+    val live = if (manual == null && forecast != null) weatherAdvice(ui.rows("garments"), ui.home(), forecast.temp, forecast.wet) else null
+    val suggestion = manual ?: live
     val garments = ui.usable()
     val former = ui.rows("garments").any { !it.optBoolean("deleted") && it.lib("assignedChildId").ifBlank {ui.childId} == ui.childId }
     val empty = clothes.isEmpty()
-    val previous = ui.rows("weather").firstOrNull { it.libId == "home" && it.liveRecord }
     val source = when {
-        suggestion != null -> "按今天手填天气选搭"
-        previous != null -> "未用旧天气 · 手工搭配"
+        manual != null -> "按今日天气选搭"
+        forecast != null -> "按实时天气选搭"
+        city.isNotEmpty() && weatherState.loading -> "天气加载中…"
+        city.isEmpty() -> "选择城市看穿搭"
         else -> "从可穿衣物选搭"
     }
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {

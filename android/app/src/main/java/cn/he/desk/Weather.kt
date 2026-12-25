@@ -90,18 +90,19 @@ internal fun rememberWeather(ui: Desk, city: String, date: String): WeatherState
     return state
 }
 
-private fun Desk.forecastCity() = weatherCity(home().lib("city").ifBlank {
+internal fun Desk.forecastCity() = weatherCity(home().lib("city").ifBlank {
     rows("weather").firstOrNull { it.libId == "home" && it.liveRecord }?.lib("city").orEmpty()
 })
 
 internal fun Desk.canSaveWeatherCity(): Boolean {
     val profile = store.session()
-    return !readOnly && (store.addresses().isEmpty() || profile.lib("mode") == "local" ||
+    val mode = profile.lib("mode")
+    return !readOnly && (store.addresses().isEmpty() || mode.isEmpty() || mode == "local" ||
         profile.optJSONObject("account")?.lib("role") == "admin")
 }
 
 @Composable
-private fun currentWeatherState(ui: Desk, city: String): WeatherState {
+internal fun currentWeatherState(ui: Desk, city: String): WeatherState {
     var date by remember { mutableStateOf(LibraryRules.today()) }
     val state = rememberWeather(ui, city, date)
     LaunchedEffect(state.now) { date = LibraryRules.today() }
@@ -113,19 +114,17 @@ internal fun Double.forecastLabel() = java.math.BigDecimal.valueOf(this)
     .setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 
 @Composable
-internal fun HomeWeather(ui: Desk, openRequest: Int = 0) {
+internal fun HomeWeather(ui: Desk, city: String, state: WeatherState, openRequest: Int = 0) {
     var handled by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(openRequest) {
         if (openRequest > handled) ui.go("weather/manual")
         handled = openRequest
     }
-    val city = ui.forecastCity()
-    val state = currentWeatherState(ui, city)
     val hour = state.current
     val summary = hour?.let { "$city ${it.temp.forecastLabel()}℃" } ?: city.ifBlank { "选择城市" }
     val hint = when {
         city.isEmpty() -> ""
-        hour != null -> (if (state.fresh) "" else "缓存 · ") + hour.sky
+        hour != null -> hour.sky
         state.loading -> "查询中…"
         else -> "暂无预报 · 重试"
     }
@@ -213,7 +212,7 @@ private fun CurrentWeather(ui: Desk) {
                     }
                     val detail = Modifier.background(Color(0xb3fff7ed), RoundedCornerShape(6.dp)).padding(horizontal = 3.dp)
                     Text("今日 ${day.low.forecastLabel()}° ~ ${day.high.forecastLabel()}° · ${hour.precipitation}", detail, color = HouseStyle.muted, style = HouseStyle.type(12))
-                    Text("${day.date} ${hour.time} ${if (hour == day.observation) "实况" else "预报"}${if (state.fresh) "" else " · 过期缓存"}",
+                    Text("${day.date} ${hour.time} ${if (hour == day.observation) "实况" else "预报"}",
                         detail, color = HouseStyle.muted, style = HouseStyle.type(12))
                 }
             } else Text(when {
@@ -247,21 +246,18 @@ private fun CurrentWeather(ui: Desk) {
     }
     if (city.isNotEmpty() && day != null && hour != null) {
         WeatherCard { WeatherHours(day, hour, state) }
-        if (state.fresh) {
-            val garments = ui.rows("garments")
-            val settings = ui.home()
-            val advice = remember(garments, settings, hour) { weatherAdvice(garments, settings, hour.temp, hour.wet) }
-            ForecastAdvice(ui, advice, hour)
-        } else Text("当前为过期缓存，请手动填写天气获取穿搭建议。", style = HouseStyle.type(13), color = weatherBrown)
+        val garments = ui.rows("garments")
+        val settings = ui.home()
+        val advice = remember(garments, settings, hour) { weatherAdvice(garments, settings, hour.temp, hour.wet) }
+        ForecastAdvice(ui, advice, hour)
     } else if (city.isNotEmpty() && !state.loading) {
-        Text(state.issue.ifBlank { "暂时无法获取当前小时的天气，可手动填写或稍后重试。" }, style = HouseStyle.type(13), color = weatherBrown)
+        Text(state.issue.ifBlank { "暂时无法获取当前小时的天气，请稍后重试。" }, style = HouseStyle.type(13), color = weatherBrown)
         WeatherButton("重新获取") { state.retry++ }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
-        WeatherButton("手动填写天气") { ui.go("weather/manual") }
-        WeatherButton("未来出行计划") { ui.go("weather/plan") }
+        WeatherButton("天气与出行") { ui.go("weather/manual") }
     }
-    Text("天气预报来自 ${day?.provider ?: "腾讯天气或 Open-Meteo"} · 使用地名或城市中心坐标，不读取设备定位。",
+    Text("天气预报来自 ${day?.provider ?: "腾讯天气或 Open-Meteo"}",
         style = HouseStyle.type(12), color = weatherBrown)
 }
 

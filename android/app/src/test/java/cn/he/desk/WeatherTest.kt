@@ -94,4 +94,29 @@ class WeatherTest {
         assertEquals(listOf("连衣"), weatherAdvice(wardrobe, settings, 7.0, true, false).pieces().map { it.libId })
         assertTrue(weatherAdvice(wardrobe, settings, 19.0, false, minutes = 120).layer)
     }
+
+    @Test fun forecastRainAndDefaultOutingHourSelectRelevantSlots() {
+        assertEquals("no", WeatherHour("09:00", 12.0, "晴", 5).forecastRain)
+        assertEquals("light", WeatherHour("09:00", 12.0, "小雨", 40).forecastRain)
+        assertEquals("light", WeatherHour("09:00", 12.0, "多云", 35).forecastRain)
+        assertEquals("heavy", WeatherHour("09:00", 12.0, "暴雨", 90).forecastRain)
+        assertEquals("heavy", WeatherHour("09:00", 12.0, "多云", 70).forecastRain)
+        assertEquals("unknown", WeatherHour("09:00", 12.0, "天气未提供", null).forecastRain)
+        val hours = listOf(
+            WeatherHour("08:00", 5.0, "晴", 0),
+            WeatherHour("14:00", 11.0, "多云", 10),
+            WeatherHour("17:00", 8.0, "阴", 20),
+            WeatherHour("19:00", 6.0, "小雨", 50)
+        )
+        val day = WeatherDay("北京", date, "测试", now, hours)
+        assertEquals("08:00", defaultOutingHour(day, "morning", now).time)
+        assertEquals("14:00", defaultOutingHour(day, "afternoon", now).time)
+        assertEquals("19:00", defaultOutingHour(day, "evening", now).time)
+        assertEquals("17:00", defaultOutingHour(day, "all", now).time)
+        val fullHours = (0..23).map { WeatherHour(it.toString().padStart(2, '0') + ":00", 5.0 + it * 0.2, "晴", 0) }
+        val fullDay = WeatherDay("北京", date, "测试", now, fullHours)
+        assertEquals(listOf("08:00", "09:00", "10:00", "11:00"), compactOutingHours(fullDay, "morning", "08:00", now).map { it.time })
+        assertEquals(listOf("11:00", "14:00", "17:00", "18:00"), compactOutingHours(fullDay, "all", "17:00", now).map { it.time })
+        assertTrue("15:00" in compactOutingHours(fullDay, "all", "15:00", now).map { it.time })
+    }
 }

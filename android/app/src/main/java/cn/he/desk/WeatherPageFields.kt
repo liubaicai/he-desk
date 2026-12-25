@@ -18,9 +18,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-
-internal fun weatherStamp(ms: Long) = weatherTime(ms).format(DateTimeFormatter.ofPattern("yyyy/M/d HH:mm"))
 
 @Composable
 internal fun WeatherArt(index: Int, action: Boolean = false) {
@@ -81,6 +78,15 @@ internal fun OutingFields(enabled: Boolean, period: String, space: String, minut
                 Picture("/assets/decorations/m18-outing-stroke-original.webp", Modifier.size(77.dp, 8.dp))
             }
         }
+        OutingRow(5, "出行日期") {
+            val d = LocalDate.parse(date)
+            WeatherFieldButton("${d.year}年${d.monthValue}月${d.dayOfMonth}日", enabled) {
+                DatePickerDialog(context, { _, year, month, day -> onDate(LocalDate.of(year, month + 1, day).toString()) },
+                    d.year, d.monthValue - 1, d.dayOfMonth).apply {
+                    datePicker.minDate = LocalDate.now(weatherZone).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                }.show()
+            }
+        }
         OutingRow(1, "目标时段") { WeatherPicker(period, times, enabled, onPeriod) }
         OutingRow(2, "室内 / 室外") {
             HouseActionRow {
@@ -97,33 +103,32 @@ internal fun OutingFields(enabled: Boolean, period: String, space: String, minut
             } }, enabled, onMinutes)
         }
         OutingRow(4, "活动") { WeatherPicker(activity, activities, enabled, onActivity) }
-        OutingRow(5, "出行日期") {
-            val d = LocalDate.parse(date)
-            WeatherFieldButton("${d.year}年${d.monthValue}月${d.dayOfMonth}日", enabled) {
-                DatePickerDialog(context, { _, year, month, day -> onDate(LocalDate.of(year, month + 1, day).toString()) },
-                    d.year, d.monthValue - 1, d.dayOfMonth).apply {
-                    datePicker.minDate = LocalDate.now(weatherZone).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                }.show()
-            }
-        }
     }
 }
 
 @Composable
-private fun ForecastGrid(hours: List<WeatherHour>) {
+private fun ForecastGrid(hours: List<WeatherHour>, selectedTime: String, onSelect: (WeatherHour) -> Unit) {
     val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 48
-    val columns = (width / (76 * androidx.compose.ui.platform.LocalDensity.current.fontScale)).toInt().coerceIn(1, 4)
+    val columns = (width / (72 * androidx.compose.ui.platform.LocalDensity.current.fontScale)).toInt().coerceIn(2, 4)
     hours.chunked(columns).forEach { group ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             group.forEach { h ->
-                Column(Modifier.weight(1f).background(HouseStyle.paper, RoundedCornerShape(HouseStyle.small)).padding(5.dp),
+                val active = selectedTime.isNotEmpty() && h.time.take(2) == selectedTime.take(2)
+                val shape = RoundedCornerShape(HouseStyle.small)
+                Column(Modifier.weight(1f).clip(shape)
+                    .background(if (active) weatherBlue else HouseStyle.paper, shape)
+                    .clickable { onSelect(h) }
+                    .padding(horizontal = 3.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(h.time, style = HouseStyle.type(12))
-                    val art = if (h.sky == "晴") "sun" else "cloud"
-                    Picture("/assets/decorations/decoration-$art.svg", Modifier.size(21.dp))
-                    Text(h.sky, style = HouseStyle.type(12))
-                    Text("${h.temp.forecastLabel()}°C", style = HouseStyle.type(13, true))
-                    Text(h.precipitation.replace("降水", "降雨"), style = HouseStyle.type(12))
+                    val fg = if (active) androidx.compose.ui.graphics.Color.White else weatherInk
+                    Text(h.time, style = HouseStyle.type(11), color = fg)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val art = if (h.sky == "晴") "sun" else "cloud"
+                        Picture("/assets/decorations/decoration-$art.svg", Modifier.size(15.dp))
+                        Text(h.sky, style = HouseStyle.type(11), color = fg, maxLines = 1)
+                    }
+                    Text("${h.temp.forecastLabel()}°C", style = HouseStyle.type(14, true), color = fg)
+                    if (h.rain != null) Text("降雨 ${h.rain}%", style = HouseStyle.type(11), color = fg)
                 }
             }
             repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
@@ -131,65 +136,90 @@ private fun ForecastGrid(hours: List<WeatherHour>) {
     }
 }
 
-@Composable
-internal fun OutingForecast(ui: Desk, city: String, date: String, period: String, openCity: () -> Unit,
-                           use: (WeatherHour) -> Unit) = key(city, date, period) {
-    // Only a tap may start an outing lookup. Never reuse a pending request after editing the destination.
-    var query by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }
-    val state = if (query) rememberWeather(ui, weatherCity(city), date) else null
-    val day = state?.data
-    HouseCard(color = HouseStyle.tint, padding = HouseStyle.gap) {
-        Row(Modifier.fillMaxWidth().background(HouseStyle.paper, fieldShape).padding(horizontal = HouseStyle.gap),
-            horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap), verticalAlignment = Alignment.CenterVertically) {
-            WeatherButton("查看逐时预报", Modifier.padding(vertical = 6.dp)) {
-                val today = LocalDate.now(weatherZone)
-                error = when {
-                    !weatherCity(city).matches(weatherCityPattern) -> "请先设置预报城市，或继续手填。"
-                    LocalDate.parse(date) !in today..today.plusDays(6) -> "预报仅支持今天起七天内的日期，仍可手动填写。"
-                    else -> ""
-                }
-                if (error.isNotEmpty()) {
-                    if (!ui.readOnly && !weatherCity(city).matches(weatherCityPattern)) openCity()
-                } else if (state == null) query = true else if (!state.loading) state.retry++
-            }
-            Text("${day?.provider ?: "天气预报"} · 未来 7 天可查", Modifier.weight(1f), style = HouseStyle.type(12), color = weatherBrown)
+internal fun defaultOutingHour(day: WeatherDay, period: String, now: Long): WeatherHour {
+    val targets = when (period) {
+        "morning" -> listOf(8, 9, 10, 11)
+        "afternoon" -> listOf(14, 15, 16)
+        "evening" -> listOf(18, 19, 20, 21)
+        else -> emptyList()
+    }
+    val current = day.current(now)
+    if (targets.isEmpty()) {
+        return current
+            ?: day.hours.find { it.time.take(2).toIntOrNull() in 12..14 }
+            ?: day.hours.first()
+    }
+    val currentHour = current?.time?.take(2)?.toIntOrNull()
+    if (current != null && currentHour in targets) {
+        return day.hours.find { it.time.take(2).toIntOrNull() == currentHour } ?: current
+    }
+    return day.hours.firstOrNull { it.time.take(2).toIntOrNull() in targets } ?: day.hours.first()
+}
+
+internal fun compactOutingHours(day: WeatherDay, period: String, selectedTime: String, now: Long): List<WeatherHour> {
+    if (day.hours.size <= 4) return day.hours
+    val targets = when (period) {
+        "morning" -> listOf(8, 9, 10, 11)
+        "afternoon" -> listOf(14, 15, 16, 17)
+        "evening" -> listOf(18, 19, 20, 21)
+        else -> {
+            val cur = day.current(now)?.time?.take(2)?.toIntOrNull()
+            if (cur != null) listOf(cur, 11, 14, 18, 8, 21).distinct() else listOf(8, 11, 14, 18)
         }
-        Text("只查询所选城市的地名或粗略中心坐标和日期，不读取定位。", style = HouseStyle.type(12), color = weatherBlue)
-        if (error.isNotBlank()) Text(error, style = HouseStyle.type(12), color = weatherBrown)
+    }
+    val picked = targets.mapNotNull { t -> day.hours.find { it.time.take(2).toIntOrNull() == t } }.take(4).toMutableList()
+    val selected = day.hours.find { selectedTime.isNotEmpty() && it.time.take(2) == selectedTime.take(2) }
+    if (selected != null && selected !in picked) {
+        if (picked.size >= 4) picked[picked.lastIndex] = selected else picked.add(selected)
+    }
+    for (h in day.hours) {
+        if (picked.size >= 4) break
+        if (h !in picked) picked.add(h)
+    }
+    return picked.take(4).sortedBy { it.time }
+}
+
+@Composable
+internal fun OutingForecast(state: WeatherState?, cityValid: Boolean, dateValid: Boolean, date: String, period: String,
+                            selectedTime: String, openCity: () -> Unit, onHour: (WeatherDay, WeatherHour) -> Unit) {
+    val day = state?.data
+    var expanded by rememberSaveable(day?.city.orEmpty(), date) { mutableStateOf(false) }
+    val notify by rememberUpdatedState(onHour)
+    LaunchedEffect(day?.at, day?.city, day?.date, period) {
+        if (day != null) {
+            notify(day, defaultOutingHour(day, period, state!!.now))
+        }
+    }
+    HouseCard(color = HouseStyle.tint, padding = 8.dp) {
+        Row(Modifier.fillMaxWidth().background(HouseStyle.paper, fieldShape).padding(horizontal = 8.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
+                Text("逐时预报", style = HouseStyle.type(14, true))
+                if (day != null) Text("${day.city} · ${day.date}", style = HouseStyle.type(11), color = weatherBrown)
+            }
+            if (day != null && day.hours.size > 4) {
+                Text(if (expanded) "收起 ▴" else "展开全部 ▾",
+                    Modifier.clip(RoundedCornerShape(8.dp)).clickable { expanded = !expanded }.padding(horizontal = 6.dp, vertical = 6.dp),
+                    style = HouseStyle.type(12, true), color = weatherBlue)
+            }
+            when {
+                !cityValid -> WeatherButton("设置城市") { openCity() }
+                !dateValid -> Text("仅支持7天内", style = HouseStyle.type(12), color = weatherBrown)
+                state != null -> HouseButton(
+                    when {
+                        state.loading -> "加载中…"
+                        state.issue.isNotBlank() -> "重试"
+                        else -> "刷新"
+                    }, compact = true, enabled = !state.loading
+                ) { state.retry++ }
+            }
+        }
         if (state != null) {
-            if (state.loading) Text("正在读取逐时预报…", style = HouseStyle.type(12), color = weatherBlue)
+            if (state.loading && day == null) Text("正在加载逐时预报…", style = HouseStyle.type(12), color = weatherBlue)
             if (state.issue.isNotBlank()) Text(state.issue, style = HouseStyle.type(12), color = weatherBrown)
             if (day != null) {
-                val targets = when (period) {
-                    "morning" -> listOf(8, 9, 10, 11)
-                    "afternoon" -> listOf(14, 15, 16)
-                    "evening" -> listOf(18, 19, 20, 21)
-                    else -> listOf(8, 11, 14, 18)
-                }
-                val shown = day.hours.filter { it.time.take(2).toInt() in targets }.ifEmpty { day.hours }.take(4)
-                val prefix = if (state.fresh) "预报" else "预报已过期，请重新读取或手填"
-                Text("$prefix · 获取于 ${weatherStamp(day.at)}。不会自动改动手填条件。", style = HouseStyle.type(12), color = weatherBlue)
-                Text("${day.city} · ${day.date} · ${day.provider}", style = HouseStyle.type(12), color = weatherBlue)
-                ForecastGrid(shown)
-                if (shown.size < day.hours.size) {
-                    var all by rememberSaveable { mutableStateOf(false) }
-                    Text((if (all) "▾ " else "▸ ") + "查看这一天的逐时预报", Modifier.fillMaxWidth().clickable { all = !all }.padding(vertical = 10.dp), style = HouseStyle.type(14))
-                    if (all) ForecastGrid(day.hours)
-                }
-                if (!ui.readOnly && state.fresh && !state.loading && state.issue.isBlank()) {
-                    var choice by rememberSaveable(day.at) { mutableStateOf(shown.first().time) }
-                    Text("带入哪个小时", color = weatherBlue, style = HouseStyle.type(12))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
-                        Box(Modifier.weight(1f)) {
-                            WeatherPicker(choice, day.hours.associate { it.time to "${it.time} · ${it.temp.forecastLabel()}°C" }, true) { choice = it }
-                        }
-                        WeatherButton("带入温度") {
-                            if (day.fresh(System.currentTimeMillis())) day.hours.find { it.time == choice }?.let(use)
-                            else error = "这次预报已过期，请重新读取或手填。已填写的条件不变。"
-                        }
-                    }
-                }
+                val shown = if (expanded) day.hours else compactOutingHours(day, period, selectedTime, state.now)
+                ForecastGrid(shown, selectedTime) { h -> notify(day, h) }
             }
         }
     }
