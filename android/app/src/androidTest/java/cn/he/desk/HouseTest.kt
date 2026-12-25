@@ -13,7 +13,11 @@ class HouseTest {
     private val offline = object : org.junit.rules.ExternalResource() {
         override fun before() {
             val prefs = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("desk", 0)
-            check(prefs.edit().putString("lan", "").putString("remote", "").commit())
+            val editor = prefs.edit().putString("lan", "").putString("remote", "")
+            if (InstrumentationRegistry.getArguments().getString("isolated") == "true") {
+                editor.putBoolean("starterSeeded", true)
+            }
+            check(editor.commit())
         }
     }
     @get:Rule val rules = org.junit.rules.RuleChain.outerRule(offline).around(rule)
@@ -30,7 +34,7 @@ class HouseTest {
         rule.onNodeWithContentDescription("返回").performClick()
         rule.onNodeWithText("偏好与提醒").performScrollTo().performClick()
         rule.onNodeWithText("天气", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("显示示例衣物和绘本").assertExists()
+        rule.onNodeWithText("显示示例衣物和绘本").assertDoesNotExist()
         rule.onNodeWithContentDescription("返回").performClick()
         rule.onNodeWithText("服务器与同步").performScrollTo().performClick()
         rule.onNodeWithText("核对变更", substring = true).performScrollTo().performClick()
@@ -38,19 +42,19 @@ class HouseTest {
         rule.onNodeWithText("外部服务").assertExists()
     }
 
-    @Test fun sampleShelves() {
+    @Test fun starterShelvesAreRealData() {
+        val store = rule.activity.desk.store
+        assertEquals(16, store.rows("garments").size)
+        assertEquals(6, store.rows("books").size)
         rule.onAllNodesWithText("衣柜").onLast().performClick()
-        rule.onNodeWithText("试穿示例 16 件", substring = true).assertExists()
+        rule.onNodeWithText("试穿示例", substring = true).assertDoesNotExist()
         rule.onNodeWithContentDescription("短袖连衣裙").performClick()
-        rule.onNodeWithText("短袖连衣裙 ×").assertExists()
+        rule.onNodeWithText("衣物详情").assertExists()
         rule.onNodeWithContentDescription("返回").performClick()
         rule.onAllNodesWithText("书架").onLast().performClick()
-        rule.onNodeWithContentDescription("动物朋友，示例").performClick()
-        rule.onNodeWithText("示例绘本 · 认知 · 共读提示").assertExists()
-        rule.onNodeWithText("回到书架").performClick()
-        val store = rule.activity.desk.store
-        assertTrue(store.rows("books").isEmpty() && store.rows("garments").isEmpty())
-        assertEquals(0, store.pending())
+        rule.onNodeWithContentDescription("动物朋友，未读").performClick()
+        rule.onNodeWithText("图书详情").assertExists()
+        rule.onNodeWithContentDescription("返回").performClick()
     }
 
     @Test fun offlinePages() {
@@ -60,17 +64,15 @@ class HouseTest {
         }
         rule.onNodeWithText("今天，也在好好长大。").assertExists()
         rule.onNodeWithText("今晚一起读").assertExists()
-        rule.onAllNodesWithText("拍照录入").onFirst().performScrollTo().performClick()
-        rule.onNodeWithText("拍图书").assertExists()
-        rule.onNodeWithText("拍衣物").assertExists()
-        rule.waitUntil(15000) { rule.onAllNodesWithText("3D 示例").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("3D 示例").performScrollTo().performClick()
-        rule.onNodeWithText("内置 16 件").performScrollTo()
-        rule.onNodeWithText("短袖连衣裙").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        rule.onNodeWithText("短袖连衣裙 ×").assertExists()
+        rule.onNodeWithText("3D 示例").assertDoesNotExist()
+        rule.onNodeWithText("动作").performClick()
+        rule.onNodeWithText("挥手").performClick()
+        rule.onNodeWithText("试穿").performClick()
+        rule.onNodeWithText("衣柜单品 16 件").assertExists()
+        rule.onNodeWithText("保存为搭配").performScrollTo().assertExists()
         rule.onNodeWithContentDescription("返回").performClick()
         rule.onNodeWithText("更换穿搭").performScrollTo().performClick()
-        rule.onNodeWithText("短袖连衣裙 ×").assertExists()
+        rule.onNodeWithText("衣柜单品 16 件").assertExists()
         rule.onNodeWithContentDescription("返回").performClick()
         rule.onNodeWithContentDescription("设置").performClick()
         listOf("宝宝资料","偏好与提醒","外部服务","导出与备份","照片与模型","后台任务").forEach {

@@ -8,7 +8,6 @@ import android.os.HandlerThread
 import android.util.Log
 import android.view.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -37,8 +36,18 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.*
 
+enum class StageAction(val label: String, val duration: Float) {
+    WAVE("挥手", 4f),
+    CHEER("欢呼", 2.4f),
+    JUMP("跳一跳", 1.8f),
+    SPIN("转圈圈", 2.0f),
+    NOD("点头", 2.0f),
+    BOW("鞠躬", 2.2f)
+}
+
 @Composable
-fun BabyStage(clothes: List<JSONObject>, modifier: Modifier = Modifier, home: Boolean = false, onExample: (() -> Unit)? = null,
+fun BabyStage(clothes: List<JSONObject>, modifier: Modifier = Modifier, home: Boolean = false,
+              action: StageAction? = null, actionRequest: Int = 0,
               angle: Int? = null, isolated: Boolean = false, onReady: ((Boolean) -> Unit)? = null, poseRequest: Int = 0) {
     val session = LocalStageSession.current
     val reduce = LocalReduceMotion.current
@@ -50,16 +59,19 @@ fun BabyStage(clothes: List<JSONObject>, modifier: Modifier = Modifier, home: Bo
         key(home) {
             AndroidView(factory = { StageSurface(it, session, home) { text -> status = text } },
                 modifier = Modifier.fillMaxSize(), onRelease = { it.close() },
-                update = { it.reduceMotion = reduce; it.outfit(clothes, revision); it.preview(angle, isolated, poseRequest) })
+                update = {
+                    it.reduceMotion = reduce
+                    it.outfit(clothes, revision)
+                    it.preview(angle, isolated, poseRequest)
+                    it.perform(action, actionRequest)
+                })
         }
-        if (home) {
-            val example = clothes.isNotEmpty() && clothes.all { it.optString("id").startsWith("sample-") }
-            val hint = if (example) "3D 示例" else "拖动旋转"
-            Text(status.ifEmpty { hint }, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 10.dp)
-                .then(if (example && onExample != null) Modifier.clickable(onClickLabel = "更换穿搭", onClick = onExample) else Modifier)
+        if (status.isNotEmpty()) {
+            if (home) Text(status, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
                 .background(Color(0xdcfff8ee), RoundedCornerShape(14.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
                 color = Color(0xff685039), fontSize = 12.sp, lineHeight = 16.sp)
-        } else if (status.isNotEmpty()) Text(status, Modifier.align(Alignment.BottomCenter))
+            else Text(status, Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 
@@ -123,12 +135,18 @@ private class StageSurface(context: Context, private val session: StageSession, 
     var reduceMotion = false
     private var dragging = false
     private var pose: Triple<Int?, Boolean, Int>? = null
+    private var lastActionRequest = 0
     fun preview(angle: Int?, isolated: Boolean, poseRequest: Int) {
         if (angle == null && !isolated && pose == null) return
         val next = Triple(angle, isolated, poseRequest)
         if (pose == next) return
         pose = next
         worker.post { if (!closed) renderer?.preview(angle ?: 0, isolated) }
+    }
+    fun perform(action: StageAction?, request: Int) {
+        if (action == null || request <= 0 || request == lastActionRequest) return
+        lastActionRequest = request
+        worker.post { if (!closed) renderer?.play(action) }
     }
     private val pinch = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(detector: ScaleGestureDetector): Boolean {
@@ -261,7 +279,8 @@ private class StageRenderer(private val context: Context, private val engine: En
         yaw = Math.PI / 12
         pitch = 0.0
         scale = 1.0
-        waveTime = -1f
+        activeAction = null
+        actionTime = -1f
         isolated = false
         showBase()
     }
@@ -288,9 +307,11 @@ private class StageRenderer(private val context: Context, private val engine: En
     private var isolated = false
     private var base: FilamentAsset? = null
     private lateinit var rig: Pair<List<String>, FloatArray>
+    private var joints: Map<String, Int> = emptyMap()
     private var idle = -1
     private var wave = -1
-    private var waveTime = -1f
+    private var activeAction: StageAction? = null
+    private var actionTime = -1f
     private var time = 0f
     private var lastFrame = 0L
     private val layers = mutableMapOf<StageItem, FilamentAsset>()
@@ -364,7 +385,14 @@ private class StageRenderer(private val context: Context, private val engine: En
     }
     fun rotate(dx: Double,dy: Double) { yaw += dx; pitch = (pitch-dy).coerceIn(-.10,.25); project() }
     fun zoom(factor: Double) { scale = (scale*factor).coerceIn(.8,2.0); project() }
-    fun wave() { if (wave >= 0 && !isolated && ValueAnimator.areAnimatorsEnabled()) { waveTime = 0f; request() } }
+    fun wave() = play(StageAction.WAVE)
+    fun play(action: StageAction) {
+        if (isolated || !ValueAnimator.areAnimatorsEnabled()) return
+        if (action == StageAction.WAVE && wave < 0) return
+        activeAction = action
+        actionTime = 0f
+        request()
+    }
     fun isolate() { isolated = !isolated && layers.isNotEmpty(); showBase() }
     fun preview(angle: Int, single: Boolean) {
         yaw = Math.toRadians(angle.toDouble())
@@ -415,6 +443,7 @@ private class StageRenderer(private val context: Context, private val engine: En
             softSmile = avatar.softenSmile()
         }).also {
             base = it
+            joints = buildMap { for (entity in it.entities) it.getName(entity)?.let { name -> put(name, entity) } }
             val animator = it.instance.animator
             for (i in 0 until animator.animationCount) when (animator.getAnimationName(i)) {
                 "Idle" -> idle = i
@@ -457,21 +486,153 @@ private class StageRenderer(private val context: Context, private val engine: En
             for (unused in fresh.values) if (unused !in layers.values) loader.destroyAsset(unused)
         }
     }
+    private fun smoothstep(t: Float): Float {
+        val u = t.coerceIn(0f, 1f)
+        return u * u * (3f - 2f * u)
+    }
+    private fun envelope(p: Float, rise: Float = 0.2f, fall: Float = 0.2f): Float = when {
+        p < rise -> smoothstep(p / rise)
+        p > 1f - fall -> smoothstep((1f - p) / fall)
+        else -> 1f
+    }
+    private fun rotateJoint(name: String, ax: Float, ay: Float, az: Float, deg: Float) {
+        if (abs(deg) < 1e-4f) return
+        val entity = joints[name] ?: return
+        val tm = engine.transformManager
+        val inst = tm.getInstance(entity)
+        if (inst == 0) return
+        val m = tm.getTransform(inst, FloatArray(16))
+        val len = sqrt(ax * ax + ay * ay + az * az)
+        if (len < 1e-6f) return
+        val x = ax / len; val y = ay / len; val z = az / len
+        val rad = Math.toRadians(deg.toDouble())
+        val c = cos(rad).toFloat(); val s = sin(rad).toFloat(); val t = 1f - c
+        val r00 = t * x * x + c;     val r01 = t * x * y - s * z; val r02 = t * x * z + s * y
+        val r10 = t * x * y + s * z; val r11 = t * y * y + c;     val r12 = t * y * z - s * x
+        val r20 = t * x * z - s * y; val r21 = t * y * z + s * x; val r22 = t * z * z + c
+        val out = m.copyOf()
+        for (row in 0..2) {
+            val m0 = m[row]; val m1 = m[4 + row]; val m2 = m[8 + row]
+            out[row]     = m0 * r00 + m1 * r10 + m2 * r20
+            out[4 + row] = m0 * r01 + m1 * r11 + m2 * r21
+            out[8 + row] = m0 * r02 + m1 * r12 + m2 * r22
+        }
+        tm.setTransform(inst, out)
+    }
+    private fun translateJoint(name: String, dx: Float, dy: Float, dz: Float) {
+        if (abs(dx) < 1e-5f && abs(dy) < 1e-5f && abs(dz) < 1e-5f) return
+        val entity = joints[name] ?: return
+        val tm = engine.transformManager
+        val inst = tm.getInstance(entity)
+        if (inst == 0) return
+        val m = tm.getTransform(inst, FloatArray(16))
+        m[12] += dx; m[13] += dy; m[14] += dz
+        tm.setTransform(inst, m)
+    }
+    private fun applyProcedural(action: StageAction, p: Float) {
+        val pi = Math.PI.toFloat()
+        when (action) {
+            StageAction.WAVE -> Unit
+            StageAction.CHEER -> {
+                val e = envelope(p, 0.22f, 0.24f)
+                val bounce = sin(p * 4f * pi).coerceAtLeast(0f) * e
+                val swing = sin(p * 6f * pi)
+                translateJoint("hips", 0f, 0.025f * bounce, 0f)
+                rotateJoint("collar.L", 1f, 0f, 0f, 10f * e)
+                rotateJoint("collar.R", 1f, 0f, 0f, 10f * e)
+                rotateJoint("upper_arm.L", 0.2f, 0f, -0.98f, (55f + 8f * swing) * e)
+                rotateJoint("upper_arm.R", 0.2f, 0f, 0.98f, (55f + 8f * swing) * e)
+                rotateJoint("forearm.L", 0.56f, 0f, -0.83f, (55f + 16f * swing) * e)
+                rotateJoint("forearm.R", 0.56f, 0f, 0.83f, (55f - 16f * swing) * e)
+                rotateJoint("chest", 1f, 0f, 0f, -4f * e)
+                rotateJoint("chest", 0f, 0f, 1f, 4f * sin(p * 4f * pi) * e)
+                rotateJoint("head", 0f, 0f, 1f, 6f * sin(p * 4f * pi) * e)
+            }
+            StageAction.JUMP -> {
+                val u = (p * 2f) % 1f
+                when {
+                    u < 0.22f -> {
+                        val c = sin((u / 0.22f) * pi)
+                        translateJoint("hips", 0f, -0.026f * c, 0f)
+                        rotateJoint("thigh.L", -1f, 0f, 0f, 18f * c)
+                        rotateJoint("thigh.R", -1f, 0f, 0f, 18f * c)
+                        rotateJoint("shin.L", 1f, 0f, 0f, 34f * c)
+                        rotateJoint("shin.R", 1f, 0f, 0f, 34f * c)
+                        rotateJoint("chest", 1f, 0f, 0f, 6f * c)
+                    }
+                    u < 0.78f -> {
+                        val a = sin(((u - 0.22f) / 0.56f) * pi)
+                        translateJoint("hips", 0f, 0.085f * a, 0f)
+                        rotateJoint("upper_arm.L", 0.2f, 0f, -0.98f, 42f * a)
+                        rotateJoint("upper_arm.R", 0.2f, 0f, 0.98f, 42f * a)
+                        rotateJoint("forearm.L", 0.56f, 0f, -0.83f, 35f * a)
+                        rotateJoint("forearm.R", 0.56f, 0f, 0.83f, 35f * a)
+                        rotateJoint("thigh.L", -1f, 0f, 0f, 10f * a)
+                        rotateJoint("thigh.R", -1f, 0f, 0f, 10f * a)
+                        rotateJoint("shin.L", 1f, 0f, 0f, 22f * a)
+                        rotateJoint("shin.R", 1f, 0f, 0f, 22f * a)
+                    }
+                    else -> {
+                        val c = sin(((u - 0.78f) / 0.22f) * pi) * 0.7f
+                        translateJoint("hips", 0f, -0.02f * c, 0f)
+                        rotateJoint("thigh.L", -1f, 0f, 0f, 12f * c)
+                        rotateJoint("thigh.R", -1f, 0f, 0f, 12f * c)
+                        rotateJoint("shin.L", 1f, 0f, 0f, 24f * c)
+                        rotateJoint("shin.R", 1f, 0f, 0f, 24f * c)
+                    }
+                }
+            }
+            StageAction.SPIN -> {
+                val e = envelope(p, 0.2f, 0.2f)
+                rotateJoint("root", 0f, 1f, 0f, 360f * smoothstep(p))
+                translateJoint("hips", 0f, 0.018f * sin(p * 2f * pi).coerceAtLeast(0f) * e, 0f)
+                rotateJoint("upper_arm.L", 0.2f, 0f, -0.98f, 28f * e)
+                rotateJoint("upper_arm.R", 0.2f, 0f, 0.98f, 28f * e)
+                rotateJoint("forearm.L", 0.56f, 0f, -0.83f, 18f * e)
+                rotateJoint("forearm.R", 0.56f, 0f, 0.83f, 18f * e)
+                rotateJoint("head", 0f, 0f, 1f, 6f * sin(p * pi))
+            }
+            StageAction.NOD -> {
+                val e = envelope(p, 0.15f, 0.2f)
+                val nod = sin(p * 4f * pi).coerceAtLeast(0f)
+                rotateJoint("head", 1f, 0f, 0f, 18f * nod * e)
+                rotateJoint("neck", 1f, 0f, 0f, 6f * nod * e)
+                rotateJoint("head", 0f, 0f, 1f, 7f * sin(p * 2f * pi) * e)
+                rotateJoint("chest", 1f, 0f, 0f, 4f * nod * e)
+            }
+            StageAction.BOW -> {
+                val e = envelope(p, 0.3f, 0.3f)
+                rotateJoint("spine", 1f, 0f, 0f, 12f * e)
+                rotateJoint("chest", 1f, 0f, 0f, 16f * e)
+                rotateJoint("head", 1f, 0f, 0f, 12f * e)
+                rotateJoint("upper_arm.L", 0.2f, 0f, -0.98f, 10f * e)
+                rotateJoint("upper_arm.R", 0.2f, 0f, 0.98f, 10f * e)
+            }
+        }
+    }
     private var fallback: Set<StageItem> = emptySet()
     override fun doFrame(frameTimeNanos: Long) {
         queued = false
         val swap = chain ?: return
         if (!active || window !== currentWindow() || surface?.isValid != true) return
-        val animate = ValueAnimator.areAnimatorsEnabled() && idle >= 0 && (!reducedMotion || waveTime >= 0)
+        val animate = ValueAnimator.areAnimatorsEnabled() && idle >= 0 && (!reducedMotion || activeAction != null)
         if (dirty || frameTimeNanos-lastFrame >= 30_000_000L) {
             val delta = ((frameTimeNanos-lastFrame)*1e-9f).coerceIn(0f,.067f)
             lastFrame = frameTimeNanos
             base?.instance?.animator?.let { animator ->
                 if (animate) time += delta
                 if (idle >= 0) animator.applyAnimation(idle,time % max(.001f,animator.getAnimationDuration(idle)))
-                if (waveTime >= 0 && wave >= 0 && animate) {
-                    animator.applyAnimation(wave,waveTime); waveTime += delta
-                    if (waveTime >= animator.getAnimationDuration(wave)) waveTime = -1f
+                val action = activeAction
+                if (action != null && actionTime >= 0f && animate) {
+                    val duration = if (action == StageAction.WAVE && wave >= 0) animator.getAnimationDuration(wave) else action.duration
+                    if (action == StageAction.WAVE && wave >= 0) animator.applyAnimation(wave, actionTime)
+                    else applyProcedural(action, (actionTime / max(.001f, duration)).coerceIn(0f, 1f))
+                    actionTime += delta
+                    if (actionTime >= duration) {
+                        activeAction = null
+                        actionTime = -1f
+                        dirty = true
+                    }
                 }
                 animator.updateBoneMatrices()
             }

@@ -10,7 +10,14 @@ import org.junit.Test
 
 /** Run with -e todayFixture true on a disposable emulator with an empty store. */
 class TodayNavigationTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val rule = createAndroidComposeRule<MainActivity>()
+    private val emptyStore = object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            val prefs = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("desk", 0)
+            check(prefs.edit().putBoolean("starterSeeded", true).commit())
+        }
+    }
+    @get:Rule val rules = org.junit.rules.RuleChain.outerRule(emptyStore).around(rule)
 
     @Test fun populatedHomeOpensTheSelectedRecords() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("todayFixture") == "true")

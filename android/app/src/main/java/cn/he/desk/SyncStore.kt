@@ -72,6 +72,55 @@ class SyncStore(context: Context) {
     }
 
     fun save(kind: String, row: JSONObject) = modify(kind) { db.edit(kind, row.getString("id"), row) }
+    internal fun seedStarter(context: Context) {
+        if (options.getBoolean("starterSeeded", false)) return
+        if (session().optJSONObject("account")?.optString("role") == "viewer") return
+        val catalog = runCatching {
+            JSONObject(resourceBytes(context, STAGE_DIR + "manifest.json").decodeToString()).getJSONObject("templates")
+        }.getOrNull() ?: return
+        val garments = starterGarments(catalog)
+        val books = starterBooks()
+        var inserted = false
+        lifetime.read {
+            if (locked) return
+            val existingGarments = db.rows("garments").map { it.libId }.toSet()
+            val existingBooks = db.rows("books")
+            val existingBookIds = existingBooks.map { it.libId }.toSet()
+            val existingBookNames = existingBooks.map { it.libName }.toSet()
+            val sql = db.writableDatabase
+            sql.beginTransaction()
+            try {
+                // Insert in reverse order so ORDER BY rowid DESC surfaces lead items first.
+                for (g in garments.asReversed()) {
+                    if (g.libId !in existingGarments) {
+                        db.edit("garments", g.libId, g)
+                        inserted = true
+                    }
+                }
+                for (b in books.asReversed()) {
+                    if (b.libId !in existingBookIds && b.libName !in existingBookNames) {
+                        db.edit("books", b.libId, b)
+                        inserted = true
+                    }
+                }
+                for (preview in db.rows("local_tryon")) {
+                    val items = preview.optJSONArray("items")?.strings().orEmpty()
+                    if (items.any { it.startsWith("sample-") }) {
+                        val migrated = items.map { if (it.startsWith("sample-")) "starter-" + it.removePrefix("sample-") else it }
+                        db.edit("local_tryon", preview.libId, JSONObject(preview.toString()).put("items", org.json.JSONArray(migrated)))
+                    }
+                }
+                sql.setTransactionSuccessful()
+            } finally {
+                sql.endTransaction()
+            }
+        }
+        options.edit().putBoolean("starterSeeded", true).apply()
+        if (inserted) {
+            changed()
+            schedule()
+        }
+    }
     internal fun saveCostBatch(rows: List<JSONObject>) = modify("purchases") {
         check(session().optJSONObject("account")?.optString("role") != "viewer") { "当前仅可查看" }
         val sql = db.writableDatabase

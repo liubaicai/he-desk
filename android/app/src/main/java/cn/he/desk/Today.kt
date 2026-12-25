@@ -38,15 +38,6 @@ private fun dressed(row:JSONObject)=JSONObject(row.toString()).apply {
         if(!isNull("back"))put("back",optString("back"))
     }
 }
-private val samplePhotos = mapOf("cardigan" to "cardigan-blue", "floral-skirt" to "dress-floral",
-    "mary-jane" to "shoes-mary-jane", "long-sleeve" to "sweater-oat", "trousers" to "trousers-sage",
-    "puffer" to "jacket-beige", "short-sleeve" to "tshirt-peach", "knit-beanie" to "hat-blue")
-private fun example(key:String)=JSONObject().put("id","sample-$key").put("template",key)
-    .put("photo", "/assets/samples/garments/sample-garment-${samplePhotos[key] ?: key}-thumb.webp")
-internal fun fittingStock(catalog: JSONObject) = catalog.keys().asSequence().map { key ->
-    example(key).put("name", catalog.getJSONObject(key).getString("name"))
-}.toList()
-private val starter=listOf("cardigan","floral-skirt","mary-jane")
 private fun Desk.todayOutfit():List<JSONObject>{
     val day=LocalDate.now(china).toString()
     val ids=rows("wear").firstOrNull{it.optString("date")==day && it.lib("childId").ifBlank{childId}==childId && !it.optBoolean("deleted")}?.optJSONArray("garmentIds")?.strings().orEmpty()
@@ -68,14 +59,12 @@ internal fun homePicks(garments: List<JSONObject>): List<JSONObject> {
 internal fun Desk.homeLook(): List<JSONObject> {
     val garments = usable()
     val byId = garments.associateBy { it.libId }
-    val preview = previewIds().mapNotNull { key ->
-        byId[key]?.let(::dressed) ?: if(key.startsWith("sample-")) example(key.removePrefix("sample-")) else null
-    }
+    val preview = previewIds().mapNotNull { key -> byId[key]?.let(::dressed) }
     if (preview.isNotEmpty()) return preview
     val worn = todayOutfit()
     if (worn.isNotEmpty()) return worn
     val picks = todayWeatherOutfit(this) ?: homePicks(garments)
-    return if (picks.isEmpty() && garments.none { it.libWearable }) starter.map(::example) else picks.map(::dressed)
+    return picks.map(::dressed)
 }
 @Composable private fun Room(items:List<JSONObject>,modifier:Modifier){
     Box(modifier.background(Color(0xfff5e3cf))) {
@@ -85,19 +74,15 @@ internal fun Desk.homeLook(): List<JSONObject> {
         Text("拖动旋转",Modifier.align(Alignment.BottomStart).padding(HouseStyle.page,20.dp).background(HouseStyle.paper.copy(alpha=.88f),RoundedCornerShape(HouseStyle.radius)).padding(HouseStyle.gap,5.dp),style=HouseStyle.type(12),color=HouseStyle.ink)
     }
 }
-internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONObject>, ids: List<String>) {
-    val worn = personal.filter { it.libId in ids }
-    private val preview = samples.filter { it.libId in ids }
-    val demo = worn.isEmpty() && (personal.isEmpty() || preview.isNotEmpty())
-    val pool = if (demo) samples else personal
-    val chosen = if (demo) preview else worn
+internal class FittingSelection(personal: List<JSONObject>, ids: List<String>) {
+    val pool = personal
+    val chosen = personal.filter { it.libId in ids }
     val remaining = pool.size - chosen.size
 }
 
 @Composable internal fun TryOn(ui:Desk,id:String){
     val catalog=remember{JSONObject(resourceBytes(ui.context,STAGE_DIR+"manifest.json").decodeToString()).getJSONObject("templates")}
     val personal=ui.usable().map(::dressed)
-    val stock=remember(catalog){ fittingStock(catalog) }
     fun slot(g:JSONObject)=catalog.optJSONObject(g.templateId())?.optString("slot").orEmpty()
     val sets=ui.rows("outfits").filter {it.liveRecord && it.lib("childId").ifBlank{ui.childId}==ui.childId}
     val initialSet=sets.find {id=="set/${it.libId}"}
@@ -110,13 +95,12 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
         runCatching { ui.store.save("local_tryon",JSONObject().put("id",ui.childId).put("date",LocalDate.now(china).toString()).put("items",JSONArray(ids))) }
             .onFailure { ui.message(it.message.orEmpty()) }
     }
-    val selection = FittingSelection(personal, stock, selected)
+    val selection = FittingSelection(personal, selected)
     val chosen = selection.chosen
-    val worn = selection.worn
     var opened by rememberSaveable(ui.childId,id) {mutableStateOf(false)}
     LaunchedEffect(ui.childId,id) {
-        if(!opened && id.isNotBlank() && worn.isNotEmpty()) {
-            choose(worn.map { it.libId })
+        if(!opened && id.isNotBlank() && chosen.isNotEmpty()) {
+            choose(chosen.map { it.libId })
             setId=initialSet?.libId.orEmpty()
         }
         opened=true
@@ -124,10 +108,9 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
     val snapshot=remember(chosen.toString()){chosen}
     fun toggle(g:JSONObject) {
         val group=slot(g)
-        val rest=chosen.filter{ (it in stock)==(g in stock) && slot(it)!=group && !(group=="dress"&&slot(it) in listOf("top","bottom")) && !(group in listOf("top","bottom")&&slot(it)=="dress")}.map{it.libId}
+        val rest=chosen.filter{ slot(it)!=group && !(group=="dress"&&slot(it) in listOf("top","bottom")) && !(group in listOf("top","bottom")&&slot(it)=="dress")}.map{it.libId}
         choose(if(g.libId in selected)rest else rest+g.libId)
     }
-    val demo = selection.demo
     val pool = selection.pool
     val labels=mapOf("top" to "上装","bottom" to "下装","dress" to "连体","outer" to "外套","shoes" to "鞋袜","socks" to "袜子","headwear" to "帽子")
     val groups=pool.groupBy(::slot).toList().sortedBy {labels.keys.indexOf(it.first)}
@@ -139,7 +122,7 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     when {
                         sets.isNotEmpty() -> Text("我的搭配",Modifier.weight(1f),style=HouseStyle.type(16,true))
-                        demo || ui.readOnly -> JournalCaption("我的衣柜 ${personal.size} 件",Modifier.weight(1f))
+                        ui.readOnly || pool.isEmpty() -> JournalCaption("我的衣柜 ${personal.size} 件",Modifier.weight(1f))
                         else -> JournalCaption("选好单品后可收藏搭配",Modifier.weight(1f))
                     }
                     HouseButton("搭配列表 ›",compact=true) {ui.go("garments/outfits/")}
@@ -156,10 +139,10 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
                     }
                 }
                 Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text(if(demo) "内置示例 ${pool.size} 件" else "衣柜单品 ${pool.size} 件",Modifier.weight(1f),style=HouseStyle.type(16,true))
+                    Text("衣柜单品 ${pool.size} 件",Modifier.weight(1f),style=HouseStyle.type(16,true))
                     JournalCaption("已选 ${chosen.size} 件 · 未选 ${selection.remaining} 件")
                 }
-                if(demo) JournalCaption(if (sets.isEmpty()) "示例仅供试穿，不计入库存。" else "我的衣柜 ${personal.size} 件 · 示例仅供试穿，不计入库存。")
+                if(pool.isEmpty()) JournalCaption("衣柜还没有可试穿的衣物")
                 groups.chunked(2).forEach { pair ->
                     Row(horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
                         pair.forEach { (group,options) ->
@@ -175,30 +158,21 @@ internal class FittingSelection(personal: List<JSONObject>, samples: List<JSONOb
                         if(pair.size==1) Spacer(Modifier.weight(1f))
                     }
                 }
-                val pending=worn.firstOrNull{!it.libWearable}
+                val pending=chosen.firstOrNull{!it.libWearable}
                 if(!ui.readOnly && pending!=null) {
                     JournalCaption("「${pending.libName}」合身或洗护待确认，确认后即可保存搭配")
                     HouseButton("去核对 ›") {ui.go("garments/detail/${pending.libId}")}
-                } else if(!ui.readOnly && worn.isNotEmpty() && worn.size==chosen.size) {
-                    val ids=worn.joinToString(","){it.libId}
+                } else if(!ui.readOnly && chosen.isNotEmpty()) {
+                    val ids=chosen.joinToString(","){it.libId}
                     HouseActionRow {
                         HouseButton("记录穿着",actionCell(),true) {ui.go(if(setId.isBlank())"garments/wear/new:$ids" else "garments/wear/outfit:$setId")}
                         HouseButton("保存为搭配",actionCell()) {ui.go("garments/outfit/new:$ids")}
                     }
                 }
                 if(chosen.isNotEmpty()) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                    chosen.forEach {g->LibThumb(g,false,Modifier.weight(1f).height(64.dp).clickable { if(g in worn)ui.go("garments/detail/${g.libId}") else toggle(g) })}
+                    chosen.forEach {g->LibThumb(g,false,Modifier.weight(1f).height(64.dp).clickable { ui.go("garments/detail/${g.libId}") })}
                 }
-                if(demo && personal.isNotEmpty()) HouseButton("从我的衣柜选择"){choose(emptyList())}
                 if(personal.isEmpty() && !ui.readOnly) HouseButton("拍照录入",Modifier.fillMaxWidth(),true){ui.go("capture/garments")}
-                JournalFold("内置 ${stock.size} 件",start=personal.isEmpty()) {
-                    if(!demo) JournalCaption("选择示例会切换到示例试穿，不计入衣柜。")
-                    LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                        items(stock){g->Column(Modifier.width(98.dp).clickable {toggle(g)},horizontalAlignment=Alignment.CenterHorizontally){
-                            LibThumb(g,false,Modifier.size(58.dp));JournalCaption(g.libName+if(g.libId in selected)" ×" else "")
-                        }}
-                    }
-                }
                 if(chosen.isNotEmpty()) HouseButton("清空",compact=true) {choose(emptyList())}
             }
         }

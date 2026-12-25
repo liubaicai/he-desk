@@ -105,15 +105,10 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
     var budget by rememberSaveable { mutableStateOf(home.lib("readingBudget").removeSuffix(".0")) }
     var fit by rememberSaveable { mutableStateOf(home.lib("fitReviewDays")) }
     var mins by rememberSaveable { mutableStateOf(ArrayList(inventoryKinds.map { defaults.lib(it) })) }
-    var demo by rememberSaveable { mutableStateOf(home.optBoolean("demo", true)) }
     var large by rememberSaveable { mutableStateOf(ui.prefs.getString("displayScale.$uid", home.lib("displayScale")) == "large") }
     var reduced by rememberSaveable { mutableStateOf(ui.prefs.getString("motion.$uid", home.lib("motion")) == "reduce") }
     PrefPage(ui, "偏好与提醒") {
         if(edit) {
-            PrefCard {
-                PrefToggle("显示示例衣物和绘本", demo) { demo = it }
-                PrefSmall("在衣柜和书架中展示，不计入实际库存和花费。")
-            }
             PrefFold("穿衣偏好", "heart", initial = true) {
                 Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
                     Text("体感", Modifier.width(78.dp), style = HouseStyle.type(15, true))
@@ -162,7 +157,6 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
                     val row = JSONObject(home.toString()).put("activity",activity).put("layerFeeling",feeling)
                         .put("readingLanguage",language).put("readingTheme",theme).put("readingBudget",budget.toDoubleOrNull() ?: JSONObject.NULL)
                         .put("fitReviewDays",fit.toIntOrNull() ?: 0).put("thresholds", threshold)
-                    row.put("demo",demo)
                     check(!ui.readOnly && uid == ui.accountInfo?.optString("id").orEmpty()) { "连接状态已变化，请重新打开偏好设置" }
                     ui.store.save("settings",row)
                 }

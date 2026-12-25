@@ -12,7 +12,14 @@ import org.junit.*
 
 /** Opt-in visual audit. Use an empty, unconnected test emulator. No household API is configured. */
 class PageGalleryTest {
-    @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+    private val rule=createAndroidComposeRule<MainActivity>()
+    private val emptyStore=object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            val prefs=InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("desk",0)
+            check(prefs.edit().putBoolean("starterSeeded",true).commit())
+        }
+    }
+    @get:Rule val rules=org.junit.rules.RuleChain.outerRule(emptyStore).around(rule)
 
     private fun fixture(store:SyncStore) {
         val today=LibraryRules.today()

@@ -82,6 +82,7 @@ fun resourceBytes(context: Context, path: String): ByteArray = when(val src=reso
 class Desk(val context:Context, private val stack: MutableList<String>) {
     val store=SyncStore(context)
     val prefs=context.getSharedPreferences("desk",0)
+    init { store.seedStarter(context) }
     private var change by mutableLongStateOf(0L)
     private val cache=mutableMapOf<String,List<JSONObject>>()
     val route get()=stack.last()

@@ -1,6 +1,5 @@
 package cn.he.desk
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -8,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.WavingHand
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -105,24 +105,34 @@ private val peach = Color(0xffdf8e70)
 }
 
 @Composable private fun HomeRoom(ui: Desk, clothes: List<JSONObject>) {
+    var actionMenu by remember { mutableStateOf(false) }
+    var selectedAction by remember { mutableStateOf<StageAction?>(null) }
+    var actionRequest by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxWidth().aspectRatio(4f/3f).background(Color(0xffefd1b4))) {
         val room = "/assets/backgrounds/bg-nursery-room-mobile.webp"
         AsyncImage(updatedFile(ui.context,room) ?: "file:///android_asset$room",null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-        BabyStage(clothes,Modifier.fillMaxSize(),home=true, onExample = {ui.go("tryon")})
-        if (!ui.readOnly) {
-            var open by remember { mutableStateOf(false) }
-            BackHandler(open) { open=false }
-            Column(Modifier.align(Alignment.BottomEnd).padding(HouseStyle.page), horizontalAlignment=Alignment.End,
-                verticalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
-                HouseAction(compact=true, onClick={open=!open}) {
-                    Picture("/assets/icons/camera-96x96.png",Modifier.size(16.dp))
-                    Text("拍照录入")
-                }
-                if(open) Row(horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
-                    HouseButton("拍衣物",primary=true,compact=true) {ui.go("capture/garments")}
-                    HouseButton("拍图书",compact=true) {ui.go("capture/books")}
+        BabyStage(clothes,Modifier.fillMaxSize(),home=true,action=selectedAction,actionRequest=actionRequest)
+        Box(Modifier.align(Alignment.BottomStart).padding(HouseStyle.page)) {
+            HouseAction(compact=true, onClick={actionMenu=true}) {
+                Icon(Icons.Rounded.WavingHand, null, Modifier.size(16.dp))
+                Text("动作")
+            }
+            DropdownMenu(expanded=actionMenu, onDismissRequest={actionMenu=false}) {
+                StageAction.entries.forEach { action ->
+                    DropdownMenuItem(
+                        text={ Text(action.label, style=HouseStyle.type(14)) },
+                        onClick={
+                            actionMenu=false
+                            selectedAction=action
+                            actionRequest++
+                        }
+                    )
                 }
             }
+        }
+        HouseAction(Modifier.align(Alignment.BottomEnd).padding(HouseStyle.page), compact=true, onClick={ui.go("tryon")}) {
+            CabinetGlyph("衣架", LocalContentColor.current)
+            Text("试穿")
         }
     }
 }
@@ -139,11 +149,9 @@ private val peach = Color(0xffdf8e70)
     val suggestion = ui.savedWeather(false)?.let { ui.manualAdvice(it) }
     val garments = ui.usable()
     val former = ui.rows("garments").any { !it.optBoolean("deleted") && it.lib("assignedChildId").ifBlank {ui.childId} == ui.childId }
-    val examples = clothes.isNotEmpty() && clothes.all { it.libId.startsWith("sample-") }
-    val empty = examples && ui.previewIds().isEmpty()
+    val empty = clothes.isEmpty()
     val previous = ui.rows("weather").firstOrNull { it.libId == "home" && it.liveRecord }
     val source = when {
-        examples -> "内置示例 · 我的 ${garments.size} 件"
         suggestion != null -> "按今天手填天气选搭"
         previous != null -> "未用旧天气 · 手工搭配"
         else -> "从可穿衣物选搭"
@@ -161,15 +169,14 @@ private val peach = Color(0xffdf8e70)
     }
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
         if(empty) {
-            Text(when { garments.isNotEmpty() -> "没有合身可穿的衣物"; former -> "目前没有在用衣物"; ui.home().optBoolean("demo", true) -> "去衣柜试穿示例 ›"; else -> "还没录入衣物" },Modifier.weight(1f).clickable { ui.go("garments") },style=HouseStyle.type(14))
+            Text(when { garments.isNotEmpty() -> "没有合身可穿的衣物"; former -> "目前没有在用衣物"; else -> "还没录入衣物" },Modifier.weight(1f).clickable { ui.go("garments") },style=HouseStyle.type(14))
             if (garments.isEmpty() && !ui.readOnly) HouseButton("拍照录入",compact=true) {ui.go("capture/garments")}
             else HouseButton("查看衣柜",compact=true) {ui.go("garments")}
-        } else if(clothes.isEmpty()) Text("未选择单品",Modifier.weight(1f),style=HouseStyle.type(14))
-        else Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+        } else Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             for(g in clothes) {
                 val photo=g.lib("photo")
                 Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(HouseStyle.small)).background(Color(0xfff5eada))
-                    .clickable { ui.go(if(g.libId.startsWith("sample-")) "tryon" else "garments/detail/${g.libId}") }
+                    .clickable { ui.go("garments/detail/${g.libId}") }
                     .semantics { contentDescription=g.libName }.padding(5.dp),contentAlignment=Alignment.Center) {
                     if(photo.isNotBlank()) Picture(photo,Modifier.fillMaxSize()) else Text(g.libName,style=HouseStyle.type(12),maxLines=2)
                 }
@@ -185,19 +192,18 @@ private val peach = Color(0xffdf8e70)
 @Composable private fun ReadingCard(ui: Desk) = HouseCard {
     val books = ui.rows("books").filter { it.liveRecord }
     val (book,count) = tonightBook(books,ui.rows("reading"),ui.childId,houseDay().toString())
-    val sample = if (books.isEmpty() && ui.home().optBoolean("demo", true)) remember { sampleBooks().first() } else null
     val detail = { ui.go(if (book == null) "books" else "books/detail/${book.libId}") }
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(HouseStyle.gap)) {
-        val cover=(book ?: sample)?.lib("photo").orEmpty()
+        val cover=book?.lib("photo").orEmpty()
         Picture(cover.ifEmpty {"/assets/decorations/decoration-little-book.svg"},Modifier.size(62.dp,70.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xfff5eada)).clickable(onClick=detail))
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 Picture("/assets/icons/book-open-96x96.png",Modifier.size(16.dp))
                 Text("今晚一起读",style=HouseStyle.type(16,true))
             }
-            Text(when {book!=null->"《${book.libName.removeSurrounding("《","》")}》";sample!=null->"《${sample.libName}》· 示例";books.isEmpty()->"书架还没有图书";else->"暂时没有可推荐的单册"},
+            Text(when {book!=null->"《${book.libName.removeSurrounding("《","》")}》";books.isEmpty()->"书架还没有图书";else->"暂时没有可推荐的单册"},
                 Modifier.clickable(onClick=detail),style=HouseStyle.type(14,true),maxLines=2,overflow=TextOverflow.Ellipsis)
-            Text(when { count>0->"已共读 $count 次";book!=null->"还没有这本书的共读记录";sample!=null->"去书架看共读提示";books.isEmpty()->"放进第一本想共读的书";else->"可去书架查看现有藏书" },style=HouseStyle.type(12),color=HouseStyle.muted)
+            Text(when { count>0->"已共读 $count 次";book!=null->"还没有这本书的共读记录";books.isEmpty()->"放进第一本想共读的书";else->"可去书架查看现有藏书" },style=HouseStyle.type(12),color=HouseStyle.muted)
         }
         when {
             book!=null && !ui.readOnly -> HouseButton("记录共读",compact=true){ ui.go("books/reading/new:${book.libId}") }
