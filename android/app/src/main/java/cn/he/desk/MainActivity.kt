@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.*
 import coil.compose.AsyncImage
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
+import coil.size.Precision
+import coil.size.Scale
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.io.File
@@ -55,15 +57,21 @@ fun resourceBytes(context: Context, path: String): ByteArray = when(val src=reso
     else -> context.assets.open(path.trimStart('/')).use { it.readBytes() }
 }
 
-@Composable fun Picture(path:String, modifier:Modifier=Modifier) {
+@Composable fun Picture(path:String, modifier:Modifier=Modifier, fabricFront: String? = null) {
     val context=LocalContext.current
     val version by SyncStore.changes.collectAsState()
-    val model=remember(path, if(path.startsWith("/api/")) version else 0L) {
+    val model=remember(path, fabricFront, if(path.startsWith("/api/")) version else 0L) {
         runCatching {
             val source=resourceSource(context,path)
+            val front = fabricFront?.let { runCatching { resourceSource(context, it) as? File }.getOrNull() }
             ImageRequest.Builder(context).data(source).apply {
                 if(path.endsWith(".svg")) decoderFactory(SvgDecoder.Factory())
-                if(source is File) memoryCacheKey("$path:${source.lastModified()}")
+                if (source is File && front?.isFile == true && front != source) {
+                    // Preview and zoom must sample the same fabric and share the corrected result.
+                    val color = BackTextureColor(front)
+                    size(1280).scale(Scale.FIT).precision(Precision.INEXACT).allowHardware(false).transformations(color)
+                    memoryCacheKey("$path:${source.lastModified()}:${color.cacheKey}")
+                } else if(source is File) memoryCacheKey("$path:${source.lastModified()}")
             }.build()
         }.getOrNull()
     }

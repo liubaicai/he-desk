@@ -2,6 +2,7 @@ import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 import {templateSpec,isColor} from './model-spec.mjs';
+import {alignFabric} from './fabric-colors.mjs';
 
 const dir=fileURLToPath(new URL('../scripts/garment-ai/',import.meta.url));
 const templates=Object.entries(templateSpec).map(([id,{category,label}])=>({id,category,label}));
@@ -41,7 +42,16 @@ export async function withPlainBack(result){
  return {...result,back:back.toString('base64'),inferBack:true,
   warnings:[...result.warnings,'仅有正面照片，背面为推测，图案和细节可能不准确。请核对或补拍背面。']};
 }
-export async function processGarment({read,garment,signal,active,enhance,progress,inferBack=false,selectedTemplate,imageOnly=false}){
+// Call only on the checked PNGs, never on photos or on unchecked model output.
+export async function calibratedBack(front,back,match){
+ if(match==='different')return back;
+ const decode=bytes=>sharp(bytes,{limitInputPixels:2048**2}).toColourspace('srgb').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ const [a,b]=await Promise.all([decode(front),decode(back)]);
+ if(!alignFabric(a.data,b.data,match))return back;
+ const png=await sharp(b.data,{raw:b.info}).png().toBuffer();
+ return png.length<=4*1024*1024?png:back;
+}
+export async function processGarment({read,garment,signal,active,enhance,progress,inferBack=false,selectedTemplate,imageOnly=false,fabricMatch}){
  const compatible=templates.filter(t=>t.category===garment.category);
  if(!compatible.length)throw issue('该类别暂时没有适配的 3D 版型，可继续用二维试穿。');
  const front=await normalized(read('photo')),back=inferBack?front:await normalized(read('back'));
@@ -69,5 +79,11 @@ export async function processGarment({read,garment,signal,active,enhance,progres
   if(format!=='png'||!hasAlpha||bytes.length>4*1024*1024)throw issue('纹理无效，请重试。');
   return bytes;
  };
- return {color,template,front:await texture(result.front),back:await texture(result.back),details:{fit,category,warnings,enhanced,...(inferBack?{inferBack:true}:{})}};
+ const face=await texture(result.front),rear=await texture(result.back);
+ const match=result.fabricMatch??fabricMatch;
+ const details={fit,category,warnings,enhanced,fabricCalibrated:true};
+ if(inferBack)details.inferBack=true;
+ if(match==='different'||match==='same')details.fabricMatch=match;
+ const aligned=inferBack&&!enhanced.includes('image')?rear:await calibratedBack(face,rear,match);
+ return {color,template,front:face,back:aligned,details};
 }

@@ -11,7 +11,7 @@ export function aiSettingsHTML(){
  <div class="fields">
  <p class="ai-lead">全家共用识图与生图服务。衣物还原重绘需要同时开启两项，完成后用同一张透明正面图试穿和挂入衣柜。</p>
  <details class="ai-guide"><summary>查看传输范围、安全与模型目录说明</summary><div class="ai-guide-body">
- <p>衣物重绘会发送去背景的衣物图、版型和实拍主色。选择图书识别会发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。</p>
+ <p>衣物重绘会发送去背景的衣物图、版型、实拍主色和识别出的共有配色。画背面时还会参考重绘正面的色组与织纹明暗特征。小屋不会向生图服务转发衣物标签照或识图文字。选择图书识别会发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。</p>
  <small>基础地址需包含版本路径。建议使用 HTTPS，内网 HTTP 会明文传输图片和密钥。更换地址将清除旧密钥。</small>
  <small>已配置的服务会自动查询模型。新地址填完密钥后离开输入框即可查询，免密服务可直接点「刷新列表」。参数来自小屋缓存的 models.dev 公共目录。查询不发送衣物图片。</small>
  </div></details>
@@ -19,7 +19,7 @@ export function aiSettingsHTML(){
  ${Object.entries(kinds).map(([kind,label])=>`<form class="card ai-service-card" data-ai-kind="${kind}" autocomplete="off" hidden>
  <div class="fields"><div class="ai-card-head"><label class="line"><input type="checkbox" name="enabled"> <span>启用${label}</span></label><span class="ai-badge" data-ai-badge>未启用</span></div>
  ${kind==='vision'?`<label class="ai-subcheck"><input type="checkbox" name="intake"> <span>衣物录入时也使用识图模型</span></label>
- <small class="ai-hint">开启后，拍照录入默认自动发送所选正面、背面和标签预览（含背景），请避开人脸与隐私信息；拍照页可随时关闭自动生成。</small>`:''}
+ <small class="ai-hint">开启后，手动提交识图时会发送所选正面、背面和标签预览（含背景），请避开人脸与隐私信息。</small>`:''}
  <label class="field">API 格式<select name="format">${Object.entries(formats[kind]).map(([id,title])=>`<option value="${id}">${title}</option>`).join('')}</select></label>
  <label class="field">基础地址<input name="baseURL" type="url" maxlength="512" autocapitalize="none" spellcheck="false"></label>
  <label class="field">API 密钥（可选）<input type="password" name="apiKey" maxlength="2048" autocomplete="new-password"></label>

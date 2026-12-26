@@ -71,10 +71,10 @@ internal val JSONObject.retired get() = lib("lifecycle") in listOf("已送人", 
     }
 }
 
-@Composable internal fun ItemPhoto(path: String, label: String, modifier: Modifier) {
+@Composable internal fun ItemPhoto(path: String, label: String, modifier: Modifier, fabricFront: String? = null) {
     var zoom by rememberSaveable(path) { mutableStateOf(false) }
-    Picture(path, modifier.clickable(onClickLabel = "放大$label") { zoom = true })
-    if (zoom) CaptureZoom(path) { zoom = false }
+    Picture(path, modifier.clickable(onClickLabel = "放大$label") { zoom = true }, fabricFront)
+    if (zoom) CaptureZoom(path, fabricFront) { zoom = false }
 }
 
 internal data class ItemPayment(val order: JSONObject?, val amount: Long?, val text: String)

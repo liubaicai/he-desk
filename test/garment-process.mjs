@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {setTimeout as delay} from 'node:timers/promises';
 import sharp from 'sharp';
 import {createApp} from '../app/server.mjs';
+import {processGarment} from '../app/garment-process.mjs';
 
 export async function fixture(base){
  const api=async(path,data,method=data?'POST':'GET')=>{
@@ -22,6 +23,21 @@ export async function fixture(base){
  await api('records/garments/knit',item,'PUT');return {api,item};
 }
 const installed=existsSync('scripts/garment-ai/.venv/bin/python');
+test('new checked PNGs are calibrated exactly once, after image checks, with the joint verdict', {skip:installed?false:'npm run setup:garment-ai'},async()=>{
+ const sample=await sharp('public/assets/samples/garments/sample-garment-cardigan-blue.png').flatten({background:'#fff'}).jpeg().toBuffer();
+ const panel=v=>sharp({create:{width:128,height:128,channels:4,background:{r:v,g:v,b:v,alpha:1}}})
+  .extend({top:5,bottom:5,left:5,right:5,background:'#0000'}).png().toBuffer();
+ const face=await panel(175),rear=await panel(134);
+ for(const match of ['same','different']){
+  const result=await processGarment({garment:{category:'上装',name:'开衫'},active:()=>true,read:()=>sample,progress:()=>{},
+   enhance:async base=>({...base,front:face.toString('base64'),back:rear.toString('base64'),enhanced:['vision','image'],fabricMatch:match})});
+  assert.equal(result.details.fabricMatch,match);assert.equal(result.details.fabricCalibrated,true);
+  assert.deepEqual(result.front,face);
+  const raw=png=>sharp(png).raw().toBuffer();
+  assert.deepEqual(await raw(result.back),await raw(match==='same'?face:rear));
+ }
+});
+
 test('CPU garment pipeline, review, opt-in enhancement, cancellation and source invalidation',{skip:installed?false:'npm run setup:garment-ai'},async t=>{
  const calls=[],redraws=[];
  let badFront=false;

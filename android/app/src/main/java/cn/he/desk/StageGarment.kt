@@ -13,7 +13,8 @@ internal const val STAGE_DIR = "assets/models/try-on/atelier-v3/"
 internal fun JSONArray.strings() = List(length()) { getString(it) }
 private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 internal data class StageItem(val id: String, val spec: JSONObject, val color: String,
-    val front: String, val back: String, val width: Float, val length: Float)
+    val front: String, val back: String, val width: Float, val length: Float,
+    val calibrate: Boolean = false, val blend: Boolean = false)
 
 internal fun stageOutfit(manifest: JSONObject, clothes: List<JSONObject>): List<StageItem> {
     val templates = manifest.getJSONObject("templates")
@@ -34,7 +35,8 @@ internal fun stageOutfit(manifest: JSONObject, clothes: List<JSONObject>): List<
             .takeIf { it.isFinite() }?.coerceIn(.9, 1.1)?.toFloat() ?: 1f
         slots[spec.getString("slot")] = StageItem(id, spec, v.optString("color").takeIf {
             it.matches(Regex("#[0-9a-fA-F]{6}"))
-        }.orEmpty(), side("front"), side("back"), fit("width"), fit("length"))
+        }.orEmpty(), side("front"), side("back"), fit("width"), fit("length"),
+            v.needsFabricCalibration(), v.optBoolean("texture") && v.optString("fabricMatch") != "different")
     }
     val hidden = mutableSetOf<String>()
     return manifest.getJSONArray("slots").strings().asReversed().mapNotNull { slot ->
@@ -53,6 +55,46 @@ private fun photo(context: Context, path: String): Bitmap {
         options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
     }
     return requireNotNull(BitmapFactory.decodeByteArray(data, 0, data.size, options))
+}
+
+// Only private display copies are altered. In particular Coil may share its
+// input with other views, and the original photo must remain suitable for sync.
+internal fun calibratedBack(front: Bitmap, back: Bitmap): Bitmap {
+    fun Bitmap.rgba() = IntArray(width*height).also { getPixels(it,0,width,0,0,width,height) }
+    val pixels = back.rgba()
+    if (!FabricColors.align(front.rgba(),pixels)) return back
+    return Bitmap.createBitmap(pixels,back.width,back.height,Bitmap.Config.ARGB_8888)
+}
+
+// Match the web shader's narrow transition at the UV folds. The rear atlas
+// is mirrored when encoded, so the left sleeve meets the opposite image edge.
+internal fun softenFabricSeams(front: Bitmap, back: Bitmap) {
+    for ((edge, direction) in listOf(6 to 1, 249 to -1, 262 to 1, 761 to -1, 774 to 1, 1017 to -1)) {
+        val width = if (edge in 256..767) 18 else 9
+        val left = if (direction > 0) edge else edge-width+1
+        val right = front.width-left-width
+        val a = IntArray(width*front.height); val b = IntArray(a.size)
+        front.getPixels(a,0,width,left,0,width,front.height)
+        back.getPixels(b,0,width,right,0,width,back.height)
+        for (i in a.indices) {
+            val x = i%width
+            val j = i-x+width-1-x
+            val p = a[i]; val q = b[j]
+            val r = Color.red(q)-Color.red(p); val g = Color.green(q)-Color.green(p); val blue = Color.blue(q)-Color.blue(p)
+            // Keep local prints and strongly contrasting material boundaries.
+            if (maxOf(abs(r),abs(g),abs(blue)) > 48 || maxOf(r,g,blue)-minOf(r,g,blue) > 24) continue
+            val w = .5f*(1-smooth(0f,width.toFloat(),abs(left+x-edge).toFloat()))
+            val dr = (w*r).roundToInt(); val dg = (w*g).roundToInt(); val db = (w*blue).roundToInt()
+            a[i] = Color.rgb(Color.red(p)+dr,Color.green(p)+dg,Color.blue(p)+db)
+            b[j] = Color.rgb(Color.red(q)-dr,Color.green(q)-dg,Color.blue(q)-db)
+        }
+        front.setPixels(a,0,width,left,0,width,front.height)
+        back.setPixels(b,0,width,right,0,width,back.height)
+    }
+}
+
+private fun atlasImage(atlas: IntArray) = Bitmap.createBitmap(1024,512,Bitmap.Config.ARGB_8888).apply {
+    setPixels(atlas,0,width,0,0,width,height)
 }
 
 private data class ClothRow(val y: Int, var a: Int, var b: Int)
@@ -116,7 +158,7 @@ private fun hangingPanels(pixels: IntArray, w: Int, rows: List<Int>, left: IntAr
         if (first in 1..arm.size/3) arm.subList(0,first).clear()
         paint(arm.ifEmpty { body },i*768,256)
     }
-    return Bitmap.createBitmap(atlas,1024,512,Bitmap.Config.ARGB_8888)
+    return atlasImage(atlas)
 }
 
 // Keep the horizontal-sleeve layout for older flat lays. The private atlas
@@ -156,7 +198,7 @@ private fun tailor(image: Bitmap): Bitmap? {
             atlas[dst] = pixels[y*w+x]
         }
     }
-    return Bitmap.createBitmap(atlas, 1024, 512, Bitmap.Config.ARGB_8888)
+    return atlasImage(atlas)
 }
 
 private fun Bitmap.fabricImage(color: Int, mirror: Boolean): ByteArray {
@@ -338,10 +380,13 @@ internal class StageGarment(private val bytes: ByteArray) {
         val ids = names.indices.filter { names[it] in fabric }
         val photos = if (item.front.isEmpty() || item.back.isEmpty()) null else runCatching {
             val front = photo(context, item.front)
-            val back = photo(context, item.back)
+            val originalBack = photo(context, item.back)
+            val back = if (item.calibrate) calibratedBack(front,originalBack) else originalBack
+            if (back !== originalBack) originalBack.recycle()
             val sleeves = item.id in listOf("short-sleeve","long-sleeve","cardigan","puffer")
             val f = if (sleeves) tailor(front) else null
             val b = if (f != null) tailor(back) else null
+            if (item.blend && f != null && b != null) softenFabricSeams(f,b)
             val sides = if (f != null && b != null) listOf(f,b) else listOf(front,back)
             val textures = sides.mapIndexed { i, image -> texture(image.fabricImage(color, i == 1)) }
             listOfNotNull(f,b,front,back).forEach { it.recycle() }

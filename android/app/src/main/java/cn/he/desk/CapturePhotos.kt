@@ -276,7 +276,7 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
     if (zoom && photo.isNotBlank()) CaptureZoom(photo) { zoom = false }
 }
 
-@Composable internal fun CaptureZoom(photo: String, close: () -> Unit) {
+@Composable internal fun CaptureZoom(photo: String, fabricFront: String? = null, close: () -> Unit) {
     var zoom by remember(photo) { mutableFloatStateOf(1f) }
     var pan by remember(photo) { mutableStateOf(Offset.Zero) }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -288,7 +288,7 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
                     val dy = size.height * (zoom - 1) / 2
                     pan = Offset((pan.x + delta.x).coerceIn(-dx, dx), (pan.y + delta.y).coerceIn(-dy, dy))
                 }
-            }.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y })
+            }.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }, fabricFront)
             CaptureButton("关闭", Modifier.align(Alignment.TopEnd).padding(14.dp), small = true, action = close)
         }
     }

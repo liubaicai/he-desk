@@ -95,6 +95,8 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
  if(!columns.includes('bookRev'))db.exec('ALTER TABLE garment_intake ADD COLUMN bookRev INTEGER');
  if(!columns.includes('lookup'))db.exec('ALTER TABLE garment_intake ADD COLUMN lookup INTEGER NOT NULL DEFAULT 0');
  if(!columns.includes('coverStatus'))db.exec('ALTER TABLE garment_intake ADD COLUMN coverStatus TEXT');
+ // Private, retryable generation hints never belong in editor suggestions or records.
+ if(!columns.includes('fabric'))db.exec('ALTER TABLE garment_intake ADD COLUMN fabric TEXT');
  const qs=new Map(),q=s=>{if(!qs.has(s))qs.set(s,db.prepare(s));return qs.get(s);};
  const stamp=()=>new Date().toISOString(),timers=new Map();
  const record=(scope,kind,id)=>JSON.parse(get.get(scope+kind,id)?.data||'null');
@@ -106,7 +108,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
  const event=(scope,id,status,step,at)=>q('INSERT INTO media_events VALUES (?,?,?,?,?)').run(scope,id,status,step,at);
  function writeStatus(scope,id,status,step){
   const at=stamp();q('UPDATE media_jobs SET status=?,step=?,updated=? WHERE scope=? AND id=?').run(status,step,at,scope,id);
-  if(status==='cancelled')q('UPDATE garment_intake SET suggestions=NULL WHERE scope=? AND id=?').run(scope,id);
+  if(status==='cancelled')q('UPDATE garment_intake SET suggestions=NULL,fabric=NULL WHERE scope=? AND id=?').run(scope,id);
   if(status==='cancelled'||status==='failed'||status==='succeeded')q('DELETE FROM garment_previews WHERE scope=? AND id=?').run(scope,id);
   event(scope,id,status,step,at);
  }
@@ -192,7 +194,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
   const row=findJob(scope,id);
   if(row?.status!=='needs_review'||!intake(row)?.build)throw error(409,'预览已失效，请重新生成');
   writeStatus(scope,id,'succeeded','已核对贴图并完成衣物入库');
-  q('UPDATE garment_intake SET suggestions=NULL WHERE scope=? AND id=?').run(scope,id);
+  q('UPDATE garment_intake SET suggestions=NULL,fabric=NULL WHERE scope=? AND id=?').run(scope,id);
  }
  function releaseSources(scope,pins,jobId){
   const other=activeCleanupJobs(scope).filter(j=>j.id!==jobId);
@@ -277,6 +279,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
    const invalid=validate(scope,job);
    if(invalid){writeStatus(scope,id,'cancelled',invalid);return;}
    let suggestions=recognition?.suggestions?JSON.parse(recognition.suggestions):null;
+   let fabric=recognition?.fabric?JSON.parse(recognition.fabric):null;
    if(recognition?.recognize&&(!suggestions||recognition.bookRev)){
     writeStatus(scope,id,'running',recognition.bookRev?(suggestions?'正在核对实拍封面':'正在识别图书照片'):recognition.build?'正在识别衣物信息并匹配 3D 版型':'正在识别衣物照片，请稍候');
     const photos={};
@@ -288,10 +291,14 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
     }
     if(!active())return;
     if(recognition.bookRev){await bookIntake(job,recognition,photos,active,controller.signal,suggestions);return;}
-    suggestions=await ai.recognize(scope,photos,{active,revision:recognition.revision,build:!!recognition.build});
-    if(!suggestions||Array.isArray(suggestions)||typeof suggestions!=='object'||!Object.keys(suggestions).length)throw Error();
+    const recognized=await ai.recognize(scope,photos,{active,revision:recognition.revision,build:!!recognition.build});
+    if(!recognized||Array.isArray(recognized)||typeof recognized!=='object')throw Error();
+    const {fabricMatch,fabricPalette,...fields}=recognized;
+    if(!Object.keys(fields).length)throw Error();
+    suggestions=fields;
+    fabric=recognition.build&&photos.back&&fabricMatch?{fabricMatch,fabricPalette}:null;
     if(!active())return;
-    q('UPDATE garment_intake SET suggestions=? WHERE scope=? AND id=?').run(JSON.stringify(suggestions),scope,id);
+    q('UPDATE garment_intake SET suggestions=?,fabric=? WHERE scope=? AND id=?').run(JSON.stringify(suggestions),fabric&&JSON.stringify(fabric),scope,id);
    }
    if(recognition&&!recognition.build){
     writeStatus(scope,id,'needs_review','已识别衣物信息，请核对建议字段');
@@ -308,7 +315,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
    const recognized=!!recognition?.recognize&&!!suggestions;
    const progress=step=>{if(active())writeStatus(scope,id,'running',step);};
    writeStatus(scope,id,'running',inferBack?'正在根据正面生成预览，背面为推测效果':'正在读取并核对正背照片');
-   const version=await generate({job,pins,garment,inferBack,selectedTemplate,active,signal:controller.signal,
+   const version=await generate({job,pins,garment,inferBack,selectedTemplate,active,signal:controller.signal,fabricMatch:fabric?.fabricMatch??'unknown',
     read(slot){
      if(!active())throw Error();
      if(inferBack&&slot==='back')slot='photo';
@@ -318,7 +325,8 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
     },
     progress, imageOnly:enabled.image&&!enabled.vision,
     enhance:enabled.vision&&(!recognized||enabled.image)?
-     (result,templates)=>ai.enhance(scope,result,templates,{active,revision,inferBack,skipVision:recognized,progress,signal:controller.signal}):null
+     (result,templates)=>ai.enhance(scope,result,templates,{active,revision,inferBack,skipVision:recognized,progress,signal:controller.signal,
+      fabricMatch:fabric?.fabricMatch,fabricPalette:fabric?.fabricPalette}):null
    });
    if(recognition?.build&&active()){
     if(!version||!previewFor(scope,id)?.details)throw Error();
@@ -400,7 +408,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
    }
    const issue=validate(scope,row);if(issue)writeStatus(scope,row.id,'cancelled',issue);
   }
-  if(kind==='drafts'&&!record(scope,kind,id))q(`UPDATE garment_intake SET suggestions=NULL WHERE scope=? AND id IN
+  if(kind==='drafts'&&!record(scope,kind,id))q(`UPDATE garment_intake SET suggestions=NULL,fabric=NULL WHERE scope=? AND id IN
    (SELECT id FROM media_jobs WHERE scope=? AND kind='drafts' AND target=?)`).run(scope,scope,id);
  }
  function detachPhoto(scope,ref){

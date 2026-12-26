@@ -57,7 +57,7 @@ class PhoneGarmentTest {
         val calls = mutableListOf<String>()
         val blue = Color.rgb(10, 15, 240)
         val restored = shirt(blue).readBytes()
-        val model = phone.build(row, JSONObject().put("color", "蓝色"), id) { side, bytes ->
+        val model = phone.build(row, JSONObject().put("color", "蓝色"), id) { side, bytes, _ ->
             calls.add(side)
             val image = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
             check(image.hasAlpha() && image.getPixel(0, 0) == 0 && image.width < 160)
@@ -65,6 +65,7 @@ class PhoneGarmentTest {
             restored
         }
         check(calls == listOf("front") && model.getBoolean("inferBack"))
+        check(!model.has("fabricCalibrated") && !model.has("fabricMatch"))
         check(model.getString("id") == id && model.getString("category") == "上装")
         check(model.getString("template") == "short-sleeve" && model.getString("color") == "#0a0ff0")
         check(model.getBoolean("texture") && model.getBoolean("available"))
@@ -88,7 +89,7 @@ class PhoneGarmentTest {
         val hints = JSONObject().put("category", "连体衣").put("template", "long-dress").put("color", "#AabbCC")
         check("long-dress" in phone.templates() && "连体衣" in phone.templates())
         val calls = mutableListOf<String>()
-        val model = phone.build(row, hints, id) { side, bytes ->
+        val model = phone.build(row, hints, id) { side, bytes, _ ->
             calls.add(side)
             val image = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
             val color = if (side == "front") Color.RED else Color.BLUE
@@ -108,6 +109,7 @@ class PhoneGarmentTest {
             }
         }
         check(calls == listOf("front", "back") && !model.getBoolean("inferBack"))
+        check(model.getBoolean("fabricCalibrated") && !model.has("fabricMatch"))
         check(model.getString("template") == "long-dress" && model.getString("color") == "#ff0000")
         check(model.getBoolean("redrawn"))
         val front = read(model, "front"); val back = read(model, "back")
@@ -117,10 +119,29 @@ class PhoneGarmentTest {
         front.recycle(); back.recycle()
     }
 
+    @Test fun colorCalibrationRespectsRealContrastAndNeverTouchesOriginalPhotos() {
+        val frontGray = Color.rgb(160, 160, 160)
+        val backGray = Color.rgb(142, 142, 142)
+        val source = shirt(backGray, false)
+        val original = source.readBytes()
+        val row = JSONObject().put("photo", shirt(frontGray).path).put("back", source.path)
+        for (match in listOf("different", "same", "unknown")) {
+            val fabric = PhoneFabric.from(JSONObject().put("fabricMatch", match))
+            val model = phone.build(row, JSONObject(), id, fabric, null)
+            check(model.getBoolean("fabricCalibrated") && model.optString("fabricMatch", "unknown") == match)
+            val front = read(model, "front")
+            val back = read(model, "back")
+            check(front.getPixel(front.width / 2, front.height / 2) == Color.WHITE)
+            check(back.getPixel(back.width / 2, back.height / 2) == if (match == "different") backGray else frontGray)
+            front.recycle(); back.recycle()
+        }
+        check(original.contentEquals(source.readBytes()))
+    }
+
     @Test fun flatFillCannotReplaceAPrintedFront() {
         val row = JSONObject().put("category", "上装").put("photo", shirt(Color.BLUE).path)
         val flat = shirt(Color.BLUE, print = false).readBytes()
-        val failure = runCatching { phone.build(row, JSONObject(), id) { _, _ -> flat } }.exceptionOrNull()
+        val failure = runCatching { phone.build(row, JSONObject(), id) { _, _, _ -> flat } }.exceptionOrNull()
         check(failure?.message.orEmpty().contains("丢失了衣物细节") && outputs().isEmpty())
     }
 
@@ -131,13 +152,13 @@ class PhoneGarmentTest {
         for (color in listOf(Color.RED, Color.rgb(193, 61, 63), Color.WHITE)) {
             val bad = shirt(color).readBytes()
             val calls = mutableListOf<String>()
-            val failure = runCatching { phone.build(row, hints, id) { side, _ -> calls.add(side); bad } }.exceptionOrNull()
+            val failure = runCatching { phone.build(row, hints, id) { side, _, _ -> calls.add(side); bad } }.exceptionOrNull()
             check(failure != null && calls == listOf("front") && outputs().isEmpty())
             if (color != Color.WHITE) check(failure.message.orEmpty().contains("偏色"))
         }
-        val echo = runCatching { phone.build(row, hints, id) { _, png -> png } }.exceptionOrNull()
+        val echo = runCatching { phone.build(row, hints, id) { _, png, _ -> png } }.exceptionOrNull()
         check(echo?.message.orEmpty().contains("原样") && outputs().isEmpty())
-        val result = phone.build(row, hints, id) { _, _ -> shirt(Color.rgb(145, 146, 149)).readBytes() }
+        val result = phone.build(row, hints, id) { _, _, _ -> shirt(Color.rgb(145, 146, 149)).readBytes() }
         check(result.lib("template") == "long-sleeve" && result.lib("color") == "#919295")
     }
 
@@ -172,9 +193,9 @@ class PhoneGarmentTest {
         }
         val row = JSONObject().put("photo", coat(false).path)
         val hints = JSONObject().put("template", "long-sleeve")
-        val spread = runCatching { phone.build(row, hints, id) { _, _ -> coat(true).readBytes() } }
+        val spread = runCatching { phone.build(row, hints, id) { _, _, _ -> coat(true).readBytes() } }
         check(spread.exceptionOrNull()?.message?.contains("横向摊开") == true && outputs().isEmpty())
-        val model = phone.build(row, hints, id) { _, bytes ->
+        val model = phone.build(row, hints, id) { _, bytes, _ ->
             val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             check(source.width == 386 && source.height == 166 && source.getPixel(8, 30) == Color.rgb(188, 189, 190))
             source.recycle()
@@ -194,14 +215,14 @@ class PhoneGarmentTest {
         val row = JSONObject().put("category", "下装").put("name", "夏季短裤")
             .put("photo", shirt(Color.RED).path).put("back", shirt(Color.GREEN).path)
         val hints = JSONObject().put("template", "../../invalid")
-        val initial = phone.build(row, hints, id, null)
+        val initial = phone.build(row, hints, id, redraw = null)
         check(initial.getString("template") == "shorts")
         val previous = outputs().associateWith { it.readBytes() }
         val restored = shirt(Color.rgb(247, 8, 12)).readBytes()
         for (bad in listOf(byteArrayOf(1, 2, 3), restored.copyOf(restored.size - 12),
             restored.copyOf().apply { this[lastIndex] = 0 })) {
             val failure = runCatching {
-                phone.build(row, hints, id) { side, _ -> if (side == "back") bad else restored }
+                phone.build(row, hints, id) { side, _, _ -> if (side == "back") bad else restored }
             }
             check(failure.isFailure && outputs().toSet() == previous.keys)
             check(previous.all { (file, bytes) -> bytes.contentEquals(file.readBytes()) })

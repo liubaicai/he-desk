@@ -50,21 +50,17 @@ private fun Swatch(value: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ReviewPicture(path: String, modifier: Modifier, caption: String) {
-    var zoom by remember(path) { mutableStateOf(false) }
+private fun ReviewPicture(path: String, modifier: Modifier, caption: String, fabricFront: String? = null) {
     if (path.isEmpty()) Box(modifier, contentAlignment = Alignment.Center) { Text("待补$caption", color = modelMuted, style = HouseStyle.type(13)) }
-    else {
-        Picture(path, modifier.clickable(onClickLabel = "放大$caption") { zoom = true })
-        if (zoom) CaptureZoom(path) { zoom = false }
-    }
+    else ItemPhoto(path, caption, modifier, fabricFront)
 }
 
 @Composable
-private fun ReviewPair(paths: List<String>) {
+private fun ReviewPair(paths: List<String>, model: JSONObject? = null) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         paths.forEachIndexed { i, path ->
             ReviewPicture(path, Modifier.weight(1f).height(163.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xfff9ead8)),
-                if (i == 0) "正面" else "背面")
+                if (i == 0) "正面" else "背面", if (i == 1) model?.backColorReference(paths[0], path) else null)
         }
     }
 }
@@ -257,7 +253,7 @@ private fun ReviewVersion(ui: Desk, garment: JSONObject, chosen: JSONObject, act
                 if (!it) reviewed = false
             }
             if (textured) ReviewCard("正背面贴图") {
-                ReviewPair(textures)
+                ReviewPair(textures, chosen)
                 Text("识别类别 · ${chosen.lib("category")}　主色 · $color", style = HouseStyle.type(14))
                 val flags = chosen.optJSONArray("enhanced")?.strings().orEmpty()
                 val source = if (flags.isEmpty()) "本地基础贴图" else "已使用${enhancementLabel { it in flags }}"

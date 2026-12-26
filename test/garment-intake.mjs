@@ -13,7 +13,7 @@ async function setup(t){
  const all=db.prepare('SELECT kind,id,data FROM records WHERE kind LIKE ? AND ? IS NOT NULL');
  const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
  const family={session:()=>({id:'parent',home:'home',role:state.role})};
- const ai={intake:()=>state.enabled,revision:()=>state.revision,enabled:()=>({vision:true,image:true}),
+ const ai={intake:()=>state.enabled,revision:()=>state.revision,enabled:()=>({vision:true,image:state.image!==false}),
   enhance:(s,r,t,options)=>state.enhancements.push(options),async recognize(scope,photos,options){
   state.calls.push({scope,photos,...options});return state.result();
  }};
@@ -21,7 +21,7 @@ async function setup(t){
  const generate=async input=>{
   const {job:{scope,id},garment}=input;
   state.builds.push({...input,front:input.read('photo'),back:input.read('back')});
-  await input.enhance({},[]);
+  await input.enhance?.({},[]);
   await state.beforeWrite?.();
   if(!input.active())return;
   const model={id,category:garment.category,texture:true};
@@ -169,6 +169,29 @@ test('generation failure preserves recognized fields and retry reuses them',asyn
  assert.equal((await x.job(j.id)).status,'cancelled');assert.equal(x.db.prepare('SELECT * FROM garment_previews WHERE id=?').get(j.id),undefined);
  await x.wait(next.id,'needs_review');x.draft.photo=x.draft.back;x.save();x.media.checkJobs('home:','drafts','draft');
  assert.equal(x.db.prepare('SELECT * FROM garment_previews').get(),undefined);
+});
+
+test('fabric hints survive redraw retry privately without changing garment fields or asking vision again',async t=>{
+ const x=await setup(t),fields={name:'条纹上衣',category:'上装'},fabric={fabricMatch:'same',fabricPalette:['#123456','#ffffff']};
+ x.result=()=>({...fields,...fabric});x.beforeWrite=()=>{throw Error('failed');};
+ const j=await x.submit({build:true}),failed=await x.wait(j.id,'failed');
+ const stored=()=>x.db.prepare('SELECT suggestions,fabric FROM garment_intake WHERE id=?').get(j.id);
+ assert.deepEqual(failed.suggestions,fields);assert.deepEqual(JSON.parse(stored().suggestions),fields);
+ assert.deepEqual(JSON.parse(stored().fabric),fabric);assert.deepEqual(x.stored(),x.draft);
+ x.beforeWrite=null;x.restart();await x.job(j.id,'retry');const done=await x.wait(j.id,'needs_review');
+ assert.equal(x.calls.length,1);assert.equal(x.enhancements.length,2);
+ for(const input of x.builds){assert.equal(input.fabricMatch,'same');assert.equal(input.garment.fabricMatch,undefined);assert.equal(input.garment.fabricPalette,undefined);}
+ for(const options of x.enhancements){assert.equal(options.fabricMatch,'same');assert.deepEqual(options.fabricPalette,fabric.fabricPalette);assert.ok(options.skipVision);}
+ assert.doesNotMatch(JSON.stringify(done),/fabricMatch|fabricPalette|#123456/);
+ x.media.finishIntake('home:',j.id);assert.equal(stored().fabric,null);
+});
+
+test('vision without image generation passes only the match to local processing and cancellation clears the hints',async t=>{
+ const x=await setup(t);x.image=false;x.result=()=>({name:'拼色上装',fabricMatch:'different',fabricPalette:[]});
+ const j=await x.submit({build:true}),done=await x.wait(j.id,'needs_review');
+ assert.deepEqual(done.suggestions,{name:'拼色上装'});assert.equal(x.enhancements.length,0);
+ assert.equal(x.builds[0].fabricMatch,'different');assert.equal(x.builds[0].fabricPalette,undefined);
+ await x.job(j.id,'cancel');assert.equal(x.db.prepare('SELECT fabric FROM garment_intake WHERE id=?').get(j.id).fabric,null);
 });
 
 test('publishing clears temporary results and releases only unreferenced unpinned photos',async t=>{

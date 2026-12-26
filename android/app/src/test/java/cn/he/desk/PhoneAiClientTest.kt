@@ -4,6 +4,7 @@ import okhttp3.Headers
 import okio.Buffer
 import okio.buffer
 import okio.source
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -189,20 +190,46 @@ class PhoneAiClientTest {
         val hints = JSONObject().put("name", "灰绒长袖").put("template", "long-sleeve").put("category", "上装")
             .put("color", "浅灰色").put("material", "摇粒绒").put("pattern", "胸口小熊").put("weight", "薄")
             .put("size", "secret-size").put("label", "secret-label").put("notes", "secret-notes").put("photo", "secret-photo")
-        for ((format, side, label) in listOf(Triple("openai", "front", "正面"), Triple("gemini", "back", "背面"))) {
+        val fields = JSONObject().put("fabricMatch", "same").put("fabricPalette", JSONArray()
+            .put("#AABBcc").put("#aabbcc").put("#a12345 secret").put(123456).put("#abcd").put("#12345678")
+            .put("#334455").put("#224466").put("#001122").put("#999999"))
+        val fabric = PhoneFabric.from(fields)
+        val back = fabric.withFront(IntArray(1024) { 0xff969696.toInt() }, 32)
+        for (format in listOf("openai", "gemini")) for (side in listOf("front", "back")) {
+            val label = if (side == "front") "正面" else "背面"
             replies.add(Reply(if (format == "openai") """{"data":[{"b64_json":"$png64"}]}"""
                 else """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$png64"}}]}}]}"""))
-            assertArrayEquals(png, PhoneAiClient.redraw(config(format), side, hints, png))
+            assertArrayEquals(png, PhoneAiClient.redraw(config(format), side, hints, png, if (side == "back") back else fabric))
             val body = calls.last().body.decodeToString()
-            for (text in listOf(label, "还原重绘", "棚拍商品图", "重新构图", "自然向下", "口袋数量", "灰绒长袖", "long-sleeve", "浅灰色", "摇粒绒", "胸口小熊", "透明背景")) {
+            for (text in listOf(label, "还原重绘", "棚拍商品图", "重新构图", "自然向下", "口袋数量", "灰绒长袖", "long-sleeve", "浅灰色", "摇粒绒", "透明背景",
+                "#aabbcc, #334455, #224466, #001122", "正背主面料相同")) {
                 assertTrue(text, text in body)
             }
-            assertFalse("secret" in body || key in body)
+            assertEquals(side == "front", "胸口小熊" in body)
+            assertEquals(side == "back", "正面实测色组 #969696" in body && "织纹局部明暗对比轻微" in body)
+            if (side == "back") assertTrue("禁止移植正面独有" in body && "背面实拍" in body)
+            assertFalse("secret" in body || key in body || "#999999" in body || "#12345678" in body)
+            if (format == "openai") assertEquals(1, body.split("name=\"image\"").size - 1)
+            else assertEquals(2, JSONObject(body).getJSONArray("contents").getJSONObject(0).getJSONArray("parts").length())
         }
         for (invalid in listOf(JSONObject().put("size", "110"), JSONObject().put("name", "姓名 电话 123456789"))) {
             assertThrows(IllegalArgumentException::class.java) { PhoneAiClient.redraw(config("openai"), "front", invalid, png) }
         }
-        assertEquals(2, calls.size)
+        assertEquals(4, calls.size)
+    }
+
+    @Test fun contrastingPanelsAndUntrustedFabricHintsCannotForceAnIdenticalPalette() {
+        val raw = JSONObject().put("fabricPalette", JSONArray().put("#abc123"))
+        val pixels = IntArray(1024) { 0xff646464.toInt() }
+        val different = PhoneFabric.from(raw.put("fabricMatch", "different")).withFront(pixels, 32)
+        val guide = different.guidance("back")
+        assertTrue("有意异色" in guide)
+        assertFalse("#abc123" in guide || "#646464" in guide || "织纹局部明暗" in guide)
+        val invalid = PhoneFabric.from(raw.put("fabricMatch", "same secret"))
+        assertEquals("unknown", invalid.match)
+        assertFalse("secret" in invalid.guidance("front") || "#abc123" in invalid.guidance("front"))
+        val unstructured = PhoneFabric.from(raw.put("fabricMatch", "same").put("fabricPalette", "#abc123 secret"))
+        assertFalse("#abc123" in unstructured.guidance("front"))
     }
 
     @Test fun coverEditsSendOneJpegAndOnlyPublicBibliographicFields() {

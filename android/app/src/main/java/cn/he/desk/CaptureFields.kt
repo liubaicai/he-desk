@@ -382,8 +382,6 @@ internal fun CapturePreview(ui: Desk, garment: String, model: JSONObject) {
             }
         }.onSuccess { paths = it }.onFailure { problem = captureFailure(it) }
     }
-    var zoom by remember(root) { mutableStateOf("") }
-    if (zoom.isNotBlank()) CaptureZoom(zoom) { zoom = "" }
     CaptureLabel("正面与背面贴图")
     CaptureNote(if ("image" in model.optJSONArray("enhanced")?.strings().orEmpty()) "生图结果用于试穿，透明正面图用于衣柜。请核对颜色、包边和图案。" else "基础贴图，未使用生图重绘。")
     if (problem.isNotEmpty()) {
@@ -392,7 +390,10 @@ internal fun CapturePreview(ui: Desk, garment: String, model: JSONObject) {
     } else if (paths.size == 2) {
         val fitted = remember(paths, model.toString()) { JSONObject(model.toString()).put("front", paths[0]).put("back", paths[1]) }
         BabyStage(listOf(fitted), Modifier.fillMaxWidth().height(300.dp))
-        Row { paths.forEach { path -> Picture(path, Modifier.weight(1f).height(115.dp).clickable { zoom = path }) } }
+        Row {
+            ItemPhoto(paths[0], "正面", Modifier.weight(1f).height(115.dp))
+            ItemPhoto(paths[1], "背面", Modifier.weight(1f).height(115.dp), model.backColorReference(paths[0], paths[1]))
+        }
     } else LinearProgressIndicator(Modifier.fillMaxWidth())
     if (model.optBoolean("inferBack")) Text("背面由系统推断，请仔细核对。")
     model.optJSONArray("warnings")?.let { warnings -> for (i in 0 until warnings.length()) Text(warnings.optString(i)) }

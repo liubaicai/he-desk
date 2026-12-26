@@ -264,7 +264,7 @@ function pageFrame(route){
 function intakeWarning(flags){
  if(!flags.vision)return '仅在小屋生成基础贴图。还原重绘需同时开启识图和生图。';
  return (flags.intake?'识图会发送正背面和标签预览（含背景）。':'识图会发送去背景的衣物图。')+
-  (flags.image?'生图会按衣物抠图、版型和实拍主色重绘，结果用于 3D 试穿和衣柜透明图。':'未开启生图，仅生成基础贴图。')+'外部服务可能收费，请避开个人信息。';
+  (flags.image?'生图会收到衣物抠图、版型、配色和正面织纹特征，用于重绘试穿和衣柜贴图。':'未开启生图，仅生成基础贴图。')+'外部服务可能收费，请避开个人信息。';
 }
 const garmentAction=flags=>flags.vision&&flags.image?'识别重绘并生成 3D':flags.vision?'识别并生成基础贴图':'在小屋生成基础贴图';
 function updateGarmentPhotoJob(c){
@@ -399,7 +399,7 @@ async function showAIStatus(main){
    const row=rows[i],input=row.querySelector('input');input.checked=enabled;
    input.setAttribute('aria-label',row.querySelector('h3').textContent+(enabled?'已启用':'已关闭'));
    input.nextElementSibling.textContent=enabled?'已启用':'已关闭';
-    row.querySelector('.m44-grant-head small').textContent=!enabled?'发送：无':i===1?'发送：图书照片预览':i===0&&flags.intake?'发送衣物抠图和录入预览':'发送：衣物抠图';
+    row.querySelector('.m44-grant-head small').textContent=!enabled?'发送：无':i===1?'发送：图书照片预览':i===2?'发送衣物抠图、版型、配色和织纹特征':flags.intake?'发送衣物抠图和录入预览':'发送：衣物抠图';
    const cells=row.querySelectorAll('dd');cells[0].textContent=enabled?'家庭管理员指定的服务':'未配置或已关闭';
    cells[2].textContent='已发送内容的留存时间由服务商决定。';
   }

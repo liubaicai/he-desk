@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {processGarment} from './garment-process.mjs';
+import {processGarment,calibratedBack} from './garment-process.mjs';
 import {baseRevision,baseHash,getTemplate,isColor,templateSpec,supportsGarmentBase} from './model-spec.mjs';
 const fault=(code,message)=>Object.assign(Error(message),{code});
 
@@ -91,9 +91,9 @@ export function modelAPI(db,{family,get,media,ai}){
    return {slot,id:key,sha};
   });
   const key=createHash('sha256').update('texture:'+v).digest('hex');
-  const {fit,warnings,enhanced,inferBack}=preview;
+  const {fit,warnings,enhanced,inferBack,fabricCalibrated,fabricMatch}=preview;
   q('INSERT INTO wardrobe_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(s,id,v,'v1',template,preview.color,baseRevision,JSON.stringify(replacements),key,'approved',created);
-  q('INSERT INTO wardrobe_textures VALUES (?,?,?,?,?,?,?,?)').run(s,id,v,replacements[0].id,replacements[1].id,row.front,row.back,JSON.stringify({fit,category:g.category,warnings,enhanced,inferBack}));
+  q('INSERT INTO wardrobe_textures VALUES (?,?,?,?,?,?,?,?)').run(s,id,v,replacements[0].id,replacements[1].id,row.front,row.back,JSON.stringify({fit,category:g.category,warnings,enhanced,inferBack,fabricCalibrated,fabricMatch}));
   q('INSERT INTO wardrobe_active VALUES (?,?,?)').run(s,id,v);
   return pins;
  }
@@ -122,14 +122,26 @@ export function modelAPI(db,{family,get,media,ai}){
   if(textureId&&['GET','HEAD'].includes(req.method)){
    if(req.headers['sec-fetch-site']==='cross-site')throw fault(404,'纹理不可用');
    const v=version(s,id,textureId);
-   let bytes;
+   let row;
+   // Android caches the stored pair and applies the correction offline.
+   const fields=side==='back'&&req.headers['x-he-texture']!=='stored'?
+    `back,details,CASE WHEN NOT coalesce(json_extract(details,'$.fabricCalibrated'),0) THEN front END AS reference`:side;
    if(v){
     if(!a.write&&v.status!=='approved'||compat(s,g,v))throw fault(404,'纹理不可用');
-    bytes=q(`SELECT ${side} AS bytes FROM wardrobe_textures WHERE scope=? AND garment=? AND version=?`).get(s,id,textureId)?.bytes;
+    row=q(`SELECT ${fields} FROM wardrobe_textures WHERE scope=? AND garment=? AND version=?`).get(s,id,textureId);
    }else if(a.write&&review(s,id,textureId,a.user,a.admin)){
-    bytes=q(`SELECT ${side} AS bytes FROM garment_previews WHERE scope=? AND id=?`).get(s,textureId)?.bytes;
+    row=q(`SELECT ${fields} FROM garment_previews WHERE scope=? AND id=?`).get(s,textureId);
    }
+   let bytes=row?.[side];
    if(!bytes)throw fault(404,'未找到衣物纹理');
+   // Old versions have no calibration flag. Serve the same display copy to
+   // 2D and 3D clients without changing pinned bytes, media IDs or hashes.
+   if(row.reference){
+    const info=JSON.parse(row.details);
+    if(!info.inferBack||info.enhanced?.includes('image')){
+     bytes=await calibratedBack(row.reference,bytes,info.fabricMatch).catch(()=>bytes);
+    }
+   }
    res.writeHead(200,{'Content-Type':'image/png','Content-Length':bytes.length,'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
    res.end(req.method==='HEAD'?undefined:bytes);return true;
   }

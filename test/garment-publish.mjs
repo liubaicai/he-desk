@@ -67,6 +67,25 @@ test('reviewed textures and transparent media survive removal of private origina
  assert.equal(db.prepare('SELECT COUNT(*) n FROM media').get().n,2);
 });
 
+test('old texture previews and approved versions share display calibration without changing media or stored bytes',async t=>{
+ const {db,publish,request,texture}=await fixture(t);
+ const cloth=v=>sharp({create:{width:48,height:48,channels:4,background:{r:v,g:v,b:v,alpha:1}}}).png().toBuffer();
+ const front=await cloth(175),back=await cloth(155);
+ db.prepare('UPDATE garment_previews SET front=?,back=?').run(front,back);
+ const check=async(url,v,headers)=>{
+  const response=await request(url,{headers});assert.equal(response.status,200);
+  const data=await sharp(await response.arrayBuffer()).raw().toBuffer();
+  assert.deepEqual([...data.subarray(0,4)],[v,v,v,255]);
+ };
+ await check(texture+'back',175);
+ const accepted=await publish();assert.equal(accepted.status,200);
+ await check(texture+'back',175);await check((await accepted.json()).back,155);
+ await check(texture+'back',155,{'x-he-texture':'stored'});
+ assert.deepEqual(Buffer.from(db.prepare('SELECT back FROM wardrobe_textures').get().back),back);
+ db.exec(`UPDATE wardrobe_textures SET details=json_set(details,'$.fabricCalibrated',1)`);
+ await check(texture+'back',155);
+});
+
 test('stale, mismatched and incompatible confirmations preserve the draft; a late SQL failure rolls everything back',async t=>{
  const {db,publish,request,texture}=await fixture(t,['photo']);
  for(const patch of [{previewDraftRev:1},{previewJob:randomUUID()},{assignedChildId:'other'},{category:'其他'},{photo:null}])

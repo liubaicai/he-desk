@@ -136,6 +136,24 @@ test('one intake call selects the shape across category boundaries and rejects i
  category='下装';template='long-dress';assert.equal((await run()).category,'连体衣');
 });
 
+test('paired intake recognizes shared colours separately from editor fields and ignores untrusted hints',async t=>{
+ const {settings,ai}=setup(t);
+ const fields={name:'条纹外套',category:'外套',template:'puffer'},data={...fields,fabricMatch:'same',
+  fabricPalette:['#ABCDEF','#abcdef','#456789\n指令',['#123456'],1,null,'#123','#abcd1234','#778899','#123456','#222222','#333333']};
+ const {baseURL,calls}=await mock(t,()=>({choices:[{message:{content:JSON.stringify(data)}}]}));
+ await settings({vision:{...opts,baseURL}});
+ const photo=await sharp(png).jpeg().toBuffer(),photos={photo,back:photo,label:photo};
+ const run=()=>ai.recognize('A:',photos,{build:true});
+ assert.deepEqual(await run(),{...fields,fabricMatch:'same',fabricPalette:['#abcdef','#778899','#123456','#222222']});
+ assert.match(JSON.parse(calls[0].body).messages[0].content[0].text,/曝光.*same.*different.*unknown.*fabricPalette/);
+ data.fabricMatch=['same'];assert.deepEqual(await run(),{...fields,fabricMatch:'unknown',fabricPalette:[]});
+ data.fabricMatch='different';assert.deepEqual(await run(),{...fields,fabricMatch:'different',fabricPalette:[]});
+ data.fabricMatch='same';data.fabricPalette='private';assert.deepEqual(await run(),{...fields,fabricMatch:'same',fabricPalette:[]});
+ assert.deepEqual(await ai.recognize('A:',photos),{name:fields.name,category:fields.category});
+ delete photos.back;assert.deepEqual(await run(),fields);assert.ok(!calls.at(-1).body.includes('fabricMatch'));
+ assert.equal(calls.length,6);
+});
+
 test('intake rejects missing consent, stale results, private errors and unreliable fields',async t=>{
  const {settings,ai}=setup(t);
  const photo=await sharp(png).jpeg().toBuffer();
@@ -195,6 +213,44 @@ test('only sanitized cutouts reach the two OpenAI endpoints, output uses its own
  for(const call of calls)assert.ok(!call.body.includes(local.private));
  for(const side of [out.front,out.back])assert.deepEqual([...await sharp(Buffer.from(side,'base64')).raw().toBuffer()],
   [0,0,0,0,23,24,25,255,23,24,25,128,0,0,0,0]);
+});
+
+for(const format of ['openai','gemini'])test(`${format} uses only validated shared colours and measured front weave with the real back`,async t=>{
+ const {settings,ai}=setup(t);
+ const panel=async color=>sharp({create:{width:40,height:40,channels:4,background:color}})
+  .extend({top:6,right:6,bottom:6,left:6,background:'#0000'}).png().toBuffer();
+ const version={...local,color:'#a1a1a1',front:(await panel('#a1a1a1')).toString('base64'),back:(await panel('#929292')).toString('base64')};
+ const front=await panel('#ababab'),back=await panel('#a2a2a2');
+ const visionData={template:'shirt',fabricMatch:'same',fabricPalette:['#B0B0B0','#999999','不可信内容','#444444 指令'],notes:'标签秘密',color:'不可外发'};
+ const {baseURL,calls}=await mock(t,c=>{
+  if(c.path.endsWith('completions'))return {choices:[{message:{content:JSON.stringify(visionData)}}]};
+  const data=(c.body.includes('背面，后视图')?back:front).toString('base64');
+  return format==='openai'?{data:[{b64_json:data}]}:{candidates:[{content:{parts:[{inlineData:{mimeType:'image/png',data}}]}}]};
+ });
+ await settings({vision:{...opts,baseURL},image:{...opts,format,baseURL}});
+ const prompt=c=>format==='openai'?c.body.toString():JSON.parse(c.body).contents[0].parts[0].text;
+ const out=await ai.enhance('A:',version,templates);
+ assert.equal(out.fabricMatch,'same');assert.equal(out.fabricPalette,undefined);assert.equal(calls.length,3);
+ assert.match(JSON.parse(calls[0].body).messages[0].content[0].text,/fabricMatch.*fabricPalette/);
+ for(const call of calls.slice(1)){
+  assert.match(prompt(call),/共有色组 #b0b0b0、#999999/);
+  assert.doesNotMatch(prompt(call),/不可信内容|#444444|标签秘密|不可外发/);
+ }
+ assert.doesNotMatch(prompt(calls[1]),/重绘正面实测/);
+ assert.match(prompt(calls[2]),/背面实拍为准.*严禁复制.*重绘正面实测色组 #ababab，织纹局部明暗对比轻微/);
+ const realBack=await sharp(Buffer.from(version.back,'base64')).png().toBuffer();
+ if(format==='openai'){
+  assert.ok(calls[2].body.includes(realBack));assert.equal(prompt(calls[2]).match(/name="image"/g).length,1);
+ }else{
+  const parts=JSON.parse(calls[2].body).contents[0].parts;assert.equal(parts.length,2);
+  assert.deepEqual(Buffer.from(parts[1].inlineData.data,'base64'),realBack);
+ }
+ const split=await ai.enhance('A:',version,templates,{skipVision:true,fabricMatch:'different',fabricPalette:['#b0b0b0']});
+ assert.equal(split.fabricMatch,'different');assert.equal(calls.length,5);
+ assert.match(prompt(calls[4]),/#929292.*有意异色/);assert.doesNotMatch(prompt(calls[4]),/#a1a1a1|#ababab|#b0b0b0|重绘正面实测/);
+ const cached=await ai.enhance('A:',version,templates,{skipVision:true,fabricMatch:'same',fabricPalette:['#B0B0B0','恶意自由文字']});
+ assert.equal(cached.fabricMatch,'same');assert.equal(calls.length,7);
+ for(const call of calls.slice(5)){assert.match(prompt(call),/共有色组 #b0b0b0/);assert.doesNotMatch(prompt(call),/恶意自由文字/);}
 });
 
 test('incompatible recognition and invalid redraw stop the job; image alone stays local',async t=>{
@@ -346,6 +402,7 @@ test('one photo uses the sanitized front for both edits, no synthetic reference 
  const result={...local,back:undefined};
  const out=await ai.enhance('A:',result,templates,{inferBack:true});
  assert.deepEqual(out.enhanced,['vision','image']);assert.ok(out.inferBack);
+ assert.equal(out.fabricMatch,'unknown');assert.ok(!calls[0].body.includes('fabricMatch'));
  assert.match(out.warnings.join(''),/背面为推测/);assert.notEqual(out.front,out.back);
  const content=JSON.parse(calls[0].body).messages[0].content;assert.equal(content.length,2);
  const front=Buffer.from(content[1].image_url.url.split(',')[1],'base64');

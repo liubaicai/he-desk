@@ -78,14 +78,16 @@ class PhoneCaptureTest {
     }
     private fun family() = check(prefs.edit().putString("lan", "http://127.0.0.1:23874").commit())
 
-    private fun respond(server: ServerSocket, fields: JSONObject, fabric: Int?, cover: ByteArray? = null, retryCover: Boolean = false, visionOnly: Boolean = false): FutureTask<List<String>> {
+    private fun respond(server: ServerSocket, fields: JSONObject, fabric: Int?, cover: ByteArray? = null, retryCover: Boolean = false,
+                        visionOnly: Boolean = false, back: Int? = null): FutureTask<List<String>> {
         server.soTimeout = 20000
         val vision = JSONObject().put("choices", JSONArray().put(JSONObject().put("message", JSONObject().put("content", fields.toString()))))
         val rendered = cover ?: fabric?.let { shirt(it, true) }
-        val image = if (rendered == null) JSONObject().put("error", "private server details") else
-            JSONObject().put("data", JSONArray().put(JSONObject().put("b64_json", Base64.getEncoder().encodeToString(rendered))))
+        fun image(bytes: ByteArray?) = if (bytes == null) JSONObject().put("error", "private server details") else
+            JSONObject().put("data", JSONArray().put(JSONObject().put("b64_json", Base64.getEncoder().encodeToString(bytes))))
         val requests = FutureTask {
-            listOfNotNull(if (retryCover) null else "chat/completions" to vision, if (visionOnly) null else "images/edits" to image).map { (path, answer) ->
+            listOfNotNull(if (retryCover) null else "chat/completions" to vision, if (visionOnly) null else "images/edits" to image(rendered),
+                back?.let { "images/edits" to image(shirt(it, true)) }).map { (path, answer) ->
                 server.accept().use { socket ->
                     socket.soTimeout = 5000
                     val source = socket.getInputStream().source().buffer()
@@ -354,6 +356,43 @@ class PhoneCaptureTest {
             val remote = store.rows("garments").single { it.libId == row.libId }
             check(remote.lib("photo").startsWith("/api/media/"))
             check(!store.request("/api/records").contains("phone-${job.libId}"))
+        }
+    }
+
+    @Test fun pairedGarmentMeasuresVerifiedFrontWithoutLeakingLabelOrSavingRenderingHints() {
+        val row = draft(Color.rgb(150, 150, 150))
+        fun photo(color: Int) = File.createTempFile("panel-", ".jpg", File(context.filesDir, "photos")).apply { writeBytes(shirt(color)) }.path
+        row.put("back", photo(Color.rgb(132, 132, 132))).put("label", photo(Color.GREEN))
+        store.save("drafts", row)
+        ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
+            ai.save(JSONObject().put("vision", service(server.localPort)).put("image", service(server.localPort)))
+            val fields = JSONObject().put("name", "灰色短袖").put("template", "short-sleeve").put("pattern", "胸口小熊")
+                .put("fabricMatch", "same").put("fabricPalette", JSONArray().put("#A3A3A3").put("private-label"))
+                .put("label", "private-label").put("fabricCalibrated", false)
+            val gray = Color.rgb(160, 160, 160)
+            val requests = respond(server, fields, gray, back = Color.rgb(124, 124, 124))
+            val id = store.enqueuePhoneCapture(row, false, "both", ai.status().lib("revision"))
+            runBlocking { store.sync() }
+            val job = store.rows(phoneJobs).single { it.libId == id }
+            check(job.lib("status") == "needs_review") { job.lib("step") }
+            val bodies = requests.get(5, TimeUnit.SECONDS)
+            check(bodies.size == 3)
+            val (vision, front, back) = bodies
+            check("fabricMatch" in vision && "fabricPalette" in vision && "正面, 背面, 标签" in vision)
+            for (edit in listOf(front, back)) {
+                check("#a3a3a3" in edit && "private-label" !in edit && "image/jpeg" !in edit)
+                check(edit.split("name=\"image\"").size == 2)
+            }
+            check("胸口小熊" in front && "#a0a0a0" !in front)
+            check("胸口小熊" !in back && "正面实测色组 #a0a0a0" in back && "织纹局部明暗对比轻微" in back)
+            val model = job.getJSONObject("model")
+            check(model.lib("fabricMatch") == "same" && model.getBoolean("fabricCalibrated") && !model.has("fabricPalette"))
+            val saved = checkNotNull(BitmapFactory.decodeFile(model.lib("back")))
+            check(saved.getPixel(saved.width / 2, saved.height / 2) == gray && saved.getPixel(0, 0) == 0)
+            saved.recycle()
+            for (data in listOf(job.getJSONObject("suggestions"), store.rows("drafts").single())) {
+                check(!data.has("fabricMatch") && !data.has("fabricPalette") && !data.has("fabricCalibrated"))
+            }
         }
     }
 

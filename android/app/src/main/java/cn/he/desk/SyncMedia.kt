@@ -56,7 +56,11 @@ internal class SyncMedia(private val context: Context) {
         val target = file(path)
         if (target.isFile) return target
         require(SyncProtocol.asset.matches(path))
-        connection.open(path).use { response ->
+        // Cache the pinned texture. Old pairs are calibrated at display time,
+        // including those downloaded before either side supported calibration.
+        val headers = if (path.startsWith("/api/models/") && path.endsWith("/back"))
+            mapOf("x-he-texture" to "stored") else emptyMap()
+        connection.open(path, headers = headers).use { response ->
             val body = response.body ?: throw IOException("没有收到照片")
             if (body.contentType()?.type != "image") throw IOException("服务没有返回图片")
             cacheBytes(target, body.byteStream(), 20L * 1024 * 1024)

@@ -305,15 +305,17 @@ internal class PhoneGarment(private val context: Context) {
         return Color.rgb(red[main] / n, green[main] / n, blue[main] / n)
     }
 
-    fun build(row: JSONObject, hints: JSONObject, id: String, redraw: ((String, ByteArray) -> ByteArray)?): JSONObject {
+    fun build(row: JSONObject, hints: JSONObject, id: String, fabric: PhoneFabric = PhoneFabric.from(),
+              redraw: ((String, ByteArray, PhoneFabric) -> ByteArray)?): JSONObject {
         require(id.matches(Regex("[a-zA-Z0-9_-]{1,100}"))) { "衣物版本编号无效" }
         val originalFront = cutout(decode(source(row.lib("photo"))))
         val originalBack = row.lib("back").takeIf { it.isNotBlank() }?.let { cutout(decode(source(it))) }
         // The fallback for sleeve length uses the span before the cuffs are lowered.
         val template = choose(row, hints, originalFront)
-        fun render(side: String, reference: Panel): Panel {
+        fun render(side: String, reference: Panel, verifiedFront: Panel? = null): Panel {
             if (redraw == null) return reference
-            val bytes = redraw(side, reference.png())
+            val guidance = verifiedFront?.let { fabric.withFront(it.pixels, it.width) } ?: fabric
+            val bytes = redraw(side, reference.png(), guidance)
             require(completeStill(bytes)) { "重绘结果需为不超过 12 MB 的完整静态图片" }
             val image = decode(4096, { bytes.inputStream().use { ExifInterface(it) } }) {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it)
@@ -324,11 +326,17 @@ internal class PhoneGarment(private val context: Context) {
             return result
         }
         val front = render("front", originalFront)
-        val back = originalBack?.let { render("back", it) }
+        val back = originalBack?.let { render("back", it, front) }
         val color = dominant(listOf(front))
         val model = JSONObject().put("id", id).put("template", template.id).put("category", template.category)
             .put("color", "#%06x".format(color and 0xffffff)).put("texture", true).put("available", true)
             .put("inferBack", back == null).put("redrawn", redraw != null)
+        if (back != null) {
+            FabricColors.align(front.pixels, back.pixels, fabric.match)
+            if (fabric.match != "unknown") model.put("fabricMatch", fabric.match)
+            // Mark all checked pairs, including intentionally different colours, to skip reprocessing.
+            model.put("fabricCalibrated", true)
+        }
         val created = mutableListOf<File>()
         fun save(side: String, panel: Panel) {
             photos.mkdirs()

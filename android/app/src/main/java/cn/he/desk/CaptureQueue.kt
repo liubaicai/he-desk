@@ -40,11 +40,13 @@ internal class GarmentBuild(config: JSONObject?, phone: Boolean, inventory: Bool
             if (phone && !redraw) append("点「仅识别衣物资料」时，")
             append("识图会发送所选照片预览，含背景和标签。")
         } else if (sendVision) append("识图会发送去背景的衣物图。")
-        if (redraw) append(if (phone) "生图会发送衣物抠图和识别出的外观信息。" else "生图会发送衣物抠图、版型和实拍主色。")
+        if (redraw) append(garmentImageDisclosure)
         if (sendVision) append("外部服务可能收费，请避开个人信息。")
         if (!inventory || phone) append("只拍正面时会推断背面。")
     }
 }
+
+internal const val garmentImageDisclosure = "生图服务会收到衣物抠图、版型与外观配色信息。重绘背面时还会参考正面成图的色号和纹理特征。"
 
 internal fun JSONArray?.captureObjects(): List<JSONObject> = (0 until (this?.length() ?: 0)).mapNotNull { this?.optJSONObject(it) }
 internal fun JSONObject.captureSubset(fields: Collection<String>) = JSONObject().also { result ->

@@ -39,13 +39,14 @@ private fun LibraryNav.duplicateGarment(x: JSONObject) {
     val slot = if (rear) "back" else "photo"
     val side = if (rear) "背面" else "正面"
     val image = x.wardrobeImage(rear)
+    val fabricFront = if (rear) x.optJSONObject("modelVersion")?.backColorReference(x.wardrobeImage(), image) else null
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brush.radialGradient(listOf(Color(0xFFFFF5E9), Color(0xFFF8E5CB))))) {
         Picture("/assets/decorations/m12-cabinet-original.webp", Modifier.align(Alignment.TopStart).fillMaxWidth(.16f).height(181.dp))
         Picture("/assets/decorations/m12-basket-original.webp", Modifier.align(Alignment.BottomEnd).size(37.dp, 79.dp))
         Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(.54f).padding(start = 40.dp).height(174.dp).border(4.dp, Color(0xFFD9AD79), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                 Picture("/assets/decorations/m12-rail-original.webp", Modifier.align(Alignment.TopCenter).fillMaxWidth().height(24.dp))
-                if (image.isNotBlank()) ItemPhoto(image, side, Modifier.fillMaxSize().padding(start = 6.dp, end = 6.dp, top = 22.dp, bottom = 5.dp))
+                if (image.isNotBlank()) ItemPhoto(image, side, Modifier.fillMaxSize().padding(start = 6.dp, end = 6.dp, top = 22.dp, bottom = 5.dp), fabricFront)
                 else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.PhotoCamera, null, tint = detailSea)
                     Text("暂无${side}照片", style = HouseStyle.type(13))

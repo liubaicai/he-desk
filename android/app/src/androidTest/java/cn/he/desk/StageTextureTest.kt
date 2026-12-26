@@ -63,6 +63,21 @@ class StageTextureTest {
     private fun garment(template: String) = JSONObject().put("template", template).put("color", "#ff0000")
         .put("texture", true).put("front", swatch(Color.BLUE)).put("back", swatch(Color.GREEN))
 
+    @Test fun oldTexturesAreCorrectedInMemoryAndSeamsMeetTheMirroredBack() {
+        fun cloth(v: Int) = Bitmap.createBitmap(1024,512,Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(v,v,v)) }
+        val front = cloth(175); val back = cloth(155)
+        val aligned = calibratedBack(front,back)
+        check(Color.red(aligned.getPixel(0,0)) == 175 && Color.red(back.getPixel(0,0)) == 155)
+        back.setPixel(1023-262,2,Color.BLUE)
+        softenFabricSeams(front,back)
+        for (x in listOf(6,249,262,761,774,1017)) {
+            check(Color.red(front.getPixel(x,0)) == 165 && Color.red(back.getPixel(1023-x,0)) == 165)
+        }
+        check(back.getPixel(1023-262,2) == Color.BLUE && Color.red(front.getPixel(262,2)) == 175)
+        check(Color.red(front.getPixel(512,0)) == 175 && Color.red(back.getPixel(512,0)) == 155)
+        front.recycle(); back.recycle(); aligned.recycle()
+    }
+
     @Test fun embeddedMimeTypesAreReadableWithoutJsonUnescaping() {
         val context = screen.activity.applicationContext
         val manifest = JSONObject(resourceBytes(context, STAGE_DIR + "manifest.json").decodeToString())

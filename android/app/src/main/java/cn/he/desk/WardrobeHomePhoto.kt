@@ -1,12 +1,14 @@
 package cn.he.desk
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import coil.size.Size
 import coil.transform.Transformation
 import org.json.JSONObject
+import java.io.File
 import kotlin.math.*
 
 // Use the same approved PNG as the stage. Never replace the input photo in a sync payload.
@@ -19,6 +21,32 @@ internal fun JSONObject.wardrobeImage(rear: Boolean = false): String {
     if (version.optBoolean("phone")) return version.lib(side)
     val path = "/api/models/$libId/texture/${version.libId}/$side"
     return path.takeIf { SyncProtocol.asset.matches(it) }.orEmpty()
+}
+
+internal fun JSONObject.needsFabricCalibration(): Boolean =
+    optBoolean("texture") && !optBoolean("fabricCalibrated") && lib("fabricMatch") != "different" &&
+        (!optBoolean("inferBack") || "image" in optJSONArray("enhanced")?.strings().orEmpty())
+
+// Only pass a reference for a displayed texture pair. An unavailable version falls back to camera photos.
+internal fun JSONObject.backColorReference(front: String, back: String): String? {
+    if (!optBoolean("available") || !needsFabricCalibration() || front.isBlank() || back.isBlank() || front == back) return null
+    if (optBoolean("phone")) return front.takeIf { it.endsWith(".png") && back.endsWith(".png") }
+    // Review uses API paths, while the capture preview has already resolved them to private cache files.
+    return front.takeIf { it.endsWith("/texture/$libId/front") && back == it.removeSuffix("front") + "back" }
+}
+
+/** Coil runs this off the UI thread. Only the privately decoded reference belongs to this transformation. */
+internal class BackTextureColor(private val front: File) : Transformation {
+    override val cacheKey = "fabric:${front.path}:${front.lastModified()}"
+
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true; inSampleSize = 1 }
+        BitmapFactory.decodeFile(front.path, options)
+        while (max(options.outWidth, options.outHeight) / options.inSampleSize > 1280) options.inSampleSize *= 2
+        options.inJustDecodeBounds = false
+        val reference = BitmapFactory.decodeFile(front.path, options) ?: return input
+        return try { calibratedBack(reference, input) } finally { reference.recycle() }
+    }
 }
 
 /** Display copy only. Mirrors the web cabinet's alpha trim and sleeve placement. */
