@@ -12,7 +12,8 @@ export function displayClosetPhoto({target:img}){
  const pixels=frame.data;
  // Old sample art was exported on white paper. Remove only connected paper
  // at the outside edge, never colour-key white details on a real garment.
- if(thumb.classList.contains('m08-sample-prop')&&pixels[3]===255){
+ const sample=thumb.classList.contains('m08-sample-prop');
+ if(sample&&pixels[3]===255){
   const stack=[];
   function visit(i){
    const k=i*4;
@@ -30,8 +31,8 @@ export function displayClosetPhoto({target:img}){
  const columns=new Uint16Array(w),rows=new Uint16Array(h),lowerEdge=new Uint16Array(w);
  for(let i=0;i<w*h;i++){
   const k=i*4+3;
-  if(pixels[k]<32){pixels[k]=0;clear++;continue;}
-  pixels[k]=Math.min(255,(pixels[k]-32)*4);
+  if(!pixels[k]||sample&&pixels[k]<32){pixels[k]=0;clear++;continue;}
+  if(sample)pixels[k]=Math.min(255,(pixels[k]-32)*4);
   if(pixels[k]>=128){
    const x=i%w,y=Math.floor(i/w);
    columns[x]++;rows[y]++;lowerEdge[x]=y+1;

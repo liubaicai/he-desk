@@ -6,11 +6,24 @@ import android.graphics.Paint
 import android.graphics.RectF
 import coil.size.Size
 import coil.transform.Transformation
+import org.json.JSONObject
 import kotlin.math.*
+
+// Use the same approved PNG as the stage. Never replace the input photo in a sync payload.
+internal fun JSONObject.wardrobeImage(rear: Boolean = false): String {
+    val version = optJSONObject("modelVersion")
+    if (version == null || !version.optBoolean("available") || !version.optBoolean("texture")) {
+        return lib(if (rear) "back" else "photo")
+    }
+    val side = if (rear) "back" else "front"
+    if (version.optBoolean("phone")) return version.lib(side)
+    val path = "/api/models/$libId/texture/${version.libId}/$side"
+    return path.takeIf { SyncProtocol.asset.matches(it) }.orEmpty()
+}
 
 /** Display copy only. Mirrors the web cabinet's alpha trim and sleeve placement. */
 internal class WardrobePhoto(private val sample: Boolean, private val top: Boolean) : Transformation {
-    override val cacheKey = "wardrobe:trim-v1:$sample:$top"
+    override val cacheKey = "wardrobe:trim-v2:$sample:$top"
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
         val w = input.width
         val h = input.height
@@ -24,12 +37,13 @@ internal class WardrobePhoto(private val sample: Boolean, private val top: Boole
         var cleared = 0
         for (i in pixels.indices) {
             val a = pixels[i] ushr 24
-            if (a < 32) {
+            if (a == 0 || sample && a < 32) {
                 pixels[i] = 0
                 cleared++
                 continue
             }
-            val alpha = min(255, (a - 32) * 4)
+            // Generated edges carry real fractional coverage, particularly on fleece and lace.
+            val alpha = if (sample) min(255, (a - 32) * 4) else a
             pixels[i] = (pixels[i] and 0xffffff) or (alpha shl 24)
             if (alpha >= 128) {
                 columns[i % w]++

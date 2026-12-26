@@ -211,6 +211,11 @@ today-avatar small button[hidden]{display:none}
 .book-ai-options{display:grid;gap:6px;margin:10px 0;padding:10px 12px;background:#fffaf3;border-radius:14px;color:#35596b;font-size:14px}
 .book-ai-options[hidden]{display:none}.book-ai-options input{accent-color:#286d83;vertical-align:middle;width:18px;height:18px}
 .book-ai-options small{line-height:1.5;color:#745748}
+.m23-compare>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.m23-compare button{display:grid;justify-items:center;gap:6px;padding:6px;border:2px solid transparent;border-radius:10px;background:#f5ecdc;color:#584732;cursor:zoom-in}
+.m23-compare button img{width:100%;height:clamp(125px,40vw,200px);object-fit:contain}
+.m23-compare:has(input:checked) button:first-child,.m23-compare:not(:has(input:checked)) button:last-child{border-color:#367789;background:#ecf6f6}
+.m23-compare label{padding:8px 0;cursor:pointer}
 .room-preview{position:absolute;inset:10px 12px 56px;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;align-content:center}
 .room-preview>*{width:27%;max-height:46%;object-fit:contain;border-radius:14px;padding:6px;background:#fffaf1e6;box-shadow:0 3px 9px #82593822;overflow:hidden;text-align:center}
 .today-capture.btn{position:absolute;bottom:9px;right:10px;background:#fff8eedc;border-color:#e6cbb0;min-height:33px;color:#685039}
@@ -365,7 +370,7 @@ nav a.on{background:#dfedf2;color:#346f88}
 .m03-book .m03-state{top:-9px;right:4%;z-index:1}
 .m03-book:is(:focus-visible,:active){z-index:3;--turn:9deg;--lean:0deg}
 .m03-cover{position:relative;display:grid;align-items:start;justify-items:stretch;align-content:start;width:100%;height:100%;min-width:0;min-height:0;isolation:isolate;overflow:hidden;border-radius:6px 7px 3px 3px;background:linear-gradient(100deg,#cfaa80 0 5%,#f7e6c7 5% 98%,#e4c49f 98%);box-shadow:1px 2px 4px #48311949,inset 0 1px 1px #fff9}
-.m03-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.m03-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .m03-cover-title{position:relative;text-align:center;color:#3a271a;font-size:clamp(10px,3.25vw,16px);font-weight:850;line-height:1.21;overflow-wrap:anywhere;padding:9px 4px 4px;background:linear-gradient(#fff4dcea,#fff8debd 73%,transparent);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .m03-cover:has(img) .fallback{opacity:0}.m03-cover:not(:has(img)) .m03-cover-title{background:none;margin-top:10%}
 .shelf-cover-unavailable{position:absolute;inset:auto 1px 2px;padding:1px;max-width:100%;border-radius:4px;background:#fff8ef;color:#684431;text-align:center;font-size:clamp(9px,2.4vw,11px);font-weight:650;line-height:1.1;overflow-wrap:anywhere}.m03-cover:has(.shelf-cover-unavailable) .m03-cover-title{margin-top:2px;padding:2px 3px;}.m03-reading .m03-cover:has(.shelf-cover-unavailable) .m03-cover-title{-webkit-line-clamp:1}
@@ -3262,6 +3267,7 @@ dialog{bottom:var(--keyboard-dock-gap,0px);max-height:min(82dvh,calc(var(--keybo
 /* Use wood blending for the white-backed sample art only. Preserve actual photo colors. */
 .m09-row .m08-thumb.m08-neutral-photo.has-image{background:#fffaf3;border:1px solid #e5c9a9;border-radius:9px;box-shadow:0 2px 3px #53382636}
 .m08-thumb.m08-neutral-photo img{mix-blend-mode:normal;filter:none;object-fit:contain;padding:2px}
+:is(.bay-hang,.bay-fold) .m08-rack .m08-texture :is(img,canvas){opacity:.94}
 
 .m04-companion{display:flex;align-items:center;gap:7px;min-height:44px;margin:5px 0 7px;padding:3px 7px;background:#fff2e1;border:1px solid #efdbc2;border-radius:12px;color:#194e64}.m04-companion>.icon{width:17px;height:17px;flex:none}.m04-companion>span{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;min-width:0;flex:1}.m04-companion small,.m04-companion time{font-size:10px;color:#66503a}.m04-companion b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m04-companion time{flex:none}.m04-companion:focus-visible{outline:2px solid #225f7a;outline-offset:2px}
 

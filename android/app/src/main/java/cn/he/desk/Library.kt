@@ -194,7 +194,7 @@ internal fun LibField(label: String, value: String, limit: Int = 160, lines: Int
 
 @Composable
 internal fun LibThumb(row: JSONObject, books: Boolean, modifier: Modifier) {
-    val picture = row.lib("photo")
+    val picture = if (books) row.lib("photo") else row.wardrobeImage()
     Box(modifier.clip(RoundedCornerShape(10.dp)).background(if (books) Color(0xFFFFF8E7) else Color(0xFFFFF6EE)), contentAlignment = Alignment.Center) {
         if (picture.isNotBlank()) Picture(picture, Modifier.fillMaxSize())
         else Icon(if (books) Icons.Rounded.MenuBook else Icons.Rounded.Checkroom, null, Modifier.size(34.dp), tint = Color(0xFFAA7853))

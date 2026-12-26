@@ -310,6 +310,19 @@ try{
  await wait('document.querySelector("main").textContent.includes("测试账单")');
  // M23: matched-state previews and cross-tab revision recovery without losing edited fields.
  const m23='m23-editor-proof',m23Cover='/assets/samples/books/sample-book-ocean-whale-thumb.webp';
+ // Keep admitted artwork local to the bundle for the later network-isolated cover search.
+ await putHome('drafts','m23-compare',{kind:'books',name:'月亮小船',photo:m23Cover,bookOriginal:m21.copyrightPhoto});
+ await open('/books/drafts/m23-compare/review','上架使用重绘封面');
+ await wait('document.querySelectorAll(".m23-compare img").length===2');
+ assert.equal(await js('new URL(document.querySelector("img.m23-cover").src).pathname'),m23Cover);
+ await click('[data-action=m23-zoom][data-value=bookOriginal]');
+ await wait('!!document.querySelector("dialog[open] figure img")');
+ assert.equal(await js('new URL(document.querySelector("dialog figure img").src).pathname'),m21.copyrightPhoto);
+ await js('document.querySelector("dialog").close()');
+ await click('[name=useOriginal]');
+ assert.equal(await js('new URL(document.querySelector("img.m23-cover").src).pathname'),m21.copyrightPhoto);
+ await click('[name=useOriginal]');await submit();await wait('location.pathname==="/books/m23-compare"');
+ assert.equal((await (await fetch(origin+'/api/records')).json()).books.find(x=>x.id==='m23-compare').photo,m23Cover);
  await putHome('drafts',m23,{kind:'books',name:'小鲸去散步',author:'示例作者',language:'中文',medium:'精装绘本',photo:m23Cover});
  const m23URL='/books/drafts/'+m23+'/review';
  await open(m23URL,'确认图书信息');
@@ -1998,6 +2011,25 @@ try{
  assert.deepEqual(await neutralClosetStyle(),['normal','none','contain',160,120]);
  assert(await js('getComputedStyle(document.querySelector(".m08-sample-prop img")).mixBlendMode==="normal"'));
  assert(await js('getComputedStyle(document.querySelector(".m08-rack .m08-neutral-photo")).backgroundColor==="rgba(0, 0, 0, 0)"'));
+ // An inventory rebuild keeps its source photo. Display only the approved version on the rail.
+ assert.deepEqual(await js(`(async()=>{
+  const {one}=await import('/app/store.mjs'),{baseRevision}=await import('/app/model-spec.mjs');
+  const {view,garmentSrc}=await import('/app/views.mjs'),{displayClosetPhoto}=await import('/app/wardrobe.display.mjs');
+  const g=one('garments','cabinet-jacket'),original=g.photo,old=g.modelVersion;
+  const host=document.createElement('div');
+  try{
+   g.modelVersion={template:'puffer',id:'checked',texture:true,color:'#bdbdc0',base:baseRevision,available:true};
+   const t=document.createElement('template');t.innerHTML=view({page:{id:'M08'},canEdit:true,url:new URL(location.href)});
+   const img=t.content.querySelector('[data-garment-id=cabinet-jacket] .m08-texture img');
+   const front=img.getAttribute('src'),source=document.createElement('canvas');source.width=source.height=40;
+   const c=source.getContext('2d');c.fillStyle='#bdbdc0';c.fillRect(5,5,30,30);c.clearRect(6,6,1,1);c.fillStyle='#d88bb646';c.fillRect(6,6,1,1);
+   img.src=source.toDataURL();img.loading='eager';host.hidden=true;host.append(img.closest('.m08-bay'));document.body.append(host);
+   await img.decode();displayClosetPhoto({target:img});const cutout=img.parentNode.querySelector('canvas');
+   const alpha=cutout.getContext('2d').getImageData(1,1,1,1).data[3];
+   g.modelVersion.id='changed';const back=garmentSrc(g,true);g.modelVersion.available=false;
+   return [front,back,garmentSrc(g)===original,alpha,getComputedStyle(cutout).opacity];
+  }finally{host.remove();if(old)g.modelVersion=old;else delete g.modelVersion;}
+ })()`),['/api/models/cabinet-jacket/texture/checked/front','/api/models/cabinet-jacket/texture/changed/back',true,70,'0.94']);
  for(const width of [390,320])if(shouldSnap('m08d-cabinet-'+width)){
   const height=width===390?844:720;
   await c('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
@@ -2598,7 +2630,7 @@ try{
  assert(await js('[...document.querySelectorAll("main a")].some(a=>a.pathname==="/books/new"&&new URL(a.href).searchParams.get("fromShelf")==="1")'));
  const unknownPhoto='/assets/samples/books/m03-smoke-intentionally-missing.webp';
  for(let n=7;n>=1;n--){
-  await putShelf('books','shelf-'+n,{name:'书架验收第 '+n+' 本',tag:'认知',status:n===1?'借出':'常读',...(n===2?{photo:unknownPhoto,isbn:'9787533256739'}:{})});
+  await putShelf('books','shelf-'+n,{name:'书架验收第 '+n+' 本',tag:'认知',status:n===1?'借出':'常读',...(n===2?{photo:unknownPhoto,isbn:'9787533256739'}:n===3?{photo:m23Cover}:{})});
   await nap(3); // Persisted listing sorts by most recent update.
  }
  await putShelf('reading','shelf-log-1',{bookId:'shelf-1',name:'借出的一本',date:'2026-01-08',minutes:5,mood:'喜欢'});
@@ -2614,6 +2646,7 @@ try{
  await wait('!document.querySelector(`#shelf-book-shelf-2 img[data-shelf-photo]`)');
  assert(bad.includes(shelfOrigin+unknownPhoto),'failed-cover fixture must encounter an actual resource error');
  assert.equal(await js('document.querySelector(`#shelf-book-shelf-2 .m03-cover-title`).textContent.trim()'),'书架验收第 2 本');
+ assert(await js('(()=>{const book=document.querySelector("#shelf-book-shelf-3");return getComputedStyle(book.querySelector("img[data-shelf-photo]")).objectFit==="contain"&&getComputedStyle(book.querySelector(".m03-cover-title")).opacity==="0"})()'));
  assert(await js('!!document.querySelector(".m03-book").querySelector(".loan")'));
  assert.equal(await js('new URL(document.querySelector(".m03-reading a").href).searchParams.get("bookId")'),'shelf-2');
  assert.equal(await js('new URL(document.querySelector(".m03-reading a").href).searchParams.get("fromShelf")'),'1');

@@ -3,6 +3,9 @@ import json
 import re
 import sys
 
+# Signed builds up to 1.0.12 circulated outside GitHub Releases.
+LAST_LOCAL_PATCH = 12
+
 
 def next_patch(pages, run_id, *, last_local_patch=0):
     latest = last_local_patch
@@ -23,7 +26,6 @@ def next_patch(pages, run_id, *, last_local_patch=0):
 
 
 if __name__ == '__main__':
-    # Signed LAN builds 1.0.5 and 1.0.6 circulated outside GitHub Releases.
-    patch = next_patch(json.load(sys.stdin), sys.argv[1], last_local_patch=6)
+    patch = next_patch(json.load(sys.stdin), sys.argv[1], last_local_patch=LAST_LOCAL_PATCH)
     if patch is not None:
         print(f'patch={patch}')

@@ -18,6 +18,34 @@ internal val bookFields = linkedMapOf("name" to "书名", "author" to "作者", 
 internal val clothesFields = linkedMapOf("name" to "衣物名称", "color" to "颜色", "size" to "尺码", "material" to "材质", "pattern" to "图案", "lengthCm" to "衣长 cm", "chestCm" to "胸围 cm", "sleeveCm" to "袖长 cm", "notes" to "备注")
 internal val clothesChoices = linkedMapOf("category" to listOf("上装", "下装", "连体衣", "外套", "鞋袜", "帽子", "袜子", "其他"), "season" to listOf("春秋", "夏季", "秋冬", "四季"), "weight" to listOf("薄", "适中", "厚"), "fit" to listOf("合身", "偏小", "待复查", "待长大"), "care" to listOf("可穿", "待洗", "晾晒", "收纳"))
 internal fun JSONObject.captureText(k: String) = if (isNull(k)) "" else optString(k)
+
+// The phone's vision request always includes previews. Family builds can recognize cutouts only.
+internal class GarmentBuild(config: JSONObject?, phone: Boolean, inventory: Boolean) {
+    private val previews = config?.optBoolean("intake") == true && (phone || !inventory)
+    private val vision = config?.optBoolean("vision") == true && (!phone || previews)
+    val redraw = vision && config?.optBoolean("image") == true
+    val mode = if (previews && (redraw || !phone)) "both" else "build"
+    val label = when {
+        redraw -> "识别重绘并生成 3D"
+        phone -> "仅在手机生成基础贴图"
+        vision -> "识别并生成基础贴图"
+        else -> "仅在小屋生成基础贴图"
+    }
+    val disclosure = buildString {
+        if (redraw) append("先识图，再按原色和图案重绘。重绘图用于 3D 试穿和衣柜透明图。")
+        else append(if (phone) "基础贴图只在手机抠图。要还原重绘，请在「外部服务」开启识图、拍照录入衣物时识图和生图。"
+            else "基础贴图未重绘。请在小屋开启识图和生图以还原衣物。")
+        val sendVision = vision && (!phone || redraw || !inventory)
+        if (sendVision && previews) {
+            if (phone && !redraw) append("点「仅识别衣物资料」时，")
+            append("识图会发送所选照片预览，含背景和标签。")
+        } else if (sendVision) append("识图会发送去背景的衣物图。")
+        if (redraw) append(if (phone) "生图会发送衣物抠图和识别出的外观信息。" else "生图会发送衣物抠图、版型和实拍主色。")
+        if (sendVision) append("外部服务可能收费，请避开个人信息。")
+        if (!inventory || phone) append("只拍正面时会推断背面。")
+    }
+}
+
 internal fun JSONArray?.captureObjects(): List<JSONObject> = (0 until (this?.length() ?: 0)).mapNotNull { this?.optJSONObject(it) }
 internal fun JSONObject.captureSubset(fields: Collection<String>) = JSONObject().also { result ->
     fields.forEach { if (has(it)) result.put(it, get(it)) }

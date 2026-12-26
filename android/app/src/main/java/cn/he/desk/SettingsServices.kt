@@ -95,10 +95,10 @@ private class ServiceTarget(private val ui: Desk, private val addresses: List<St
 }
 
 @Composable private fun ServiceScope(vision: Boolean, local: Boolean) {
-    PrefSmall(if (local && vision) "识图会发送可能含背景的照片预览。衣物拍照录入由下方开关控制。手动选择图书识别时，仅提供书目填写建议，不生成封面或查询其他书库。"
-        else if (local) "生成衣物贴图时，手机会将去背景的衣物抠图上传到模型服务。"
+    PrefSmall(if (local && vision) "识图会发送可能含背景的照片预览。衣物拍照录入由下方开关控制。选择图书识别时，手机提取书目，若同时开启生图并拍了正封面，还会重绘封面。"
+        else if (local) "图书重绘需要识图，生图服务会收到正封面预览、书名、作者和出版社。衣物重绘还需开启拍照录入衣物时识图，手机会发送衣物抠图和识别出的外观信息。"
         else if (vision) "识别时发送图书照片预览或去背景的衣物正背图。"
-        else "生成贴图时发送去背景的衣物图，生成封面时发送封面预览和书目信息。")
+        else "衣物重绘需同时开启识图，生图会发送衣物抠图和识别出的外观信息。生成封面时发送封面预览和书目信息。")
 }
 
 @Composable private fun ServiceEditor(target: ServiceTarget, kind: String, data: JSONObject, savedSettings: (JSONObject) -> Unit) {

@@ -211,17 +211,19 @@ private val turn = listOf(45f, 49f, 42f, 47f, 43f, 49f)
             Box(Modifier.width(slot).fillMaxHeight().zIndex(if (pressed) 7f else 6f - i)
                 .semantics { contentDescription = x.libName }.clickable(source, indication = null) { detail(x.libId) },
                 contentAlignment = if (rail) Alignment.TopCenter else Alignment.BottomCenter) {
-                val photo = wardrobePainter(x.lib("photo"), bay)
+                val path = x.wardrobeImage()
+                val photo = wardrobePainter(path, bay)
                 if (photo.state is AsyncImagePainter.State.Success) {
                     if (rail) {
                         Hanger(bay == "裤裙", Modifier.requiredSize(unit * .31f, unit * .1054f).then(pivot))
                         Image(photo, null, Modifier.offset(y = unit * .07f).requiredSize(unit * .54f, height - unit * .1f).then(pivot),
+                            alpha = if (x.optJSONObject("modelVersion")?.optBoolean("texture") == true && path != x.lib("photo")) .94f else 1f,
                             alignment = Alignment.TopCenter, contentScale = ContentScale.Fit)
                     } else {
                         Image(photo, null, Modifier.padding(horizontal = if (bay == "鞋袜") 3.dp else 0.dp).fillMaxWidth(.8f)
                             .height((width * .11f).coerceIn(36.dp, 56.dp)), alignment = Alignment.BottomCenter, contentScale = ContentScale.Fit)
                     }
-                } else if (photo.state is AsyncImagePainter.State.Error || x.lib("photo").isBlank()) {
+                } else if (photo.state is AsyncImagePainter.State.Error || path.isBlank()) {
                     Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(1.dp).background(Color(0xC9FFF1DC), RoundedCornerShape(8.dp))
                         .border(1.dp, Color(0xFFC38F66), RoundedCornerShape(8.dp)).padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         CabinetGlyph(bay, Color(0xFF6A4833))

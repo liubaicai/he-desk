@@ -121,10 +121,10 @@ internal val bookCream = HouseStyle.canvas
     val shape=if(caption) RoundedCornerShape(2.dp,4.dp,3.dp,1.dp) else RoundedCornerShape(6.dp,7.dp,3.dp,3.dp)
     Box(modifier.shadow(3.dp,shape).background(Brush.horizontalGradient(listOf(Color(0xFFEDCF9C),Color(0xFFFFF1CD))),shape)
         .border(0.7.dp,Color(0x5364401C),shape).clip(shape)) {
-        if(model!=null) AsyncImage(model,null,Modifier.matchParentSize(),contentScale=ContentScale.Crop,onSuccess={loaded=true},onError={loaded=false})
-        if(!loaded || caption && !photo.startsWith("/assets/samples/books/")) {
-            val shade=if(dark && loaded) Color(0xDD213657) else Color(0xEAFFF4DC)
-            BookText(b.libName,if(caption) 11 else 12,true,if(dark && loaded) Color(0xFFFFF0BA) else Color(0xFF3A271A),
+        if(model!=null) AsyncImage(model,b.libName,Modifier.matchParentSize(),contentScale=ContentScale.Fit,onSuccess={loaded=true},onError={loaded=false})
+        if(!loaded) {
+            val shade=if(dark) Color(0xDD213657) else Color(0xEAFFF4DC)
+            BookText(b.libName,if(caption) 11 else 12,true,if(dark) Color(0xFFFFF0BA) else Color(0xFF3A271A),
                 Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(shade,shade.copy(alpha=.68f),Color.Transparent)))
                     .padding(start=if(caption) 8.dp else 4.dp,end=3.dp,top=if(caption) 5.dp else 9.dp,bottom=4.dp),2,true)
         }

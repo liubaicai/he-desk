@@ -1,6 +1,6 @@
 import {childPreferences} from './preferences.mjs';
 import {displayClosetPhoto} from './wardrobe.display.mjs';
-import {fittingRoom} from './views.mjs';
+import {fittingRoom,garmentSrc} from './views.mjs';
 import {syncCDN,mountPage,cdnModel} from './cdn.mjs';
 import {stageLibrary,loadScene,sceneProgress,mountIntakeStage} from './intake-stage.mjs';
 import {templateSpec} from './model-spec.mjs';
@@ -262,8 +262,11 @@ function pageFrame(route){
  document.title=(home?'今日':header.querySelector('h1').textContent)+' · 小鲸成长屋';
 }
 function intakeWarning(flags){
- return (flags.intake?'识图会外发所选正背面和标签预览（含背景）。':'')+(flags.vision||flags.image?'建模会外发衣物抠图，可能收费。请避开人脸和个人信息。':'在本机生成贴图。');
+ if(!flags.vision)return '仅在小屋生成基础贴图。还原重绘需同时开启识图和生图。';
+ return (flags.intake?'识图会发送正背面和标签预览（含背景）。':'识图会发送去背景的衣物图。')+
+  (flags.image?'生图会按衣物抠图、版型和实拍主色重绘，结果用于 3D 试穿和衣柜透明图。':'未开启生图，仅生成基础贴图。')+'外部服务可能收费，请避开个人信息。';
 }
+const garmentAction=flags=>flags.vision&&flags.image?'识别重绘并生成 3D':flags.vision?'识别并生成基础贴图':'在小屋生成基础贴图';
 function pauseBuild(c){
  clearTimeout(c.autoTimer);
  const status=app.querySelector('[data-auto-status]');if(status)status.textContent='';
@@ -354,7 +357,7 @@ function bindIntake(main,page,settings){
      apply(job);host.hidden=false;
      preview=job.model;showPreview();
      editor.previewJob=id;confirm.textContent='确认 3D 并入库';
-     status.textContent=job.recognize&&!job.suggestions?'3D 已生成，识别未成功，请手动核对资料。':'3D 已生成，请核对贴图和衣物资料。';
+     status.textContent=preview.enhanced?.includes('image')?'重绘完成，请核对颜色、图案和版型。入库后衣柜使用透明正面图。':'已生成基础贴图，未使用生图重绘。请核对衣物资料。';
      return;
     }
     if(['needs_review','succeeded','failed'].includes(job.status)&&job.suggestions){apply(job);if(job.status!=='failed')return;}
@@ -377,8 +380,9 @@ function bindIntake(main,page,settings){
  }
  settings.then(flags=>{
   if(!active()||!flags||!build&&!flags.intake)return;
-  panel.hidden=false;button.hidden=false;panel.querySelector('[data-intake-warning]').textContent=intakeWarning(flags);
-  if(!editor.previewJob)button.textContent=build?(flags.intake?'识别并生成 3D':'生成 3D'):'识别衣物';
+   panel.hidden=false;button.hidden=false;
+   panel.querySelector('[data-intake-warning]').textContent=build?intakeWarning(flags):'仅识别衣物资料，会发送照片预览（含背景和标签），外部服务可能收费。';
+   if(!editor.previewJob)button.textContent=build?garmentAction(flags):'识别衣物';
   button.onclick=()=>run(null,flags);
  });
 }
@@ -394,19 +398,19 @@ async function showAIStatus(main){
     check.disabled=false;button.dataset.revision=flags.revision;button.dataset.recognize=String(flags.intake);
     check.onchange=()=>{
      intro.textContent=check.checked?intakeWarning(flags):'本次仅保存拍摄照片，手动填写资料。';
-     button.textContent=check.checked?(flags.intake?'立即识别并生成 3D':'立即生成 3D'):fallback;
+      button.textContent=check.checked?garmentAction(flags):fallback;
      if(main.isConnected)scheduleBuild(camera);
     };
     check.onchange();
     main.addEventListener('click',e=>{if(e.target.closest('button,a,.m10-sources label'))pauseBuild(camera);},true);
   }
-  const names=[flags.vision&&'识图',flags.image&&'图像生成'].filter(Boolean).join('、');
-  if(caption)caption.textContent=caption.closest('form').elements.configure.disabled?'补齐正背面原图后可生成贴图，缺图也可以直接保存。':names?`生成时向外部${names}服务发送去背景的正背面，可能收费。预览确认后才用于试穿。`:'仅在本地生成，预览确认后才用于试穿。';
+   const names=[flags.vision&&'识图',flags.vision&&flags.image&&'还原重绘'].filter(Boolean).join('、');
+  if(caption)caption.textContent=caption.closest('form').elements.configure.disabled?'补齐正背面原图后可生成贴图，缺图也可以直接保存。':intakeWarning({...flags,intake:false})+'预览确认后启用。';
   if(!banner)return flags;
   banner.textContent=names?'已开启外部增强':'当前服务商：未配置或已关闭';
   banner.nextElementSibling.textContent=names||'暂无云端处理授权，仅在本地处理衣物';
   const rows=main.querySelectorAll('.m44-grant');
-  for(const [i,enabled] of [[0,flags.vision],[1,flags.vision],[2,flags.image]]){
+   for(const [i,enabled] of [[0,flags.vision],[1,flags.vision],[2,flags.vision&&flags.image]]){
    const row=rows[i],input=row.querySelector('input');input.checked=enabled;
    input.setAttribute('aria-label',row.querySelector('h3').textContent+(enabled?'已启用':'已关闭'));
    input.nextElementSibling.textContent=enabled?'已启用':'已关闭';
@@ -601,9 +605,14 @@ function renderPage(scroll=false,m46Selection){
  if(m37){const f=app.querySelector('form[data-form=m37]');if(f)f.m37Initial=JSON.stringify([...snapshotPriceForm(f)]);}
  if(m23){const f=document.querySelector('#m23-editor');if(f){updateBookEditor(f);f.dataset.initial=JSON.stringify(editorSnapshot(f));
   const choice=f.elements.useOriginal,cover=app.querySelector('img.m23-cover');
-  if(choice&&cover){
-   const book=one('drafts',f.dataset.id);
-   choice.onchange=()=>{cover.src=choice.checked?book.bookOriginal:book.photo;};
+   if(choice){
+    const book=one('drafts',f.dataset.id);
+    choice.onchange=()=>{
+     const src=choice.checked?book.bookOriginal:book.photo;
+     if(cover&&pic(src))cover.src=src;
+     f.querySelector('[data-cover-choice]').textContent=choice.checked?'上架使用实拍封面':'上架使用重绘封面';
+    };
+    choice.onchange();
   }
   if(f.dataset.draft==='yes'&&context.url.searchParams.has('bookJob'))void watchBookIntake(f,context);
  }}
@@ -1559,8 +1568,8 @@ function updateBookPhotoJob(c){
  const useAI=!options.hidden&&options.querySelector('input').checked;
  const cover=c.bookAI?.image&&(c.pending.photo||c.source.photo?.startsWith('/api/media/'));
  const button=app.querySelector('.m21-next');
- button.textContent=useAI?(cover?'AI 识别并生成封面':'AI 识别图书'):'查找书目 →';
- options.querySelector('small').textContent=useAI?'所选照片预览将发送至识图服务。'+(manifest.catalogLookupAvailable?'仅用 ISBN 查询 Open Library。':'')+(cover?'生图服务将收到封面和书目信息。':'')+'请避开个人信息，调用可能收费。':'仅查找本机书目。';
+  button.textContent=useAI?(cover?'识别书目并重绘封面':'仅识别书目信息'):'查找书目 →';
+  options.querySelector('small').textContent=useAI?'所选照片预览将发送至识图服务。'+(manifest.catalogLookupAvailable?'仅用 ISBN 查询 Open Library。':'')+(cover?'生图服务将收到正封面预览、书名、作者和出版社。请对照实拍核对重绘结果。':'本次不重绘封面。')+'请避开个人信息，调用可能收费。':'仅查找本机书目。';
 }
 async function watchBookIntake(form,page){
  const id=page.url.searchParams.get('bookJob'),session=userFlow.session;
@@ -3987,13 +3996,19 @@ async function click(e){
    finally{pending.delete(d.id);if(b.isConnected)b.disabled=false;}
    break;
   }
-  case 'm12-zoom':{
+   case 'm23-zoom':{
+    if(context.page?.id!=='M23'||!['photo','bookOriginal'].includes(v))return;
+    const src=pic(one('drafts',b.form?.dataset.id)?.[v]),title=v==='photo'?'重绘封面':'实拍封面';
+    if(src)modal(title,`<figure class="m10-zoom-photo"><img src="${src}" alt="${title}"></figure>`);
+    break;
+   }
+   case 'm12-zoom':{
    const scope=context,side=scope?.url.searchParams.get('side')==='back'?'back':'photo';
    if(scope?.page?.id!=='M12'||v!==side||!b.querySelector('img')?.naturalWidth)return;
    const fromArchive=b.matches('.m48-photo-zoom')&&(scope.url.searchParams.get('from')==='archive'||
     userFlow.session.account?.role!=='viewer'&&purchaseInventoryContext(scope.url,'garments',scope.id));
    const row=fromArchive?list('garments',{archive:true}).find(g=>g.id===scope.id):one('garments',scope.id);
-   const src=pic(row?.[side]);
+    const src=fromArchive?pic(row?.[side]):garmentSrc(row,side==='back');
    const label=side==='back'?'背面':'正面';
    if(src)modal(label+'照片',`<figure class="m10-zoom-photo"><img src="${src}" alt="${label}照片预览"><figcaption>仅查看当前照片的预览，不会上传或保存。</figcaption></figure>`);
    break;

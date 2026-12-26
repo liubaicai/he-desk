@@ -9,9 +9,9 @@ const url='/api/garment-ai/';
 export function aiSettingsHTML(){
  return `<section class="card ai-settings-shell" data-garment-ai>
  <div class="fields">
- <p class="ai-lead">全家共用识图与生图服务，按需单独开启；未启用时仅在本地处理。</p>
+ <p class="ai-lead">全家共用识图与生图服务。衣物还原重绘需要同时开启两项，完成后用同一张透明正面图试穿和挂入衣柜。</p>
  <details class="ai-guide"><summary>查看传输范围、安全与模型目录说明</summary><div class="ai-guide-body">
- <p>衣物建模发送去背景的正背面。选择图书识别会发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。</p>
+ <p>衣物重绘会发送去背景的衣物图、版型和实拍主色。选择图书识别会发送所选照片预览，生成封面会发送封面预览和书目信息。请核对服务商的收费与留存规则。</p>
  <small>基础地址需包含版本路径。建议使用 HTTPS，内网 HTTP 会明文传输图片和密钥。更换地址将清除旧密钥。</small>
  <small>已配置的服务会自动查询模型。新地址填完密钥后离开输入框即可查询，免密服务可直接点「刷新列表」。参数来自小屋缓存的 models.dev 公共目录。查询不发送衣物图片。</small>
  </div></details>

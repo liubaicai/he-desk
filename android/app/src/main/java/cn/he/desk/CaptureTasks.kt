@@ -30,6 +30,7 @@ private val captureStatuses = mapOf("queued" to "排队中", "running" to "处�
 private val captureModes = mapOf("check" to "照片核对", "both" to "识别与建模", "build" to "贴图建模", "book" to "图书识别", "recognize" to "衣物识别", "confirm" to "确认入库")
 private fun jobName(job: JSONObject) = when {
     job.optString("type") == "template-input" -> "3D 素材"
+    job.optBoolean("bookAI") && (job.optBoolean("redraw") || job.lib("coverStatus") in setOf("redrawn", "failed")) -> "图书识别和封面重绘"
     job.optBoolean("bookAI") -> "图书识别"
     job.optBoolean("build") || job.optString("type") == "garment-ai" -> "衣物贴图建模"
     job.optBoolean("recognize") -> "衣物识别"
@@ -86,7 +87,7 @@ fun TasksScreen(ui: Desk, page: String = "") {
                     if (first) ui.store.sync()
                     JSONArray(ui.store.request("/api/jobs")).captureObjects()
                 }
-                val completed = result.any { job -> job.optBoolean("bookAI") && job.optString("status") == "succeeded" && previous.any { old -> old.optString("id") == job.optString("id") && old.optString("status") in processing } }
+                val completed = result.any { job -> job.optBoolean("bookAI") && (job.lib("status") == "succeeded" || job.lib("coverStatus") == "failed") && previous.any { old -> old.libId == job.libId && old.lib("status") in processing } }
                 if (completed) withContext(Dispatchers.IO) { ui.store.sync() }
                 previous = result
                 first = false
@@ -249,7 +250,7 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
                 if (detail.optString("status") !in processing) {
                     withContext(Dispatchers.IO) {
                         ui.store.save(captureCache, detail)
-                        if (detail.optBoolean("bookAI") && detail.optString("status") == "succeeded") ui.store.sync()
+                        if (detail.optBoolean("bookAI") && (detail.lib("status") == "succeeded" || detail.lib("coverStatus") == "failed")) ui.store.sync()
                     }
                     ui.refresh()
                     if (detail.optString("type") == "garment-ai" && detail.optBoolean("targetAvailable")) {
@@ -358,6 +359,7 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
                 status == "cancelled" -> "任务已停止。"
                 !detail.optBoolean("targetAvailable") -> "原记录已不可用，不能继续填写或发布此任务。"
                 status in processing -> "任务正在处理，完成后可回来查看。"
+                status == "failed" && detail.lib("coverStatus") == "failed" -> "可以单独重试封面，或核对已识别的书目并使用实拍封面。"
                 status == "failed" -> "本次没有得到可确认的结果，可以核对资料后重试。"
                 detail.optBoolean("bookAI") -> "请核对书目信息和封面。"
                 !current -> "本次结果仅供查阅，不再对应当前记录。"
@@ -370,8 +372,9 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
         if (ready && model != null && model.optBoolean("texture")) CaptureCard { CapturePreview(ui, target, model) }
         if (ready && !ui.readOnly) detail.optJSONObject("suggestions")?.let { CaptureSuggestions(it, book = draftKind == "books") }
         val matchingMode = phone == (device != null)
-        if (matchingMode && detail.optBoolean("targetAvailable") && draftKind in listOf("books", "garments") && !ui.readOnly && (device == null || status !in processing)) {
+        if (matchingMode && detail.optBoolean("targetAvailable") && draftKind in listOf("books", "garments") && !ui.readOnly && (device == null && !detail.optBoolean("bookAI") || status !in processing)) {
             val label = when {
+                draftKind == "books" && detail.lib("coverStatus") == "redrawn" -> "对照封面并确认书目"
                 draftKind == "books" -> "继续确认书目"
                 ready && detail.optBoolean("build") -> "查看 3D 并确认入库"
                 ready && detail.optBoolean("recognize") -> "核对识别字段"
@@ -383,7 +386,11 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
             CaptureButton("补拍或重新识别", Modifier.fillMaxWidth()) { openCapture(ui, draftKind, target) }
         }
         if (matchingMode && detail.optBoolean("canManage") && !busy && !ui.readOnly) {
-            if (status == "failed") CaptureButton(if (phone) "重新处理（AI 可能再次收费）" else "重试任务", Modifier.fillMaxWidth(), true) { act("retry") }
+            if (status == "failed") CaptureButton(when {
+                detail.lib("coverStatus") == "failed" -> "重试封面重绘（可能再次收费）"
+                phone -> "重新处理（AI 可能再次收费）"
+                else -> "重试任务"
+            }, Modifier.fillMaxWidth(), true) { act("retry") }
             if (status in listOf("queued", "running") || status == "needs_review" && detail.optBoolean("build") || phone && status == "failed") CaptureButton("取消任务", Modifier.fillMaxWidth()) { act("cancel") }
             if (!phone && current && status == "needs_review" && !detail.optBoolean("build") && type != "garment-ai") CaptureButton("确认素材核对完成", Modifier.fillMaxWidth()) { act("confirm") }
             if (type == "garment-ai" && status == "needs_review" && (if (phone) model != null else version != null) && current) {

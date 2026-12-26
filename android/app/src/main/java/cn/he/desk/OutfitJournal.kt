@@ -25,7 +25,8 @@ private fun LibraryNav.pieces(row:JSONObject):List<JSONObject> {
         groups.forEach { group -> Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.Center) {
             group.forEach {g->
                 val m=Modifier.weight(1f).fillMaxHeight().padding(3.dp)
-                if(g.lib("photo").isNotEmpty()) Image(wardrobePainter(g.lib("photo"), wardrobeBay(g)),null,m) else LibThumb(g,false,m)
+                val image = g.wardrobeImage()
+                if(image.isNotEmpty()) Image(wardrobePainter(image, wardrobeBay(g)),null,m) else LibThumb(g,false,m)
             }
         } }
     }

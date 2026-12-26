@@ -94,6 +94,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
  if(!columns.includes('build'))db.exec('ALTER TABLE garment_intake ADD COLUMN build INTEGER NOT NULL DEFAULT 0');
  if(!columns.includes('bookRev'))db.exec('ALTER TABLE garment_intake ADD COLUMN bookRev INTEGER');
  if(!columns.includes('lookup'))db.exec('ALTER TABLE garment_intake ADD COLUMN lookup INTEGER NOT NULL DEFAULT 0');
+ if(!columns.includes('coverStatus'))db.exec('ALTER TABLE garment_intake ADD COLUMN coverStatus TEXT');
  const qs=new Map(),q=s=>{if(!qs.has(s))qs.set(s,db.prepare(s));return qs.get(s);};
  const stamp=()=>new Date().toISOString(),timers=new Map();
  const record=(scope,kind,id)=>JSON.parse(get.get(scope+kind,id)?.data||'null');
@@ -150,6 +151,7 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
   return {
   id:j.id,type:j.type,kind:j.kind,target:j.target,status:j.status,step:display(j.step),updated:j.updated,recognize:!!recognition?.recognize,build:!!recognition?.build,
    ...(recognition?.bookRev?{bookAI:true}:{}),
+   ...(recognition?.coverStatus&&['succeeded','failed'].includes(j.status)?{coverStatus:recognition.coverStatus}:{}),
    ...(preview?.details?{model:JSON.parse(preview.details)}:{}),
   ...(inputsCurrent&&recognition?.suggestions&&['needs_review','succeeded','failed'].includes(j.status)?{suggestions:JSON.parse(recognition.suggestions)}:{}),
   base:j.base,canManage:account.role==='admin'||account.role==='editor'&&account.actor===j.creator,
@@ -171,7 +173,8 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
   }else if(recognition&&(value.kind!=='garments'||recognition.recognize&&!ai.intake(scope)||ai.revision(scope)!==recognition.revision))return '草稿或增强设置已变化，请重新提交';
   if(job.type==='garment-ai'&&['queued','running','failed'].includes(job.status)&&aiFingerprint(scope,job.target,pins,value)!==job.fingerprint)return '类别或增强设置已变化，请重新生成';
   for(const {slot,id,sha} of pins){
-   if(value[slot]!==assetURL(id)||meta(scope,id)?.sha!==sha)return '源照片已替换或清理';
+   const source=recognition?.bookRev&&slot==='photo'&&value.bookOriginal?value.bookOriginal:value[slot];
+   if(source!==assetURL(id)||meta(scope,id)?.sha!==sha)return '源照片已替换或清理';
   }
   if(addedDraftSource(scope,job,value,pins))
    return '草稿新增了原图，请重新核对照片';
@@ -199,14 +202,17 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
    remove.run(scope,pin.id,pin.sha);
   }
  }
- async function bookIntake(job,request,photos,active){
-  const {scope,id,target,creator}=job,options={active,revision:request.revision};
-  const fields=await ai.recognizeBook(scope,photos,options);
+ async function bookIntake(job,request,photos,active,signal,previous){
+  const {scope,id,target,creator}=job,options={active,revision:request.revision,signal};
+  // A retry after an edit failure is bound to the saved draft revision and
+  // original pins. Do not send the other photos or run ISBN lookup again.
+  const retry=request.coverStatus==='failed'&&!!previous;
+  const fields=retry?previous:await ai.recognizeBook(scope,photos,options);
   if(!active())return;
   const draft=record(scope,'drafts',target),isbn=isbnKey(fields.isbn),existing=isbnKey(draft.isbn);
   if(existing&&isbn&&existing!==isbn)throw Error('ISBN mismatch');
   let matched=false;
-  if(request.lookup&&catalogLookup&&isbn){
+  if(!retry&&request.lookup&&catalogLookup&&isbn){
    writeStatus(scope,id,'running','正在按 ISBN 核对 Open Library 书目');
    try{
     const result=await catalogLookup(isbn);
@@ -221,10 +227,11 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
    if(key==='isbn'&&(draft.chosenFrom||draft.editionId||draft.wishlistId))continue;
    if(draft[key]==null||draft[key]===''||key==='name'&&draft.name==='新图书'&&!draft.editorNameEntered)draft[key]=value;
   }
-  let cover;
+  let cover,problem;
   if(photos.photo&&ai.enabled(scope).image){
-   writeStatus(scope,id,'running','正在生成正视图书封面');
-   try{cover=await ai.generateCover(scope,photos.photo,fields,options);}catch{/* Keep the original photo. */}
+   writeStatus(scope,id,'running','已识别书目，正在还原重绘正封面');
+   try{cover=await ai.generateCover(scope,photos.photo,fields,options);}
+   catch(error){problem=error.coverMessage||'封面重绘失败';}
   }
   if(!active())return;
   db.exec('BEGIN IMMEDIATE');
@@ -239,11 +246,18 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
      if(assetURL(asset)!==draft.photo)draft.bookOriginal ||= draft.photo;
      draft.photo=assetURL(asset);
      if(draft.editionSelection)delete draft.editionSelection.cover;
-    }else cover=null;
+    }else problem='照片空间不足，无法保存重绘封面';
    }
-   draft._rev=request.bookRev+1;
-   put.run(scope+'drafts',target,JSON.stringify(draft),stamp());
-   writeStatus(scope,id,'succeeded',(matched?'ISBN 已匹配 Open Library，':'图书已识别，')+(cover?'已生成封面，请核对文字':'未生成新封面，请核对资料'));
+   if(!retry||!problem){
+    draft._rev=request.bookRev+1;
+    put.run(scope+'drafts',target,JSON.stringify(draft),stamp());
+   }
+   const status=problem?'failed':cover?'redrawn':'skipped';
+   q('UPDATE garment_intake SET bookRev=?,coverStatus=?,suggestions=? WHERE scope=? AND id=?')
+    .run(problem?draft._rev:request.bookRev,status,problem?JSON.stringify(fields):null,scope,id);
+   if(problem)writeStatus(scope,id,'failed',`${problem}。已保留书目和实拍，可直接核对或重试封面重绘。`);
+   else writeStatus(scope,id,'succeeded',(matched?'ISBN 已匹配 Open Library，':'图书已识别，')+
+    (cover?'已还原重绘封面，请核对文字和插画，可改用实拍。':(photos.photo?'未开启生图':'未提供正封面')+'，仅识别书目。'));
    checkJobs(scope,'drafts',target);
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
@@ -263,8 +277,8 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
    const invalid=validate(scope,job);
    if(invalid){writeStatus(scope,id,'cancelled',invalid);return;}
    let suggestions=recognition?.suggestions?JSON.parse(recognition.suggestions):null;
-   if(recognition?.recognize&&!suggestions){
-     writeStatus(scope,id,'running',recognition.bookRev?'正在识别图书照片':recognition.build?'正在识别衣物信息并匹配 3D 版型':'正在识别衣物照片，请稍候');
+   if(recognition?.recognize&&(!suggestions||recognition.bookRev)){
+    writeStatus(scope,id,'running',recognition.bookRev?(suggestions?'正在核对实拍封面':'正在识别图书照片'):recognition.build?'正在识别衣物信息并匹配 3D 版型':'正在识别衣物照片，请稍候');
     const photos={};
     for(const pin of JSON.parse(job.pins)){
      if(recognition.bookRev?!bookSlots.some(([k])=>k===pin.slot):!garmentSlots.includes(pin.slot))throw Error();
@@ -273,16 +287,11 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
      photos[pin.slot]=Buffer.from(r.preview);
     }
     if(!active())return;
-    if(recognition.bookRev){await bookIntake(job,recognition,photos,active);return;}
-    try{
-     suggestions=await ai.recognize(scope,photos,{active,revision:recognition.revision,build:!!recognition.build});
-     if(!suggestions||Array.isArray(suggestions)||typeof suggestions!=='object'||!Object.keys(suggestions).length)throw Error();
-    }catch{
-     if(!recognition.build)throw Error();
-     suggestions=null;
-    }
+    if(recognition.bookRev){await bookIntake(job,recognition,photos,active,controller.signal,suggestions);return;}
+    suggestions=await ai.recognize(scope,photos,{active,revision:recognition.revision,build:!!recognition.build});
+    if(!suggestions||Array.isArray(suggestions)||typeof suggestions!=='object'||!Object.keys(suggestions).length)throw Error();
     if(!active())return;
-    if(suggestions)q('UPDATE garment_intake SET suggestions=? WHERE scope=? AND id=?').run(JSON.stringify(suggestions),scope,id);
+    q('UPDATE garment_intake SET suggestions=? WHERE scope=? AND id=?').run(JSON.stringify(suggestions),scope,id);
    }
    if(recognition&&!recognition.build){
     writeStatus(scope,id,'needs_review','已识别衣物信息，请核对建议字段');
@@ -296,7 +305,8 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
     if(suggestions?.name&&(!garment.name||garment.name==='新衣物'))garment.name=suggestions.name;
    }
    const selectedTemplate=recognition?.build&&getTemplate(suggestions?.template)?.category===garment.category?suggestions?.template:undefined;
-   const skipVision=!!recognition?.recognize;
+   const recognized=!!recognition?.recognize&&!!suggestions;
+   const progress=step=>{if(active())writeStatus(scope,id,'running',step);};
    writeStatus(scope,id,'running',inferBack?'正在根据正面生成预览，背面为推测效果':'正在读取并核对正背照片');
    const version=await generate({job,pins,garment,inferBack,selectedTemplate,active,signal:controller.signal,
     read(slot){
@@ -306,16 +316,22 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
      if(!bytes||digest(bytes)!==pin.sha)throw Error();
      return source.mime==='image/heic'?source.preview:bytes;
     },
-    progress:step=>{if(active())writeStatus(scope,id,'running',step);},
-    enhance:enabled.vision&&!skipVision||enabled.image?(result,templates)=>ai.enhance(scope,result,templates,{active,revision,inferBack,skipVision}):null
+    progress, imageOnly:enabled.image&&!enabled.vision,
+    enhance:enabled.vision&&(!recognized||enabled.image)?
+     (result,templates)=>ai.enhance(scope,result,templates,{active,revision,inferBack,skipVision:recognized,progress,signal:controller.signal}):null
    });
    if(recognition?.build&&active()){
     if(!version||!previewFor(scope,id)?.details)throw Error();
-    const prefix=recognition.recognize&&!suggestions?'字段识别未完成，可手动填写。':'';
-    writeStatus(scope,id,'needs_review',prefix+(inferBack?'已生成贴图，背面为推测效果，请核对后入库。':'已生成正背贴图，请核对后入库。'));
+    const prefix=version.enhanced?.includes('image')?'已完成衣物重绘':'已生成本地贴图';
+    writeStatus(scope,id,'needs_review',prefix+(inferBack?'，背面为推测效果，请核对后入库。':'，请核对后入库。'));
    }
   }catch(error){
-   if(active())writeStatus(scope,id,'failed',recognition?.bookRev?'未能识别图书或 ISBN 不一致，请核对原图后重试。':recognition?.build?'贴图生成未完成，可手动填写或重试。':recognition?'衣物识别未完成，可手动填写或重试。':error.publicMessage||'未能处理衣物照片，请检查正背原图并重试。');
+   if(active()){
+    const needsRecognition=recognition?.recognize&&!intake(job)?.suggestions;
+    writeStatus(scope,id,'failed',recognition?.bookRev?'未能识别图书或 ISBN 不一致，请核对原图后重试。':
+     needsRecognition?'衣物识别未完成，未调用生图服务。可手动填写或重试。':
+     error.publicMessage||(recognition?.build?'贴图生成未完成，可手动填写或重试。':'未能处理衣物照片，请检查正背原图并重试。'));
+   }
   }finally{
    if(!closed&&['running','cancel_requested'].includes(findJob(scope,id)?.status))writeStatus(scope,id,'cancelled','已停止处理，照片、设置或权限可能已变化。');
    working=null;
@@ -507,7 +523,10 @@ export function mediaAPI(db,{family,all,put,get,ai,generate,catalogLookup,delay=
      if((recognize&&!ai.intake(s))||typeof d.revision!=='string'||d.revision!==ai.revision(s))throw error(409,'请核对最新的衣物增强设置后重试。');
     }
     if(aiJob&&d.revision!==undefined&&d.revision!==ai.revision(s))throw error(409,'请核对最新的外部增强设置后重新生成。');
-    const pins=sourcePins(s,value).filter(p=>!aiJob||['photo','back'].includes(p.slot));
+    // When reprocessing an edited draft both models must use the real photo.
+    const sources=bookAI&&value.bookOriginal&&value.photo?{...value,photo:value.bookOriginal}:value;
+    const pins=sourcePins(s,sources).filter(p=>!aiJob||['photo','back'].includes(p.slot));
+    if(bookAI&&value.bookOriginal&&!pins.some(p=>p.slot==='photo'))throw error(409,'实拍封面已失效，请重新选择');
     if((recognize||build)&&pins.some(pin=>bookAI?!bookSlots.some(([k])=>k===pin.slot):!garmentSlots.includes(pin.slot)))throw error(409,'请核对照片槽位');
     if(build&&!pins.some(pin=>pin.slot==='photo'))throw error(409,'请先添加衣物正面照片');
    if(!pins.length||type!=='photo-check'&&!['photo','back'].every(slot=>pins.some(p=>p.slot===slot)))throw error(409,'请补拍所需原图；旧预览不能用于校验');

@@ -14,7 +14,7 @@ import {captureTarget,captureSlot,captureURL,bookSlots,bookExtrasStatus,garmentS
 import {isoDate,ledgerCategories,ledgerQuery,comparePurchaseDate,withinPeriod,validRefund,transactionQuery,transactionParams,transactionPath,transactionReturn,purchaseTransactions,refundEventId,refundKey,purchaseLines,purchaseHas,purchaseItemAmount,purchaseUnallocated,purchaseKinds,purchaseTypes,moneyInput,refundHistory,refundIssue,refundedTotal,purchaseLineKey,refundBudget,purchaseDetailURL,purchaseEditorRefund,backfillPurchaseBack,backfillPurchaseURL,backfillOriginParams,backfillInventoryOriginParams,purchasedInventoryOriginParams,isCents,purchaseClaims,overviewTransactionsURL,overviewBackURL,overviewPurchaseOrigin,overviewPurchaseBack,overviewPurchaseURL,overviewPurchaseDetailURL,overviewAllocationAnchor,purchaseBookOrigin,purchaseGarmentOrigin,purchaseNewGarmentOrigin} from './ledger.mjs';
 import {growthThemes,observationTypes,hasGrowthTheme,observationLabel,growthNode,growthNodeParams,growthNodeReturn,growthBack,growthEvidence,readingGrowthTheme,timelineFilters,timelinePath,timelineAnchor,timelineEvidenceParams,timelineGroups,growthTimelineReturn,growthTreeReturn,observationOutsideTimeline,observationChoices,observationTheme,observationThemeChoice,observationNodeFocus,sameDayObservationOrdinals} from './growth.mjs';
 import {A,tx,list,one,state,day,pic,yuan,spend,draftLastSaved,demoCoverShowsTitle} from './store.mjs';
-import {resolveModel,baseRevision} from './model-spec.mjs';
+import {resolveModel,baseRevision,textureRoot} from './model-spec.mjs';
 import {canPreview3D,linkedPreview} from './wardrobe.mjs';
 import {stageControls} from './model-ui.mjs';
 import {outfitAdvice,wardrobeAlerts,defaultThresholds,times,conditions,activeKinds,tomorrow} from './advice.mjs';
@@ -40,6 +40,15 @@ const displayBookTitle=name=>{
  return title.startsWith('《')&&title.endsWith('》')?title:'《'+title+'》';
 };
 const sampleGarmentPhoto=src=>typeof src==='string'&&src.startsWith(A+'samples/garments/');
+// Only display approved textures. Editing and recapture continue to use the stored photos.
+export function garmentSrc(g,rear=false){
+ const model=resolveModel(g).model;
+ return model?.texture?textureRoot(model.garment,model.version)+(rear?'back':'front'):pic(rear?g?.back:g?.photo);
+}
+function garmentImage(g,alt='',cls='',rear=false){
+ const src=garmentSrc(g,rear);
+ return src?`<img loading="lazy" class="${cls}" src="${src}" alt="${tx(alt)}" decoding="async">`:'';
+}
 const arrow='<span class="arrow" aria-hidden="true">›</span>';
 export const btn=(s,href,c='')=>`<a class="btn ${c}" href="${tx(href)}">${s}</a>`;
 export const control=(s,action,data='',c='')=>`<button type="button" class="btn ${c}" data-action="${action}" data-value="${tx(data)}">${s}</button>`;
@@ -97,7 +106,7 @@ function privacySettings({settingsIdentity,weatherForecastEnabled=false,catalogL
  ];
  const rows=[
   ['衣物照片识别','samples/garments/sample-garment-cardigan-blue-thumb.webp','衣物资料、版型和主色','录入识别会发送所选正背面及标签预览，建模只发送去背景的正背面。请避开人脸或个人信息。',canRecord?'录入衣物':'','/wardrobe/items/new'],
-  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','识别书目和生成封面','点击 AI 识别后，所选图书照片预览会发给识图服务。启用生图后，封面预览和书目信息会发给生图服务。扫码和本机读字仍在设备上运行。',canRecord?'录入图书':'','/books/new'],
+  ['图书照片识别','samples/books/sample-book-animal-friends-thumb.webp','识别书目并重绘封面','所选图书照片预览会发给识图服务。启用生图后，正封面预览和少量书目信息会发给生图服务。对照实拍核对文字和插画后，再确认上架。',canRecord?'录入图书':'','/books/new'],
   ['衣物 3D 生成','decorations/decoration-little-book.svg','增强纹理','开启图像生成后，会将抠图后的正背面分别交给所选服务处理。不会发送标签、宝宝模型或尺寸。','查看内置试穿','/try-on'],
  ];
  const mark=(k)=>icon(k);
@@ -147,7 +156,7 @@ function currentLook(u,room=false){
  const models=rows.map(({item})=>resolveModel(item).model).filter(Boolean);
  const label=!room&&!slots.length?'3D 示例':models.length<rows.length?'仅展示有 3D 版型的单品':'拖动旋转';
  const avatar=`<today-avatar data-models="${tx(JSON.stringify(models))}" data-example="${!room&&!slots.length}" data-label="${label}"><small role="status">正在加载 3D…</small></today-avatar>`;
- const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${img(g.photo,'')||`<span>${tx(g.name)}</span>`}</a>`).join('');
+ const styleRows=rows.map(({item:g})=>`<a href="${garmentURL(g)}" class="today-garment" data-garment-id="${tx(g.id)}" aria-label="${tx(g.name)}">${garmentImage(g)||`<span>${tx(g.name)}</span>`}</a>`).join('');
  return {child,clothes,garments,date,w,dated,choices,todayWeather,slots,rows,models,label,avatar,styleRows,source,getGarment,getOutfit};
 }
 function today({url:u,canEdit=true,weatherForecastEnabled=false}){
@@ -214,9 +223,9 @@ const wardrobeGlyph=(name)=>{
 };
 const garmentRowId=id=>'wardrobe-row-'+encodeURIComponent(id);
 const shelfPhoto=g=>{
- const bay=garmentBay(g),src=pic(g.photo),label=tx(g.category||'衣物');
+ const bay=garmentBay(g),src=garmentSrc(g),label=tx(g.category||'衣物');
  const sample=sampleGarmentPhoto(src);
- return `<span class="m08-thumb${src?' has-image'+(sample?' m08-sample-prop':' m08-neutral-photo'):''}">${src?`<img src="${src}" alt="" loading="lazy" decoding="async" data-closet-photo>`:''}<span class="m08-fallback" aria-hidden="true">${wardrobeGlyph(bay.id)}<small>${label}</small></span></span>`;
+ return `<span class="m08-thumb${src?' has-image'+(sample?' m08-sample-prop':' m08-neutral-photo'):''}${src.startsWith('/api/models/')?' m08-texture':''}">${src?`<img src="${src}" alt="" loading="lazy" decoding="async" data-closet-photo>`:''}<span class="m08-fallback" aria-hidden="true">${wardrobeGlyph(bay.id)}<small>${label}</small></span></span>`;
 };
 const cabinetDrawerFront='<svg class="m08-drawer-front" viewBox="48 348 384 82" aria-hidden="true" focusable="false"><image href="'+A+'furniture/furniture-wardrobe-mobile.webp" width="480" height="480"/></svg>';
 function closet({url:u,canEdit}){
@@ -530,13 +539,13 @@ function garmentDetail({id,url:u,canEdit,canExport}){
   return wardrobeOriginURL(path,p,{side:rear?'back':''});
  };
  const retake=captureURL(p,{update:id,slot:back?'back':'photo'});
- const selected=back?g.back:g.photo,side=back?'背面':'正面';
+ const side=back?'背面':'正面';
  const purchase=list('purchases').find(x=>purchaseHas(x,'garments',id));
  const logs=list('wear').filter(x=>x.garmentIds?.includes(id)),outfits=list('outfits').filter(x=>x.garmentIds?.includes(id));
  const model=resolveModel(g).model,ready=model&&g.modelVersion;
  const modelLink=new URL(wardrobeOriginURL(path+'/model',p),u.origin);
  modelLink.searchParams.set('mode',g.modelVersion?'view':'configure');
- const picture=img(selected,g.name+' · '+side);
+ const picture=garmentImage(g,g.name+' · '+side,'',back);
  const noPhoto=message=>`${icon('camera')}<small>${message}</small>${canEdit?btn('补拍'+side,retake,'tiny'):''}`;
  const photo=picture?`<button class="m12-photo-zoom" type="button" aria-label="放大${side}照片" data-action="m12-zoom" data-value="${back?'back':'photo'}" disabled>${picture}</button><div class="m12-no-photo" hidden>${noPhoto(side+'照片暂不可用')}</div>`:
   `<div class="m12-no-photo">${noPhoto('暂无'+side+'照片')}</div>`;
@@ -582,7 +591,7 @@ const shelfCover=(b,caption=false,i=0)=>{
  const src=pic(b.photo);
  return `<span class="m03-cover tone-${i%6}" data-shelf-cover>
  ${src?`<img data-shelf-photo src="${src}" alt="" decoding="async">`:''}
- <span class="m03-cover-title${caption&&!demoCoverShowsTitle(b)?'':' fallback'}">${tx(b.name)}</span></span>`;
+  <span class="m03-cover-title${caption&&b.demo&&!demoCoverShowsTitle(b)?'':' fallback'}">${tx(b.name)}</span></span>`;
 };
 const shelfWood=(()=>{
  const strip=(y,h,sy,sh)=>`<svg y="${y}" width="432" height="${h}" viewBox="24 ${sy} 432 ${sh}" preserveAspectRatio="none"><image href="${A}furniture/furniture-bookshelf-mobile.webp" width="480" height="352"/></svg>`;
@@ -773,7 +782,11 @@ function bookEdit({id,url:u,canEdit=true}){
  return `<header class="m23-title"><a href="${tx(back)}" ${shelf?'data-book-draft-return':''} aria-label="${shelf?'返回草稿箱':catalogBack?'返回书目详情':wishBack?'返回想读清单':'返回'}">${icon('back')}</a><h1>${fresh?'确认图书信息':'编辑图书信息'}</h1>${fresh?'<button class="btn m23-draft" type="submit" form="m23-editor" value="draft" formnovalidate>✎ 存草稿</button>':''}</header>
  <section class="m23-cover-hero">${img(b.photo,b.name,'m23-cover')||`<div class="m23-cover m23-cover-empty">${icon('book-closed')}<small>暂无封面</small></div>`}<div class="m23-hero-name"><span>${tx(viaMatch)}</span><h2>${tx(title)}</h2></div>${media('backgrounds/bg-book-editor-original-reader.webp','m23-plush')}</section>
  <form id="m23-editor" class="m23-form" data-form="book" data-id="${tx(id)}" data-draft="${fresh?'yes':'no'}" data-rev="${b._rev??(b.demo?0:1)}">
- ${fresh&&b.bookOriginal&&b.photo?'<label class="book-ai-options"><span><input type="checkbox" name="useOriginal" value="yes"> 改用实拍封面</span><small>请核对生成封面的书名、作者和插画。</small></label>':''}
+  ${fresh&&pic(b.bookOriginal)&&pic(b.photo)&&b.photo!==b.bookOriginal?`<section class="book-ai-options m23-compare">
+   <strong aria-live="polite" data-cover-choice>上架使用重绘封面</strong>
+   <div>${[['bookOriginal','实拍'],['photo','重绘']].map(([key,label])=>`<button type="button" data-action="m23-zoom" data-value="${key}" aria-label="放大${label}封面">${img(b[key],label+'封面')}${label}</button>`).join('')}</div>
+   <small>点图片放大，对照书名、作者、出版社和插画。</small>
+   <label><input type="checkbox" name="useOriginal" value="yes"> 改用实拍封面</label></section>`:''}
  <section class="m23-basics"><h2>${icon('book-open')} 基本信息</h2><div class="m23-basics-fields">
  ${field(basicLabel('book-open','书名',true),'name',fresh&&b.name==='新图书'&&!b.editionSelection&&!b.editorNameEntered?'':b.name,'text','required maxlength="160" placeholder="请输入书名"')}${field(basicLabel('user','作者'),'author',b.author,'text','maxlength="160" placeholder="未知"')}
  ${select(basicLabel('language','语言'),'language',values(b.language,['中文','英文','双语','其他']),b.language||'')}${select(basicLabel('layers','形式'),'medium',values(b.medium,['精装绘本','平装','纸板书','翻翻书','其他']),b.medium||'')}
@@ -2629,7 +2642,7 @@ function tryon({url:u,canEdit=true}){
  wear:'<path d="M10 8a2 2 0 1 1 3.5 1.4C12.7 10.3 12 11 12 12l8.4 4.7c1.3.7.8 2.7-.8 2.7H4.4c-1.6 0-2.1-2-.8-2.7L12 12"/>',
  check:'<path d="m5 12 4.5 4.5L19 7"/>'
  }[n]||'')+'</svg>';
- const outfitPhoto=(g,alt='')=>img(g.photo,alt,sampleGarmentPhoto(g.photo)?'':'try-photo-neutral');
+ const outfitPhoto=(g,alt='')=>garmentImage(g,alt,sampleGarmentPhoto(g.photo)?'':'try-photo-neutral');
  const choiceCard=(items,title,picked=false)=>{
   const layers=items.map(g=>`<span title="${tx(g.name)}">${outfitPhoto(g)||tx(g.name)}</span>`).join('');
   const inner=`<span class="try-thumb" aria-hidden="true">${layers}</span><b>${title}</b>`;

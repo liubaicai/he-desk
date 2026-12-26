@@ -110,10 +110,9 @@ private fun ReviewConfigure(ui: Desk, garment: JSONObject, data: JSONObject?, op
     }
     if (sources) ReviewCard("从照片生成 3D 贴图") {
         Text("自动抠图、选择版型并提取主色。请将单件衣物平铺拍摄，正背面朝向一致，避免拍入人物。", style = HouseStyle.type(14))
-        val external = enhancementLabel { data?.optJSONObject("enhancement")?.optBoolean(it) == true }
-        Text(if (external.isBlank()) "仅在小屋本地处理，不发送图片到外部。" else "已启用外部$external，将发送去背景的正背面图片，服务商可能收费。",
-            color = modelMuted, style = HouseStyle.type(13))
-        HouseButton("生成正背贴图", Modifier.fillMaxWidth(), primary = true, enabled = !busy) { submit("garment-ai", JSONObject()) }
+        val plan = GarmentBuild(data?.optJSONObject("enhancement"), phone = false, inventory = true)
+        Text(plan.disclosure, color = modelMuted, style = HouseStyle.type(13))
+        HouseButton(plan.label, Modifier.fillMaxWidth(), primary = true, enabled = !busy) { submit("garment-ai", JSONObject()) }
     }
     ReviewCard("选择版型和布料颜色") {
         var template by rememberSaveable(chosen?.libId) { mutableStateOf(chosen?.lib("template")?.takeIf { it in options } ?: options.keys.first()) }
@@ -261,7 +260,7 @@ private fun ReviewVersion(ui: Desk, garment: JSONObject, chosen: JSONObject, act
                 ReviewPair(textures)
                 Text("识别类别 · ${chosen.lib("category")}　主色 · $color", style = HouseStyle.type(14))
                 val flags = chosen.optJSONArray("enhanced")?.strings().orEmpty()
-                val source = if (flags.isEmpty()) "本地处理" else "外部增强 · ${enhancementLabel { it in flags }}"
+                val source = if (flags.isEmpty()) "本地基础贴图" else "已使用${enhancementLabel { it in flags }}"
                 Text("$source · 轮廓为近似示意，无法判断合身程度。", color = modelMuted, style = HouseStyle.type(13))
                 if (chosen.optBoolean("inferBack")) ReviewNote("背面由系统推断，请仔细核对。")
                 chosen.optJSONArray("warnings")?.strings()?.forEach { ReviewNote(it) }

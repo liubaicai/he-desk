@@ -55,21 +55,23 @@ class PhoneGarmentTest {
         val input = original.readBytes()
         val row = JSONObject().put("category", "上装").put("name", "短袖").put("photo", original.path).put("back", JSONObject.NULL)
         val calls = mutableListOf<String>()
+        val blue = Color.rgb(10, 15, 240)
+        val restored = shirt(blue).readBytes()
         val model = phone.build(row, JSONObject().put("color", "蓝色"), id) { side, bytes ->
             calls.add(side)
             val image = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
             check(image.hasAlpha() && image.getPixel(0, 0) == 0 && image.width < 160)
             image.recycle()
-            bytes
+            restored
         }
         check(calls == listOf("front") && model.getBoolean("inferBack"))
         check(model.getString("id") == id && model.getString("category") == "上装")
-        check(model.getString("template") == "short-sleeve" && model.getString("color") == "#0000ff")
+        check(model.getString("template") == "short-sleeve" && model.getString("color") == "#0a0ff0")
         check(model.getBoolean("texture") && model.getBoolean("available"))
         val front = read(model, "front")
         val back = read(model, "back")
         check(front.getPixel(front.width / 2, front.height / 2) == Color.WHITE)
-        check(back.getPixel(back.width / 2, back.height / 2) == Color.BLUE)
+        check(back.getPixel(back.width / 2, back.height / 2) == blue)
         front.recycle(); back.recycle()
         check(input.contentEquals(original.readBytes()) && outputs().size == 2)
 
@@ -81,7 +83,7 @@ class PhoneGarmentTest {
         check(!missing && result.size > glb.size)
     }
 
-    @Test fun bothPhotosUseManifestChoiceAndPreserveMaskOnOpaqueEdits() {
+    @Test fun bothPhotosUseTheRedrawnOutlineAndIgnoreUnverifiedHexColor() {
         val row = JSONObject().put("photo", shirt(Color.RED, false).path).put("back", shirt(Color.BLUE, false).path)
         val hints = JSONObject().put("category", "连体衣").put("template", "long-dress").put("color", "#AabbCC")
         check("long-dress" in phone.templates() && "连体衣" in phone.templates())
@@ -92,8 +94,13 @@ class PhoneGarmentTest {
             val color = if (side == "front") Color.RED else Color.BLUE
             check(image.getPixel(image.width / 2, image.height / 2) == color)
             image.recycle()
-            val edit = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888)
-            edit.eraseColor(if (side == "front") Color.GREEN else Color.YELLOW)
+            val edit = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+            val paint = Paint().apply { this.color = color }
+            Canvas(edit).apply {
+                if (side == "front") drawColor(Color.WHITE)
+                drawRect(10f, 10f, 90f, 38f, paint)
+                drawRect(20f, 10f, 80f, 90f, paint)
+            }
             ByteArrayOutputStream().use {
                 check(edit.compress(Bitmap.CompressFormat.PNG, 100, it))
                 edit.recycle()
@@ -101,10 +108,70 @@ class PhoneGarmentTest {
             }
         }
         check(calls == listOf("front", "back") && !model.getBoolean("inferBack"))
-        check(model.getString("template") == "long-dress" && model.getString("color") == "#aabbcc")
+        check(model.getString("template") == "long-dress" && model.getString("color") == "#ff0000")
+        check(model.getBoolean("redrawn"))
         val front = read(model, "front"); val back = read(model, "back")
-        check(front.getPixel(50, 50) == Color.GREEN && back.getPixel(50, 50) == Color.YELLOW)
+        check(front.width == 84 && back.width == 84)
+        check(front.getPixel(13, 50) == Color.RED && back.getPixel(13, 50) == Color.BLUE)
+        check(front.getPixel(8, 50) == 0 && back.getPixel(8, 50) == 0)
         front.recycle(); back.recycle()
+    }
+
+    @Test fun grayFleeceRejectsRedOrEmptyRedrawBeforeRequestingTheBack() {
+        val original = shirt(Color.rgb(146, 145, 148)).path
+        val row = JSONObject().put("photo", original).put("back", original)
+        val hints = JSONObject().put("name", "灰色摇粒绒衣").put("template", "long-sleeve").put("color", "灰色")
+        for (color in listOf(Color.RED, Color.rgb(193, 61, 63), Color.WHITE)) {
+            val bad = shirt(color).readBytes()
+            val calls = mutableListOf<String>()
+            val failure = runCatching { phone.build(row, hints, id) { side, _ -> calls.add(side); bad } }.exceptionOrNull()
+            check(failure != null && calls == listOf("front") && outputs().isEmpty())
+            if (color != Color.WHITE) check(failure.message.orEmpty().contains("偏色"))
+        }
+        val echo = runCatching { phone.build(row, hints, id) { _, png -> png } }.exceptionOrNull()
+        check(echo?.message.orEmpty().contains("原样") && outputs().isEmpty())
+        val result = phone.build(row, hints, id) { _, _ -> shirt(Color.rgb(145, 146, 149)).readBytes() }
+        check(result.lib("template") == "long-sleeve" && result.lib("color") == "#919295")
+    }
+
+    @Test fun lightFleeceRetainsTrimButtonsAndPocketsWithoutBackgroundClutter() {
+        fun coat(redrawn: Boolean): File {
+            val file = File.createTempFile("coat-", ".png", photos)
+            fixtures.add(file)
+            val image = Bitmap.createBitmap(384, 216, Bitmap.Config.ARGB_8888)
+            val paint = Paint()
+            Canvas(image).apply {
+                if (!redrawn) {
+                    drawColor(Color.rgb(204, 198, 192))
+                    paint.color = Color.DKGRAY
+                    drawRect(30f, 0f, 114f, 13f, paint)
+                }
+                paint.color = if (redrawn) Color.rgb(190, 191, 192) else Color.rgb(188, 189, 190)
+                drawRect(1f, 50f, 383f, 108f, paint)
+                drawRect(102f, 38f, 282f, 200f, paint)
+                paint.color = Color.rgb(208, 141, 186)
+                drawRect(189f, 38f, 195f, 200f, paint)
+                paint.color = Color.rgb(239, 219, 187)
+                for (left in listOf(118f, 224f)) drawRect(left, 133f, left + 42, 178f, paint)
+                paint.color = Color.BLACK
+                for (y in 60..180 step 40) drawCircle(192f, y.toFloat(), 4f, paint)
+            }
+            file.outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            image.recycle()
+            return file
+        }
+        val row = JSONObject().put("photo", coat(false).path)
+        val model = phone.build(row, JSONObject().put("template", "long-sleeve"), id) { _, bytes ->
+            val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            check(source.width == 386 && source.height == 166 && source.getPixel(8, 30) == Color.rgb(188, 189, 190))
+            source.recycle()
+            coat(true).readBytes()
+        }
+        val front = read(model, "front")
+        check(model.lib("color") == "#bebfc0" && front.getPixel(60, 120) == Color.TRANSPARENT)
+        check(front.getPixel(193, 24) == Color.BLACK && front.getPixel(193, 40) == Color.rgb(208, 141, 186))
+        for (x in listOf(140, 246)) check(front.getPixel(x, 120) == Color.rgb(239, 219, 187))
+        front.recycle()
     }
 
     @Test fun invalidEditDoesNotLeavePartialTexturesOrOverwriteEarlierResults() {
@@ -114,9 +181,11 @@ class PhoneGarmentTest {
         val initial = phone.build(row, hints, id, null)
         check(initial.getString("template") == "shorts")
         val previous = outputs().associateWith { it.readBytes() }
-        for (bad in listOf(byteArrayOf(1, 2, 3), previous.values.first().let { it.copyOf(it.size - 12) })) {
+        val restored = shirt(Color.rgb(247, 8, 12)).readBytes()
+        for (bad in listOf(byteArrayOf(1, 2, 3), restored.copyOf(restored.size - 12),
+            restored.copyOf().apply { this[lastIndex] = 0 })) {
             val failure = runCatching {
-                phone.build(row, hints, id) { side, bytes -> if (side == "back") bad else bytes }
+                phone.build(row, hints, id) { side, _ -> if (side == "back") bad else restored }
             }
             check(failure.isFailure && outputs().toSet() == previous.keys)
             check(previous.all { (file, bytes) -> bytes.contentEquals(file.readBytes()) })

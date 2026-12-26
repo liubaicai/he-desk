@@ -1,5 +1,5 @@
 import unittest
-from next_version import next_patch
+from next_version import LAST_LOCAL_PATCH, next_patch
 
 
 def release(tag, **kwargs):
@@ -8,9 +8,9 @@ def release(tag, **kwargs):
 
 class VersionTests(unittest.TestCase):
     def test_upgrade_from_signed_lan_builds(self):
-        for published, expected in [(4, 7), (7, 8)]:
+        for published, expected in [(10, 13), (12, 13), (13, 14)]:
             pages = [[release(f'android-v1.0.{published}')]]
-            self.assertEqual(next_patch(pages, '9', last_local_patch=6), expected)
+            self.assertEqual(next_patch(pages, '9', last_local_patch=LAST_LOCAL_PATCH), expected)
 
     def test_first_release_upgrades_bootstrap(self):
         self.assertEqual(next_patch([[]], '1'), 1)

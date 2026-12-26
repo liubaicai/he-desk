@@ -140,11 +140,19 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
     val phone = ui.store.addresses().isEmpty()
     var config by remember(phone) { mutableStateOf(if (phone) null else ui.store.rows(captureOptions).firstOrNull()) }
     var online by remember { mutableStateOf(false) }
-    var review by remember { mutableStateOf<JSONObject?>(null) }
-    val preview = review?.optJSONObject("model")
-    var usePreview by rememberSaveable { mutableStateOf(false) }
-    val attached = usePreview && preview != null && clothesPhotos.keys.all { initial.captureText(it) == row.captureText(it) }
-    val samePhotos = clothesPhotos.keys.all { initial.captureText(it) == row.captureText(it) }
+    var review by remember(phone) { mutableStateOf<JSONObject?>(null) }
+    var loadingReview by remember(phone, jobId) { mutableStateOf(!fresh && !inventory && (phone || !book && jobId.isNotBlank())) }
+    val preview = review?.let { job -> job.optJSONObject("model")?.takeIf {
+        !book && job.lib("status") == "needs_review" && job.libId == it.libId &&
+            it.optBoolean("available") && it.optBoolean("texture") && it.lib("category").isNotBlank()
+    } }
+    var skippedPreview by rememberSaveable { mutableStateOf("") }
+    val samePhotos = (if (book) bookPhotos else clothesPhotos).keys.all { initial.captureText(it) == row.captureText(it) }
+    val phoneCover = review?.takeIf { phone && book && samePhotos && it.lib("coverStatus") == "redrawn" && it.lib("status") == "needs_review" && it.lib("cover").isNotBlank() }
+    val restored = if (book) phoneCover?.lib("cover") ?: row.lib("photo").takeIf { row.lib("bookOriginal").isNotBlank() }.orEmpty() else ""
+    val captured = phoneCover?.lib("bookSource") ?: row.lib("bookOriginal")
+    val compare = restored.isNotBlank() && captured.isNotBlank() && restored != captured
+    val attached = preview != null && skippedPreview != preview.libId && samePhotos && preview.lib("category") == row.lib("category")
     fun change(key: String, value: String) {
         val next = JSONObject(text)
         if (key == "isbn" && listOf("chosenFrom", "editionId", "wishlistId").any { next.captureText(it).isNotBlank() } && captureIsbn(value) != captureIsbn(next.captureText("isbn"))) {
@@ -163,11 +171,9 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
             else next.remove("bookOriginal")
             original = false
         }
-        if (!book && key in clothesPhotos) {
-            usePreview = false
+        if (if (book) key in bookPhotos else key in clothesPhotos) {
             autoPhoto = if (automatic && value.isNotBlank() && value != initial.captureText(key)) next.toString() else ""
         }
-        if (key == "category" && value != review?.optJSONObject("model")?.captureText("category")) usePreview = false
         text = next.toString()
         dirty = true
     }
@@ -179,10 +185,13 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
             }
         }.onSuccess { config = it; online = true }
             .onFailure { if (phone) ui.message(captureFailure(it)) }
+    }
+    LaunchedEffect(id, phone, jobId) {
         if (!fresh && !inventory && (phone || !book && !ui.store.isPending(source, id))) runCatching {
             withContext(Dispatchers.IO) {
                 if (phone) return@withContext ui.store.rows(phoneJobs).firstOrNull {
-                    (jobId.isBlank() || it.libId == jobId) && it.lib("target") == id && it.lib("kind") == "drafts" && it.lib("status") == "needs_review"
+                    (jobId.isBlank() || it.libId == jobId) && it.lib("target") == id && it.lib("kind") == "drafts" &&
+                        (it.lib("status") == "needs_review" || book && it.lib("status") == "failed" && it.lib("coverStatus") == "failed")
                 }?.phoneDetail(initial)
                 val found = JSONArray(ui.store.request("/api/jobs")).captureObjects().firstOrNull {
                     (jobId.isBlank() || it.optString("id") == jobId) &&
@@ -196,12 +205,13 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
             if (job?.optBoolean("inputsCurrent") == true && !job.optBoolean("addedDraftPhoto")) {
                 review = job
                 val category = job.optJSONObject("model")?.captureText("category").orEmpty()
-                if (category.isNotEmpty() && row.captureText("category").isEmpty() && !dirty) text = JSONObject(text).put("category", category).toString()
+                if (!book && category.isNotEmpty() && JSONObject(text).lib("category").isEmpty()) text = JSONObject(text).put("category", category).toString()
             }
         }
+        loadingReview = false
     }
     // Plain manual entries have no server-side publication, wish or purchase to commit.
-    val manual = !inventory && (!attached || phone) && !row.has("wishlistId") && !row.has("bookOriginal") && !row.has("editionSelection") &&
+    val manual = !inventory && (!attached || phone) && !row.has("wishlistId") && (!row.has("bookOriginal") || phone) && !row.has("editionSelection") &&
         row.optJSONObject("editorPurchase")?.optString("source", "none").let { it == null || it == "none" } &&
         (!book || ui.rows("books").none { existing ->
             !existing.libArchived && (existing.libName.trim() == row.libName.trim() ||
@@ -217,12 +227,17 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
             require(ui.store.rows(captureQueue).none { it.optString("id") == id }) { "请先在任务中心处理待提交内容" }
             val data = JSONObject(text)
             val admission = mode == "confirm"
+            require(!admission || !loadingReview) { "正在读取任务，请稍候" }
+            if (compare && original && (mode == "save" || admission && phone)) {
+                data.put("photo", captured).remove("bookOriginal")
+            }
             if (!inventory) normalizeEntry(data, book, admission)
             if (admission && manual) {
                 val collection = if (book) "books" else "garments"
                 require(ui.store.rows(collection).none { it.libId == id }) { "已入库，请直接查看" }
                 val entry = manualEntry(data, book, ui.childId)
-                if (phone) ui.store.admitPhoneEntry(collection, entry, initial.takeUnless { fresh }, if (attached) preview!!.libId else null)
+                val version = if (attached) preview!!.libId else phoneCover?.libId?.takeUnless { original }
+                if (phone) ui.store.admitPhoneEntry(collection, entry, initial.takeUnless { fresh }, version)
                 else {
                     ui.store.save(collection, entry)
                     if (!fresh) ui.store.remove("drafts", id)
@@ -231,10 +246,16 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                 ui.go(collection)
                 return
             }
+            // A linked purchase or a duplicate requires the family confirmation endpoint.
+            if (admission && phoneCover != null && !original) {
+                require(ui.store.rows(phoneJobs).any { it.libId == phoneCover.libId && it.lib("status") == "needs_review" && it.lib("cover") == restored } && ui.store.cacheFile(restored).isFile) { "重绘封面已变化，请重新核对" }
+                data.put("photo", restored)
+            }
             val keep = admission && (!dirty || attached) && !fresh && !ui.store.isPending(source, id) && (if (book) bookPhotos else clothesPhotos).keys.all { initial.captureText(it) == data.captureText(it) }
             require(!admission || !attached || keep) { "请等待照片同步完成后再确认贴图" }
             if (!keep) {
-                data.put("androidCaptureId", newCaptureId()).put("updated", LocalDate.now().toString())
+                if (mode != "save" || phoneCover == null || original) data.put("androidCaptureId", newCaptureId())
+                data.put("updated", LocalDate.now().toString())
                 ui.store.save(source, data)
             }
             if (phone && !admission && mode != "save") {
@@ -245,7 +266,7 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                     .put("stamp", data.captureText("androidCaptureId")).put("expectedRev", expected).put("revision", config?.optString("revision"))
                     .put("regenerate", !fresh).put("lookup", lookup).put("name", data.captureText("name"))
                 if (admission) {
-                    task.put("fields", data).put("original", original).put("child", ui.childId.ifBlank { "home" })
+                    task.put("fields", data).put("original", original && compare && phoneCover == null).put("child", ui.childId.ifBlank { "home" })
                     if (attached && keep) task.put("previewJob", preview!!.getString("id"))
                 }
                 ui.store.save(captureQueue, task)
@@ -270,8 +291,9 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
         dismissButton = { TextButton({ ui.back() }) { Text("放弃修改") } })
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(if (book) "确认加入书架" else "确认加入衣柜") },
         text = { Text(row.captureText("name") + when {
-            attached && phone -> "\n在本机启用贴图，保留实拍照片。以后连接家庭服务时只同步照片和资料。"
+            attached && phone -> "\n试穿和衣柜使用这版透明贴图。本机保留实拍照片，以后连接家庭服务时只同步照片和资料。"
             attached -> "\n验收并启用当前贴图。入库后服务器会用透明贴图替换照片，清理未被引用的原图和标签。"
+            compare -> if (original) "\n书架和详情将使用实拍封面。" else "\n书架和详情将使用重绘封面。请核对书名、作者和插画。"
             book -> "\n确认后会移除草稿，并更新关联的想读记录。"
             else -> "\n仅保存照片和资料，不发布模型。"
         } + if (manual) "\n立即保存到本机，连接家庭服务后同步。" else "\n关联操作将在联网后提交。") },
@@ -287,26 +309,21 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
     val hasPhotos = (if (book) bookPhotos else clothesPhotos).keys.any { row.captureText(it).isNotEmpty() }
     val hasFront = row.captureText("photo").isNotEmpty()
     val recognize = config?.optBoolean(if (book) "vision" else "intake") == true
+    val redrawBook = book && recognize && hasFront && config?.optBoolean("image") == true
     val build = !book && config != null && hasFront && (phone || !inventory || row.captureText("back").isNotEmpty())
-    val buildMode = if ((phone || !inventory) && recognize) "both" else "build"
+    val plan = GarmentBuild(config, phone, inventory)
+    val buildMode = if (book) { if (phone && redrawBook) "book-cover" else "book" } else plan.mode
     val disclosure = when {
         phone && config == null -> "正在读取本机 AI 配置。如读取失败，请在外部服务中重新配置。"
-        phone && book && recognize -> "识别时将把所选照片预览直发给识图服务，可能收费。手机仅提取书目字段，请避开个人信息。"
+        book && recognize -> "识图会发送所选图书照片预览（含背景）。" + (if (redrawBook) "生图会收到正封面预览和书目信息，重绘后请核对文字。" else if (hasFront) "生图未开启，只识别书目。" else "未选正封面，只识别书目。") + "请避开个人信息，服务可能收费。"
         phone && book -> "本机可手动录入，或在「外部服务」开启识图。"
-        phone -> buildString {
-            append("手机生成贴图，只拍正面时会推断背面。")
-            if (recognize) append("识图会发送所选照片预览，含背景和标签。")
-            if (config?.optBoolean("image") == true) append("生图会发送衣物抠图。")
-            if (recognize || config?.optBoolean("image") == true) append("直连 AI 可能收费，请避开人脸和个人信息。")
-        }
         config == null -> "连接小屋后可读取 AI 设置。可离线保存草稿或提交照片核对。"
-        book && recognize -> "识图会发送所选照片预览。启用生图时还会发送封面和书目信息。请避开隐私，可能收费。"
         book -> "小屋尚未开启图书识图。"
-        config?.optBoolean("image") == true || recognize -> "识图会外发所选正背面和标签预览（含背景）。建模会外发衣物抠图，可能收费。请避开人脸和个人信息。"
-        else -> "小屋本地生成贴图，可只拍正面，补拍背面更准确。"
+        else -> plan.disclosure
     }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val autoReady = lifecycle == Lifecycle.State.RESUMED && automatic && build && online && autoPhoto == text && screen == "photos" && !inventory && !importing && !leave
+    val canAuto = if (book) redrawBook && slot != "isbn" else plan.redraw && build
+    val autoReady = lifecycle == Lifecycle.State.RESUMED && automatic && canAuto && online && autoPhoto == text && screen == "photos" && !inventory && !importing && !leave
     LaunchedEffect(autoReady, autoPhoto, slot, buildMode) {
         countdown = 0
         if (autoReady) {
@@ -326,48 +343,53 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                 }
             }
             "review" -> CapturePage(if (book) "确认图书信息" else "确认这件衣服") {
+                if (loadingReview) CaptureNote(if (book) "正在读取书目和封面…" else "正在读取任务和贴图…")
+                else if (!book && jobId.isNotBlank() && review == null) CaptureNote("未读取到匹配的任务。直接保存只会加入照片和资料，请返回任务中心核对。")
                 if (preview != null && samePhotos) CaptureCard {
                     CapturePreview(ui, id, preview)
-                    CaptureToggle("入库时启用此贴图", attached) {
-                        usePreview = it
+                    CaptureToggle("试穿和衣柜使用此透明贴图", attached) {
+                        skippedPreview = if (it) "" else preview.libId
                         if (it) change("category", preview.getString("category"))
                     }
+                    if (!attached) CaptureNote(if (row.lib("category") != preview.lib("category")) "类别与版型不符。勾选将恢复为${preview.lib("category")}，否则仅保存照片。" else "本次入库只保存照片和资料。")
+                } else if (compare) {
+                    CompareBookCovers(captured, restored, original, { original = it; dirty = true }) { slot = "photo"; show("photos") }
                 } else CaptureHero(row, book) { slot = it; show("photos") }
                 if (preview != null && !samePhotos) CaptureNote("照片已更换，请重新建模。")
+                if (samePhotos && review?.lib("coverStatus") == "failed") CaptureNote("封面重绘未完成。本次将使用实拍封面，也可以回任务中心重试。")
                 if (samePhotos) review?.optJSONObject("suggestions")?.let { CaptureSuggestions(it, ::change, book) }
-                if (book && row.captureText("bookOriginal").isNotBlank()) CaptureCard {
-                    Picture(row.getString("bookOriginal"), Modifier.height(115.dp).fillMaxWidth())
-                    CaptureToggle("改用实拍封面", original) { original = it }
-                    CaptureNote("请核对生成封面的书名、作者和插画。")
-                }
                 CaptureFields(row, book, ::change, { slot = it; show("photos") }, { show("matches") })
                 if (!book && build) CaptureCard {
                     CaptureNote(disclosure)
-                    CaptureButton(if (recognize) "识别并生成 3D" else "生成 3D 贴图", Modifier.fillMaxWidth()) { save(buildMode) }
+                    CaptureButton((if (attached) "重新" else "") + plan.label, Modifier.fillMaxWidth()) { save(buildMode) }
                 }
-                CaptureButton(if (book) "确认加入书架" else "✓  确认保存", Modifier.fillMaxWidth(), true,
-                    enabled = row.captureText("name").isNotBlank()) { confirm = true }
+                CaptureButton(when { book -> "确认加入书架"; attached -> "确认 3D 并入库"; else -> "✓  确认保存" }, Modifier.fillMaxWidth(), true,
+                    enabled = !loadingReview && row.captureText("name").isNotBlank()) { confirm = true }
                 CaptureNote(if (book) "确认后才会加入书架。" else "确认后才会加入衣柜。", Modifier.fillMaxWidth(), center = true)
             }
             else -> CapturePage(title) {
                 CapturePhotos(ui, book, row, slot, { autoPhoto = ""; slot = it }, { show("review") }, { importing = it }, ::change)
                 if (book) {
                     if (slot == "isbn") CaptureCard { CaptureISBN(row, ::change); CaptureNote("扫码在本机完成，条码照片不会保存。") }
-                    if (hasPhotos && recognize && slot != "isbn") CaptureCard {
-                        CaptureToggle("AI 识别图书", automatic) { automatic = it }
+                    if (slot != "isbn") CaptureCard {
+                        if (recognize && config?.optBoolean("image") == true) CaptureToggle("拍好后自动识别书目并重绘封面", automatic, online && !importing) {
+                            automatic = it
+                            autoPhoto = if (it && hasFront) text else ""
+                        }
                         CaptureNote(disclosure)
-                        if (automatic && !phone) CaptureToggle("同时用 ISBN 查询 Open Library", lookup) { lookup = it }
+                        if (countdown > 0) CaptureNote("$countdown 秒后自动提交，取消勾选可停止。", color = capBlue)
+                        if (hasPhotos && recognize && !phone) CaptureToggle("同时用 ISBN 查询 Open Library", lookup) { lookup = it }
+                        if (hasPhotos && recognize) CaptureButton(if (redrawBook) "识别书目并重绘封面" else "仅识别书目信息", Modifier.fillMaxWidth(), true, enabled = !importing) {
+                            save(buildMode)
+                        }
                     }
-                    val ai = automatic && hasPhotos && recognize && slot != "isbn"
-                    CaptureButton(if (ai && phone) "识别书目信息 →" else if (ai) "识别图书与封面 →" else "查找书目 →", Modifier.fillMaxWidth(), true, enabled = !importing) {
-                        if (ai) save("book") else show("matches")
-                    }
+                    CaptureButton("查找书目 →", Modifier.fillMaxWidth(), !recognize || !hasPhotos || slot == "isbn", enabled = !importing) { show("matches") }
                     if (hasPhotos) CaptureButton("存草稿并核对照片", Modifier.fillMaxWidth(), enabled = !importing) { save("check") }
                     CaptureNote("ⓘ 无 ISBN 也能手动录入", Modifier.fillMaxWidth(), center = true)
                     CaptureNote("照片随草稿保存。扫码在设备上完成。", Modifier.fillMaxWidth(), center = true)
                 } else {
                     CaptureCard {
-                        if (!inventory) CaptureToggle("拍好后自动生成 3D", automatic, online && !importing) {
+                        if (!inventory && plan.redraw) CaptureToggle("拍好后自动识别、重绘并生成 3D", automatic, online && !importing) {
                             automatic = it
                             autoPhoto = if (it && hasFront) text else ""
                         }
@@ -378,11 +400,11 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                     }
                     if (inventory) {
                         CaptureButton("保存补拍", Modifier.fillMaxWidth(), true, enabled = !importing) { save("save") }
-                        if (build) CaptureButton(if (buildMode == "both") "识别并生成 3D 贴图" else "生成 3D 贴图", Modifier.fillMaxWidth(), enabled = !importing) { save(buildMode) }
+                        if (build) CaptureButton(plan.label, Modifier.fillMaxWidth(), enabled = !importing) { save(buildMode) }
                         else CaptureNote(if (phone) "拍摄正面后可生成贴图。" else "连接小屋并补齐正背面照片后可生成贴图。")
                     } else {
                         val mode = when { build -> buildMode; recognize && hasPhotos -> "recognize"; else -> "check" }
-                        val label = when (mode) { "both" -> "立即识别并生成 3D"; "build" -> "立即生成 3D"; "recognize" -> "识别衣物资料"; else -> "开始核对照片" }
+                        val label = when (mode) { "both", "build" -> plan.label; "recognize" -> "仅识别衣物资料"; else -> "开始核对照片" }
                         CaptureButton(label, Modifier.fillMaxWidth(), true, enabled = hasPhotos && !importing) { save(mode) }
                         if (build && recognize) CaptureButton("仅识别衣物资料", Modifier.fillMaxWidth(), enabled = !importing) { save("recognize") }
                         if (mode != "check") CaptureButton("仅核对照片", Modifier.fillMaxWidth(), enabled = !importing) { save("check") }

@@ -180,7 +180,7 @@ private val peach = Color(0xffdf8e70)
             else HouseButton("查看衣柜",compact=true) {ui.go("garments")}
         } else Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             for(g in clothes) {
-                val photo=g.lib("photo")
+                val photo=g.wardrobeImage()
                 Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(HouseStyle.small)).background(Color(0xfff5eada))
                     .clickable { ui.go("garments/detail/${g.libId}") }
                     .semantics { contentDescription=g.libName }.padding(5.dp),contentAlignment=Alignment.Center) {

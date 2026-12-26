@@ -117,6 +117,7 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
         }.getOrNull() }
     }
     val canBuild = photos && !config?.lib("revision").isNullOrBlank()
+    val plan = GarmentBuild(config, phone, inventory = true)
     var build by remember(config?.lib("revision"), base.lib("photo"), base.lib("back")) { mutableStateOf(false) }
     val stale = reviewed != rev || draftSnapshot != stored?.toString()
     fun commit(draft: Boolean) {
@@ -166,7 +167,7 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
                 .put("stamp", row.lib("androidCaptureId")).put("expectedRev", expected).put("revision", config?.lib("revision"))
                 .put("regenerate", true).put("name", row.libName)
             runCatching {
-                if (phone) ui.store.enqueuePhoneCapture(row, true, if (config?.optBoolean("intake") == true) "both" else "build", task.lib("revision"))
+                if (phone) ui.store.enqueuePhoneCapture(row, true, plan.mode, task.lib("revision"))
                 else { ui.store.save(captureQueue, task); ui.store.schedule() }
                 ui.refresh()
             }.onFailure {
@@ -252,10 +253,10 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
     if (old != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.ViewInAr, null, tint = detailSea)
-            Text(" 保存后生成 3D 贴图", Modifier.weight(1f), style = HouseStyle.type(16, true))
+            Text(if (canBuild) " 保存后${plan.label}" else " 保存后生成 3D 贴图", Modifier.weight(1f), style = HouseStyle.type(16, true))
             Checkbox(build, { build = it }, enabled = canBuild || build)
         }
-        Text(if (phone) "手机可用正面实拍照建模。开启拍照识图会发送含背景和标签的照片预览，开启生图会发送衣物抠图，可能收费。" else "需要正背面原图和小屋连接。若已开启外部增强，会发送抠图后的衣物图片，可能产生费用。", style = HouseStyle.type(13), color = HouseStyle.muted)
+        Text(if (canBuild) plan.disclosure else if (phone) "请核对正面照片和本机 AI 设置。" else "需要正背面原图和小屋连接。", style = HouseStyle.type(13), color = HouseStyle.muted)
     }
     HouseButton("✓  确认保存", Modifier.fillMaxWidth(), primary = true) { commit(false) }
     if (old != null) Text("生成后可在后台任务预览并确认启用。", style = HouseStyle.type(13), color = HouseStyle.muted)

@@ -346,7 +346,9 @@ internal class StageGarment(private val bytes: ByteArray) {
     private fun encode(): ByteArray {
         val size = bytes.size-start+extra.size()
         json.getJSONArray("buffers").getJSONObject(0).put("byteLength",size)
-        val header = json.toString().toByteArray()
+        // Android escapes '/' even in image MIME types. Filament's cgltf reads
+        // raw tokens and looks up image/jpeg and image/png verbatim.
+        val header = json.toString().replace("\\/", "/").toByteArray(Charsets.UTF_8)
         val padded = (header.size+3) and -4
         val result = ByteBuffer.allocate(28+padded+size).order(ByteOrder.LITTLE_ENDIAN)
         result.putInt(0x46546c67).putInt(2).putInt(result.capacity()).putInt(padded).putInt(0x4e4f534a).put(header)

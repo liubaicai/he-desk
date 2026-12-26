@@ -301,6 +301,25 @@ internal fun CaptureFields(row: JSONObject, book: Boolean, change: (String, Stri
     }
 }
 
+@Composable internal fun CompareBookCovers(photo: String, cover: String, original: Boolean, choose: (Boolean) -> Unit, retake: () -> Unit) {
+    var zoom by remember(photo, cover) { mutableStateOf("") }
+    CaptureCard {
+        CaptureLabel(if (original) "上架使用实拍封面" else "上架使用重绘封面")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for ((label, path) in listOf("实拍" to photo, "重绘" to cover)) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Picture(path, Modifier.fillMaxWidth().height(172.dp).clickable { zoom = path })
+                    CaptureNote(label)
+                }
+            }
+        }
+        CaptureNote("点图片放大，对照书名、作者、出版社和插画。")
+        CaptureToggle("改用实拍封面", original, set = choose)
+        CaptureButton("更换封面", Modifier.fillMaxWidth(), small = true, action = retake)
+    }
+    if (zoom.isNotBlank()) CaptureZoom(zoom) { zoom = "" }
+}
+
 @Composable internal fun CaptureHero(row: JSONObject, book: Boolean, retake: (String) -> Unit) {
     var zoom by remember { mutableStateOf("") }
     CaptureCard(color = Color(0xfff9ede0), padding = 9.dp) {
@@ -366,6 +385,7 @@ internal fun CapturePreview(ui: Desk, garment: String, model: JSONObject) {
     var zoom by remember(root) { mutableStateOf("") }
     if (zoom.isNotBlank()) CaptureZoom(zoom) { zoom = "" }
     CaptureLabel("正面与背面贴图")
+    CaptureNote(if ("image" in model.optJSONArray("enhanced")?.strings().orEmpty()) "生图结果用于试穿，透明正面图用于衣柜。请核对颜色、包边和图案。" else "基础贴图，未使用生图重绘。")
     if (problem.isNotEmpty()) {
         Text(problem)
         TextButton({ retry++ }) { Text("重试加载") }

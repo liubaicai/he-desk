@@ -185,6 +185,86 @@ class PhoneAiClientTest {
         assertEquals(6, calls.size)
     }
 
+    @Test fun redrawUsesOnlyRecognizedAppearanceAndOneCutoutPerView() {
+        val hints = JSONObject().put("name", "灰绒长袖").put("template", "long-sleeve").put("category", "上装")
+            .put("color", "浅灰色").put("material", "摇粒绒").put("pattern", "胸口小熊").put("weight", "薄")
+            .put("size", "secret-size").put("label", "secret-label").put("notes", "secret-notes").put("photo", "secret-photo")
+        for ((format, side, label) in listOf(Triple("openai", "front", "正面"), Triple("gemini", "back", "背面"))) {
+            replies.add(Reply(if (format == "openai") """{"data":[{"b64_json":"$png64"}]}"""
+                else """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$png64"}}]}}]}"""))
+            assertArrayEquals(png, PhoneAiClient.redraw(config(format), side, hints, png))
+            val body = calls.last().body.decodeToString()
+            for (text in listOf(label, "还原重绘", "灰绒长袖", "long-sleeve", "浅灰色", "摇粒绒", "胸口小熊", "透明背景")) {
+                assertTrue(text, text in body)
+            }
+            assertFalse("secret" in body || key in body)
+        }
+        for (invalid in listOf(JSONObject().put("size", "110"), JSONObject().put("name", "姓名 电话 123456789"))) {
+            assertThrows(IllegalArgumentException::class.java) { PhoneAiClient.redraw(config("openai"), "front", invalid, png) }
+        }
+        assertEquals(2, calls.size)
+    }
+
+    @Test fun coverEditsSendOneJpegAndOnlyPublicBibliographicFields() {
+        val fields = JSONObject().put("name", "月亮船").put("author", "林一").put("publisher", "星星出版社")
+            .put("isbn", "private-isbn").put("notes", "private-notes").put("toc", "private-toc")
+            .put("copyrightPhoto", "private-photo").put("translator", "private-translator")
+        replies.add(Reply("""{"data":[{"b64_json":"$png64"}]}"""))
+        replies.add(Reply("""{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$png64"}}]}}]}"""))
+        var checked = 0
+        for (format in listOf("openai", "gemini")) {
+            assertArrayEquals(png, PhoneAiClient.redrawCover(config(format), photos.first(), fields) {
+                assertEquals(checked++, calls.size)
+            })
+            val body = calls.last().body.decodeToString()
+            for (word in listOf("月亮船", "林一", "星星出版社", "正面封面", "占满画幅", "原色", "插画")) assertTrue(word, word in body)
+            assertFalse("private" in body || "garment" in body)
+        }
+        assertEquals(2, checked)
+        assertEquals(2, calls.size)
+        val openAi = calls.first()
+        assertEquals("/proxy/v1/images/edits", openAi.uri.path)
+        val upload = String(openAi.body, Charsets.ISO_8859_1)
+        assertEquals(1, Regex("filename=").findAll(upload).count())
+        assertTrue("filename=\"cover.jpg\"" in upload && "Content-Type: image/jpeg" in upload)
+        assertTrue(String(photos.first(), Charsets.ISO_8859_1) in upload)
+        assertEquals("/proxy/v1/models/test:generateContent", calls.last().uri.path)
+        val gemini = JSONObject(calls.last().body.decodeToString())
+        assertTrue("IMAGE" in gemini.getJSONObject("generationConfig").getJSONArray("responseModalities").toString())
+        val parts = gemini.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
+        assertEquals(2, parts.length())
+        val inline = parts.getJSONObject(1).getJSONObject("inlineData")
+        assertEquals("image/jpeg", inline.getString("mimeType"))
+        assertArrayEquals(photos.first(), Base64.getDecoder().decode(inline.getString("data")))
+    }
+
+    @Test fun coverFiltersContactInformationAndHonorsLastMinuteCancellation() {
+        val fields = JSONObject().put("name", "月亮船").put("author", "private@example.org").put("publisher", "private 123-456-7890")
+        for (format in listOf("openai", "gemini")) {
+            val stopped = assertThrows(IllegalStateException::class.java) {
+                PhoneAiClient.redrawCover(config(format), photos.first(), fields) { error("revoked") }
+            }
+            assertEquals("revoked", stopped.message)
+            assertThrows(IllegalArgumentException::class.java) { PhoneAiClient.redrawCover(config(format), png, fields) { error("unexpected") } }
+        }
+        assertTrue(calls.isEmpty())
+        replies.add(Reply("""{"data":[{"b64_json":"$png64"}]}"""))
+        PhoneAiClient.redrawCover(config("openai"), photos.first(), fields) {}
+        assertFalse("private" in calls.single().body.decodeToString())
+    }
+
+    @Test fun httpSuccessMustNotHideProviderErrorsOrRepeatPaidRequests() {
+        for (text in listOf("""{"error":{"message":"$key"},"data":[{"b64_json":"$png64"}]}""",
+            """{"status":"failed","data":[{"b64_json":"$png64"}]}""", """{"data":[]} """)) {
+            replies.add(Reply(text))
+            val error = assertThrows(IOException::class.java) { PhoneAiClient.enhance(config("openai"), "重绘", png) }
+            assertFalse(key in error.stackTraceToString())
+        }
+        replies.add(Reply("""{"output_text":"{\"name\":\"$key\"}"}"""))
+        assertThrows(IOException::class.java) { PhoneAiClient.recognize(config("responses"), "识图", photos) }
+        assertEquals(4, calls.size)
+    }
+
     @Test fun modelDiscoveryPaginatesAndFiltersUnsafeIds() {
         replies.add(Reply("""{"data":[{"id":" test "},{"id":"test"},{"id":"bad\nname"},{"id":42}]}"""))
         assertEquals(listOf("test"), PhoneAiClient.models(JSONObject().put("baseURL", base)))

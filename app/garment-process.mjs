@@ -41,7 +41,7 @@ export async function withPlainBack(result){
  return {...result,back:back.toString('base64'),inferBack:true,
   warnings:[...result.warnings,'仅有正面照片，背面为推测，图案和细节可能不准确。请核对或补拍背面。']};
 }
-export async function processGarment({read,garment,signal,active,enhance,progress,inferBack=false,selectedTemplate}){
+export async function processGarment({read,garment,signal,active,enhance,progress,inferBack=false,selectedTemplate,imageOnly=false}){
  const compatible=templates.filter(t=>t.category===garment.category);
  if(!compatible.length)throw issue('该类别暂时没有适配的 3D 版型，可继续用二维试穿。');
  const front=await normalized(read('photo')),back=inferBack?front:await normalized(read('back'));
@@ -50,18 +50,19 @@ export async function processGarment({read,garment,signal,active,enhance,progres
  let result=await infer({front,back,category:garment.category,name:garment.name,templates},signal);
  if(!active())return;
  if(inferBack)result=await withPlainBack(result);
- if(enhance&&!result.safeToEnhance)result.warnings.push('背景分离不可靠，已跳过外部增强。');
+ if(!active())return;
+ const recognized=compatible.some(t=>t.id===selectedTemplate);
+ if(recognized)result.template=selectedTemplate;
+ if(imageOnly)result.warnings.push('未开启识图，仅在家庭服务本地建模，未调用生图服务。');
  else if(enhance){
-  progress('正在使用已开启的外部模型增强衣物贴图或识别结果');
-  try{result=await enhance(result,compatible);}catch{result.warnings.push('外部增强不可用，已保留本地结果。');}
+  if(!result.safeToEnhance)throw issue('无法可靠分离衣物背景，未外发贴图。请换用对比明显的纯色背景重拍。');
+  result=await enhance(result,compatible);
  }
  if(!active())return;
-  if(compatible.some(t=>t.id===selectedTemplate)){
-   result.template=selectedTemplate;
-   result.enhanced=[...new Set(['vision',...result.enhanced||[]])];
-  }
-  const {color,template,fit,category,warnings,enhanced=[]}=result;
+ if(recognized)result.enhanced=[...new Set(['vision',...result.enhanced||[]])];
+ const {color,template,fit,category,warnings,enhanced=[]}=result;
  if(!compatible.some(t=>t.id===template)||!isColor(color)||![fit?.width,fit?.length].every(x=>Number.isFinite(x)&&x>=.9&&x<=1.1))throw issue('未能匹配当前类别，请核对衣物类别或手动配置模板。');
+ progress(enhanced.includes('image')?'正在用已核对的透明重绘图生成 3D 贴图':'正在用本地抠图生成 3D 贴图');
  const texture=async value=>{
   const bytes=Buffer.from(value,'base64');
   const {format,hasAlpha}=await sharp(bytes,{limitInputPixels:2048**2}).metadata();

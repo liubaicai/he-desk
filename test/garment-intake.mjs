@@ -13,7 +13,7 @@ async function setup(t){
  const all=db.prepare('SELECT kind,id,data FROM records WHERE kind LIKE ? AND ? IS NOT NULL');
  const get=db.prepare('SELECT data FROM records WHERE kind=? AND id=?');
  const family={session:()=>({id:'parent',home:'home',role:state.role})};
- const ai={intake:()=>state.enabled,revision:()=>state.revision,enabled:()=>({image:true}),
+ const ai={intake:()=>state.enabled,revision:()=>state.revision,enabled:()=>({vision:true,image:true}),
   enhance:(s,r,t,options)=>state.enhancements.push(options),async recognize(scope,photos,options){
   state.calls.push({scope,photos,...options});return state.result();
  }};
@@ -146,10 +146,13 @@ test('one front photo supports standalone generation with revision checks and in
  assert.equal(x.db.prepare('SELECT * FROM garment_previews').get(),undefined);
 });
 
-test('build runs after recognition failure, honors draft category, and expires on config change',async t=>{
+test('failed recognition stops before redraw, retry honors draft category and expires on config change',async t=>{
  const x=await setup(t);x.result=()=>{throw Error('private');};x.draft.category='裤子';x.save();
- const j=await x.submit({build:true}),done=await x.wait(j.id,'needs_review');
- assert.match(done.step,/手动/);assert.doesNotMatch(done.step,/private/);assert.equal(done.suggestions,undefined);
+ const j=await x.submit({build:true}),failed=await x.wait(j.id,'failed');
+ assert.match(failed.step,/未调用生图/);assert.doesNotMatch(failed.step,/private/);assert.equal(failed.suggestions,undefined);
+ assert.equal(x.builds.length,0);assert.equal(x.enhancements.length,0);assert.equal(failed.model,undefined);
+ x.result=()=>({category:'裙装'});await x.job(j.id,'retry');const done=await x.wait(j.id,'needs_review');
+ assert.equal(x.enhancements[0].skipVision,true);
  assert.equal(done.model.category,'裤子');assert.equal(x.builds[0].inferBack,false);
  assert.notDeepEqual(x.builds[0].front,x.builds[0].back);
  x.revision='v2';assert.equal(x.media.reviewJob('home:',j.id),null);

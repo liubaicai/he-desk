@@ -6,11 +6,11 @@ import {createApp} from '../app/server.mjs';
 
 const isbn='9780306406157',otherISBN='9780140328721';
 const jpeg=background=>sharp({create:{width:180,height:240,channels:3,background}}).jpeg().toBuffer();
-const edited=await jpeg('#0d4d9f');
+const edited=await sharp(await jpeg('#b42a2a')).composite([{input:{create:{width:76,height:26,channels:3,background:'#ffeab1'}}}]).jpeg().toBuffer();
 const target='book-intake',settings='/api/garment-ai/settings',draftPath='/api/records/drafts/'+target;
 
 async function fixture(t,{failure,change,match=true,image=true}={}){
- const calls=[],request=globalThis.fetch;
+ const calls=[],images=[],recognitions=[],request=globalThis.fetch;
  const catalogLookup=async key=>{
   calls.push(['lookup',key]);
   return {isbn:match?isbn:otherISBN,name:'目录书名',publisher:'书目出版社',edition:'2023',author:'目录作者'};
@@ -42,6 +42,7 @@ async function fixture(t,{failure,change,match=true,image=true}={}){
  t.mock.method(globalThis,'fetch',async(url,options)=>{
   if(url===config.baseURL+'/chat/completions'){
    const content=JSON.parse(options.body).messages[0].content;
+   recognitions.push(content[1].image_url.url);
    calls.push(['vision',content.filter(part=>part.type==='image_url').length]);
    if(failure==='vision')return new Response('private supplier error',{status:503});
    const fields={name:'识别书名',author:'识别作者',isbn,language:'中文',format:'single'};
@@ -49,18 +50,20 @@ async function fixture(t,{failure,change,match=true,image=true}={}){
   }
   if(url===config.baseURL+'/images/edits'){
    calls.push(['image',options.body.get('image')?.type]);
-   if(failure==='image')return new Response('private supplier error',{status:502});
+   const source=Buffer.from(await options.body.get('image').arrayBuffer());
+   images.push({source,prompt:options.body.get('prompt')});
+   if(failure==='image'||failure==='once'&&images.length===1)return new Response('private supplier error',{status:502});
    // Change the input while the edit is outstanding, without relying on timing.
    try{
     if(change==='settings')changed=await api(settings,{vision:{enabled:false}});
     if(change==='draft')changed=await api(draftPath,{...draft,name:'家长后来改名'},'PUT');
    }catch(error){changeError=error;throw error;}
-   return Response.json({data:[{b64_json:edited.toString('base64')}]});
+   const result=failure==='echo'?source:failure==='color'?await sharp(edited).negate().jpeg().toBuffer():failure==='broken'?edited.subarray(0,40):edited;
+   return Response.json({data:[{b64_json:result.toString('base64')}]});
   }
   throw Error('unexpected external request');
  });
- async function run(overrides={}){
-  const started=await api('/api/jobs',{...input,...overrides});
+ async function settle(started){
   const deadline=Date.now()+5000;
   do{
    const job=await api('/api/jobs/'+started.id);
@@ -68,20 +71,25 @@ async function fixture(t,{failure,change,match=true,image=true}={}){
    if(!['queued','running','cancel_requested'].includes(job.status)){
     if(change)assert.ok(changed,'expected concurrent API change');
     assert.doesNotMatch(JSON.stringify(job),/private supplier error|dummy-key/);
-    return job.status;
+    return job;
    }
    await delay(15);
   }while(Date.now()<deadline);
   assert.fail('book intake job did not settle');
  }
- return {api,run,draft,current,calls,input,preview:path=>request(base+path)};
+ const submit=async(overrides={})=>settle(await api('/api/jobs',{...input,...overrides}));
+ const retry=async id=>settle(await api('/api/jobs/'+id+'/retry',{}));
+ const run=async overrides=>(await submit(overrides)).status;
+ return {api,run,submit,retry,draft,current,calls,images,recognitions,input,preview:path=>request(base+path)};
 }
 
 test('Book intake fills blanks, preserves manual values, edits the cover and confirms the updated draft',async t=>{
- const {api,run,draft,current,calls,preview,input}=await fixture(t);
+ const {api,submit,draft,current,calls,preview,input,images}=await fixture(t);
  await api('/api/jobs',{...input,draftRev:draft._rev+1},'POST',409);
  await api('/api/jobs',{...input,revision:'stale'},'POST',409);
- assert.equal(await run(),'succeeded');
+ const job=await submit();assert.equal(job.status,'succeeded');assert.equal(job.coverStatus,'redrawn');
+ assert.match(job.step,/已还原重绘封面/);assert.match(images[0].prompt,/识别书名.*识别作者.*书目出版社/);
+ assert.doesNotMatch(images[0].prompt,/家长填写|2023|9780306406157/);
  assert.deepEqual(calls,[['vision',2],['lookup',isbn],['image','image/jpeg']]);
  const saved=await current();
  assert.equal(saved._rev,draft._rev+1);assert.equal(saved.author,draft.author);
@@ -91,7 +99,8 @@ test('Book intake fills blanks, preserves manual values, edits the cover and con
  const cover=await preview(saved.photo);assert.ok(cover.ok);
  const bytes=Buffer.from(await cover.arrayBuffer());assert.ok(bytes.length<=2*1024**2);
  assert.equal((await sharp(bytes).metadata()).format,'jpeg');
- const [red,,blue]=await sharp(bytes).resize(1,1).raw().toBuffer();assert.ok(blue>red,'the generated blue cover must replace the red photo');
+ const [red,,blue]=await sharp(bytes).resize(1,1).raw().toBuffer();assert.ok(red>blue+80);
+ const [,green]=await sharp(bytes).extract({left:90,top:120,width:1,height:1}).raw().toBuffer();assert.ok(green>200,'edited cover art must be present');
  const {name,author,publisher,edition,language,format}=saved;
  const fields={name,author,publisher,edition,isbn,language,format};
  const path='/api/books/drafts/'+target+'/confirm';
@@ -115,15 +124,65 @@ test('Original photo can be chosen during review and is bound to the confirmatio
 });
 
 test('Cover failure keeps the original photo and mismatched ISBN cannot supply publisher or edition',async t=>{
- const {run,draft,current,calls}=await fixture(t,{failure:'image',match:false});
- assert.equal(await run(),'succeeded');assert.deepEqual(calls,[['vision',2],['lookup',isbn],['image','image/jpeg']]);
+ const {submit,draft,current,calls}=await fixture(t,{failure:'image',match:false});
+ const job=await submit();assert.equal(job.status,'failed');assert.equal(job.coverStatus,'failed');assert.match(job.step,/已保留书目和实拍/);
+ assert.deepEqual(calls,[['vision',2],['lookup',isbn],['image','image/jpeg']]);
  const saved=await current();assert.equal(saved.photo,draft.photo);assert.equal(saved.name,'识别书名');
  assert.equal(saved.isbn,isbn);assert.ok(!saved.publisher&&!saved.edition);
 });
 
+for(const failure of ['echo','color','broken'])test(`Rejected ${failure} cover never publishes a new photo, but the draft is usable`,async t=>{
+ const {api,submit,current,draft}=await fixture(t,{failure});
+ const job=await submit();assert.equal(job.status,'failed');assert.equal(job.coverStatus,'failed');assert.equal(job.inputsCurrent,true);
+ assert.match(job.step,{echo:/原样/,color:/颜色/,broken:/有效/}[failure]);
+ const saved=await current();assert.equal(saved.photo,draft.photo);assert.equal(saved.isbn,isbn);assert.ok(!saved.bookOriginal);
+ assert.equal((await api('/api/media')).length,2);
+ const {book}=await api('/api/books/drafts/'+target+'/confirm',{revision:saved._rev,fields:{name:saved.name,format:'single',isbn}});
+ assert.equal(book.photo,draft.photo);assert.equal(book.name,'识别书名');
+});
+
+test('Retry only resends the original cover, and resubmitting an edited draft pins the original for both providers',async t=>{
+ const {submit,retry,current,calls,draft,images,recognitions}=await fixture(t,{failure:'once'});
+ const failed=await submit();assert.equal(failed.status,'failed');
+ const done=await retry(failed.id);assert.equal(done.status,'succeeded');assert.equal(done.coverStatus,'redrawn');
+ assert.deepEqual(calls,[['vision',2],['lookup',isbn],['image','image/jpeg'],['image','image/jpeg']]);
+ const saved=await current();assert.equal(saved.bookOriginal,draft.photo);assert.notEqual(saved.photo,draft.photo);
+ const next=await submit({draftRev:saved._rev});assert.equal(next.status,'succeeded');
+ assert.equal(next.pins.find(p=>p.slot==='photo').preview,draft.photo);
+ assert.deepEqual(images,[images[0],images[0],images[0]]);assert.deepEqual(recognitions,[recognitions[0],recognitions[0]]);
+ assert.equal((await current()).bookOriginal,draft.photo);
+});
+
+test('Revoking vision prevents queued retries and image-only jobs from sending anything',async t=>{
+ const {api,submit,current,calls,input}=await fixture(t,{failure:'once'});
+ const failed=await submit();assert.equal(failed.status,'failed');
+ await api(settings,{vision:{enabled:false}});
+ await api('/api/jobs/'+failed.id+'/retry',{},'POST',409);
+ const {revision}=await api('/api/garment-ai/status');
+ await api('/api/jobs',{...input,revision,draftRev:(await current())._rev},'POST',409);
+ assert.deepEqual(calls,[['vision',2],['lookup',isbn],['image','image/jpeg']]);
+});
+
+test('A copyright page alone can supply metadata but cannot be used as a cover',async t=>{
+ const {api,submit,draft,current,calls}=await fixture(t);
+ const updated=await api(draftPath,{...draft,photo:null},'PUT');
+ const job=await submit({draftRev:updated._rev});assert.equal(job.status,'succeeded');assert.equal(job.coverStatus,'skipped');
+ assert.match(job.step,/未提供正封面/);assert.deepEqual(calls,[['vision',1],['lookup',isbn]]);
+ const saved=await current();assert.ok(!saved.photo);assert.equal(saved.copyrightPhoto,draft.copyrightPhoto);
+});
+
+test('Changes after a failed redraw invalidate its retry and cached recognition',async t=>{
+ const {api,submit,current,calls}=await fixture(t,{failure:'once'});
+ const job=await submit();assert.equal(job.status,'failed');
+ await api(draftPath,{...await current(),name:'家长改名'},'PUT');
+ await api('/api/jobs/'+job.id+'/retry',{},'POST',409);
+ const stale=await api('/api/jobs/'+job.id);assert.equal(stale.inputsCurrent,false);assert.ok(!stale.suggestions);
+ assert.deepEqual(calls,[['vision',2],['lookup',isbn],['image','image/jpeg']]);
+});
+
 test('Vision alone works with catalog lookup explicitly disabled',async t=>{
- const {run,draft,current,calls}=await fixture(t,{image:false});
- assert.equal(await run({lookup:false}),'succeeded');assert.deepEqual(calls,[['vision',2]]);
+ const {submit,draft,current,calls}=await fixture(t,{image:false});
+ const job=await submit({lookup:false});assert.equal(job.status,'succeeded');assert.equal(job.coverStatus,'skipped');assert.deepEqual(calls,[['vision',2]]);
  const saved=await current();assert.equal(saved.photo,draft.photo);assert.equal(saved.isbn,isbn);assert.ok(!saved.publisher);
 });
 
