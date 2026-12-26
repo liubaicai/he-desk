@@ -1028,8 +1028,9 @@ try{
  await open(draftLink,'录入一件衣服');
  const dims=await js(`(async()=>{const x=document.querySelector("#photo-frame img").getAttribute("src");return await Promise.all([x,x.replace('/preview','/source')].map(async p=>{const f=await fetch(p);return (await createImageBitmap(await f.blob())).width}))})()`);
  assert.deepEqual(dims,[1080,1618]);
- // Exercise the manual photo-check task separately from automatic draft modeling.
- await wait('!!document.querySelector("[data-auto-build]:checked:enabled")');await click('[data-auto-build]');
+ // Photo checking and building are independent manual actions.
+ await wait('document.querySelector("[data-action=capture-build]:not([hidden])")?.textContent==="在小屋生成基础贴图"');
+ assert(await js('!document.querySelector("[data-auto-build],[data-auto-status]")'));
  await click('[data-action=capture-review]');await wait('location.pathname.startsWith("/tasks/")&&document.querySelector("main").textContent.includes("待确认")',7000);
  const task=await js('location.pathname');await snap('media-task');
  await open('/tasks?status=needs_review&type=photo-check','照片核对');
@@ -2131,6 +2132,27 @@ try{
  await wait('document.querySelector("h1")?.textContent==="衣物管理"');await nap(130);
  assert.equal(await js('location.pathname'),'/wardrobe/items');
  assert.equal((await (await fetch(shelfOrigin+'/api/records')).json()).drafts.length,1);
+ // Simulate enabled image services without sending any photos outside the test server.
+ await open('/wardrobe/items','衣物管理',shelfOrigin);
+ await js(`(()=>{const prior=window.fetch;window.captureJobs=[];window.fetch=async(input,init)=>{
+  if(input==='/api/garment-ai/status')return Response.json({vision:true,image:true,intake:true,revision:'manual'});
+  if(input==='/api/jobs'&&init?.method==='POST'){
+   window.captureJobs.push(JSON.parse(init.body));return new Promise(()=>{});
+  }
+  return prior(input,init);
+ };history.pushState({internal:true},'','/wardrobe/items/new');window.dispatchEvent(new PopStateEvent('popstate'));})()`);
+ await wait('document.querySelector("[data-intake-disclosure]")?.textContent.includes("识图会发送")');
+ const beforeManualCapture=requests.filter(x=>x.endsWith('/api/media')).length;
+ await js(`(async()=>{const blob=await (await fetch('/assets/samples/garments/sample-garment-cardigan-blue-thumb.webp')).blob();
+  const dt=new DataTransfer();dt.items.add(new File([blob],'front.webp',{type:blob.type}));
+  const el=document.querySelector('[data-photo]:not([capture])');el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await wait('document.querySelector("[data-action=capture-build]:not([hidden])")?.textContent==="识别重绘并生成 3D"');
+ await nap(4400);
+ assert.equal(requests.filter(x=>x.endsWith('/api/media')).length,beforeManualCapture);
+ assert.deepEqual(await js('window.captureJobs'),[]);
+ await click('[data-action=capture-build]');
+ await wait('window.captureJobs.length===1');
+ assert.deepEqual(await js('window.captureJobs.map(j=>[j.type,j.build,j.recognize,j.revision])'),[['photo-check',true,true,'manual']]);
  await open('/auth/login','当前是本机模式');
 
  await click('a[href="/onboarding"]');await wait('location.pathname==="/onboarding"');

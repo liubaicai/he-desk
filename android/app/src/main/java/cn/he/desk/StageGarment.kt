@@ -55,8 +55,72 @@ private fun photo(context: Context, path: String): Bitmap {
     return requireNotNull(BitmapFactory.decodeByteArray(data, 0, data.size, options))
 }
 
-// Use the mask's lower hem to separate sleeves. Each column follows the cutout
-// from shoulder to cuff so transparent pixels don't wash away the print.
+private data class ClothRow(val y: Int, var a: Int, var b: Int)
+
+// In a studio pose the cuffs reach the hem. Follow each opaque run separately.
+// Above the armpit the runs merge, so continue the measured side seams upwards.
+private fun hangingPanels(pixels: IntArray, w: Int, rows: List<Int>, left: IntArray, right: IntArray,
+                          start: Int, end: Int): Bitmap? {
+    fun solid(x: Int, y: Int) = pixels[y*w+x] ushr 24 > 160
+    val mid = (start+end+1)/2
+    val span = end-start
+    val body = mutableListOf<ClothRow>()
+    val seams = mutableListOf<Int>()
+    for (y in rows) {
+        if (!solid(mid,y)) continue
+        var a = mid; var b = mid
+        while (a > 0 && solid(a-1,y)) a--
+        while (b < w-1 && solid(b+1,y)) b++
+        if (min(mid-a,b-mid) < span*.07) continue
+        body.add(ClothRow(y,a,b))
+        if (y > rows.first()+rows.size*.5) {
+            if (a-left[y] > span*.05) seams.add(mid-a)
+            if (right[y]-b > span*.05) seams.add(b-mid)
+        }
+    }
+    if (body.size < rows.size*.55 || body.none { min(mid-it.a,it.b-mid) > span*.14 }) return null
+    // When the sleeves touch throughout, use a centre panel 60% of the flat width.
+    val half = (seams.sorted().getOrNull(seams.size/2)?.toDouble() ?: span*.30).coerceIn(span*.19,span*.39)
+    val arms = List(2) { mutableListOf<ClothRow>() }
+    for (row in body) for (i in 0..1) {
+        val dir = 2*i-1
+        val outer = if (i == 0) left[row.y] else right[row.y]
+        val edge = if (i == 0) row.a else row.b
+        if ((outer-mid)*dir <= half+span*.035) continue
+        var inner = outer
+        while ((inner-edge)*dir > 0 && solid(inner-dir,row.y)) inner -= dir
+        if (inner == edge) {
+            inner = (mid+dir*half).roundToInt()
+            if (i == 0) row.a = inner else row.b = inner
+        }
+        if (abs(inner-outer) >= span*.02) arms[i].add(ClothRow(row.y,min(inner,outer),max(inner,outer)))
+    }
+    val atlas = IntArray(1024*512)
+    fun paint(lines: List<ClothRow>, offset: Int, width: Int) {
+        for (y in 0..511) {
+            val row = lines[((lines.size-1)*(.01+.98*y/511)).roundToInt()]
+            for (x in 0 until width) {
+                val t = .02+.96*x/(width-1)
+                // Keep the placket vertical even with asymmetric sleeves.
+                val u = if (lines !== body) row.a+t*(row.b-row.a)
+                    else mid+(2*t-1)*(if (t < .5) mid-row.a else row.b-mid)
+                atlas[y*1024+offset+x] = pixels[row.y*w+u.roundToInt()] or Color.BLACK
+            }
+        }
+    }
+    paint(body,256,512)
+    for (i in 0..1) {
+        // Start at the first broad shoulder row. Keep narrow cuffs intact.
+        val arm = arms[i]
+        val first = arm.indexOfFirst { it.b-it.a >= span*.09 }
+        if (first in 1..arm.size/3) arm.subList(0,first).clear()
+        paint(arm.ifEmpty { body },i*768,256)
+    }
+    return Bitmap.createBitmap(atlas,1024,512,Bitmap.Config.ARGB_8888)
+}
+
+// Keep the horizontal-sleeve layout for older flat lays. The private atlas
+// holds left sleeve, torso and right sleeve, all running shoulder to hem.
 private fun tailor(image: Bitmap): Bitmap? {
     val w = image.width
     val h = image.height
@@ -67,20 +131,24 @@ private fun tailor(image: Bitmap): Bitmap? {
     for (y in 0 until h) for (x in 0 until w) if (pixels[y*w+x] ushr 24 > 160) {
         top[x] = min(top[x], y); bottom[x] = y; left[y] = min(left[y], x); right[y] = x
     }
-    val rows = left.indices.filter { right[it] - left[it] > w*.2 }
-    val cols = top.indices.filter { bottom[it] - top[it] > h*.09 }
-    if (rows.size < max(10.0, h*.4) || cols.size < w*.65) return null
+    val rows = left.indices.filter { right[it] - left[it] > w*.16 }
+    val cols = top.indices.filter { bottom[it] - top[it] > h*.05 }
+    if (rows.size < max(10.0, h*.25) || cols.size < w*.35) return null
     val hem = rows.subList((rows.size*.81).toInt(), (rows.size*.94).toInt())
     val l = hem.map { left[it] }.sorted()[hem.size/2]
     val r = hem.map { right[it] }.sorted()[hem.size/2]
-    if (r-l < w*.22 || l-cols.first() < w*.08 || cols.last()-r < w*.08) return null
+    val span = cols.last()-cols.first()
+    if (r-l <= span*.22 || l-cols.first() <= span*.08 || cols.last()-r <= span*.08) {
+        if (rows.all { left[it] == cols.first() && right[it] == cols.last() }) return null
+        return hangingPanels(pixels,w,rows,left,right,cols.first(),cols.last())
+    }
     val atlas = IntArray(1024*512)
     for (i in 0..511) for (side in -1..1) {
         val t = i/511.0
         val seam = if (side < 0) l else r
         val cuff = if (side < 0) cols.first() else cols.last()
         var x = (if (side == 0) l+(r-l)*(.045+.91*t) else seam+(cuff-seam)*(.06+.89*t)).roundToInt()
-        if (bottom[x]-top[x] < h*.09) x = cols.minBy { abs(it-x) }
+        if (bottom[x]-top[x] < h*.05) x = cols.minBy { abs(it-x) }
         val n = if (side == 0) 512 else 256
         for (j in 0 until n) {
             val y = top[x] + ((bottom[x]-top[x])*(.025+.95*j/(n-1))).roundToInt()
@@ -139,9 +207,10 @@ private fun StageItem.fit(p: FloatArray, v: Float, height: Float) {
     }
 }
 
-// Sleeves can overlap the torso in X. Determine their connected components
-// before projecting along the slant of the arm in bind space.
-private fun panels(points: Array<FloatArray>, indices: IntArray) {
+// Atelier U runs around each tube, V follows its length. Fold at the two
+// side seams and return signed depth local to each panel, including the arms.
+private fun panels(points: Array<FloatArray>, indices: IntArray, name: String, buf: ByteBuffer, uv: Int): FloatArray {
+    val depth = FloatArray(points.size)
     val parent = IntArray(points.size) { it }
     fun root(index: Int): Int {
         var i = index
@@ -153,18 +222,31 @@ private fun panels(points: Array<FloatArray>, indices: IntArray) {
     }
     for (group in points.indices.groupBy(::root).values) {
         val side = when { group.all { points[it][0] > 0 } -> 1; group.all { points[it][0] < 0 } -> -1; else -> 0 }
-        val slope = side*.4f
-        for (i in group) with(points[i]) { this[3] = this[0]-slope*this[1]; this[4] = slope*this[0]-this[1] }
-        val l = group.minOf { points[it][3] }; val t = group.minOf { points[it][4] }
-        val w = max(1e-7f, group.maxOf { points[it][3] }-l)
-        val h = max(1e-7f, group.maxOf { points[it][4] }-t)
+        val h = group.maxOf { points[it][1] } - group.minOf { points[it][1] }
         val collar = side == 0 && h < .08f
+        val forward = side == 0 && !collar && (name == "Dune" || name == "Cables")
         for (i in group) {
-            val p = points[i]; val x = (p[3]-l)/w; val y = (p[4]-t)/h
-            p[3] = when { side < 0 -> .01f+.23f*x; side > 0 -> .76f+.23f*x; collar -> .4f+.2f*x; else -> .26f+.48f*x }
-            p[4] = .01f+y*(if (collar) .085f else .98f)
+            val p = points[i]
+            if (name == "Garter" || name == "Pocket") {
+                // Cardigan trim is attached to the front, not a pair of sleeves.
+                p[3] = .5f+.49f*atan2(p[0],p[2])/PI.toFloat()
+                p[4] = (.73f-p[1])/.35f
+                depth[i] = 1f
+                continue
+            }
+            val u = buf.getFloat(uv+8*i); val v = buf.getFloat(uv+8*i+4)
+            val arc = when { u < .25f -> 4*u; u < .75f -> 2-4*u; else -> 4*u-4 }
+            val x = arc * when { forward -> 1; side != 0 -> side; else -> -1 }
+            depth[i] = (4*abs(u-.5f)-1)*(if (forward) 1 else -1)
+            p[3] = if (side != 0) .5f+side*.375f+x*.119f else .5f+x*.244f
+            p[4] = when {
+                collar -> .008f+.125f*v
+                forward && name == "Dune" -> .115f+.877f*v
+                else -> .008f+.984f*v
+            }
         }
     }
+    return depth
 }
 
 // Only called for bundled, tightly packed Atelier GLBs. Keep the original
@@ -322,13 +404,14 @@ internal class StageGarment(private val bytes: ByteArray) {
                 }
             }
             if (photos == null || id !in ids) { output.put(prim); continue }
-            if (photos.second) panels(points, triangles)
+            val depth = if (photos.second) panels(points,triangles,names[id],buf,uv)
+                else FloatArray(points.size) { points[it][2]-(lo[2]+hi[2])*.5f }
             points.forEachIndexed { i,p -> buf.putFloat(uv+8*i,p[3]); buf.putFloat(uv+8*i+4,p[4]) }
             // Split index lists at the side seam so no UV interpolates between photos.
             val sides = List(2) { ByteBuffer.allocate(triangles.size*2).order(ByteOrder.LITTLE_ENDIAN) }
             for (i in triangles.indices step 3) {
-                val z = points[triangles[i]][2]+points[triangles[i+1]][2]+points[triangles[i+2]][2]
-                val dst = sides[if (z >= (lo[2]+hi[2])*1.5f) 0 else 1]
+                val z = depth[triangles[i]]+depth[triangles[i+1]]+depth[triangles[i+2]]
+                val dst = sides[if (z >= 0) 0 else 1]
                 for (j in i..i+2) dst.putShort(triangles[j].toShort())
             }
             sides.forEachIndexed { side, data ->

@@ -352,7 +352,7 @@ function garmentCapture({url:u,canEdit}){
  <div class="m10-tips">${media('decorations/m10-capture-whale-original.webp')}<div><span class="m10-tip"><i aria-hidden="true">✓</i><span>三张请拍同一件，背面和标签可稍后补拍</span></span></div></div>
  <div class="m10-sources"><label class="btn primary">${captureIcon('camera')} 拍照<input class="visuallyhidden" type="file" aria-label="拍照" accept="${localPhotoAccept}" capture="environment" data-photo></label>
  <label class="btn">${captureIcon('album')} 从相册选择<input class="visuallyhidden" type="file" aria-label="从相册选择" accept="${localPhotoAccept}" data-photo></label></div>
-   ${scope.mode==='edit'?'':'<div class="m10-auto"><label><input type="checkbox" data-auto-build checked disabled>拍好后自动生成 3D</label><small data-intake-disclosure>正在检查识图设置…</small><b data-auto-status role="status"></b></div>'}
+   ${scope.mode==='edit'?'':'<small class="m10-disclosure" data-intake-disclosure>正在检查识图设置…</small><button type="button" class="btn primary m10-next" data-action="capture-build" hidden></button>'}
   ${control(captureIcon('scan')+(scope.mode==='edit'||p.get('editor')==='1'?' 保存补拍':' 开始核对照片'),'capture-review','garments','primary m10-next')}
  ${scope.mode==='edit'||scope.mode==='draft'&&p.get('editor')==='1'?btn('返回衣物编辑 ›',back,'m10-manual'):control('手动录入 ›','capture-manual','garments','m10-manual')}
  <p class="m10-status" role="status" data-m10-status></p>

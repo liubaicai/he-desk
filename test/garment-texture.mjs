@@ -39,6 +39,24 @@ async function exercise(model){
    return new Promise(resolve=>canvas.toBlob(resolve));
   };
   const coatFront=await coat('#ff0000'),coatBack=await coat('#0000ff');
+  // The studio pose has cuffs beside the hem, a narrow collar, and transparent
+  // wedges between the sleeves and body. Sleeve colours differ from the torso.
+  async function studio(back,joined=false){
+   const image=document.createElement('canvas');image.width=image.height=256;
+   const ctx=image.getContext('2d');
+   ctx.fillStyle=back?'#00ffff':'#ff00ff';
+   for(const sign of [-1,1]){
+    ctx.save();ctx.translate(128,0);ctx.scale(sign,1);
+    ctx.beginPath();ctx.moveTo(42,65);ctx.lineTo(79,82);ctx.lineTo(117,202);
+    ctx.lineTo(joined?56:80,212);ctx.lineTo(50,122);ctx.fill();ctx.restore();
+   }
+   ctx.fillStyle=back?'#0000ff':'#ff0000';
+   ctx.beginPath();ctx.moveTo(96,44);ctx.lineTo(160,44);ctx.lineTo(164,64);
+   ctx.lineTo(184,74);ctx.lineTo(196,214);ctx.lineTo(60,214);
+   ctx.lineTo(72,74);ctx.lineTo(92,64);ctx.fill();
+   return new Promise(resolve=>image.toBlob(resolve));
+  }
+  const studioFront=await studio(false),studioBack=await studio(true),joinedBack=await studio(true,true);
  const bitmaps=[],decode=window.createImageBitmap.bind(window);
  window.createImageBitmap=async(...args)=>{
   const image=await decode(...args);
@@ -50,6 +68,8 @@ async function exercise(model){
   urls.push(url);
   if(options.redirect!=='error'||options.mode!=='same-origin')throw Error('unsafe request');
   if(url.endsWith('missing/back'))return new Response(null,{status:404});
+  if(url.includes('/studio/'))return new Response(url.endsWith('front')?studioFront:studioBack);
+  if(url.includes('/joined/'))return new Response(url.endsWith('front')?studioFront:joinedBack);
   if(url.includes('/coat/'))return new Response(url.endsWith('front')?coatFront:coatBack);
   return new Response(url.endsWith('front')!==url.includes('/swapped/')?front:back);
  };
@@ -60,13 +80,15 @@ async function exercise(model){
   stage.angle(angle);stage.isolate(true);
   const pixels=new Uint8Array(canvas.width*canvas.height*4);
   gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-  const counts={red:0,blue:0,left:0,right:0,area:0};
+  const counts={red:0,blue:0,left:0,right:0,area:0,frontSleeve:0,backSleeve:0};
   for(let i=0;i<pixels.length;i+=4){
    const [r,g,b,a]=pixels.subarray(i,i+4);
    if(a<128)continue;
    counts.area++;
    if(r>150&&g<80&&b<80)counts.red++;
    if(b>150&&r<80&&g<80)counts.blue++;
+   if(r>130&&b>130&&g<80)counts.frontSleeve++;
+   if(g>130&&b>130&&r<80)counts.backSleeve++;
    if(g>150&&r<80&&b<80)counts[(i/4)%canvas.width<canvas.width/2?'left':'right']++;
   }
   return counts;
@@ -93,6 +115,13 @@ async function exercise(model){
   const a=sample(0),b=sample(180);
   if(!a.red||!b.blue||[a,b].some(s=>s.left+s.right>s.area*.015)||errors.length)
    throw Error('exposed base fabric '+template+JSON.stringify({a,b,errors:errors.slice(0,2)}));
+  for(const version of ['studio','joined']){
+   await stage.change([{...model,template,version}]);
+   const front=sample(0),back=sample(180),views=[front,back,sample(90),sample(-90)];
+   if(front.red<front.area*.25||back.blue<back.area*.25||front.frontSleeve<front.area*.07||back.backSleeve<back.area*.07||
+      views.some(s=>s.left+s.right>s.area*.01)||views.slice(2).some(s=>Math.min(s.frontSleeve,s.backSleeve)<s.area*.04))
+    throw Error(`incomplete ${version} wrap on ${template} `+JSON.stringify(views));
+  }
  }
  for(const template of ['dress','long-dress','shorts','knee-socks','ankle-socks']){
   await stage.change([{...model,template,version:'new-style'}]);

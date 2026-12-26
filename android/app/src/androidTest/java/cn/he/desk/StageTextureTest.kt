@@ -1,7 +1,10 @@
 package cn.he.desk
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
@@ -22,14 +25,38 @@ class StageTextureTest {
 
     @After fun cleanup() = files.forEach { it.delete() }
 
-    private fun swatch(color: Int): String {
+    private fun save(image: Bitmap): String {
         val file = File.createTempFile("stage-", ".png", screen.activity.filesDir)
         files.add(file)
-        val image = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
-        image.eraseColor(color)
         file.outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         image.recycle()
         return file.absolutePath
+    }
+
+    private fun swatch(color: Int) = save(Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888).apply { eraseColor(color) })
+
+    private fun studio(back: Boolean): String {
+        val image = Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(image)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        // Front cuffs separated from the hem, back touching the body.
+        paint.color = if (back) Color.CYAN else Color.MAGENTA
+        for (sign in listOf(-1f,1f)) {
+            canvas.save()
+            canvas.translate(128f,0f)
+            canvas.scale(sign,1f)
+            canvas.drawPath(Path().apply {
+                moveTo(42f,65f); lineTo(79f,82f); lineTo(117f,202f)
+                lineTo(if (back) 56f else 80f,212f); lineTo(50f,122f); close()
+            }, paint)
+            canvas.restore()
+        }
+        paint.color = if (back) Color.BLUE else Color.RED
+        canvas.drawPath(Path().apply {
+            moveTo(96f,44f); lineTo(160f,44f); lineTo(164f,64f); lineTo(184f,74f)
+            lineTo(196f,214f); lineTo(60f,214f); lineTo(72f,74f); lineTo(92f,64f); close()
+        }, paint)
+        return save(image)
     }
 
     // A red fallback must never turn either opaque photo red.
@@ -55,8 +82,8 @@ class StageTextureTest {
         return null
     }
 
-    @Test fun filamentShowsBlueFrontAndGreenBackInsteadOfRedFallback() {
-        val clothes = listOf(garment("puffer"))
+    private fun mount(coat: JSONObject): (Int) -> Unit {
+        val clothes = listOf(coat)
         val angle = mutableIntStateOf(0)
         val activity = screen.activity
         screen.runOnIdle {
@@ -64,6 +91,43 @@ class StageTextureTest {
                 setContent { WithStageSession { BabyStage(clothes, angle = angle.intValue, isolated = true) } }
             })
         }
+        return { next -> screen.runOnIdle { angle.intValue = next } }
+    }
+
+    @Test fun filamentWrapsHangingSleevesAroundBothSides() {
+        val turn = mount(JSONObject().put("template","puffer").put("color","#00ff00")
+            .put("texture",true).put("front",studio(false)).put("back",studio(true)))
+        val activity = screen.activity
+        val pixels = IntArray(192*192)
+        for (angle in listOf(0,90,180,-90)) {
+            turn(angle)
+            screen.waitUntil(timeoutMillis = 20_000) {
+                val frame = screen.runOnUiThread {
+                    activity.window.decorView.textureView()?.getBitmap(192,192)
+                } ?: return@waitUntil false
+                frame.getPixels(pixels,0,192,0,0,192,192); frame.recycle()
+                var area = 0; var bare = 0; var magenta = 0; var cyan = 0; var red = 0; var blue = 0
+                for (p in pixels) if (Color.alpha(p) > 180) {
+                    val r = Color.red(p); val g = Color.green(p); val b = Color.blue(p)
+                    area++
+                    if (g > maxOf(r,b)+40) bare++
+                    if (minOf(r,b) > g+40) magenta++
+                    if (minOf(g,b) > r+40) cyan++
+                    if (r > maxOf(g,b)+40) red++
+                    if (b > maxOf(r,g)+40) blue++
+                }
+                area > 300 && bare < area*.01 && when (angle) {
+                    0 -> red > area*.25 && magenta > area*.08
+                    180 -> blue > area*.25 && cyan > area*.08
+                    else -> minOf(magenta,cyan) > area*.05
+                }
+            }
+        }
+    }
+
+    @Test fun filamentShowsBlueFrontAndGreenBackInsteadOfRedFallback() {
+        val turn = mount(garment("puffer"))
+        val activity = screen.activity
         // Sample the actual GPU surface, not the JPEG or a sibling preview image.
         fun expectSide(blue: Boolean) {
             screen.waitUntil(timeoutMillis = 20_000) {
@@ -81,7 +145,7 @@ class StageTextureTest {
             }
         }
         expectSide(blue = true)
-        screen.runOnIdle { angle.intValue = 180 }
+        turn(180)
         expectSide(blue = false)
     }
 }

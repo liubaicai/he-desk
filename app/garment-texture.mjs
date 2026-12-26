@@ -14,20 +14,79 @@ function tailor(image){
   top[x]=Math.min(top[x],y);bottom[x]=y;left[y]=Math.min(left[y],x);right[y]=x;
  }
  const median=a=>a.sort((x,y)=>x-y)[a.length>>1];
- const rows=Array.from(left.keys()).filter(y=>right[y]-left[y]>w*.2);
- const cols=Array.from(top.keys()).filter(x=>bottom[x]-top[x]>h*.09);
- if(rows.length<h*.4||cols.length<w*.65)return null;
+ const rows=Array.from(left.keys()).filter(y=>right[y]-left[y]>w*.16);
+ const cols=Array.from(top.keys()).filter(x=>bottom[x]-top[x]>h*.05);
+ if(rows.length<Math.max(10,h*.25)||cols.length<w*.35)return null;
  const hem=rows.slice(Math.floor(rows.length*.81),Math.floor(rows.length*.94));
  const l=median(hem.map(y=>left[y])),r=median(hem.map(y=>right[y]));
  const start=cols[0],end=cols.at(-1);
- if(r-l<w*.22||l-start<w*.08||end-r<w*.08)return null;
+ const span=end-start,mid=Math.round((start+end)/2);
+ const horizontal=r-l>span*.22&&l-start>span*.08&&end-r>span*.08;
+ if(!horizontal&&rows.every(y=>left[y]===start&&right[y]===end))return null;
  const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=512;
  const out=atlas.getContext('2d');
+ if(!horizontal){
+  // Cuffs can touch the hem. Follow the central run and the two outer runs
+  // separately. Where the arm meets the body, continue the lower side seam.
+  const solid=(x,y)=>pixels[4*(y*w+x)+3]>160;
+  const body=[],seams=[];
+  for(const y of rows){
+   if(!solid(mid,y))continue;
+   let a=mid,b=mid;
+   while(a>0&&solid(a-1,y))a--;
+   while(b<w-1&&solid(b+1,y))b++;
+   if(mid-a<span*.07||b-mid<span*.07)continue;
+   body.push({y,a,b});
+   if(y>rows[0]+rows.length*.5){
+    if(a-left[y]>span*.05)seams.push(mid-a);
+    if(right[y]-b>span*.05)seams.push(b-mid);
+   }
+  }
+  if(body.length<rows.length*.55||!body.some(({a,b})=>Math.min(mid-a,b-mid)>span*.14))return null;
+  const half=Math.min(span*.39,Math.max(span*.19,seams.length?median(seams):span*.30));
+  const arms=[[],[]];
+  for(const row of body){
+   const {y}=row;
+   for(const dir of [-1,1]){
+    const outer=dir<0?left[y]:right[y],edge=dir<0?row.a:row.b;
+    if((outer-mid)*dir<=half+span*.035)continue;
+    let inner=outer;
+    while((inner-edge)*dir>0&&solid(inner-dir,y))inner-=dir;
+    if(inner===edge){
+     inner=Math.round(mid+dir*half);
+     if(dir<0)row.a=inner;else row.b=inner;
+    }
+    if(Math.abs(inner-outer)<span*.02)continue;
+    arms[dir<0?0:1].push({y,a:Math.min(inner,outer),b:Math.max(inner,outer)});
+   }
+  }
+  // Keep the centre line vertical even if the two sides are asymmetric.
+  const data=out.createImageData(1024,512),src=new Uint32Array(pixels.buffer),dst=new Uint32Array(data.data.buffer);
+  function paint(lines,offset,width){
+   for(let y=0;y<512;y++){
+    const row=lines[Math.round((lines.length-1)*(.01+.98*y/511))];
+    for(let x=0;x<width;x++){
+     const t=.02+.96*x/(width-1);
+     const u=lines!==body?row.a+t*(row.b-row.a):mid+(2*t-1)*(t<.5?mid-row.a:row.b-mid);
+     dst[y*1024+offset+x]=src[row.y*w+Math.round(u)]|0xff000000;
+    }
+   }
+  }
+  paint(body,256,512);
+  for(const [i,arm] of arms.entries()){
+   // Start at the first broad shoulder row. Keep narrow cuffs intact.
+   const first=arm.findIndex(({a,b})=>b-a>=span*.09);
+   if(first>0&&first<=arm.length/3)arm.splice(0,first);
+   paint(arm.length?arm:body,i*768,256);
+  }
+  out.putImageData(data,0,0);
+  return atlas;
+ }
  // Follow the garment mask along each column. This removes empty space
  // above sloping shoulders and below sleeves without painting over prints.
  function strip(x){
   x=Math.round(x);
-  if(bottom[x]-top[x]<h*.09)x=cols.reduce((best,i)=>Math.abs(i-x)<Math.abs(best-x)?i:best);
+   if(bottom[x]-top[x]<h*.05)x=cols.reduce((best,i)=>Math.abs(i-x)<Math.abs(best-x)?i:best);
   const inset=Math.max(1,Math.round((bottom[x]-top[x])*.025));
   return [x,top[x]+inset,1,Math.max(1,bottom[x]-top[x]+1-2*inset)];
  }
@@ -46,7 +105,7 @@ function tailor(image){
 
 // The rig stores the sleeves and torso in the same indexed primitive.
 // Split by connected triangles, not by X, since the shoulders overlap.
-function panelUV(geometry){
+function panelUV(geometry,name){
  if(geometry.hasAttribute('panelUv'))return;
  const pos=geometry.attributes.position,index=geometry.index.array;
  const parent=Int32Array.from({length:pos.count},(_,i)=>i);
@@ -54,7 +113,7 @@ function panelUV(geometry){
  for(let i=0;i<index.length;i+=3){
   const first=root(index[i]);parent[root(index[i+1])]=first;parent[root(index[i+2])]=first;
  }
- const groups=new Map(),uv=new T.BufferAttribute(new Float32Array(pos.count*2),2);
+ const groups=new Map(),uv=new T.BufferAttribute(new Float32Array(pos.count*3),3);
  for(let i=0;i<pos.count;i++){
   const k=root(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
  }
@@ -62,14 +121,20 @@ function panelUV(geometry){
   const xs=group.map(i=>pos.getX(i)),ys=group.map(i=>pos.getY(i));
   const side=Math.min(...xs)>0?1:Math.max(...xs)<0?-1:0;
   const collar=!side&&Math.max(...ys)-Math.min(...ys)<.08;
-  // Project along and across the angled upper arm in bind space.
-  const u=xs.map((x,i)=>side?x-.4*side*ys[i]:x);
-  const v=ys.map((y,i)=>side?.4*side*xs[i]-y:-y);
-  const x0=Math.min(...u),y0=Math.min(...v),width=Math.max(...u)-x0,height=Math.max(...v)-y0;
-  group.forEach((id,i)=>{
-   const x=(u[i]-x0)/(width||1),y=(v[i]-y0)/(height||1);
-   uv.setXY(id,side?(side<0?.01:.76)+.23*x:collar?.40+.20*x:.26+.48*x,collar?.01+.085*y:.01+.98*y);
-  });
+  // Atelier's U runs around each tube, V follows its length. Fold at the
+  // two side seams; use the local half-turn to pick the photo even on a bent arm.
+  const forward=!side&&!collar&&(name==='Dune'||name==='Cables');
+  for(const id of group){
+   if(name==='Garter'||name==='Pocket'){
+    uv.setXYZ(id,.5+.49*Math.atan2(pos.getX(id),pos.getZ(id))/Math.PI,(.73-pos.getY(id))/.35,1);
+    continue;
+   }
+   const u=geometry.attributes.uv.getX(id),v=geometry.attributes.uv.getY(id);
+   const arc=u<.25?4*u:u<.75?2-4*u:4*u-4;
+   const x=arc*(forward?1:side||-1),z=(4*Math.abs(u-.5)-1)*(forward?1:-1);
+   const y=collar?.008+.125*v:forward&&name==='Dune'?.115+.877*v:.008+.984*v;
+   uv.setXYZ(id,side?.5+side*.375+x*.119:.5+x*.244,y,z);
+  }
  }
  geometry.setAttribute('panelUv',uv);
 }
@@ -147,7 +212,7 @@ function project(original,color,bounds,slot,fit,front,back){
    photoFit:{value:new T.Vector2(fit.width-1,fit.length-1)},
    photoFront:{value:front},photoBack:{value:back}
   });
-   shader.vertexShader=`${panels?'attribute vec2 panelUv; varying vec2 panelCoord;':''}
+   shader.vertexShader=`${panels?'attribute vec3 panelUv; varying vec3 panelCoord;':''}
    uniform vec3 photoOrigin,photoSize;
    uniform vec2 photoFit;
    varying vec3 photoCoord;
@@ -159,15 +224,15 @@ function project(original,color,bounds,slot,fit,front,back){
   // +Z faces the viewer. Reverse X for a photograph taken from behind.
   // Transparent cutout pixels reveal the chosen fabric colour, never skin.
    if(fabric)shader.fragmentShader=`uniform sampler2D photoFront,photoBack;
-    ${panels?'varying vec2 panelCoord;':''}
+    ${panels?'varying vec3 panelCoord;':''}
    varying vec3 photoCoord;
    `+shader.fragmentShader.replace('#include <map_fragment>',`
-    vec4 frontSample = texture2D(photoFront,${front.userData.panels?'panelCoord':'photoCoord.xy'});
-    vec2 backCoord = ${back.userData.panels?'panelCoord':'photoCoord.xy'};
+    vec4 frontSample = texture2D(photoFront,${front.userData.panels?'panelCoord.xy':'photoCoord.xy'});
+    vec2 backCoord = ${back.userData.panels?'panelCoord.xy':'photoCoord.xy'};
     vec4 backSample = texture2D(photoBack,vec2(1.0-backCoord.x,backCoord.y));
     vec3 frontColor = mix(diffuseColor.rgb,frontSample.rgb,frontSample.a);
     vec3 backColor = mix(diffuseColor.rgb,backSample.rgb,backSample.a);
-    diffuseColor.rgb = mix(backColor,frontColor,smoothstep(-0.07,0.07,photoCoord.z));`);
+    diffuseColor.rgb = mix(backColor,frontColor,smoothstep(-0.07,0.07,${panels?'panelCoord.z':'photoCoord.z'}));`);
  };
  return mat;
 }
@@ -189,7 +254,7 @@ export async function preparePhoto(model,parts,spec,signal){
   const bounds=fabricBounds(parts,spec);
   const materials=parts.map(({material,geometry})=>{
    const clone=m=>{
-    if(bounds.names.has(m.name)&&(front.userData.panels||back.userData.panels))panelUV(geometry);
+    if(bounds.names.has(m.name)&&(front.userData.panels||back.userData.panels))panelUV(geometry,m.name);
     const next=project(m,model.color,bounds,spec.slot,fit,front,back);
     if(model.template==='puffer'&&m.name==='Ecru'&&front.userData.panels)next.visible=false;
     resources.push(next);return next;

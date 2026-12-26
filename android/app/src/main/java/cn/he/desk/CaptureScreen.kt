@@ -9,11 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -130,16 +126,11 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
     var history by rememberSaveable { mutableStateOf(listOf(start)) }
     val screen = history.last()
     var importing by remember { mutableStateOf(false) }
-    var autoBook by rememberSaveable { mutableStateOf(false) }
-    var autoPhoto by remember { mutableStateOf("") }
-    var countdown by remember { mutableIntStateOf(0) }
     fun show(page: String) {
-        autoPhoto = ""
         history = if (page in history) history.take(history.indexOf(page) + 1) else history + page
     }
     val phone = ui.store.addresses().isEmpty()
     var config by remember(phone) { mutableStateOf(if (phone) null else ui.store.rows(captureOptions).firstOrNull()) }
-    var online by remember { mutableStateOf(false) }
     var review by remember(phone) { mutableStateOf<JSONObject?>(null) }
     var loadingReview by remember(phone, jobId) { mutableStateOf(!fresh && !inventory && (phone || !book && jobId.isNotBlank())) }
     val preview = review?.let { job -> job.optJSONObject("model")?.takeIf {
@@ -180,7 +171,7 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                 if (phone) PhoneAiSettings(ui.context).status()
                 else JSONObject(ui.store.request("/api/garment-ai/status")).put("id", "status").also { ui.store.save(captureOptions, it) }
             }
-        }.onSuccess { config = it; online = true }
+        }.onSuccess { config = it }
             .onFailure { if (phone) ui.message(captureFailure(it)) }
     }
     LaunchedEffect(id, phone, jobId) {
@@ -216,7 +207,6 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
         })
     fun save(mode: String) {
         if (importing) return
-        autoPhoto = ""
         runCatching {
             require(phone == ui.store.addresses().isEmpty()) { "连接设置已变化，请重新核对" }
             val latest = ui.store.rows(source).firstOrNull { it.optString("id") == id }
@@ -275,7 +265,6 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
         }.onFailure { ui.message(captureFailure(it)) }
     }
     BackHandler {
-        autoPhoto = ""
         when {
             importing -> ui.message("正在导入照片")
             history.size > 1 -> history = history.dropLast(1)
@@ -318,20 +307,6 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
         book -> "小屋尚未开启图书识图。"
         else -> plan.disclosure
     }
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    // Family tasks pin the cached revision. captureJob checks it again before submission.
-    val revision = config?.lib("revision").orEmpty()
-    val canAuto = if (book) autoBook && redrawBook && slot != "isbn" && online
-        else plan.redraw && build && revision.isNotBlank()
-    val autoReady = lifecycle == Lifecycle.State.RESUMED && canAuto && autoPhoto == text && screen == "photos" && !inventory && !importing && !leave
-    LaunchedEffect(autoReady, autoPhoto, slot, buildMode, revision) {
-        countdown = 0
-        if (autoReady) {
-            for (n in 8 downTo 1) { countdown = n; delay(1000) }
-            countdown = 0
-            if (autoPhoto == text) save(buildMode)
-        }
-    }
     if (!inventory && !importing) WebAction("存草稿") { save("save") }
     key(screen) {
         when (screen) {
@@ -368,21 +343,11 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                 CaptureNote(if (book) "确认后才会加入书架。" else "确认后才会加入衣柜。", Modifier.fillMaxWidth(), center = true)
             }
             else -> CapturePage(title) {
-                CapturePhotos(ui, book, row, slot, { autoPhoto = ""; slot = it }, { show("review") }, { importing = it },
-                    countdown = countdown, cancelAuto = { autoPhoto = "" }) { key, value, imported ->
-                    change(key, value)
-                    // Only a successful new camera or gallery import may start a job.
-                    autoPhoto = if (imported && !inventory && key != "isbn" && (!book || autoBook)) text else ""
-                }
+                CapturePhotos(ui, book, row, slot, { slot = it }, { show("review") }, { importing = it }, ::change)
                 if (book) {
                     if (slot == "isbn") CaptureCard { CaptureISBN(row, ::change); CaptureNote("扫码在本机完成，条码照片不会保存。") }
                     if (slot != "isbn") CaptureCard {
-                        if (recognize && config?.optBoolean("image") == true) CaptureToggle("拍好后自动识别书目并重绘封面", autoBook, online && !importing) {
-                            autoBook = it
-                            autoPhoto = if (it && hasFront) text else ""
-                        }
                         CaptureNote(disclosure)
-                        if (countdown > 0) CaptureNote("$countdown 秒后自动提交，取消勾选可停止。", color = capBlue)
                         if (hasPhotos && recognize && !phone) CaptureToggle("同时用 ISBN 查询 Open Library", lookup) { lookup = it }
                         if (hasPhotos && recognize) CaptureButton(if (redrawBook) "识别书目并重绘封面" else "仅识别书目信息", Modifier.fillMaxWidth(), true, enabled = !importing) {
                             save(buildMode)

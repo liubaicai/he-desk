@@ -133,10 +133,8 @@ class PhoneCaptureTest {
             val fields = JSONObject().put("name", "月亮小船").put("author", "小鲸").put("notes", "never-send").put("toc", "private-toc")
             val received = respond(server, fields, null, bookPhoto(true))
             screen.runOnIdle { screen.activity.desk.apply { refresh(); openCapture(this, "books", row.libId) } }
-            if (original) {
-                click("拍好后自动识别书目并重绘封面")
-                screen.waitUntil(13000) { store.rows(phoneJobs).isNotEmpty() }
-            } else click("识别书目并重绘封面")
+            screen.onNodeWithText("拍好后自动识别书目并重绘封面").assertDoesNotExist()
+            click("识别书目并重绘封面")
             screen.waitForIdle()
             check(store.rows(phoneJobs).isNotEmpty()) { screen.onRoot().printToString(maxDepth = 6) }
             screen.waitUntil(12000) { received.isDone || store.rows(phoneJobs).single().lib("status") == "failed" }
@@ -210,7 +208,7 @@ class PhoneCaptureTest {
     }
 
     // Feed the real camera/gallery result handlers a synthetic photo without launching another app.
-    private fun importShirt(camera: Boolean) {
+    private fun importPhoto(camera: Boolean, book: Boolean = false) {
         val runner = InstrumentationRegistry.getInstrumentation()
         val monitor = object : Instrumentation.ActivityMonitor() {
             override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
@@ -224,32 +222,58 @@ class PhoneCaptureTest {
                     val file = File.createTempFile("album-", ".jpg", File(context.filesDir, "photos").apply { mkdirs() })
                     FileProvider.getUriForFile(context, "${context.packageName}.files", file).also { reply.data = it }
                 }
-                checkNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(shirt(Color.BLUE)) }
+                checkNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(if (book) bookPhoto(false) else shirt(Color.BLUE)) }
                 return Instrumentation.ActivityResult(Activity.RESULT_OK, reply)
             }
         }
         runner.addMonitor(monitor)
-        try { click(if (camera) "拍照" else "从相册选择") } finally { runner.removeMonitor(monitor) }
+        try { click(if (camera) "拍照" else if (book) "从相册选" else "从相册选择") } finally { runner.removeMonitor(monitor) }
         screen.waitUntil(5000) { screen.onAllNodesWithText("放大查看").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun newGarmentAutoSubmitsOnceWithCancelAndUndo() {
+    private fun assertWaitingForSubmit(button: String) {
+        screen.waitUntil(5000) { screen.onAllNodesWithText(button).fetchSemanticsNodes().isNotEmpty() }
+        screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
+        screen.onNodeWithText("拍好后自动", substring = true).assertDoesNotExist()
+        screen.mainClock.advanceTimeBy(9000)
+        screen.onNodeWithText(button).assertIsEnabled()
+        check(store.rows("drafts").isEmpty() && store.rows(phoneJobs).isEmpty() && store.rows(captureQueue).isEmpty())
+    }
+
+    @Test fun newBookCoverWaitsForManualSubmit() {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+            ai.save(JSONObject().put("vision", service(server.localPort)).put("image", service(server.localPort)))
+            screen.runOnIdle { screen.activity.desk.go("capture/books") }
+            importPhoto(camera = false, book = true)
+            assertWaitingForSubmit("识别书目并重绘封面")
+            val received = respond(server, JSONObject().put("name", "月亮小船"), null, bookPhoto(true))
+            click("识别书目并重绘封面")
+            screen.waitUntil(12000) { store.rows(phoneJobs).singleOrNull()?.lib("status") in listOf("needs_review", "failed") }
+            val job = store.rows(phoneJobs).single()
+            check(job.lib("coverStatus") == "redrawn" && job.lib("status") == "needs_review") { job.lib("step") }
+            check(received.get(5, TimeUnit.SECONDS).size == 2)
+        }
+    }
+
+    @Test fun newGarmentCameraUndoAndGalleryWaitForManualSubmit() {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             ai.save(JSONObject().put("vision", service(server.localPort)).put("image", service(server.localPort)))
             screen.runOnIdle { screen.activity.desk.go("capture/garments") }
             screen.onNodeWithText("拍好后自动识别、重绘并生成 3D").assertDoesNotExist()
             screen.onNodeWithText("先识图，再按原色", substring = true).assertDoesNotExist()
-            importShirt(camera = true)
-            click("取消")
-            screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
+            importPhoto(camera = true)
+            assertWaitingForSubmit("识别重绘并生成 3D")
             click("移除正面")
             click("撤回移除")
-            screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
-            check(store.rows(phoneJobs).isEmpty())
+            assertWaitingForSubmit("识别重绘并生成 3D")
             click("移除正面")
+            importPhoto(camera = false)
+            assertWaitingForSubmit("识别重绘并生成 3D")
+            screen.onNodeWithText("仅识别衣物资料").assertIsEnabled()
+            screen.onNodeWithText("仅核对照片").assertIsEnabled()
             val fields = JSONObject().put("name", "蓝色短袖").put("category", "上装").put("template", "short-sleeve")
             val received = respond(server, fields, Color.rgb(9, 12, 246))
-            importShirt(camera = false)
+            click("识别重绘并生成 3D")
             screen.waitUntil(16000) { store.rows(phoneJobs).singleOrNull()?.lib("status") in listOf("needs_review", "failed") }
             val job = store.rows(phoneJobs).single()
             check(job.lib("status") == "needs_review") { job.lib("step") }
@@ -258,13 +282,15 @@ class PhoneCaptureTest {
         }
     }
 
-    @Test fun cachedFamilySettingsQueueNewPhotoWithOriginalRevision() {
+    @Test fun cachedFamilySettingsQueueOnlyOnClickWithOriginalRevision() {
         check(prefs.edit().putString("lan", "http://127.0.0.1:1").commit())
         store.save(captureOptions, JSONObject().put("id", "status").put("revision", "saved")
             .put("vision", true).put("image", true).put("intake", true))
         screen.runOnIdle { screen.activity.desk.go("capture/garments") }
-        importShirt(camera = true)
+        importPhoto(camera = true)
         screen.onNodeWithText("使用上次设置", substring = true).assertDoesNotExist()
+        assertWaitingForSubmit("识别重绘并生成 3D")
+        click("识别重绘并生成 3D")
         screen.waitUntil(13000) { store.rows(captureQueue).isNotEmpty() }
         val task = store.rows(captureQueue).single()
         check(task.lib("revision") == "saved" && task.lib("mode") == "both")
@@ -277,7 +303,7 @@ class PhoneCaptureTest {
         store.admitPhoneEntry("garments", item, draft, null)
         ai.save(JSONObject().put("vision", service(1)).put("image", service(1)))
         screen.runOnIdle { screen.activity.desk.apply { refresh(); openCapture(this, "garments", item.libId, inventory = true, slot = "back") } }
-        importShirt(camera = true)
+        importPhoto(camera = true)
         screen.onNodeWithText("保存补拍").assertIsEnabled()
         screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
         click("保存补拍")

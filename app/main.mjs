@@ -267,22 +267,14 @@ function intakeWarning(flags){
   (flags.image?'生图会按衣物抠图、版型和实拍主色重绘，结果用于 3D 试穿和衣柜透明图。':'未开启生图，仅生成基础贴图。')+'外部服务可能收费，请避开个人信息。';
 }
 const garmentAction=flags=>flags.vision&&flags.image?'识别重绘并生成 3D':flags.vision?'识别并生成基础贴图':'在小屋生成基础贴图';
-function pauseBuild(c){
- clearTimeout(c.autoTimer);
- const status=app.querySelector('[data-auto-status]');if(status)status.textContent='';
-}
-function scheduleBuild(c){
- pauseBuild(c);
- const check=app.querySelector('[data-auto-build]'),status=app.querySelector('[data-auto-status]');
- if(!check?.checked||check.disabled||!c.pending.photo&&!c.source.photo||!Object.keys(c.pending).length||Object.keys(c.uploads).length)return;
- let left=4;
- function tick(){
-  if(camera!==c||!check.isConnected||!check.checked||c.busy||document.hidden){pauseBuild(c);return;}
-  if(!left){app.querySelector('.m10-next')?.click();return;}
-  status.textContent=`${left--} 秒后开始，可选背面或标签继续拍摄`;
-  c.autoTimer=setTimeout(tick,1000);
- }
- tick();
+function updateGarmentPhotoJob(c){
+ const button=app.querySelector('[data-action=capture-build]');
+ if(!button||!c.garmentAI)return;
+ const front=c.pending.photo||c.source.photo?.startsWith('/api/media/');
+ const recognize=c.garmentAI.intake&&garmentSlots.some(([slot])=>c.pending[slot]||c.source[slot]?.startsWith('/api/media/'));
+ button.hidden=!front&&!recognize;
+ button.textContent=front?garmentAction(c.garmentAI):'仅识别衣物资料';
+ app.querySelector('[data-action=capture-review]').classList.toggle('primary',button.hidden);
 }
 function bindIntake(main,page,settings){
  const panel=main.querySelector('[data-intake-panel]'),editor=page.editor;
@@ -392,17 +384,10 @@ async function showAIStatus(main){
   const flags=await info('garment-ai/status',undefined,deadlineSignal(6000));
   if(caption)caption.dataset.revision=flags.revision;
   const intro=main.querySelector('[data-intake-disclosure]');
-  if(intro){
-    const check=main.querySelector('[data-auto-build]'),button=main.querySelector('[data-action=capture-review]');
-    const fallback=button.textContent;
-    check.disabled=false;button.dataset.revision=flags.revision;button.dataset.recognize=String(flags.intake);
-    check.onchange=()=>{
-     intro.textContent=check.checked?intakeWarning(flags):'本次仅保存拍摄照片，手动填写资料。';
-      button.textContent=check.checked?garmentAction(flags):fallback;
-     if(main.isConnected)scheduleBuild(camera);
-    };
-    check.onchange();
-    main.addEventListener('click',e=>{if(e.target.closest('button,a,.m10-sources label'))pauseBuild(camera);},true);
+  if(intro&&main.isConnected){
+   intro.textContent=intakeWarning(flags);
+   camera.garmentAI=flags;
+   updateGarmentPhotoJob(camera);
   }
    const names=[flags.vision&&'识图',flags.vision&&flags.image&&'还原重绘'].filter(Boolean).join('、');
   if(caption)caption.textContent=caption.closest('form').elements.configure.disabled?'补齐正背面原图后可生成贴图，缺图也可以直接保存。':intakeWarning({...flags,intake:false})+'预览确认后启用。';
@@ -464,7 +449,7 @@ function renderPage(scroll=false,m46Selection){
   Array.isArray(mediaRows)&&mediaLastSync?{rows:mediaRows,stamp:mediaLastSync,session:context.taskSession}:null;
  clearTaskPress(context);
  familyLoad?.abort();mediaLoad?.abort();weatherForecastLoad?.abort();homeJobsLoad?.abort();childProfilePageLoad?.abort();clearInterval(codeTimer);clearInterval(mediaTimer);
- clearTimeout(camera.autoTimer);disposePreview?.();disposePreview=null;
+ disposePreview?.();disposePreview=null;
  for(const p of Object.values(camera.pending))URL.revokeObjectURL(p.url);
  camera={pending:{},source:{},picks:{},issues:{},uploads:{},slot:"photo",busy:false};
  let target=match(new URL(location.href)),redirect=flowDestination(target,routes);
@@ -1516,6 +1501,7 @@ function showPhoto(){
    b.classList.toggle('filled',saved);b.classList.toggle('pending',pending);
    b.querySelector('.m10-check').textContent=saved?'照片已保存':'照片未保存';
   }
+  updateGarmentPhotoJob(c);
  }else if(c.kind==='books'){
   frame.innerHTML=bookCaptureFrame(key,src,status,!!c.issues[key],frame.dataset.bookDemo==='true',
    canRevertCapturePhoto(c,key)?(c.source[key]?'撤回后仍显示已保存的照片。':'不会保存这次选中的照片。'):'');
@@ -1603,7 +1589,7 @@ async function watchBookIntake(form,page){
 }
 function captureBusy(c){
  const blocked=c.busy;
- for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m10-main [data-action=m10-revert-photo], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-main [data-action=m21-read-cover-text], .m21-main [data-action=m21-clear-cover-text], .m21-main [data-action=m21-revert-photo], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-review], [data-action=capture-manual], [data-action=capture-book-photo-check]')){
+  for(const el of document.querySelectorAll('.m10-main [data-photo], .m10-main [data-action=capture-slot], .m10-main [data-action=m10-revert-photo], .m21-main [data-photo], .m21-main [data-action=capture-slot], .m21-main [data-action=m21-read-cover-text], .m21-main [data-action=m21-clear-cover-text], .m21-main [data-action=m21-revert-photo], .m21-isbn button[type=submit], [data-capture-save], [data-action=capture-save], [data-action=capture-build], [data-action=capture-review], [data-action=capture-manual], [data-action=capture-book-photo-check]')){
   if('disabled' in el)el.disabled=blocked;
  }
  const line=document.querySelector('[data-m10-status]');
@@ -1659,7 +1645,6 @@ document.addEventListener('change',async e=>{
  }finally{
   if(c.uploads[key]===pick)delete c.uploads[key];
   if(view===context&&c.picks[key]===pick)showPhoto();
-  if(view===context&&c.kind==='garments'&&c.picks[key]===pick&&c.slot===key&&!c.issues[key])scheduleBuild(c);
  }
 });
 function observationDraft(form){
@@ -4083,6 +4068,9 @@ async function click(e){
   case 'capture-slot':
    if(v==='isbn'){openISBN();break;}
    if(!camera.busy&&captureSlots(camera.kind).some(([k])=>k===v)){camera.slot=v;showPhoto();}break;
+  case 'capture-build':
+   if(!b.hidden&&camera.garmentAI)await draft('garments',{},'check',camera.garmentAI);
+   break;
   case 'capture-review':case 'capture-manual':
    if(v==='books'&&a==='capture-review'&&camera.bookAI&&bookPhotoCheckAvailable(camera)&&app.querySelector('[data-book-ai]:checked')){
     const p=context.url.searchParams,fromCheck=camera.target?.mode==='new'&&p.get('from')==='check';
@@ -4645,9 +4633,8 @@ document.addEventListener('input',e=>{
   status.textContent='新邮箱地址已改，请重新获取验证码。';
  }
 });
-async function draft(kind,extra={},step='review'){
+async function draft(kind,extra={},step='review',garmentAI=null){
  const c=camera,current=context;
- const auto=kind==='garments'&&step==='check'&&app.querySelector('[data-auto-build]:checked:enabled')&&app.querySelector('.m10-next')?.dataset;
  if(c.kind!==kind||c.busy||!c.target||userFlow.session.account?.role==='viewer')return;
  if(c.target.mode==='missing')return;
  if(Object.keys(c.uploads).length){pop('照片还在处理，请等一下再保存');return;}
@@ -4744,7 +4731,7 @@ async function draft(kind,extra={},step='review'){
    if(!active())return;
    c.target={mode:'draft',row:d};
    const path=(kind==='books'?'/books/drafts/':'/wardrobe/drafts/')+encodeURIComponent(d.id)+'/';
-   const build=!!auto&&d.photo?.startsWith?.('/api/media/')===true;
+   const build=!!garmentAI&&d.photo?.startsWith?.('/api/media/')===true;
    if(kind==='garments'&&mode==='draft'&&origin.get('editor')==='1'){
     updateEditorPhotoRevision(mode,row,d);
     if(!build){go(garmentEditorURL(false,d.id,origin),{replace:true});if(snapshot.length)pop('照片已更新');return;}
@@ -4761,7 +4748,7 @@ async function draft(kind,extra={},step='review'){
     const to=kind==='books'?bookDraftContinuationLink(path+'matches',origin,d):wardrobeOriginURL(path+'review',origin);
     if(!captureSlots(kind).some(([key])=>String(d[key]||'').startsWith('/api/media/'))){go(to);pop('没有可核对的原图，请手动填写');return;}
     try{
-      const recognition=auto&&(build||auto.recognize==='true')?{recognize:auto.recognize==='true',build,revision:auto.revision,draftRev:baseRev(d)}:{};
+      const recognition=garmentAI&&(build||garmentAI.intake)?{recognize:garmentAI.intake,build,revision:garmentAI.revision,draftRev:baseRev(d)}:{};
       const j=await info('jobs',{type:'photo-check',kind:'drafts',target:d.id,...recognition},deadlineSignal(12000));
      if(current===context){
       if(j.build||j.recognize){
