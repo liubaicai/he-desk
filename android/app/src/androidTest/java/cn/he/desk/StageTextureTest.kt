@@ -69,7 +69,9 @@ class StageTextureTest {
         val aligned = calibratedBack(front,back)
         check(Color.red(aligned.getPixel(0,0)) == 175 && Color.red(back.getPixel(0,0)) == 155)
         back.setPixel(1023-262,2,Color.BLUE)
+        front.setPixel(6,3,Color.argb(100,175,175,175))
         softenFabricSeams(front,back)
+        check(Color.alpha(front.getPixel(6,3)) == 100 && Color.red(back.getPixel(1017,3)) == 155)
         for (x in listOf(6,249,262,761,774,1017)) {
             check(Color.red(front.getPixel(x,0)) == 165 && Color.red(back.getPixel(1023-x,0)) == 165)
         }
@@ -107,6 +109,45 @@ class StageTextureTest {
             })
         }
         return { next -> screen.runOnIdle { angle.intValue = next } }
+    }
+
+    @Test fun innerSleeveShadowsStayInsideAndLightingIsEvenThroughATurn() {
+        // A neutral coat with a dark fold along each armpit, never on the outer arm.
+        val shirt = save(Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888).apply {
+            val c = Canvas(this)
+            val p = Paint().apply { color = Color.rgb(162,162,162) }
+            c.drawRect(130f,40f,382f,480f,p)
+            c.drawRect(32f,90f,480f,150f,p)
+            c.drawRect(32f,90f,112f,460f,p)
+            c.drawRect(400f,90f,480f,460f,p)
+            p.color = Color.rgb(38,38,38)
+            c.drawRect(96f,170f,112f,410f,p)
+            c.drawRect(400f,170f,416f,410f,p)
+        })
+        val turn = mount(JSONObject().put("template","puffer").put("texture",true)
+            .put("front",shirt).put("back",shirt))
+        val activity = screen.activity
+        val levels = mutableListOf<Int>()
+        var previous = IntArray(256*512)
+        var worstStripe = 0.0
+        for (angle in 0 until 360 step 15) {
+            turn(angle)
+            val pixels = IntArray(previous.size)
+            screen.waitUntil(timeoutMillis = 15_000) {
+                val frame = screen.runOnUiThread { activity.window.decorView.textureView()?.getBitmap(256,512) }
+                    ?: return@waitUntil false
+                frame.getPixels(pixels,0,256,0,0,256,512); frame.recycle()
+                // Wait for a changed silhouette on the renderer thread, not just a recomposition.
+                pixels.indices.count { (pixels[it] xor previous[it]) < 0 } > 45 &&
+                    pixels.count { Color.alpha(it) > 220 } > 600
+            }
+            previous = pixels
+            val values = pixels.filter { Color.alpha(it) > 220 }.map { Color.green(it) }.sorted()
+            levels.add(values[values.size/2])
+            if (angle%180 == 90) worstStripe = maxOf(worstStripe,values.count { it < 80 }.toDouble()/values.size)
+        }
+        check(worstStripe < .02) { "Dark inner edge visible on outer arm: $worstStripe" }
+        check(levels.max()-levels.min() <= 12) { "Rotation changed grey coat brightness: $levels" }
     }
 
     @Test fun filamentWrapsHangingSleevesAroundBothSides() {

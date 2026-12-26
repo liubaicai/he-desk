@@ -80,6 +80,7 @@ internal fun softenFabricSeams(front: Bitmap, back: Bitmap) {
             val x = i%width
             val j = i-x+width-1-x
             val p = a[i]; val q = b[j]
+            if (Color.alpha(p) != 255 || Color.alpha(q) != 255) continue
             val r = Color.red(q)-Color.red(p); val g = Color.green(q)-Color.green(p); val blue = Color.blue(q)-Color.blue(p)
             // Keep local prints and strongly contrasting material boundaries.
             if (maxOf(abs(r),abs(g),abs(blue)) > 48 || maxOf(r,g,blue)-minOf(r,g,blue) > 24) continue
@@ -278,7 +279,9 @@ private fun panels(points: Array<FloatArray>, indices: IntArray, name: String, b
             }
             val u = buf.getFloat(uv+8*i); val v = buf.getFloat(uv+8*i+4)
             val arc = when { u < .25f -> 4*u; u < .75f -> 2-4*u; else -> 4*u-4 }
-            val x = arc * when { forward -> 1; side != 0 -> side; else -> -1 }
+            // Both sleeves have their outer edge at U=.75 (arc=-1).
+            // The underarm fold at U=.25 must stay next to the torso.
+            val x = arc * when { side != 0 -> -side; forward -> 1; else -> -1 }
             depth[i] = (4*abs(u-.5f)-1)*(if (forward) 1 else -1)
             p[3] = if (side != 0) .5f+side*.375f+x*.119f else .5f+x*.244f
             p[4] = when {

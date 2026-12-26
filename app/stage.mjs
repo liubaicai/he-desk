@@ -123,11 +123,10 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   scene=new T.Scene();
   const manager=createWardrobe(base.scene,m),baseMeshes=[];
   base.scene.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)baseMeshes.push(o);});
-  // The portrait and knit textures carry some baked lighting.
-  scene.add(base.scene,new T.HemisphereLight(0xfffaf4,0xe6d5cc,1.48));
-  const key=new T.DirectionalLight(0xfff6ef,1.08);key.position.set(-2,3,4);scene.add(key);
-  const fill=new T.DirectionalLight(0xe6f1ff,.46);fill.position.set(3,1,2);scene.add(fill);
-  const back=new T.DirectionalLight(0xfff6ec,.84);back.position.set(1,2,-3);scene.add(back);
+  // Soft surround light carries the fabric colour. A weaker camera-relative
+  // key keeps the same relief on folds at every angle of the turntable.
+  scene.add(base.scene,new T.HemisphereLight(0xfffcfa,0xf1e9e4,2.08));
+  const key=new T.DirectionalLight(0xfffaf6,.58);scene.add(key);
   // Preserve the proportions of the orthographic reference at every azimuth.
   const camera=new T.OrthographicCamera(-.64,.64,.64,-.64,.03,30);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
@@ -135,6 +134,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   renderer.domElement.style.touchAction='pan-y';
   controls.target.set(0,.46,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
   const readAngle=()=>{
+   key.position.set(-.32,.85,1).applyQuaternion(camera.quaternion);
    const actual=T.MathUtils.radToDeg(controls.getAzimuthalAngle());
    el.dataset.azimuth=String(actual);
    const facing=[0,90,180].find(a=>Math.abs(Math.abs(actual)-a)<=2&&(a!==90||actual>=0));

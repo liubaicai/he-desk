@@ -317,18 +317,14 @@ private class StageRenderer(private val context: Context, private val engine: En
     private val layers = mutableMapOf<StageItem, FilamentAsset>()
     private var hidden = emptySet<String>()
     private var softSmile = false
-    private val ambient = IndirectLight.Builder().irradiance(1, floatArrayOf(.95f,.90f,.85f)).intensity(24500f).build(engine)
-    private fun light(r: Float,g: Float,b: Float,intensity: Float,x: Float,y: Float,z: Float, key: Boolean = false): Int {
-        val entity = entities.create()
-        // Filament selects only one directional light per view.
-        val builder = if (key) LightManager.Builder(LightManager.Type.DIRECTIONAL).direction(-x,-y,-z)
-            else LightManager.Builder(LightManager.Type.POINT).position(x,y+.46f,z).falloff(7f)
-        builder.color(r,g,b).intensity(intensity).castShadows(false).build(engine,entity)
+    // A constant environment lights every side, including the cuffs and collar.
+    // One soft key supplies relief without nearby point lights entering the view.
+    private val ambient = IndirectLight.Builder().irradiance(1, floatArrayOf(.96f,.93f,.90f)).intensity(27000f).build(engine)
+    private val key = entities.create().also { entity ->
+        LightManager.Builder(LightManager.Type.DIRECTIONAL).color(1f,.96f,.92f)
+            .intensity(44000f).castShadows(false).build(engine,entity)
         scene.addEntity(entity)
-        return entity
     }
-    private val lights = listOf(light(1f,.94f,.88f,64000f,-2f,3f,4f,true),
-        light(.80f,.91f,1f,900000f,1.5f,.5f,1f), light(1f,.94f,.86f,1650000f,.5f,1f,-1.5f))
     init {
         camera.setExposure(16f, 1f/125f, 100f)
         view.scene = scene; view.camera = camera
@@ -381,6 +377,13 @@ private class StageRenderer(private val context: Context, private val engine: En
         camera.setProjection(Camera.Projection.ORTHO,-half*aspect,half*aspect,-half,half,.03,30.0)
         val radius = 2.14*cos(pitch)
         camera.lookAt(radius*sin(yaw),.46+2.14*sin(pitch),radius*cos(yaw),0.0,.46,0.0,0.0,1.0,0.0)
+        // Keep the key above and slightly left of the lens, continuously across ±π.
+        val forward = cos(pitch) - .85*sin(pitch)
+        val up = sin(pitch) + .85*cos(pitch)
+        engine.lightManager.apply {
+            setDirection(getInstance(key), (.32*cos(yaw)-forward*sin(yaw)).toFloat(),
+                -up.toFloat(), (-.32*sin(yaw)-forward*cos(yaw)).toFloat())
+        }
         request()
     }
     fun rotate(dx: Double,dy: Double) { yaw += dx; pitch = (pitch-dy).coerceIn(-.10,.25); project() }
@@ -649,7 +652,7 @@ private class StageRenderer(private val context: Context, private val engine: En
         resources.destroy(); loader.destroy(); materials.destroyMaterials(); materials.destroy()
         engine.destroyView(view); engine.destroyRenderer(renderer); engine.destroyScene(scene)
         engine.destroyIndirectLight(ambient)
-        lights.forEach { engine.destroyEntity(it); entities.destroy(it) }
+        engine.destroyEntity(key); entities.destroy(key)
         val entity = camera.entity
         engine.destroyCameraComponent(entity); entities.destroy(entity)
         engine.flushAndWait()

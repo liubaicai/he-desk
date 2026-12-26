@@ -131,7 +131,8 @@ function panelUV(geometry,name){
    }
    const u=geometry.attributes.uv.getX(id),v=geometry.attributes.uv.getY(id);
    const arc=u<.25?4*u:u<.75?2-4*u:4*u-4;
-   const x=arc*(forward?1:side||-1),z=(4*Math.abs(u-.5)-1)*(forward?1:-1);
+   // The outer arm is at U=.75 (arc=-1). Keep the darker underarm at U=.25.
+   const x=arc*(side?-side:forward?1:-1),z=(4*Math.abs(u-.5)-1)*(forward?1:-1);
    const y=collar?.008+.125*v:forward&&name==='Dune'?.115+.877*v:.008+.984*v;
    uv.setXYZ(id,side?.5+side*.375+x*.119:.5+x*.244,y,z);
   }

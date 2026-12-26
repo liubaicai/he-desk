@@ -57,6 +57,13 @@ async function exercise(model){
    return new Promise(resolve=>image.toBlob(resolve));
   }
   const studioFront=await studio(false),studioBack=await studio(true),joinedBack=await studio(true,true);
+  // Grey studio pose with a dark fold only along the inner sleeve edges.
+  const neutral=document.createElement('canvas');neutral.width=neutral.height=256;
+  const cloth=neutral.getContext('2d');cloth.fillStyle='#a2a2a2';
+  cloth.fillRect(65,20,126,220);cloth.fillRect(16,45,224,30);
+  cloth.fillRect(16,45,40,185);cloth.fillRect(200,45,40,185);
+  cloth.fillStyle='#262626';cloth.fillRect(48,85,8,120);cloth.fillRect(200,85,8,120);
+  const folded=await new Promise(resolve=>neutral.toBlob(resolve));
  const bitmaps=[],decode=window.createImageBitmap.bind(window);
  window.createImageBitmap=async(...args)=>{
   const image=await decode(...args);
@@ -68,6 +75,7 @@ async function exercise(model){
   urls.push(url);
   if(options.redirect!=='error'||options.mode!=='same-origin')throw Error('unsafe request');
   if(url.endsWith('missing/back'))return new Response(null,{status:404});
+  if(url.includes('/folded/'))return new Response(folded);
   if(url.includes('/studio/'))return new Response(url.endsWith('front')?studioFront:studioBack);
   if(url.includes('/joined/'))return new Response(url.endsWith('front')?studioFront:joinedBack);
   if(url.includes('/coat/'))return new Response(url.endsWith('front')?coatFront:coatBack);
@@ -76,10 +84,16 @@ async function exercise(model){
  model.fit={width:1.1,length:1.1};
  const stage=await createStage(el,[model],{fixed:true});
  const canvas=el.querySelector('canvas'),gl=canvas.getContext('webgl2');
- function sample(angle){
+ function sample(angle,measure=false){
   stage.angle(angle);stage.isolate(true);
   const pixels=new Uint8Array(canvas.width*canvas.height*4);
   gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  if(measure){
+   const gray=[];
+   for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>220)gray.push(pixels[i+1]);
+   gray.sort((a,b)=>a-b);
+   return {level:gray[gray.length>>1],dark:gray.filter(n=>n<80).length/gray.length};
+  }
   const counts={red:0,blue:0,left:0,right:0,area:0,frontSleeve:0,backSleeve:0};
   for(let i=0;i<pixels.length;i+=4){
    const [r,g,b,a]=pixels.subarray(i,i+4);
@@ -111,6 +125,13 @@ async function exercise(model){
  // The flat sleeves stop high above the hem. A bounding-box projection
  // would show the green fallback fabric around the arms and lower torso.
  for(const template of ['puffer','long-sleeve','short-sleeve','cardigan']){
+  await stage.change([{...model,template,version:'folded'}]);
+  const sides=[sample(90,true),sample(-90,true)];
+  if(sides.some(s=>!(s.dark<.02)))throw Error('inner fold on outside of '+template+JSON.stringify(sides));
+  if(template==='puffer'){
+   const levels=Array.from({length:24},(_,i)=>sample(i*15,true).level);
+   if(!(Math.max(...levels)-Math.min(...levels)<=12))throw Error('uneven lighting '+levels);
+  }
   await stage.change([{...model,template,version:'coat'}]);
   const a=sample(0),b=sample(180);
   if(!a.red||!b.blue||[a,b].some(s=>s.left+s.right>s.area*.015)||errors.length)
