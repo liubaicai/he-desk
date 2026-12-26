@@ -14,7 +14,7 @@ const pixels=[90,91,92,0,11,12,13,128,21,22,23,255,31,32,33,0];
 const png=await sharp(Buffer.from(pixels),{raw}).png().withMetadata().toBuffer();
 const local={front:png.toString('base64'),back:png.toString('base64'),category:'上衣',template:'shirt',color:'#151617',
  fit:{width:1,length:1},warnings:['local'],private:'never-include'};
-const edited=await sharp({create:{width:4,height:4,channels:3,background:'#171819'}}).png().toBuffer();
+const edited=await sharp(Buffer.from([0,0,0,0,23,24,25,255,23,24,25,128,0,0,0,0]),{raw}).png().toBuffer();
 const vision=(template='shirt')=>({choices:[{message:{content:JSON.stringify({template,color:'#ABC123'})}}]});
 const edit={data:[{b64_json:edited.toString('base64')}]};
 const opts={enabled:true,baseURL:'https://example.com/v1',model:'model',apiKey:'credential'};
@@ -167,7 +167,7 @@ test('invalid settings cannot partially overwrite either service',async t=>{
  assert.equal((await settings()).image.baseURL,'http://192.168.0.5:9999/v1');
 });
 
-test('only sanitized cutouts reach the two OpenAI endpoints, output retains exact local alpha',async t=>{
+test('only sanitized cutouts reach the two OpenAI endpoints, output uses its own alpha',async t=>{
  const {settings,ai}=setup(t);
  const {baseURL,calls}=await mock(t,c=>c.path.endsWith('completions')?vision():edit);
  await settings({vision:{...opts,baseURL},image:{...opts,baseURL,apiKey:'other-key'}});
@@ -185,6 +185,8 @@ test('only sanitized cutouts reach the two OpenAI endpoints, output retains exac
  assert.ok(calls.some(c=>c.body.includes('背面，后视图')));
  for(const call of calls.slice(1)){
   assert.ok(call.body.includes('字形、方向、数量、大小及相对位置'));
+  assert.match(call.body.toString(),/口袋数量.*棚拍商品图.*重新构图.*自然向下/);
+  assert.ok(!call.body.includes('保持原画布'));
   assert.ok(call.body.includes(local.color));assert.ok(!call.body.includes('#abc123'));
   assert.equal(call.headers.authorization,'Bearer other-key');
   assert.ok(call.body.includes(image));
@@ -192,7 +194,7 @@ test('only sanitized cutouts reach the two OpenAI endpoints, output retains exac
  }
  for(const call of calls)assert.ok(!call.body.includes(local.private));
  for(const side of [out.front,out.back])assert.deepEqual([...await sharp(Buffer.from(side,'base64')).raw().toBuffer()],
-  [0,0,0,0,23,24,25,128,23,24,25,255,0,0,0,0]);
+  [0,0,0,0,23,24,25,255,23,24,25,128,0,0,0,0]);
 });
 
 test('incompatible recognition and invalid redraw stop the job; image alone stays local',async t=>{
@@ -233,7 +235,8 @@ test('opaque, stale and cancelled tasks never trigger new sends',async t=>{
   return vision();
  });
  await settings({vision:{...opts,baseURL},image:{...opts,baseURL}});
- await assert.rejects(ai.enhance('A:',{...local,front:edited.toString('base64')},templates),/透明衣物图/);
+ const opaque=await sharp(edited).flatten().png().toBuffer();
+ await assert.rejects(ai.enhance('A:',{...local,front:opaque.toString('base64')},templates),/透明衣物图/);
  await assert.rejects(ai.enhance('A:',local,templates,{revision:'0'}),/设置已变化/);
  await assert.rejects(ai.enhance('A:',local,templates,{active:()=>false}),/设置已变化/);
  assert.equal(calls.length,0);
@@ -320,7 +323,7 @@ test('Responses, Anthropic and Gemini send sanitized inputs and parse native vis
  for(const c of calls)assert.ok(!c.body.includes(local.private));
 });
 
-test('Gemini image editing reuses recognition, preserves local mask and rejects a MIME mismatch',async t=>{
+test('Gemini image editing reuses recognition, preserves generated mask and rejects a MIME mismatch',async t=>{
  const {settings,ai}=setup(t);
  const {baseURL,calls}=await mock(t,(_,res,n)=>({candidates:[{content:{parts:[{text:'image'},{inlineData:{mimeType:n===4?'image/jpeg':'image/png',data:edit.data[0].b64_json}}]}}]}));
  await settings({vision:{...opts,baseURL},image:{...opts,format:'gemini',baseURL,model:'models/test-1'}});
@@ -330,13 +333,13 @@ test('Gemini image editing reuses recognition, preserves local mask and rejects 
   assert.equal(c.path,'/v1/models/test-1:generateContent');assert.equal(c.headers['x-goog-api-key'],'credential');
   assert.deepEqual(JSON.parse(c.body).generationConfig.responseModalities,['TEXT','IMAGE']);
  }
- assert.deepEqual([...await sharp(Buffer.from(out.front,'base64')).raw().toBuffer()],[0,0,0,0,23,24,25,128,23,24,25,255,0,0,0,0]);
+ assert.deepEqual([...await sharp(Buffer.from(out.front,'base64')).raw().toBuffer()],[0,0,0,0,23,24,25,255,23,24,25,128,0,0,0,0]);
  await assert.rejects(ai.enhance('A:',local,templates,{skipVision:true}),/重绘未完成/);
 });
 
 test('one photo uses the sanitized front for both edits, no synthetic reference in classification',async t=>{
  const {settings,ai}=setup(t);
- const webp=(await sharp(edited).linear(1,8).webp({lossless:true}).toBuffer()).toString('base64');
+ const webp=(await sharp(edited).linear([1,1,1,1],[8,8,8,0]).webp({lossless:true}).toBuffer()).toString('base64');
  const {baseURL,calls}=await mock(t,c=>c.path.endsWith('completions')?vision():
   c.body.includes('推测同一件衣物的背面')?{data:[{url:'data:image/webp;base64,'+webp}]}:edit);
  await settings({vision:{...opts,baseURL},image:{...opts,baseURL}});
@@ -349,7 +352,7 @@ test('one photo uses the sanitized front for both edits, no synthetic reference 
  for(const call of calls.slice(1))assert.ok(call.body.includes(front));
  assert.ok(calls.some(c=>c.body.includes('不得复制或镜像正面局部印花')));
  const data=await sharp(Buffer.from(out.back,'base64')).raw().toBuffer();
- assert.deepEqual([...data].filter((_,i)=>i%4===3),[0,128,255,0]);assert.equal(data[5],32);
+ assert.deepEqual([...data].filter((_,i)=>i%4===3),[0,255,128,0]);assert.equal(data[5],32);
  await assert.rejects(ai.enhance('A:',{...result,safeToEnhance:false},templates,{inferBack:true}),/透明衣物图/);
  await assert.rejects(ai.enhance('A:',result,templates,{inferBack:true,active:()=>false}),/设置已变化/);
  assert.equal(calls.length,3);
@@ -366,7 +369,8 @@ test('one photo keeps a plain back locally but rejects mirrored or repeated exte
  assert.deepEqual([...await sharp(Buffer.from(plain.back,'base64')).raw().toBuffer()],
   [0,0,0,0,21,22,23,255,21,22,23,255,0,0,0,0]);
  await settings({vision:{...opts,baseURL},image:{...opts,baseURL}});
- for(const b64_json of [mirrored,front,edit.data[0].b64_json]){
+ const padded=(await sharp(Buffer.from(mirrored,'base64')).extend({left:4,top:3,bottom:1,right:1,background:'#0000'}).png().toBuffer()).toString('base64');
+ for(const b64_json of [mirrored,padded,front,edit.data[0].b64_json]){
   response={data:[{b64_json}]};await assert.rejects(run(),/与正面重复/);
  }
  response={data:[{url:'http://localhost/'}]};await assert.rejects(run(),/重绘未完成/);
@@ -394,9 +398,63 @@ test('redraw rejects unchanged front or back, colour shifts and empty masks, but
  assert.deepEqual(result.enhanced,['vision','image']);assert.equal(result.color,version.color);
 });
 
+test('a studio redraw can lower both sleeves, correct aspect ratio and keep white details outside the source mask',async t=>{
+ const {settings,ai}=setup(t);
+ const coat=async(spread,fabric,paper=false)=>{
+  const width=spread?420:240,height=240;
+  const data=Buffer.alloc(width*height*4,paper?255:0);
+  function rect(x,y,w,h,color){
+   for(let r=y;r<y+h;r++)for(let c=x;c<x+w;c++)data.writeUInt32BE(color,4*(r*width+c));
+  }
+  if(spread)rect(10,40,400,50,fabric);
+  else {rect(20,50,34,150,fabric);rect(186,50,34,150,fabric);}
+  rect(width/2-70,20,140,200,fabric);
+  for(const x of [-55,15])rect(width/2+x,140,40,40,0xffffffff);
+  rect(width/2-3,20,6,200,0xd08dbaff);
+  return (await sharp(data,{raw:{width,height,channels:4}}).png().toBuffer()).toString('base64');
+ };
+ const front=await coat(true,0xbcbdbeff),version={...local,front,back:front,template:'long-sleeve',color:'#bcbdbe'};
+ const run=()=>ai.enhance('A:',version,[{id:'long-sleeve'}],{skipVision:true});
+ let response=await coat(true,0xbebfc0ff);
+ const {baseURL,calls}=await mock(t,()=>({data:[{b64_json:response}]}));
+ await settings({vision:{...opts,baseURL},image:{...opts,baseURL}});
+ await assert.rejects(run(),/横向摊开/);assert.equal(calls.length,1);
+ response=(await sharp({create:{width:256,height:256,channels:3,background:'#bcbdbE'}}).png().toBuffer()).toString('base64');
+ await assert.rejects(run(),/轮廓/);
+ for(const paper of [false,true]){
+  response=await coat(false,0xbebfc0ff,paper);
+  const output=await run();
+  const {data,info}=await sharp(Buffer.from(output.front,'base64')).raw().toBuffer({resolveWithObject:true});
+  assert.equal(info.width,216);assert.equal(info.height,216);
+  const rgba=(x,y)=>data.readUInt32BE((y*info.width+x)*4);
+  assert.equal(rgba(0,0),0);assert.equal(rgba(108,150),0xd08dbaff);
+  for(const x of [12,202])assert.equal(rgba(x,180),0xbebfc0ff);
+  for(const x of [66,150])assert.equal(rgba(x,140),0xffffffff);
+ }
+});
+
+test('edge halos are ignored but a plain fill replacing the print is rejected',async t=>{
+ const {settings,ai}=setup(t);
+ const photo=async(shade,{print=false,halo=false}={})=>{
+  const data=Buffer.alloc(128*128*4);
+  for(let y=4;y<124;y++)for(let x=4;x<124;x++){
+   const white=halo&&(x===4||x===123||y===4||y===123)||print&&x>=50&&x<78&&y>=50&&y<78;
+   data.writeUInt32BE(white?0xffffffff:shade,4*(128*y+x));
+  }
+  return (await sharp(data,{raw:{width:128,height:128,channels:4}}).png().toBuffer()).toString('base64');
+ };
+ const b64_json=await photo(0x090cf6ff);
+ const {baseURL}=await mock(t,()=>({data:[{b64_json}]}));
+ await settings({vision:{...opts,baseURL},image:{...opts,baseURL}});
+ const run=front=>ai.enhance('A:',{...local,front,back:front},templates,{skipVision:true});
+ await run(await photo(0x0000ffff,{halo:true}));
+ await assert.rejects(run(await photo(0x0000ffff,{print:true})),/正面.*丢失了衣物细节/);
+});
+
 test('Gemini inline JPEG supports snake case, ignores thought images and rejects unsafe formats',async t=>{
  const {settings,ai}=setup(t);
- const jpeg=(await sharp(edited).jpeg().toBuffer()).toString('base64');
+ const jpeg=(await sharp(edited).resize(96,96,{kernel:'nearest'}).extend({top:16,bottom:16,left:16,right:16,background:'#fff'})
+  .flatten({background:'#fff'}).jpeg({quality:98}).toBuffer()).toString('base64');
  let data=jpeg;
  const {baseURL}=await mock(t,()=>({candidates:[{content:{parts:[{thought:true,inlineData:{data:'bad'}},{inline_data:{mime_type:'image/jpeg',data}}]}}]}));
  await settings({vision:{...opts,baseURL},image:{...opts,format:'gemini',baseURL}});

@@ -232,7 +232,7 @@ internal suspend fun submitPhoneCaptures(context: Context, store: SyncStore): St
                 val redraw: ((String, ByteArray) -> ByteArray)? = image?.let { service ->
                     { side, png ->
                         val label = if (side == "front") "正面" else "背面"
-                        transition("running", "running", "手机直连 AI 还原重绘${label}贴图")
+                        transition("running", "running", "正在整理衣物并重绘${label}商品图")
                         PhoneAiClient.redraw(service, side, suggestions, png)
                     }
                 }

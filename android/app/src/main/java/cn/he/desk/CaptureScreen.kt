@@ -130,7 +130,7 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
     var history by rememberSaveable { mutableStateOf(listOf(start)) }
     val screen = history.last()
     var importing by remember { mutableStateOf(false) }
-    var automatic by rememberSaveable { mutableStateOf(false) }
+    var autoBook by rememberSaveable { mutableStateOf(false) }
     var autoPhoto by remember { mutableStateOf("") }
     var countdown by remember { mutableIntStateOf(0) }
     fun show(page: String) {
@@ -170,9 +170,6 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
             if (value == initial.captureText("photo") && initial.has("bookOriginal")) next.put("bookOriginal", initial.getString("bookOriginal"))
             else next.remove("bookOriginal")
             original = false
-        }
-        if (if (book) key in bookPhotos else key in clothesPhotos) {
-            autoPhoto = if (automatic && value.isNotBlank() && value != initial.captureText(key)) next.toString() else ""
         }
         text = next.toString()
         dirty = true
@@ -322,14 +319,17 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
         else -> plan.disclosure
     }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val canAuto = if (book) redrawBook && slot != "isbn" else plan.redraw && build
-    val autoReady = lifecycle == Lifecycle.State.RESUMED && automatic && canAuto && online && autoPhoto == text && screen == "photos" && !inventory && !importing && !leave
-    LaunchedEffect(autoReady, autoPhoto, slot, buildMode) {
+    // Family tasks pin the cached revision. captureJob checks it again before submission.
+    val revision = config?.lib("revision").orEmpty()
+    val canAuto = if (book) autoBook && redrawBook && slot != "isbn" && online
+        else plan.redraw && build && revision.isNotBlank()
+    val autoReady = lifecycle == Lifecycle.State.RESUMED && canAuto && autoPhoto == text && screen == "photos" && !inventory && !importing && !leave
+    LaunchedEffect(autoReady, autoPhoto, slot, buildMode, revision) {
         countdown = 0
         if (autoReady) {
             for (n in 8 downTo 1) { countdown = n; delay(1000) }
             countdown = 0
-            save(buildMode)
+            if (autoPhoto == text) save(buildMode)
         }
     }
     if (!inventory && !importing) WebAction("存草稿") { save("save") }
@@ -368,12 +368,17 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                 CaptureNote(if (book) "确认后才会加入书架。" else "确认后才会加入衣柜。", Modifier.fillMaxWidth(), center = true)
             }
             else -> CapturePage(title) {
-                CapturePhotos(ui, book, row, slot, { autoPhoto = ""; slot = it }, { show("review") }, { importing = it }, ::change)
+                CapturePhotos(ui, book, row, slot, { autoPhoto = ""; slot = it }, { show("review") }, { importing = it },
+                    countdown = countdown, cancelAuto = { autoPhoto = "" }) { key, value, imported ->
+                    change(key, value)
+                    // Only a successful new camera or gallery import may start a job.
+                    autoPhoto = if (imported && !inventory && key != "isbn" && (!book || autoBook)) text else ""
+                }
                 if (book) {
                     if (slot == "isbn") CaptureCard { CaptureISBN(row, ::change); CaptureNote("扫码在本机完成，条码照片不会保存。") }
                     if (slot != "isbn") CaptureCard {
-                        if (recognize && config?.optBoolean("image") == true) CaptureToggle("拍好后自动识别书目并重绘封面", automatic, online && !importing) {
-                            automatic = it
+                        if (recognize && config?.optBoolean("image") == true) CaptureToggle("拍好后自动识别书目并重绘封面", autoBook, online && !importing) {
+                            autoBook = it
                             autoPhoto = if (it && hasFront) text else ""
                         }
                         CaptureNote(disclosure)
@@ -388,15 +393,8 @@ private fun CaptureEditor(ui: Desk, title: String, initial: JSONObject, book: Bo
                     CaptureNote("ⓘ 无 ISBN 也能手动录入", Modifier.fillMaxWidth(), center = true)
                     CaptureNote("照片随草稿保存。扫码在设备上完成。", Modifier.fillMaxWidth(), center = true)
                 } else {
-                    CaptureCard {
-                        if (!inventory && plan.redraw) CaptureToggle("拍好后自动识别、重绘并生成 3D", automatic, online && !importing) {
-                            automatic = it
-                            autoPhoto = if (it && hasFront) text else ""
-                        }
-                        CaptureNote(disclosure)
-                        if (phone && !dirty && !importing) TextButton({ ui.go("settings/services") }) { Text("本机 AI 设置") }
-                        if (config != null && !online) CaptureNote("使用上次设置，联网后若设置发生变化将等待重新核对。")
-                        if (countdown > 0) CaptureNote("$countdown 秒后自动提交，取消勾选可停止。", color = capBlue)
+                    if (phone && !plan.redraw && !dirty && !importing) {
+                        TextButton({ ui.go("settings/services") }) { Text("本机 AI 设置") }
                     }
                     if (inventory) {
                         CaptureButton("保存补拍", Modifier.fillMaxWidth(), true, enabled = !importing) { save("save") }

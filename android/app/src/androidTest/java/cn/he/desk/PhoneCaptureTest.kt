@@ -1,12 +1,18 @@
 package cn.he.desk
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.content.FileProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import okio.buffer
@@ -203,6 +209,83 @@ class PhoneCaptureTest {
         }
     }
 
+    // Feed the real camera/gallery result handlers a synthetic photo without launching another app.
+    private fun importShirt(camera: Boolean) {
+        val runner = InstrumentationRegistry.getInstrumentation()
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                val reply = Intent()
+                val uri = if (camera) {
+                    check(intent.action == MediaStore.ACTION_IMAGE_CAPTURE)
+                    @Suppress("DEPRECATION")
+                    checkNotNull(intent.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT))
+                } else {
+                    check(intent.action == Intent.ACTION_GET_CONTENT)
+                    val file = File.createTempFile("album-", ".jpg", File(context.filesDir, "photos").apply { mkdirs() })
+                    FileProvider.getUriForFile(context, "${context.packageName}.files", file).also { reply.data = it }
+                }
+                checkNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(shirt(Color.BLUE)) }
+                return Instrumentation.ActivityResult(Activity.RESULT_OK, reply)
+            }
+        }
+        runner.addMonitor(monitor)
+        try { click(if (camera) "拍照" else "从相册选择") } finally { runner.removeMonitor(monitor) }
+        screen.waitUntil(5000) { screen.onAllNodesWithText("放大查看").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun newGarmentAutoSubmitsOnceWithCancelAndUndo() {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+            ai.save(JSONObject().put("vision", service(server.localPort)).put("image", service(server.localPort)))
+            screen.runOnIdle { screen.activity.desk.go("capture/garments") }
+            screen.onNodeWithText("拍好后自动识别、重绘并生成 3D").assertDoesNotExist()
+            screen.onNodeWithText("先识图，再按原色", substring = true).assertDoesNotExist()
+            importShirt(camera = true)
+            click("取消")
+            screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
+            click("移除正面")
+            click("撤回移除")
+            screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
+            check(store.rows(phoneJobs).isEmpty())
+            click("移除正面")
+            val fields = JSONObject().put("name", "蓝色短袖").put("category", "上装").put("template", "short-sleeve")
+            val received = respond(server, fields, Color.rgb(9, 12, 246))
+            importShirt(camera = false)
+            screen.waitUntil(16000) { store.rows(phoneJobs).singleOrNull()?.lib("status") in listOf("needs_review", "failed") }
+            val job = store.rows(phoneJobs).single()
+            check(job.lib("status") == "needs_review") { job.lib("step") }
+            check(job.lib("mode") == "both" && job.optJSONObject("model")?.optBoolean("redrawn") == true)
+            check(received.get(5, TimeUnit.SECONDS).size == 2)
+        }
+    }
+
+    @Test fun cachedFamilySettingsQueueNewPhotoWithOriginalRevision() {
+        check(prefs.edit().putString("lan", "http://127.0.0.1:1").commit())
+        store.save(captureOptions, JSONObject().put("id", "status").put("revision", "saved")
+            .put("vision", true).put("image", true).put("intake", true))
+        screen.runOnIdle { screen.activity.desk.go("capture/garments") }
+        importShirt(camera = true)
+        screen.onNodeWithText("使用上次设置", substring = true).assertDoesNotExist()
+        screen.waitUntil(13000) { store.rows(captureQueue).isNotEmpty() }
+        val task = store.rows(captureQueue).single()
+        check(task.lib("revision") == "saved" && task.lib("mode") == "both")
+        check(store.rows(phoneJobs).isEmpty())
+    }
+
+    @Test fun inventoryBackPhotoStaysManual() {
+        val draft = draft()
+        val item = manualEntry(draft, false, "home").put("name", "短袖").put("category", "上装")
+        store.admitPhoneEntry("garments", item, draft, null)
+        ai.save(JSONObject().put("vision", service(1)).put("image", service(1)))
+        screen.runOnIdle { screen.activity.desk.apply { refresh(); openCapture(this, "garments", item.libId, inventory = true, slot = "back") } }
+        importShirt(camera = true)
+        screen.onNodeWithText("保存补拍").assertIsEnabled()
+        screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
+        click("保存补拍")
+        screen.waitForIdle()
+        check(store.rows("garments").single().lib("back").isNotBlank())
+        check(store.rows(phoneJobs).isEmpty())
+    }
+
     @Test fun directVisionReviewAndAdmission() {
         val row = draft()
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
@@ -211,6 +294,8 @@ class PhoneCaptureTest {
                 .put("photo", "invalid").put("notes", "private-label").put("material", "蓝色针织布")
             val received = respond(server, fields, Color.rgb(9, 12, 246))
             screen.runOnIdle { screen.activity.desk.apply { refresh(); openCapture(this, "garments", row.libId) } }
+            screen.waitForIdle()
+            screen.onNodeWithText("秒后自动提交", substring = true).assertDoesNotExist()
             click("识别重绘并生成 3D")
             screen.waitForIdle()
             check(store.rows(phoneJobs).isNotEmpty()) { screen.onRoot().printToString(maxDepth = 4) }

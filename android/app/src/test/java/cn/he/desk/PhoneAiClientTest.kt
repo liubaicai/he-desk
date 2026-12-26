@@ -194,7 +194,7 @@ class PhoneAiClientTest {
                 else """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$png64"}}]}}]}"""))
             assertArrayEquals(png, PhoneAiClient.redraw(config(format), side, hints, png))
             val body = calls.last().body.decodeToString()
-            for (text in listOf(label, "还原重绘", "灰绒长袖", "long-sleeve", "浅灰色", "摇粒绒", "胸口小熊", "透明背景")) {
+            for (text in listOf(label, "还原重绘", "棚拍商品图", "重新构图", "自然向下", "口袋数量", "灰绒长袖", "long-sleeve", "浅灰色", "摇粒绒", "胸口小熊", "透明背景")) {
                 assertTrue(text, text in body)
             }
             assertFalse("secret" in body || key in body)

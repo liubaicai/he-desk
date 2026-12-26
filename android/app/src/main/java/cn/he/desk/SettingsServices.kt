@@ -181,7 +181,7 @@ private class ServiceTarget(private val ui: Desk, private val addresses: List<St
         ServiceScope(vision, target.local)
         if(vision && enabled) {
             PrefToggle("拍照录入衣物时识图", intake) { intake = it; revision++; progress = "保存后生效" }
-            if(intake) PrefSmall("录入会发送含背景的正面、背面和标签预览，请避开人脸和隐私信息。")
+            if(intake) PrefSmall("同时开启生图后，新拍或选取衣物正面照会在 8 秒后自动提交，可取消。识图会发送含背景的正面、背面和标签预览，请避开人脸和隐私信息。外部服务可能收费。")
         }
         PrefSelect("API 格式", formats, format) { format = it; changed() }
         PrefSmall("地址需包含版本路径，建议使用 HTTPS。HTTP 明文传输图片和密钥，更换地址会清除旧密钥。")

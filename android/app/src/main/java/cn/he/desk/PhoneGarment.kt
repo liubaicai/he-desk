@@ -229,24 +229,16 @@ internal class PhoneGarment(private val context: Context) {
             return if (height > width) "trousers" else "shorts"
         }
 
-        private fun occupied(x: Int, y: Int) = pixels[(y * height / 32) * width + x * width / 32] ushr 24 >= 128
-
-        // Compare cropped silhouettes independently of resolution and the provider's margins.
-        fun checkRedraw(result: Panel) {
+        // Compare the fabric independently of pose. Lowering the cuffs can halve the width.
+        fun checkRedraw(result: Panel, template: String) {
             require(result.width != width || result.height != height || !result.pixels.contentEquals(pixels)) {
                 "生图服务原样返回了输入图，未完成重绘"
             }
-            val ratio = result.width.toDouble() * height / (result.height * width)
-            var union = 0
-            var overlap = 0
-            for (y in 0 until 32) for (x in 0 until 32) {
-                val source = occupied(x, y)
-                val target = result.occupied(x, y)
-                if (source || target) union++
-                if (source && target) overlap++
+            require(result.width >= 32 && result.height >= 32 && result.pixels.count { it ushr 24 >= 128 } >= result.pixels.size * .1) {
+                "重绘图片过小或缺少完整的衣物轮廓，请核对生图服务"
             }
-            require(result.width >= 32 && result.height >= 32 && ratio in .55..1.8 && union > 0 && overlap >= union * .45) {
-                "重绘图片过小或衣物轮廓与实拍不符，请核对生图服务"
+            if (template in setOf("long-sleeve", "cardigan", "puffer")) {
+                require(result.width - 4 <= (result.height - 4) * 1.65) { "长袖仍然横向摊开，请重试商品图重绘" }
             }
             val source = colors()
             val target = result.colors()
@@ -257,20 +249,35 @@ internal class PhoneGarment(private val context: Context) {
             val db = target.b - source.b
             require(maxOf(dr, dg, db) - minOf(dr, dg, db) < 60 && abs(dr + dg + db) < 225 &&
                 target.redArea - source.redArea < .25) { "重绘衣物明显偏色，已停止建模，请核对实拍照片和生图服务" }
+            require(source.variance <= 400 || target.variance >= source.variance * .04) { "重绘图丢失了衣物细节，请核对生图服务" }
         }
 
-        private data class Colors(val r: Double, val g: Double, val b: Double, val redArea: Double)
+        private data class Colors(val r: Double, val g: Double, val b: Double, val redArea: Double, val variance: Double)
 
         private fun colors(): Colors {
             var red = 0
             var green = 0
             var blue = 0
             var redArea = 0
+            var interior = 0
+            var sum = 0.0
+            var square = 0.0
             var count = 0
-            for (pixel in pixels) if (pixel ushr 24 >= 128) {
+            // JPEG halos at the cutout edge can make a plain garment look patterned.
+            val inset = maxOf(2, minOf(width, height) / 40)
+            val stride = inset * width
+            for ((i, pixel) in pixels.withIndex()) if (pixel ushr 24 >= 128) {
                 val r = Color.red(pixel)
                 val g = Color.green(pixel)
                 val b = Color.blue(pixel)
+                if (i in stride until pixels.size - stride && i % width in inset until width - inset &&
+                    pixels[i - inset] ushr 24 >= 128 && pixels[i + inset] ushr 24 >= 128 &&
+                    pixels[i - stride] ushr 24 >= 128 && pixels[i + stride] ushr 24 >= 128) {
+                    val luma = (r + 2 * g + b) / 4.0
+                    interior++
+                    sum += luma
+                    square += luma * luma
+                }
                 if (r - maxOf(g, b) > 45) redArea++
                 red += r
                 green += g
@@ -279,7 +286,8 @@ internal class PhoneGarment(private val context: Context) {
             }
             require(count > 0) { "图片缺少可用的衣物像素" }
             val n = count.toDouble()
-            return Colors(red / n, green / n, blue / n, redArea / n)
+            val mean = sum / maxOf(1, interior)
+            return Colors(red / n, green / n, blue / n, redArea / n, square / maxOf(1, interior) - mean * mean)
         }
     }
 
@@ -301,6 +309,8 @@ internal class PhoneGarment(private val context: Context) {
         require(id.matches(Regex("[a-zA-Z0-9_-]{1,100}"))) { "衣物版本编号无效" }
         val originalFront = cutout(decode(source(row.lib("photo"))))
         val originalBack = row.lib("back").takeIf { it.isNotBlank() }?.let { cutout(decode(source(it))) }
+        // The fallback for sleeve length uses the span before the cuffs are lowered.
+        val template = choose(row, hints, originalFront)
         fun render(side: String, reference: Panel): Panel {
             if (redraw == null) return reference
             val bytes = redraw(side, reference.png())
@@ -310,12 +320,11 @@ internal class PhoneGarment(private val context: Context) {
             }
             // Both wardrobe and stage use the redraw's own pixels, outline and proportions.
             val result = cutout(image)
-            reference.checkRedraw(result)
+            reference.checkRedraw(result, template.id)
             return result
         }
         val front = render("front", originalFront)
         val back = originalBack?.let { render("back", it) }
-        val template = choose(row, hints, front)
         val color = dominant(listOf(front))
         val model = JSONObject().put("id", id).put("template", template.id).put("category", template.category)
             .put("color", "#%06x".format(color and 0xffffff)).put("texture", true).put("available", true)

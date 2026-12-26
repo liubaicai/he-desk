@@ -92,7 +92,8 @@ internal fun importCapture(context: Context, input: File, barcode: Boolean = fal
 
 @Composable
 internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: String, select: (String) -> Unit,
-                           manual: () -> Unit, importing: (Boolean) -> Unit, change: (String, String) -> Unit) {
+                           manual: () -> Unit, importing: (Boolean) -> Unit, countdown: Int, cancelAuto: () -> Unit,
+                           change: (key: String, value: String, imported: Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val slots = if (book) bookPhotos else clothesPhotos
@@ -138,7 +139,7 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
                     return@launch
                 }
                 if (target != "isbn") originals = JSONObject(originals).put(target, latest.captureText(target)).toString()
-                currentChange(target, value)
+                currentChange(target, value, true)
                 if (target == "isbn") ui.message("已读到 ISBN $value")
             } catch (e: Exception) { ui.message(e.message ?: "照片导入失败") }
             finally { busy = false; importing(false) }
@@ -153,6 +154,7 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
     }
     val album = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) receive(photoFile(context), uri) }
     fun launch(target: String, take: Boolean) {
+        cancelAuto()
         destination = target
         runCatching {
             if (take) {
@@ -238,11 +240,11 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (photo.isNotBlank()) {
                 TextButton({ zoom = true }) { Text("放大查看") }
-                TextButton({ originals = JSONObject(originals).put(slot, photo).toString(); change(slot, "") }, enabled = !busy) { Text("移除${slots[slot]}") }
+                TextButton({ originals = JSONObject(originals).put(slot, photo).toString(); change(slot, "", false) }, enabled = !busy) { Text("移除${slots[slot]}") }
             }
             if (JSONObject(originals).has(slot)) TextButton({
                 val old = JSONObject(originals)
-                change(slot, old.captureText(slot)); old.remove(slot); originals = old.toString()
+                change(slot, old.captureText(slot), false); old.remove(slot); originals = old.toString()
             }, enabled = !busy) { Text(if (photo.isBlank()) "撤回移除" else "撤回新照片") }
         }
     }
@@ -250,7 +252,10 @@ internal fun CapturePhotos(ui: Desk, book: Boolean, row: JSONObject, slot: Strin
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             Picture("/assets/decorations/m10-capture-whale-original.webp", Modifier.size(46.dp, 36.dp))
             VerticalDivider(Modifier.height(22.dp), color = capEdge)
-            CaptureNote("✓  三张请拍同一件，背面和标签可稍后补拍", color = capBrown)
+            if (countdown > 0) {
+                CaptureNote("${countdown} 秒后自动提交", Modifier.weight(1f), color = capBlue)
+                TextButton(onClick = cancelAuto) { Text("取消") }
+            } else CaptureNote("✓  三张请拍同一件，背面和标签可稍后补拍", color = capBrown)
         }
     } else if (!scanning) CaptureCard(color = Color(0xfff9f0e6), padding = HouseStyle.gap) {
         Row(Modifier.fillMaxWidth().clickable { more = !more }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {

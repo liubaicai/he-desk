@@ -117,6 +117,13 @@ class PhoneGarmentTest {
         front.recycle(); back.recycle()
     }
 
+    @Test fun flatFillCannotReplaceAPrintedFront() {
+        val row = JSONObject().put("category", "上装").put("photo", shirt(Color.BLUE).path)
+        val flat = shirt(Color.BLUE, print = false).readBytes()
+        val failure = runCatching { phone.build(row, JSONObject(), id) { _, _ -> flat } }.exceptionOrNull()
+        check(failure?.message.orEmpty().contains("丢失了衣物细节") && outputs().isEmpty())
+    }
+
     @Test fun grayFleeceRejectsRedOrEmptyRedrawBeforeRequestingTheBack() {
         val original = shirt(Color.rgb(146, 145, 148)).path
         val row = JSONObject().put("photo", original).put("back", original)
@@ -135,7 +142,7 @@ class PhoneGarmentTest {
     }
 
     @Test fun lightFleeceRetainsTrimButtonsAndPocketsWithoutBackgroundClutter() {
-        fun coat(redrawn: Boolean): File {
+        fun coat(redrawn: Boolean, lowered: Boolean = false): File {
             val file = File.createTempFile("coat-", ".png", photos)
             fixtures.add(file)
             val image = Bitmap.createBitmap(384, 216, Bitmap.Config.ARGB_8888)
@@ -147,7 +154,10 @@ class PhoneGarmentTest {
                     drawRect(30f, 0f, 114f, 13f, paint)
                 }
                 paint.color = if (redrawn) Color.rgb(190, 191, 192) else Color.rgb(188, 189, 190)
-                drawRect(1f, 50f, 383f, 108f, paint)
+                if (lowered) {
+                    drawRect(92f, 50f, 112f, 187f, paint)
+                    drawRect(272f, 50f, 292f, 187f, paint)
+                } else drawRect(1f, 50f, 383f, 108f, paint)
                 drawRect(102f, 38f, 282f, 200f, paint)
                 paint.color = Color.rgb(208, 141, 186)
                 drawRect(189f, 38f, 195f, 200f, paint)
@@ -161,16 +171,22 @@ class PhoneGarmentTest {
             return file
         }
         val row = JSONObject().put("photo", coat(false).path)
-        val model = phone.build(row, JSONObject().put("template", "long-sleeve"), id) { _, bytes ->
+        val hints = JSONObject().put("template", "long-sleeve")
+        val spread = runCatching { phone.build(row, hints, id) { _, _ -> coat(true).readBytes() } }
+        check(spread.exceptionOrNull()?.message?.contains("横向摊开") == true && outputs().isEmpty())
+        val model = phone.build(row, hints, id) { _, bytes ->
             val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             check(source.width == 386 && source.height == 166 && source.getPixel(8, 30) == Color.rgb(188, 189, 190))
             source.recycle()
-            coat(true).readBytes()
+            coat(true, lowered = true).readBytes()
         }
         val front = read(model, "front")
-        check(model.lib("color") == "#bebfc0" && front.getPixel(60, 120) == Color.TRANSPARENT)
-        check(front.getPixel(193, 24) == Color.BLACK && front.getPixel(193, 40) == Color.rgb(208, 141, 186))
-        for (x in listOf(140, 246)) check(front.getPixel(x, 120) == Color.rgb(239, 219, 187))
+        check(front.width == 204 && front.height == 166 && model.lib("color") == "#bebfc0")
+        check(front.getPixel(6, 140) == Color.rgb(190, 191, 192) && front.getPixel(197, 140) == Color.rgb(190, 191, 192))
+        check(front.getPixel(102, 24) == Color.BLACK && front.getPixel(102, 40) == Color.rgb(208, 141, 186))
+        for (x in listOf(49, 155)) check(front.getPixel(x, 120) == Color.rgb(239, 219, 187))
+        // PhoneCaptures marks the version local when admitting it to the wardrobe.
+        check(row.put("modelVersion", model.put("phone", true)).wardrobeImage() == model.lib("front"))
         front.recycle()
     }
 
