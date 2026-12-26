@@ -4,8 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import androidx.exifinterface.media.ExifInterface
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody
@@ -20,13 +18,6 @@ import java.io.InputStream
 internal class SyncMedia(private val context: Context) {
     private val photos = File(context.filesDir, "photos")
     private val cache = File(context.filesDir, "sync-media")
-    private val preferences = context.getSharedPreferences("desk", 0)
-
-    fun originalAllowed(): Boolean {
-        if (!preferences.getBoolean("wifiOnly", true)) return true
-        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        return cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-    }
 
     fun file(path: String): File {
         if (path.startsWith(photos.absolutePath + "/")) return localPhoto(path)
@@ -65,7 +56,6 @@ internal class SyncMedia(private val context: Context) {
         val target = file(path)
         if (target.isFile) return target
         require(SyncProtocol.asset.matches(path))
-        if (path.endsWith("/source") && !originalAllowed()) throw WaitForWifi()
         connection.open(path).use { response ->
             val body = response.body ?: throw IOException("没有收到照片")
             if (body.contentType()?.type != "image") throw IOException("服务没有返回图片")
@@ -74,7 +64,7 @@ internal class SyncMedia(private val context: Context) {
         return target
     }
 
-    private fun preview(source: File): ByteArray {
+    internal fun preview(source: File): ByteArray {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true; inSampleSize = 1 }
         BitmapFactory.decodeFile(source.path, options)
         require(options.outWidth > 0 && options.outHeight > 0) { "无法识别照片" }
@@ -105,14 +95,12 @@ internal class SyncMedia(private val context: Context) {
     }
 
     private fun upload(connection: SyncNetwork.Connection, source: File): String {
-        if (!originalAllowed()) throw WaitForWifi()
         require(source.isFile && source.length() in 1L..20L * 1024 * 1024) { "原图缺失或超过 20 MB" }
         val thumbnail = preview(source)
         val payload = object : RequestBody() {
             override fun contentType() = "application/octet-stream".toMediaType()
             override fun contentLength() = 4L + thumbnail.size + source.length()
             override fun writeTo(sink: BufferedSink) {
-                if (!originalAllowed()) throw WaitForWifi()
                 sink.writeInt(thumbnail.size).write(thumbnail)
                 source.source().use { sink.writeAll(it) }
             }
@@ -127,6 +115,4 @@ internal class SyncMedia(private val context: Context) {
     fun reset() {
         check(cache.deleteRecursively() && photos.deleteRecursively()) { "无法清除本机照片" }
     }
-
-    class WaitForWifi : IOException("原图等待 Wi-Fi")
 }

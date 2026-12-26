@@ -65,11 +65,18 @@ fun TasksScreen(ui: Desk, page: String = "") {
     var limit by rememberSaveable { mutableIntStateOf(20) }
     val queued = if (ui.readOnly) emptyList() else ui.rows(captureQueue)
     val cache = ui.rows(captureCache)
-    val jobs = remote ?: cache
+    val phone = ui.store.addresses().isEmpty()
+    val deviceJobs = ui.rows(phoneJobs)
+    val jobs = if (phone) deviceJobs + cache else remote ?: cache
+    val pendingPhone = deviceJobs.filter { it.lib("status") in processing }.map { it.libId }
     val localCount = queued.size
     BackHandler { if (selected.isEmpty() || page.startsWith("job/")) ui.back() else selected = "" }
-    LaunchedEffect(reload, localCount, selected) {
-        if (selected.isNotEmpty()) return@LaunchedEffect
+    LaunchedEffect(phone, pendingPhone) {
+        // A change of page must not discard a paid result already in flight.
+        if (phone && pendingPhone.isNotEmpty()) withContext(kotlinx.coroutines.NonCancellable) { ui.store.sync() }
+    }
+    LaunchedEffect(reload, localCount, selected, phone) {
+        if (phone || selected.isNotEmpty()) return@LaunchedEffect
         loading = true
         try {
             var first = true
@@ -99,7 +106,7 @@ fun TasksScreen(ui: Desk, page: String = "") {
         key(selected) { CaptureJobDetail(ui, selected) { if (page.startsWith("job/")) ui.go("tasks/jobs") else selected = "" } }
         return
     }
-    WebAction(if (loading) "同步中" else "刷新") { if (!loading) reload++ }
+    WebAction(if (loading) "同步中" else "刷新") { if (!loading) { ui.refresh(); reload++ } }
     CapturePage("任务中心") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Picture("/assets/decorations/m47-brand-original.webp", Modifier.width(112.dp).height(38.dp))
@@ -129,7 +136,11 @@ fun TasksScreen(ui: Desk, page: String = "") {
         for (job in filtered.take(limit)) {
             val target = job.optString("target")
             val item = ui.rows(job.getString("kind")).firstOrNull { it.optString("id") == target }
-            val name = item?.captureText("name").orEmpty().ifBlank { "家庭素材" }
+            val name = item?.captureText("name").orEmpty().ifBlank {
+                job.optJSONObject("suggestions")?.lib("name").orEmpty().ifBlank {
+                    when { !job.optBoolean("phone") -> "家庭素材"; job.lib("draftKind") == "books" -> "图书草稿"; else -> "衣物草稿" }
+                }
+            }
             val status = job.optString("status")
             val thumbnail = item?.captureText("photo").orEmpty().takeIf { status != "cancelled" && job.optBoolean("currentThumbnail", true) }.orEmpty()
             val intent = when (status) { "needs_review" -> "去确认"; "failed" -> "查看问题"; "succeeded" -> "查看结果"; in processing -> "查看进度"; else -> "查看详情" }
@@ -158,7 +169,7 @@ fun TasksScreen(ui: Desk, page: String = "") {
             if (type.isNotEmpty() || filter != "全部") CaptureButton("查看全部任务", Modifier.align(Alignment.CenterHorizontally)) { filter = "全部"; type = "" }
             else if (!ui.readOnly) CaptureNewActions(ui)
         }
-        CaptureNote("离开页面后，任务仍会继续。", Modifier.fillMaxWidth(), center = true)
+        CaptureNote(if (phone) "手机任务可在这里查看和确认，家庭任务仅显示缓存。" else "离开页面后，任务仍会继续。", Modifier.fillMaxWidth(), center = true)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
             Picture("/assets/decorations/m47-footer-whale-original.webp", Modifier.size(91.dp, 35.dp))
             CaptureNote("只显示当前小屋允许查看的任务。", color = capBlue)
@@ -180,9 +191,20 @@ private fun QueuedCapture(ui: Desk, task: JSONObject, refresh: () -> Unit) {
     CaptureCard {
         Column(verticalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
             CaptureLabel("${captureModes[task.getString("mode")]} · ${task.captureText("name").ifBlank { "待提交" }}")
-            CaptureNote(problem.ifEmpty { "等待照片上传和资料同步，联网后自动提交。" })
+            val offline = ui.store.addresses().isEmpty()
+            val source = if (task.optBoolean("inventory")) "garments" else "drafts"
+            val conflict = ui.store.conflicts().any { it.libId == id && it.lib("kind") == source }
+            CaptureNote(when {
+                offline -> "这是家庭服务任务。恢复原地址可继续提交，也可停止补交后从草稿重新发起手机任务。"
+                conflict -> "这份资料有同步冲突，请先核对变更。"
+                problem.isNotEmpty() -> problem
+                ui.store.status().startsWith("同步未完成") -> ui.store.status()
+                else -> "正在同步照片和资料，连接家庭服务后自动提交。"
+            })
+            if (conflict) TextButton({ ui.go("conflicts") }) { Text("核对变更") }
+            if (offline) TextButton({ ui.go("sync") }) { Text("服务器与同步") }
             if (ui.readOnly) return@Column
-            if (task.has("token")) {
+            if (task.has("token") && !offline) {
                 Text("书架已有《${task.captureText("duplicateName")}》，请确认是否为另一册。")
                 HouseButton("确认登记为另一册", primary = true) {
                     val next = JSONObject(task.toString()).put("duplicate", task.getString("token"))
@@ -191,7 +213,7 @@ private fun QueuedCapture(ui: Desk, task: JSONObject, refresh: () -> Unit) {
                 }
             }
             Row {
-                if (!task.has("token")) TextButton({
+                if (!task.has("token") && !offline) TextButton({
                     if (problem.isNotEmpty()) ui.save(captureQueue, JSONObject(task.toString()).apply { remove("error") })
                     ui.store.schedule(); refresh()
                 }) { Text("重新提交") }
@@ -204,7 +226,11 @@ private fun QueuedCapture(ui: Desk, task: JSONObject, refresh: () -> Unit) {
 @Composable
 private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var job by remember { mutableStateOf(ui.rows(captureCache).firstOrNull { it.optString("id") == id }) }
+    val device = ui.rows(phoneJobs).firstOrNull { it.libId == id }
+    val phone = ui.store.addresses().isEmpty()
+    val local = device?.phoneDetail(ui.rows(device.lib("kind")).firstOrNull { it.libId == device.lib("target") })
+    var cached by remember { mutableStateOf(ui.rows(captureCache).firstOrNull { it.optString("id") == id }) }
+    val job = local ?: cached
     var version by remember { mutableStateOf<JSONObject?>(null) }
     var models by remember { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf("") }
@@ -212,10 +238,14 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(tick) {
         error = ""
+        if (phone || device != null) {
+            if (device == null) error = "家庭服务任务仅显示缓存，恢复原地址后可继续处理。"
+            return@LaunchedEffect
+        }
         runCatching {
             do {
                 val detail = withContext(Dispatchers.IO) { JSONObject(ui.store.request("/api/jobs/$id")) }
-                job = detail
+                cached = detail
                 if (detail.optString("status") !in processing) {
                     withContext(Dispatchers.IO) {
                         ui.store.save(captureCache, detail)
@@ -239,12 +269,15 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    if (action == "activate" || action == "keep") {
+                    if (device != null) {
+                        ui.store.phoneAction(id, action)
+                    } else if (action == "activate" || action == "keep") {
                         val payload = JSONObject().put("version", id).put("reviewed", true).put("expected", models?.opt("active") ?: JSONObject.NULL)
                         ui.store.request("/api/models/$target/$action", "POST", payload)
                         ui.store.sync()
                     } else ui.store.request("/api/jobs/$id/$action", "POST", JSONObject())
                 }
+                ui.refresh()
                 tick++
             }.onFailure { error = captureFailure(it) }
             busy = false
@@ -256,7 +289,7 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
     CapturePage("处理任务") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             CaptureNote(job?.let { "更新于 ${stamp(it.captureText("updated"))}" } ?: "正在读取任务…", Modifier.weight(1f))
-            CaptureButton("刷新状态", small = true, enabled = !busy) { tick++ }
+            CaptureButton("刷新状态", small = true, enabled = !busy) { ui.refresh(); tick++ }
         }
         if (error.isNotBlank()) {
             Text(error, color = MaterialTheme.colorScheme.error)
@@ -299,7 +332,7 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
         val steps = listOf(
             "加入本地队列" to if (status == "queued") "排队中" else "已完成",
             "核对原图" to when { found -> "已完成"; status == "running" -> "处理中"; recent.any { it.lib("status") == "running" } -> state; else -> waiting },
-            (if (detail.optBoolean("recognize")) "识别衣物字段" else "检查素材结果") to when { found -> "已完成"; status == "running" -> "等待核对"; else -> waiting },
+            jobName(detail) to when { found -> "已完成"; status == "running" -> "处理中"; else -> waiting },
             "人工确认" to when (status) { "succeeded" -> "已完成"; "needs_review" -> "待确认"; else -> waiting }
         )
         CaptureCard {
@@ -321,19 +354,23 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
             Text(detail.captureText("step"), color = capInk)
             if (status in processing || busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             CaptureNote(when {
+                device != null && status == "succeeded" -> "处理已完成，结果保存在本机。"
+                status == "cancelled" -> "任务已停止。"
                 !detail.optBoolean("targetAvailable") -> "原记录已不可用，不能继续填写或发布此任务。"
                 status in processing -> "任务正在处理，完成后可回来查看。"
                 status == "failed" -> "本次没有得到可确认的结果，可以核对资料后重试。"
                 detail.optBoolean("bookAI") -> "请核对书目信息和封面。"
                 !current -> "本次结果仅供查阅，不再对应当前记录。"
+                type == "garment-ai" -> "请预览贴图，确认后再替换当前版本。"
                 detail.optBoolean("build") -> "请核对 3D 和衣物信息，确认后一起入库。"
                 detail.optBoolean("recognize") -> "识别建议供参考，请逐项核对后保存。"
                 else -> "请核对照片和资料。"
             })
         }
         if (ready && model != null && model.optBoolean("texture")) CaptureCard { CapturePreview(ui, target, model) }
-        if (ready && !ui.readOnly) detail.optJSONObject("suggestions")?.let { CaptureSuggestions(it) }
-        if (detail.optBoolean("targetAvailable") && draftKind in listOf("books", "garments") && !ui.readOnly) {
+        if (ready && !ui.readOnly) detail.optJSONObject("suggestions")?.let { CaptureSuggestions(it, book = draftKind == "books") }
+        val matchingMode = phone == (device != null)
+        if (matchingMode && detail.optBoolean("targetAvailable") && draftKind in listOf("books", "garments") && !ui.readOnly && (device == null || status !in processing)) {
             val label = when {
                 draftKind == "books" -> "继续确认书目"
                 ready && detail.optBoolean("build") -> "查看 3D 并确认入库"
@@ -341,15 +378,15 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
                 else -> "继续手动填写"
             }
             CaptureButton(label, Modifier.fillMaxWidth(), true) {
-                openCaptureReview(ui, draftKind, target, draftKind == "books" && !detail.optBoolean("bookAI"), id)
+                openCaptureReview(ui, draftKind, target, !phone && draftKind == "books" && !detail.optBoolean("bookAI"), id)
             }
             CaptureButton("补拍或重新识别", Modifier.fillMaxWidth()) { openCapture(ui, draftKind, target) }
         }
-        if (detail.optBoolean("canManage") && !busy && !ui.readOnly) {
-            if (status == "failed") CaptureButton("重试任务", Modifier.fillMaxWidth(), true) { act("retry") }
-            if (status in listOf("queued", "running") || status == "needs_review" && detail.optBoolean("build")) CaptureButton("取消任务", Modifier.fillMaxWidth()) { act("cancel") }
-            if (current && status == "needs_review" && !detail.optBoolean("build") && type != "garment-ai") CaptureButton("确认素材核对完成", Modifier.fillMaxWidth()) { act("confirm") }
-            if (type == "garment-ai" && status == "needs_review" && version != null && current) {
+        if (matchingMode && detail.optBoolean("canManage") && !busy && !ui.readOnly) {
+            if (status == "failed") CaptureButton(if (phone) "重新处理（AI 可能再次收费）" else "重试任务", Modifier.fillMaxWidth(), true) { act("retry") }
+            if (status in listOf("queued", "running") || status == "needs_review" && detail.optBoolean("build") || phone && status == "failed") CaptureButton("取消任务", Modifier.fillMaxWidth()) { act("cancel") }
+            if (!phone && current && status == "needs_review" && !detail.optBoolean("build") && type != "garment-ai") CaptureButton("确认素材核对完成", Modifier.fillMaxWidth()) { act("confirm") }
+            if (type == "garment-ai" && status == "needs_review" && (if (phone) model != null else version != null) && current) {
                 CaptureButton("验收并启用贴图", Modifier.fillMaxWidth(), true) { act("activate") }
                 CaptureButton("保留原版本", Modifier.fillMaxWidth()) { act("keep") }
             }
@@ -357,7 +394,7 @@ private fun CaptureJobDetail(ui: Desk, id: String, close: () -> Unit) {
         if (ui.rows("garments").any { it.libId == target }) {
             if (!ui.readOnly) CaptureButton(if (type == "template-input") "查看并配置模板" else "查看 3D 贴图版本", Modifier.fillMaxWidth()) {
                 ui.go(when (type) {
-                    "garment-ai" -> "model/$target/version/$id"
+                    "garment-ai" -> if (phone) "model/$target" else "model/$target/version/$id"
                     "template-input" -> "model/$target/configure"
                     else -> "model/$target"
                 })

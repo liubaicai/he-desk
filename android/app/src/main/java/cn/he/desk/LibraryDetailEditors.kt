@@ -108,9 +108,13 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
     val pay = if (old != null) itemPayment(old) else null
     val purchased = pay?.order != null
     var config by remember { mutableStateOf<JSONObject?>(null) }
-    val photos = listOf("photo", "back").all { base.lib(it).startsWith("/api/media/") }
-    if (photos && old != null) LaunchedEffect(id) {
-        config = withContext(Dispatchers.IO) { runCatching { JSONObject(ui.store.request("/api/garment-ai/status")) }.getOrNull() }
+    val phone = ui.store.addresses().isEmpty()
+    val photos = if (phone) runCatching { ui.store.cacheFile(base.lib("photo")).isFile }.getOrDefault(false)
+        else listOf("photo", "back").all { base.lib(it).startsWith("/api/media/") }
+    if (photos && old != null) LaunchedEffect(id, phone) {
+        config = withContext(Dispatchers.IO) { runCatching {
+            if (phone) PhoneAiSettings(ui.context).status() else JSONObject(ui.store.request("/api/garment-ai/status"))
+        }.getOrNull() }
     }
     val canBuild = photos && !config?.lib("revision").isNullOrBlank()
     var build by remember(config?.lib("revision"), base.lib("photo"), base.lib("back")) { mutableStateOf(false) }
@@ -161,7 +165,11 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
             val task = JSONObject().put("id", id).put("mode", "build").put("intent", newCaptureId()).put("inventory", true)
                 .put("stamp", row.lib("androidCaptureId")).put("expectedRev", expected).put("revision", config?.lib("revision"))
                 .put("regenerate", true).put("name", row.libName)
-            runCatching { ui.store.save(captureQueue, task); ui.store.schedule(); ui.refresh() }.onFailure {
+            runCatching {
+                if (phone) ui.store.enqueuePhoneCapture(row, true, if (config?.optBoolean("intake") == true) "both" else "build", task.lib("revision"))
+                else { ui.store.save(captureQueue, task); ui.store.schedule() }
+                ui.refresh()
+            }.onFailure {
                 ui.message("衣物已保存，贴图提交失败。${captureFailure(it)}"); pop(); return
             }
         }
@@ -247,7 +255,7 @@ private val garmentKeys = clothesFields.keys + clothesChoices.keys + "price"
             Text(" 保存后生成 3D 贴图", Modifier.weight(1f), style = HouseStyle.type(16, true))
             Checkbox(build, { build = it }, enabled = canBuild || build)
         }
-        Text("需要正背面原图和小屋连接。若已开启外部增强，会发送抠图后的衣物图片，可能产生费用。", style = HouseStyle.type(13), color = HouseStyle.muted)
+        Text(if (phone) "手机可用正面实拍照建模。开启拍照识图会发送含背景和标签的照片预览，开启生图会发送衣物抠图，可能收费。" else "需要正背面原图和小屋连接。若已开启外部增强，会发送抠图后的衣物图片，可能产生费用。", style = HouseStyle.type(13), color = HouseStyle.muted)
     }
     HouseButton("✓  确认保存", Modifier.fillMaxWidth(), primary = true) { commit(false) }
     if (old != null) Text("生成后可在后台任务预览并确认启用。", style = HouseStyle.type(13), color = HouseStyle.muted)

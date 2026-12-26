@@ -83,9 +83,11 @@ import org.json.JSONObject
     val match = book && (draft.optBoolean("editionNeedsReview") || draft.lib("isbn").isNotBlank() && draft.lib("editionId").isBlank())
     val missing = !book && !edit && draft.lib("photo").isNotBlank() && draft.lib("back").isBlank()
     val photos = (if (book) bookPhotos else clothesPhotos).filterKeys { draft.lib(it).isNotBlank() }
-    val storage = if (ui.store.isPending("drafts", id)) "本机已保存 · 待同步" else "已保存"
-    val status = when { queued -> "待提交"; saved -> "已入库 · 保留草稿"; match -> "待选择版本"; missing -> "待补背面"; else -> "未提交" }
-    val primary = when { queued -> "查看任务"; saved -> "查看原衣物"; match -> "查看候选"; missing -> "继续拍照"; book -> "继续录入"; else -> "继续确认" }
+    val phone = ui.store.addresses().isEmpty()
+    val task = if (phone) ui.rows(phoneJobs).firstOrNull { it.lib("target") == id && it.lib("status") in setOf("queued", "running", "needs_review", "failed") && it.phoneDetail(draft).optBoolean("inputsCurrent") } else null
+    val storage = if (phone) "本机已保存" else if (ui.store.isPending("drafts", id)) "本机已保存 · 待同步" else "已保存"
+    val status = when { queued -> "待提交"; task != null -> when (task.lib("status")) { "needs_review" -> "待确认"; "failed" -> "处理失败"; else -> "手机处理中" }; saved -> "已入库 · 保留草稿"; match -> "待选择版本"; missing -> "待补背面"; else -> "未提交" }
+    val primary = when { queued || task != null -> "查看任务"; saved -> "查看原衣物"; match -> "查看候选"; missing -> "继续拍照"; book -> "继续录入"; else -> "继续确认" }
     val name = draft.lib("name").ifBlank { "未命名草稿" }
     var discard by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -116,6 +118,7 @@ import org.json.JSONObject
                 CaptureButton("$primary ›", primary = true, small = true) {
                     when {
                         queued -> ui.go("tasks/jobs")
+                        task != null -> ui.go("tasks/job/${task.libId}")
                         saved -> ui.go("garments/detail/$id")
                         edit -> ui.go("garments/edit/${draft.lib("garmentId")}")
                         missing -> openCapture(ui, kind, id, slot = "back")

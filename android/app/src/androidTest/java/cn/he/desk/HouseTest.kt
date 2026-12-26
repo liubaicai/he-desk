@@ -146,7 +146,8 @@ class HouseTest {
                 photo.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,it) }
                 bitmap.recycle()
             }
-            prefs.edit().putBoolean("wifiOnly",false).commit()
+            // Upgrade from a build where original uploads waited for Wi-Fi.
+            prefs.edit().putBoolean("wifiOnly",true).commit()
             for (book in listOf(false,true)) {
                 val kind=if(book) "books" else "garments"
                 val item=JSONObject().put("id","test-$kind").put("name","鲸鱼").put("photo",photo.absolutePath)

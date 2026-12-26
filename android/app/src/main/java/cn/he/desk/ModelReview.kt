@@ -88,13 +88,14 @@ private fun ReviewConfigure(ui: Desk, garment: JSONObject, data: JSONObject?, op
     ReviewCard("原始正背照片") {
         ReviewPair(photos)
         val notice = when {
+            ui.store.addresses().isEmpty() -> "可在手机生成贴图，仅正面也能建模。"
             data == null -> "本机照片预览，连接小屋后可核对原图。"
             checked -> "已核对当前两张原图"
             else -> "需核对两张私有原图。旧缩略图不可作为原图。"
         }
         Text("$notice · $base", color = modelMuted, style = HouseStyle.type(13))
         Row(horizontalArrangement = Arrangement.spacedBy(HouseStyle.gap)) {
-            if (!ui.readOnly) HouseButton("补拍照片", compact = true, enabled = !busy) {
+            if (!ui.readOnly) HouseButton(if (ui.store.addresses().isEmpty()) "补拍或手机建模" else "补拍照片", compact = true, enabled = !busy) {
                 openCapture(ui, "garments", garment.libId, inventory = true, slot = if (photos.first().isBlank()) "photo" else "back")
             }
             if (editable && sources && !checked) HouseButton("核对正背原图", primary = true, compact = true, enabled = !busy) { submit("template-input", JSONObject()) }
@@ -216,7 +217,7 @@ private fun ReviewVersion(ui: Desk, garment: JSONObject, chosen: JSONObject, act
     val available = chosen.optBoolean("available") && template.isNotBlank() && fabricColor.matches(color)
     val textured = available && chosen.optBoolean("texture") && modelId.matches(chosen.libId) && modelId.matches(garment.libId)
     val model = remember(chosen) { chosen.libCopy().put("garment", garment.libId) }
-    val textures = listOf("front", "back").map { "/api/models/${garment.libId}/texture/${chosen.libId}/$it" }
+    val textures = listOf("front", "back").map { if (chosen.optBoolean("phone")) chosen.lib(it) else "/api/models/${garment.libId}/texture/${chosen.libId}/$it" }
     var retry by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf("") }
     var loaded by remember { mutableStateOf(false) }

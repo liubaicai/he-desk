@@ -61,6 +61,11 @@ internal class SyncDatabase private constructor(context: Context) : SQLiteOpenHe
         val old = record(kind, id)
         if (value == null && refund == null && old == null) return@transaction
         val payload = value?.let { JSONObject(it.toString()) }
+        // Device textures are a display overlay. Never queue their private filesystem paths.
+        if (kind == "garments" && payload?.optJSONObject("modelVersion")?.optBoolean("phone") == true) {
+            payload.put("modelVersion", old?.optJSONObject("modelVersion"))
+        }
+        if (kind == "garments" && value == null) putRow(phoneModels, id, null)
         val base = order ?: value
         val rev = if (base?.has("_rev") == true) base.getLong("_rev") else SyncProtocol.revision(old)
         val row = if (refund != null) SyncProtocol.refund(requireNotNull(old) { "未找到购买记录" }, refund, payload)
@@ -144,10 +149,6 @@ internal class SyncDatabase private constructor(context: Context) : SQLiteOpenHe
 
     fun reject(op: SyncMutation, remote: JSONObject?, reason: String) {
         writableDatabase.execSQL("UPDATE queue SET remote=?,error=? WHERE seq=?", arrayOf(remote?.toString(), reason, op.seq))
-    }
-
-    fun waitForPhoto(op: SyncMutation) {
-        writableDatabase.execSQL("UPDATE queue SET sent=0 WHERE seq=?", arrayOf(op.seq))
     }
 
     fun conflicts(): List<JSONObject> = readableDatabase.rawQuery("""

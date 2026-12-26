@@ -179,7 +179,6 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
     var remote by rememberSaveable{mutableStateOf(p.getString("remote","").orEmpty())}
     var first by rememberSaveable{mutableStateOf(p.getBoolean("lanFirst",true))}
     var auto by rememberSaveable{mutableStateOf(p.getBoolean("auto",true))}
-    var wifi by rememberSaveable{mutableStateOf(p.getBoolean("wifiOnly",true))}
     var background by rememberSaveable{mutableStateOf(p.getBoolean("background",true))}
     var result by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
@@ -192,7 +191,7 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
     }
     fun addresses()=SyncProtocol.addresses(lan,remote,first,auto)
     fun save(){
-        p.edit().putString("lan",lan.trim()).putString("remote",remote.trim()).putBoolean("auto",auto).putBoolean("wifiOnly",wifi).putBoolean("lanFirst",first).putBoolean("background",background).apply()
+        p.edit().putString("lan",lan.trim()).putString("remote",remote.trim()).putBoolean("auto",auto).putBoolean("lanFirst",first).putBoolean("background",background).apply()
         ui.store.schedule();ui.refresh();result="同步设置已保存"
     }
     PrefPage(ui,"服务器与同步") {
@@ -208,7 +207,8 @@ private fun choices(vararg names: String) = names.associateWith { it.ifEmpty { "
             PrefInput("局域网地址",lan){lan=it.trim()}
             PrefInput("远程或组网地址",remote){remote=it.trim()}
             PrefToggle("局域网优先",first){first=it};PrefToggle("连接失败自动切换",auto){auto=it}
-            PrefToggle("仅 Wi-Fi 上传原图",wifi){wifi=it};PrefToggle("允许后台同步",background){background=it}
+            PrefSmall("能连接服务器时就会同步照片和原图，使用移动网络会消耗流量。清空两个地址并保存后，可在「外部服务」配置手机直连 AI。")
+            PrefToggle("允许后台同步",background){background=it}
             HouseActionRow {
                 HouseButton("测试连接", actionCell(), enabled = !busy) { start {
                     val client=okhttp3.OkHttpClient.Builder().followRedirects(false).callTimeout(8,java.util.concurrent.TimeUnit.SECONDS).build()

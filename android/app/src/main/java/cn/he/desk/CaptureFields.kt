@@ -329,8 +329,8 @@ internal fun CaptureFields(row: JSONObject, book: Boolean, change: (String, Stri
     if (zoom.isNotEmpty()) CaptureZoom(zoom) { zoom = "" }
 }
 
-@Composable internal fun CaptureSuggestions(data: JSONObject, applyValues: ((String, String) -> Unit)? = null) {
-    val labels = clothesFields + mapOf("category" to "类别", "season" to "季节", "weight" to "厚薄", "fit" to "合身", "care" to "洗护")
+@Composable internal fun CaptureSuggestions(data: JSONObject, applyValues: ((String, String) -> Unit)? = null, book: Boolean = false) {
+    val labels = if (book) bookFields + ("isbn" to "ISBN") else clothesFields + mapOf("category" to "类别", "season" to "季节", "weight" to "厚薄", "fit" to "合身", "care" to "洗护")
     val values = labels.filterKeys { data.captureText(it).isNotBlank() }
     if (values.isEmpty()) return
     CaptureCard {
@@ -357,7 +357,7 @@ internal fun CapturePreview(ui: Desk, garment: String, model: JSONObject) {
         runCatching {
             withContext(Dispatchers.IO) {
                 listOf("front", "back").map { side ->
-                    val path = root + side
+                    val path = if (model.optBoolean("phone")) model.getString(side) else root + side
                     (ui.store.cacheFile(path).takeIf { it.isFile } ?: ui.store.download(path)).absolutePath
                 }
             }

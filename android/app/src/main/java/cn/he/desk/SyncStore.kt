@@ -1,11 +1,9 @@
 package cn.he.desk
 
 import android.content.Context
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -55,7 +53,18 @@ class SyncStore(context: Context) {
     fun addresses(): List<String> = network.addresses()
     fun session(): JSONObject = network.session()
     fun status(): String = privatePrefs.getString("status", null) ?: "本机保存，尚未同步"
-    fun rows(kind: String): List<JSONObject> = lifetime.read { if (locked) emptyList() else db.rows(kind) }
+    fun rows(kind: String): List<JSONObject> = lifetime.read {
+        if (locked) return@read emptyList()
+        val result = db.rows(kind)
+        if (kind == "garments") {
+            val versions = db.rows(phoneModels).associateBy { it.libId }
+            for (row in result) {
+                val local = versions[row.libId] ?: continue
+                if (row.isNull("modelVersion") || addresses().isEmpty()) row.put("modelVersion", local.getJSONObject("version"))
+            }
+        }
+        result
+    }
     fun pending(): Int = db.pending()
     fun pendingCount(kind: String, id: String): Int = db.pendingCount(kind, id)
     fun isPending(kind: String, id: String): Boolean = db.pending(kind, id)
@@ -72,6 +81,15 @@ class SyncStore(context: Context) {
     }
 
     fun save(kind: String, row: JSONObject) = modify(kind) { db.edit(kind, row.getString("id"), row) }
+    internal fun phoneEdit(kind: String = phoneJobs, block: SyncDatabase.() -> Unit) = modify(kind) {
+        check(addresses().isEmpty() && session().optJSONObject("account")?.lib("role") != "viewer") { "请在可编辑的本机模式下操作" }
+        val sql = db.writableDatabase
+        sql.beginTransaction()
+        try {
+            db.block()
+            sql.setTransactionSuccessful()
+        } finally { sql.endTransaction() }
+    }
     internal fun seedStarter(context: Context) {
         if (options.getBoolean("starterSeeded", false)) return
         if (session().optJSONObject("account")?.optString("role") == "viewer") return
@@ -149,6 +167,7 @@ class SyncStore(context: Context) {
         try {
             credentials.write {
                 lifetime.write {
+                    PhoneAiSettings(app).clear()
                     media.reset()
                     db.reset()
                     check(privatePrefs.edit().clear().commit())
@@ -178,7 +197,8 @@ class SyncStore(context: Context) {
         return credentials.read { network.request(path, method, body, headers) }
     }
 
-    internal fun backgroundEnabled() = options.getBoolean("background", true) && addresses().isNotEmpty()
+    internal fun backgroundEnabled() = options.getBoolean("background", true) &&
+        (addresses().isNotEmpty() || rows(phoneJobs).any { it.lib("status") in setOf("queued", "running") })
 
     fun schedule() {
         val work = WorkManager.getInstance(app)
@@ -187,12 +207,12 @@ class SyncStore(context: Context) {
             work.cancelUniqueWork(PERIODIC)
             return
         }
-        val connected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-        work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<SyncWorker>(30, TimeUnit.MINUTES).setInitialDelay(30, TimeUnit.MINUTES)
-                .setConstraints(connected).build())
+        if (addresses().isEmpty()) work.cancelUniqueWork(PERIODIC)
+        else work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<SyncWorker>(30, TimeUnit.MINUTES).setInitialDelay(30, TimeUnit.MINUTES).build())
+        // A local server can be reachable via a VPN even without validated Internet.
         work.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<SyncWorker>().setInitialDelay(2, TimeUnit.SECONDS).setConstraints(connected).build())
+            OneTimeWorkRequestBuilder<SyncWorker>().setInitialDelay(2, TimeUnit.SECONDS).build())
     }
 
     private fun snapshot(connection: SyncNetwork.Connection): Map<Pair<String, String>, JSONObject> {
@@ -219,12 +239,11 @@ class SyncStore(context: Context) {
         }
     }
 
-    private suspend fun push(connection: SyncNetwork.Connection): Boolean {
+    private suspend fun push(connection: SyncNetwork.Connection) {
         val cutoff = db.cutoff()
         val uploaded = mutableMapOf<String, String>()
         var cursor = 0L
         var retried = -1L
-        var wifi = false
         while (cursor < cutoff) {
             currentCoroutineContext().ensureActive()
             val op = db.next(cursor, cutoff) ?: break
@@ -259,9 +278,6 @@ class SyncStore(context: Context) {
                 if (op.deleteRecord) require(response.getBoolean("ok"))
                 else require(response.getString("id") == op.id && response.getLong("_rev") > 0)
                 db.accepted(op, response.takeUnless { op.deleteRecord })
-            } catch (_: SyncMedia.WaitForWifi) {
-                db.waitForPhoto(op)
-                wifi = true
             } catch (e: IllegalArgumentException) {
                 // A missing local photo or malformed row must not starve other records.
                 db.reject(op, snapshot(connection)[op.kind to op.id], e.message ?: "请核对本机资料")
@@ -279,7 +295,6 @@ class SyncStore(context: Context) {
                 else db.reject(op, remote, e.message ?: "请核对记录")
             }
         }
-        return wifi
     }
 
     private suspend fun cache(connection: SyncNetwork.Connection, rows: Collection<JSONObject>): Int {
@@ -313,23 +328,7 @@ class SyncStore(context: Context) {
         syncLock.withLock {
             retry = false
             val summary = try {
-                val connection = network.connect()
-                val waiting = push(connection)
-                var captureError: IOException? = null
-                try { submitCaptures(this@SyncStore) } catch (e: IOException) { captureError = e }
-                val snapshot = snapshot(connection)
-                db.replaceClean(snapshot)
-                changed()
-                val missing = cache(connection, snapshot.values)
-                captureError?.let { throw it }
-                val conflicts = db.conflicts().size
-                retry = pending() > conflicts && (waiting || conflicts == 0)
-                buildString {
-                    append("已同步 ${snapshot.size} 条 · ${connection.base}")
-                    if (waiting) append(" · 原图等待 Wi-Fi")
-                    if (conflicts > 0) append(" · $conflicts 条需核对")
-                    if (missing > 0) append(" · $missing 份素材不可用")
-                }
+                if (addresses().isEmpty()) submitPhoneCaptures(app, this@SyncStore) else syncFamily()
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 retry = e is IOException && (e !is SyncHttpException || e.code == 429 || e.code >= 500)
@@ -338,6 +337,25 @@ class SyncStore(context: Context) {
             privatePrefs.edit().putString("status", summary).apply()
             changed()
             summary
+        }
+    }
+
+    private suspend fun syncFamily(): String {
+        val connection = network.connect()
+        push(connection)
+        var captureError: IOException? = null
+        try { submitCaptures(this) } catch (e: IOException) { captureError = e }
+        val snapshot = snapshot(connection)
+        db.replaceClean(snapshot)
+        changed()
+        val missing = cache(connection, snapshot.values)
+        captureError?.let { throw it }
+        val conflicts = db.conflicts().size
+        retry = pending() > 0 && conflicts == 0
+        return buildString {
+            append("已同步 ${snapshot.size} 条 · ${connection.base}")
+            if (conflicts > 0) append(" · $conflicts 条需核对")
+            if (missing > 0) append(" · $missing 份素材不可用")
         }
     }
 
