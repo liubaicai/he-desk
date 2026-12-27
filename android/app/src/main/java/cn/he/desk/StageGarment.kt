@@ -100,6 +100,62 @@ private fun atlasImage(atlas: IntArray) = Bitmap.createBitmap(1024,512,Bitmap.Co
 
 private data class ClothRow(val y: Int, var a: Int, var b: Int)
 
+// The two legs overlap the seat in the bind pose. Pack the seat above the
+// two cuffs, keeping each leg in its own half even when the hems are uneven.
+private fun trouserAtlas(image: Bitmap, split: Float): Bitmap? {
+    val w = image.width; val h = image.height
+    val src = IntArray(w*h).also { image.getPixels(it,0,w,0,0,w,h) }
+    val lines = mutableListOf<List<ClothRow>>()
+    for (y in 0 until h) {
+        val runs = mutableListOf<ClothRow>()
+        var x = 0
+        while (x < w) {
+            if (src[y*w+x] ushr 24 <= 160) { x++; continue }
+            val a = x++
+            while (x < w && src[y*w+x] ushr 24 > 160) x++
+            if (x-a >= max(3,w/32)) runs.add(ClothRow(y,a,x-1))
+        }
+        if (runs.isNotEmpty()) lines.add(runs.sortedByDescending { it.b-it.a }.take(2).sortedBy { it.a })
+    }
+    if (lines.size < 16) return null
+    val span = lines.maxOf { it.last().b-it.first().a }
+    val rows = lines.filter { it.last().b-it.first().a >= span*.18 }
+    fun paired(r: List<ClothRow>) = r.size == 2 && r.all { it.b-it.a >= span*.1 }
+    // Require a sustained opening so a hole in a waistband cannot start a leg.
+    val crotch = (rows.size/6 until rows.size-2).firstOrNull { i -> (i..i+2).all { paired(rows[it]) } }
+        ?: (rows.size*split).roundToInt()
+    val seat = rows.take(crotch).map { it.maxBy { run -> run.b-run.a } }.filter { it.b-it.a >= span*.48 }
+    if (seat.size < 3) return null
+    val legs = List(2) { mutableListOf<ClothRow>() }
+    val mid = (seat.last().a+seat.last().b)/2
+    for (r in rows.drop(crotch)) {
+        if (paired(r)) {
+            legs[0].add(r[0]); legs[1].add(r[1])
+        } else {
+            val run = r.maxBy { it.b-it.a }
+            // Touching legs, or a single cuff below the other one.
+            if (min(mid-run.a,run.b-mid) > span*.1) {
+                legs[0].add(run.copy(b=mid)); legs[1].add(run.copy(a=mid))
+            } else legs[if (run.a+run.b < 2*mid) 0 else 1].add(run)
+        }
+    }
+    if (legs.any { it.size < 2 }) return null
+    val dst = IntArray(512*1024)
+    fun paint(lines: List<ClothRow>, x0: Int, y0: Int, width: Int, height: Int) {
+        for (y in 0 until height) {
+            val row = lines[((lines.size-1)*y.toDouble()/(height-1)).roundToInt()]
+            for (x in 0 until width) {
+                val u = row.a + ((row.b-row.a)*x.toFloat()/(width-1)).roundToInt()
+                dst[(y+y0)*512+x+x0] = src[row.y*w+u] or Color.BLACK
+            }
+        }
+    }
+    val cut = (split*1024).roundToInt()
+    paint(seat,0,0,512,cut)
+    for (i in 0..1) paint(legs[i],i*256,cut,256,1024-cut)
+    return Bitmap.createBitmap(dst,512,1024,Bitmap.Config.ARGB_8888)
+}
+
 // In a studio pose the cuffs reach the hem. Follow each opaque run separately.
 // Above the armpit the runs merge, so continue the measured side seams upwards.
 private fun hangingPanels(pixels: IntArray, w: Int, rows: List<Int>, left: IntArray, right: IntArray,
@@ -252,7 +308,8 @@ private fun StageItem.fit(p: FloatArray, v: Float, height: Float) {
 
 // Atelier U runs around each tube, V follows its length. Fold at the two
 // side seams and return signed depth local to each panel, including the arms.
-private fun panels(points: Array<FloatArray>, indices: IntArray, name: String, buf: ByteBuffer, uv: Int): FloatArray {
+private fun panels(points: Array<FloatArray>, indices: IntArray, name: String, buf: ByteBuffer, uv: Int,
+                   trouserSplit: Float?): FloatArray {
     val depth = FloatArray(points.size)
     val parent = IntArray(points.size) { it }
     fun root(index: Int): Int {
@@ -264,6 +321,24 @@ private fun panels(points: Array<FloatArray>, indices: IntArray, name: String, b
         val a = root(indices[i]); parent[root(indices[i+1])] = a; parent[root(indices[i+2])] = a
     }
     for (group in points.indices.groupBy(::root).values) {
+        if (trouserSplit != null) {
+            // Inner thigh vertices can cross X=0. Classify the entire connected tube.
+            val center = (group.minOf { points[it][0] }+group.maxOf { points[it][0] })*.5f
+            val side = if (abs(center)<.01f) 0 else sign(center).toInt()
+            for (i in group) {
+                val p = points[i]; val u = buf.getFloat(uv+8*i)
+                val arc = when { u < .25f -> -4*u; u < .75f -> 4*u-2; else -> 4-4*u }
+                // Use the same angle on overlapping hip and thigh surfaces. A
+                // flat X projection would stretch the print at either side.
+                val seat = atan2(p[0],abs(p[2]))*(2f/PI.toFloat())
+                val leg = .5f+side*.25f+arc*.24f
+                val t = if (side == 0) 0f else smooth(trouserSplit*.60f,trouserSplit,p[4])
+                p[3] = (.5f+.48f*seat)*(1-t)+leg*t
+                p[4] = p[4].coerceIn(.006f,.994f)
+                depth[i] = 1-4*abs(u-.5f)
+            }
+            continue
+        }
         val side = when { group.all { points[it][0] > 0 } -> 1; group.all { points[it][0] < 0 } -> -1; else -> 0 }
         val h = group.maxOf { points[it][1] } - group.minOf { points[it][1] }
         val collar = side == 0 && h < .08f
@@ -381,15 +456,22 @@ internal class StageGarment(private val bytes: ByteArray) {
         val fabric = item.spec.optJSONArray("fabricParts")?.strings().orEmpty()+item.spec.getString("fabric")
         val names = materials.objects().map { it.getString("name") }
         val ids = names.indices.filter { names[it] in fabric }
+        // Seat bottom as a fraction of the two atelier meshes' full height.
+        val trouserSplit = when (item.id) { "trousers" -> .45f; "shorts" -> .86f; else -> null }
         val photos = if (item.front.isEmpty() || item.back.isEmpty()) null else runCatching {
             val front = photo(context, item.front)
             val originalBack = photo(context, item.back)
             val back = if (item.calibrate) calibratedBack(front,originalBack) else originalBack
             if (back !== originalBack) originalBack.recycle()
             val sleeves = item.id in listOf("short-sleeve","long-sleeve","cardigan","puffer")
-            val f = if (sleeves) tailor(front) else null
-            val b = if (f != null) tailor(back) else null
-            if (item.blend && f != null && b != null) softenFabricSeams(f,b)
+            fun atlas(photo: Bitmap) = when {
+                trouserSplit != null -> trouserAtlas(photo,trouserSplit)
+                sleeves -> tailor(photo)
+                else -> null
+            }
+            val f = atlas(front)
+            val b = if (f != null) atlas(back) else null
+            if (sleeves && item.blend && f != null && b != null) softenFabricSeams(f,b)
             val sides = if (f != null && b != null) listOf(f,b) else listOf(front,back)
             val textures = sides.mapIndexed { i, image -> texture(image.fabricImage(color, i == 1)) }
             listOfNotNull(f,b,front,back).forEach { it.recycle() }
@@ -452,7 +534,7 @@ internal class StageGarment(private val bytes: ByteArray) {
                 }
             }
             if (photos == null || id !in ids) { output.put(prim); continue }
-            val depth = if (photos.second) panels(points,triangles,names[id],buf,uv)
+            val depth = if (photos.second) panels(points,triangles,names[id],buf,uv,trouserSplit)
                 else FloatArray(points.size) { points[it][2]-(lo[2]+hi[2])*.5f }
             points.forEachIndexed { i,p -> buf.putFloat(uv+8*i,p[3]); buf.putFloat(uv+8*i+4,p[4]) }
             // Split index lists at the side seam so no UV interpolates between photos.

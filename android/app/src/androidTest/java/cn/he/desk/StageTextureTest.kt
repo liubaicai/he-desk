@@ -150,6 +150,68 @@ class StageTextureTest {
         check(levels.max()-levels.min() <= 12) { "Rotation changed grey coat brightness: $levels" }
     }
 
+    // Offset cutouts with different waist heights, leg gaps and uneven cuffs.
+    private fun pantsPhoto(back: Boolean): String {
+        val image = Bitmap.createBitmap(640,800,Bitmap.Config.ARGB_8888)
+        val c = Canvas(image)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val waist = if (back) 95f else 42f
+        val crotch = if (back) 335f else 302f
+        val mid = if (back) 300f else 346f
+        val gap = if (back) 64f else 34f
+        val cut = Path().apply {
+            moveTo(mid-132,waist); lineTo(mid+132,waist); lineTo(mid+173,crotch)
+            lineTo(mid+178,743f); lineTo(mid+gap,743f); lineTo(mid,crotch)
+            lineTo(mid-gap,723f); lineTo(mid-170,723f); lineTo(mid-165,crotch); close()
+        }
+        c.clipPath(cut)
+        c.drawColor(if (back) Color.BLUE else Color.RED)
+        paint.color = if (back) Color.CYAN else Color.MAGENTA
+        c.drawRect(0f,crotch,mid,800f,paint)
+        paint.color = Color.WHITE
+        c.drawRect(0f,waist,640f,waist+24f,paint)
+        c.drawRect(0f,690f,640f,750f,paint)
+        return save(image)
+    }
+
+    @Test fun trouserLegsWrapWithoutSamplingPaddingOrCrotchGap() {
+        val turn = mount(JSONObject().put("template","trousers").put("texture",true)
+            .put("color","#00ff00").put("front",pantsPhoto(false)).put("back",pantsPhoto(true)))
+        val activity = screen.activity
+        var previous = IntArray(256*512)
+        for (angle in listOf(0,35,90,180,270)) {
+            turn(angle)
+            val pixels = IntArray(previous.size)
+            screen.waitUntil(timeoutMillis = 20_000) {
+                val frame = screen.runOnUiThread { activity.window.decorView.textureView()?.getBitmap(256,512) }
+                    ?: return@waitUntil false
+                frame.getPixels(pixels,0,256,0,0,256,512); frame.recycle()
+                pixels.indices.count { (pixels[it] xor previous[it]) < 0 } > 100 && pixels.count { Color.alpha(it)>220 } > 1500
+            }
+            previous = pixels
+            var area = 0; var bare = 0; var marked = 0; var wrong = 0
+            var waist = 0; var cuffs = 0
+            val top = pixels.indexOfFirst { Color.alpha(it)>220 }/256
+            val bottom = pixels.indexOfLast { Color.alpha(it)>220 }/256
+            for ((i,p) in pixels.withIndex()) if (Color.alpha(p)>220) {
+                val r = Color.red(p); val g = Color.green(p); val b = Color.blue(p)
+                area++
+                if (g > maxOf(r,b)+40) bare++
+                if (minOf(r,g,b)>150) {
+                    if (i/256 < top+(bottom-top)/10) waist++
+                    if (i/256 > bottom-(bottom-top)/10) cuffs++
+                }
+                if ((angle == 0 && minOf(r,b)>g+40) || (angle == 180 && minOf(g,b)>r+40)) {
+                    marked++
+                    if (i%256 >= 128) wrong++
+                }
+            }
+            check(bare < area*.01) { "Exposed fallback at $angle: $bare/$area" }
+            check(minOf(waist,cuffs) > area*.01) { "Missing waistband or cuffs at $angle: $waist, $cuffs" }
+            if (angle == 0 || angle == 180) check(marked > area*.12 && wrong < marked*.05)
+        }
+    }
+
     @Test fun filamentWrapsHangingSleevesAroundBothSides() {
         val turn = mount(JSONObject().put("template","puffer").put("color","#00ff00")
             .put("texture",true).put("front",studio(false)).put("back",studio(true)))

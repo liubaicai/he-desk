@@ -103,9 +103,59 @@ function tailor(image){
  return atlas;
 }
 
+// Pack each photo independently. The seat ends at the same height on both
+// atlases, with the two legs below it in separate half-width strips.
+function trouserAtlas(image,split){
+ const canvas=document.createElement('canvas'),w=canvas.width=image.width,h=canvas.height=image.height;
+ const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+ const pixels=ctx.getImageData(0,0,w,h).data,lines=[];
+ for(let y=0;y<h;y++){
+  const runs=[];
+  for(let x=0;x<w;){
+   if(pixels[4*(y*w+x)+3]<=160){x++;continue;}
+   const a=x++;
+   while(x<w&&pixels[4*(y*w+x)+3]>160)x++;
+   if(x-a>=Math.max(3,w>>5))runs.push({a,b:x-1,y});
+  }
+  if(runs.length)lines.push(runs.sort((l,r)=>(r.b-r.a)-(l.b-l.a)).slice(0,2).sort((l,r)=>l.a-r.a));
+ }
+ if(lines.length<16)return null;
+ const span=Math.max(...lines.map(r=>r.at(-1).b-r[0].a));
+ const rows=lines.filter(r=>r.at(-1).b-r[0].a>=span*.18);
+ const paired=r=>r.length===2&&r.every(({a,b})=>b-a>=span*.1);
+ const widest=r=>r.length===1||r[0].b-r[0].a>=r[1].b-r[1].a?r[0]:r[1];
+ let crotch=Math.round(rows.length*split);
+ for(let i=Math.floor(rows.length/6);i<rows.length-2;i++){
+  if(paired(rows[i])&&paired(rows[i+1])&&paired(rows[i+2])){crotch=i;break;}
+ }
+ const seat=rows.slice(0,crotch).map(widest).filter(({a,b})=>b-a>=span*.48);
+ if(seat.length<3)return null;
+ const mid=Math.floor((seat.at(-1).a+seat.at(-1).b)/2),legs=[[],[]];
+ for(const r of rows.slice(crotch)){
+  if(paired(r)){legs[0].push(r[0]);legs[1].push(r[1]);continue;}
+  const run=widest(r);
+  if(Math.min(mid-run.a,run.b-mid)>span*.1){
+   legs[0].push({...run,b:mid});legs[1].push({...run,a:mid});
+  }else legs[run.a+run.b<2*mid?0:1].push(run);
+ }
+ if(legs.some(r=>r.length<2))return null;
+ canvas.width=512;canvas.height=1024;
+ const data=ctx.createImageData(512,1024),src=new Uint32Array(pixels.buffer),dst=new Uint32Array(data.data.buffer);
+ function paint(lines,x0,y0,width,height){
+  for(let y=0;y<height;y++){
+   const row=lines[Math.round((lines.length-1)*y/(height-1))];
+   for(let x=0;x<width;x++)dst[(y+y0)*512+x0+x]=src[row.y*w+row.a+Math.round((row.b-row.a)*x/(width-1))]|0xff000000;
+  }
+ }
+ const cut=Math.round(split*1024);
+ paint(seat,0,0,512,cut);
+ legs.forEach((leg,i)=>paint(leg,i*256,cut,256,1024-cut));
+ ctx.putImageData(data,0,0);return canvas;
+}
+
 // The rig stores the sleeves and torso in the same indexed primitive.
 // Split by connected triangles, not by X, since the shoulders overlap.
-function panelUV(geometry,name){
+function panelUV(geometry,name,bounds,split){
  if(geometry.hasAttribute('panelUv'))return;
  const pos=geometry.attributes.position,index=geometry.index.array;
  const parent=Int32Array.from({length:pos.count},(_,i)=>i);
@@ -119,6 +169,20 @@ function panelUV(geometry,name){
  }
  for(const group of groups.values()){
   const xs=group.map(i=>pos.getX(i)),ys=group.map(i=>pos.getY(i));
+  if(split){
+   // Thighs can cross X=0. Identify each tube by its centre, then ease
+   // from the shared seat projection into the separate leg at the crotch.
+   const center=(Math.min(...xs)+Math.max(...xs))*.5;
+   const side=Math.abs(center)<.01?0:Math.sign(center);
+   for(const id of group){
+    const u=geometry.attributes.uv.getX(id),arc=u<.25?-4*u:u<.75?4*u-2:4-4*u;
+    const y=(bounds.origin.y-pos.getY(id))/bounds.size.y;
+    const x=.5+.48*Math.atan2(pos.getX(id),Math.abs(pos.getZ(id)))*2/Math.PI;
+    const t=side?T.MathUtils.smoothstep(y,split*.6,split):0;
+    uv.setXYZ(id,T.MathUtils.lerp(x,.5+side*.25+arc*.24,t),T.MathUtils.clamp(y,.006,.994),1-4*Math.abs(u-.5));
+   }
+   continue;
+  }
   const side=Math.min(...xs)>0?1:Math.max(...xs)<0?-1:0;
   const collar=!side&&Math.max(...ys)-Math.min(...ys)<.08;
   // Atelier's U runs around each tube, V follows its length. Fold at the
@@ -140,12 +204,12 @@ function panelUV(geometry,name){
  geometry.setAttribute('panelUv',uv);
 }
 
-async function loadPhoto(url,signal,panels){
+async function loadPhoto(url,signal,panels,split){
  const response=await fetch(url,{mode:'same-origin',redirect:'error',cache:'no-store',signal});
  if(!response.ok||!/^image\/png(?:;|$)/i.test(response.headers.get('content-type')))throw Error('衣物贴图下载失败');
  const image=await createImageBitmap(await response.blob());
  let atlas;
- try{atlas=panels&&tailor(image);}catch(e){image.close();throw e;}
+ try{atlas=split?trouserAtlas(image,split):panels&&tailor(image);}catch(e){image.close();throw e;}
  const texture=new T.Texture(atlas||image);
  texture.userData.panels=!!atlas;
  texture.colorSpace=T.SRGBColorSpace;
@@ -245,8 +309,10 @@ export async function preparePhoto(model,parts,spec,signal){
  const resources=[];
  const dispose=()=>{for(const resource of resources.splice(0))resource.dispose();};
  try{
-  const panels=['puffer','long-sleeve','short-sleeve','cardigan'].includes(model.template)&&parts.every(p=>p.geometry.index);
-  const results=await Promise.allSettled(['front','back'].map(side=>loadPhoto(root+side,signal,panels)));
+  const indexed=parts.every(p=>p.geometry.index);
+  const panels=indexed&&['puffer','long-sleeve','short-sleeve','cardigan'].includes(model.template);
+  const split=indexed&&(model.template==='trousers'?.45:model.template==='shorts'?.86:null);
+  const results=await Promise.allSettled(['front','back'].map(side=>loadPhoto(root+side,signal,panels,split)));
   for(const result of results)if(result.status==='fulfilled')resources.push(result.value);
   const failure=results.find(x=>x.status==='rejected');
   if(failure)throw failure.reason;
@@ -255,7 +321,7 @@ export async function preparePhoto(model,parts,spec,signal){
   const bounds=fabricBounds(parts,spec);
   const materials=parts.map(({material,geometry})=>{
    const clone=m=>{
-    if(bounds.names.has(m.name)&&(front.userData.panels||back.userData.panels))panelUV(geometry,m.name);
+    if(bounds.names.has(m.name)&&(front.userData.panels||back.userData.panels))panelUV(geometry,m.name,bounds,split);
     const next=project(m,model.color,bounds,spec.slot,fit,front,back);
     if(model.template==='puffer'&&m.name==='Ecru'&&front.userData.panels)next.visible=false;
     resources.push(next);return next;
