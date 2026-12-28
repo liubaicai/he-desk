@@ -6,6 +6,7 @@ import {stageLibrary,loadScene,sceneProgress,mountIntakeStage} from './intake-st
 import {templateSpec} from './model-spec.mjs';
 import {canPreview3D,linkedPreview} from './wardrobe.mjs';
 let stageRequest,disposePreview;
+const hairScope=()=>JSON.stringify([userFlow.session.account?.id||'local',state.settings.childId||'home']);
 customElements.define('today-avatar',class extends HTMLElement {
  connectedCallback(){
   this.update(JSON.parse(this.dataset.models),this.dataset.label);
@@ -40,7 +41,7 @@ customElements.define('today-avatar',class extends HTMLElement {
    const avatar=await loadScene(request,slow,async (signal,progress)=>{
     if(this.avatar){await this.avatar.change(models,signal,progress);return this.avatar;}
     const lib=await stageLibrary(signal,progress);
-    return lib.createTodayAvatar(this,models,signal,progress,cdnModel);
+    return lib.createTodayAvatar(this,models,signal,progress,cdnModel,hairScope());
    });
    if(this.request!==request){if(avatar!==this.avatar)avatar?.dispose();return;}
    this.avatar=avatar;this.querySelector('.room-preview')?.remove();
@@ -309,7 +310,7 @@ function bindIntake(main,page,settings){
    host.textContent='该类别暂无适用的 3D 版型，请重新选择类别。';
    caption.textContent=host.textContent;return;
   }
-  disposePreview=mountIntakeStage(host,{...editor.row,category},{...preview,category,template});
+  disposePreview=mountIntakeStage(host,{...editor.row,category},{...preview,category,template},hairScope());
   caption.textContent='入库后自动启用此版本，衣柜使用透明正面图。未被共用的拍摄原图和标签将清理。';
  }
  form.elements.category.addEventListener('change',showPreview);
@@ -4546,7 +4547,7 @@ async function click(e){
    try {
     const c=await loadScene(request,slow,async (signal,progress)=>{
      const lib=await stageLibrary(signal,progress);
-     return lib.createStage(anchor,opt,{signal,progress,accelerate:cdnModel,reducedMotion:document.documentElement.dataset.motion==='reduce',fixed:anchor.dataset.review==='yes'});
+     return lib.createStage(anchor,opt,{signal,progress,accelerate:cdnModel,hairScope:hairScope(),reducedMotion:document.documentElement.dataset.motion==='reduce',fixed:anchor.dataset.review==='yes'});
     });
     if(token!==stageToken||!anchor.isConnected){c.dispose();return;}
     stage=c;b.disabled=true;b.textContent='已打开 3D';hint.textContent=original;

@@ -160,9 +160,11 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit){ withContext(Dispatchers.IO) {ui.store.schedule()} }
             val density=LocalDensity.current
             val uid=ui.store.session().optJSONObject("account")?.optString("id").orEmpty()
+            val child=ui.childId
+            val hair=remember(uid,child) { HairChoice(ui.prefs,"stage.hair.$uid.$child") }
             val large=ui.prefs.getString("displayScale.$uid",ui.home().optString("displayScale"))=="large"
             val reduce=ui.prefs.getString("motion.$uid",ui.home().optString("motion"))=="reduce"
-            CompositionLocalProvider(LocalReduceMotion provides reduce,LocalDensity provides Density(density.density,density.fontScale*if(large) 1.12f else 1f)) {
+            CompositionLocalProvider(LocalStageHair provides hair,LocalReduceMotion provides reduce,LocalDensity provides Density(density.density,density.fontScale*if(large) 1.12f else 1f)) {
                 MaterialTheme(colorScheme=colors, typography=HouseStyle.typography, shapes=HouseStyle.shapes) {
                     WithStageSession { House(ui) }
                 }

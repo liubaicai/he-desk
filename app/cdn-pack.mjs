@@ -4,7 +4,7 @@ import {mkdir,readFile,readdir,realpath,writeFile} from 'node:fs/promises';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {assetDir,baseHash,templateSpec} from './model-spec.mjs';
+import {assetDir,baseHash,modelFiles} from './model-spec.mjs';
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const imageDirs=['backgrounds','decorations','icons','furniture','illustrations','ui'];
@@ -49,7 +49,7 @@ async function buildPack(){
  }
  const module=await bundleStage();
  add(stage,module);
- for(const name of ['manifest.json','base.glb',...Object.keys(templateSpec).map(id=>id+'.glb')]){
+ for(const name of modelFiles){
   const url=assetDir+name;
   add(url,await publicFile(url));
  }

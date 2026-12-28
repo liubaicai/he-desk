@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {createWardrobe,planOutfit} from '/assets/models/try-on/wardrobe-v1/wardrobe.mjs';
-import {assetDir as dir,baseHash,baseRevision,getTemplate,isColor,textureRoot} from './model-spec.mjs';
+import {assetDir as dir,baseHash,baseRevision,getTemplate,hairStyles,isColor,textureRoot} from './model-spec.mjs';
 import {preparePhoto} from './garment-texture.mjs';
 
 const loader=new GLTFLoader();
@@ -49,9 +49,107 @@ function prepareFace(scene,renderer){
  map.needsUpdate=true;
  return 'embedded';
 }
-export function createTodayAvatar(el,items,signal,progress,accelerate){
+export function createTodayAvatar(el,items,signal,progress,accelerate,hairScope){
  if(!items.length&&el.dataset.example==='true')items=['cardigan','floral-skirt','mary-jane'].map(template=>({template,base:baseRevision}));
- return createStage(el,items,{signal,progress,accelerate,preview:true,reducedMotion:document.documentElement.dataset.motion==='reduce'});
+ return createStage(el,items,{signal,progress,accelerate,hairScope,preview:true,reducedMotion:document.documentElement.dataset.motion==='reduce'});
+}
+function disposeScene(scene,resources=new Set()){
+ scene?.traverse(o=>{
+  if(o.geometry)resources.add(o.geometry);
+  if(o.skeleton)resources.add(o.skeleton);
+  for(const mat of [o.material].flat().filter(Boolean)){
+   for(const v of Object.values(mat))if(v?.isTexture)resources.add(v);
+   resources.add(mat);
+  }
+ });
+ for(const resource of resources){
+  resource.dispose();
+  if(resource.isTexture)resource.image?.close?.();
+ }
+}
+// Only the renderer sees this extra slot. It reuses the wardrobe rig checks
+// and visibility rules without changing the outfit or the garment manifest.
+function withHair(m){
+ const templates={...m.templates};
+ for(const id of Object.keys(hairStyles))if(id!=='short'){
+  templates['hair-'+id]={slot:'hair',hideBase:['Head_Hair','Head_Bow']};
+ }
+ return {...m,slots:[...m.slots,'hair'],templates};
+}
+const unsavedHair=new Map();
+function stageHair(el,manager,accelerate,scope,editable){
+ const key='he-desk:hair:'+scope;
+ const dock=document.createElement('div'),select=document.createElement('select');
+ dock.className='avatar-hair';
+ const label=document.createElement('label'),title=document.createElement('span');title.textContent='发型';
+ select.setAttribute('aria-label','宝宝发型');
+ for(const [id,name] of Object.entries(hairStyles))select.add(new Option(name,id));
+ label.append(title,select);
+ const note=document.createElement('span');note.setAttribute('role','status');
+ const retry=document.createElement('button');retry.type='button';retry.textContent='暂用短发 · 重试';retry.hidden=true;
+ if(editable)dock.append(label);
+ dock.append(note,retry);el.append(dock);
+ let outfit,isolated,request,failed;
+ const loaded=new Set();
+ function read(){
+  let id=unsavedHair.get(key);
+  try{id??=localStorage.getItem(key);}catch{}
+  select.value=Object.hasOwn(hairStyles,id)?id:'short';
+ }
+ read();
+ async function load(id){
+  const controller=new AbortController();request={id,controller};
+  const {signal}=controller;
+  const timer=setTimeout(()=>controller.abort(),30000);
+  let scene;
+  try{
+   const bytes=await modelBytes(dir+'hair-'+id+'.glb',signal,undefined,false,accelerate);
+   signal.throwIfAborted();
+   ({scene}=await loader.parseAsync(bytes,dir));
+   signal.throwIfAborted();
+   manager.add('hair-'+id,scene);
+   scene=null;
+   loaded.add(id);
+  }catch{
+   if(request?.controller===controller)failed=id;
+  }finally{
+   clearTimeout(timer);
+   // Parsing can finish after a new selection, a hat or a route change.
+   if(scene)disposeScene(scene);
+   if(request?.controller===controller){request=null;update();}
+  }
+ }
+ function update(){
+  const id=isolated||outfit.headwear?'short':select.value;
+  if(request&&request.id!==id){request.controller.abort();request=null;}
+  if(failed!==id)failed=null;
+  const custom=loaded.has(id);
+  manager.setOutfit(custom?{...outfit,hair:'hair-'+id}:outfit);
+  el.dataset.hair=isolated?'none':custom?id:'short';
+  dock.hidden=isolated;
+  retry.hidden=!failed;
+  if(id!=='short'&&!custom&&!failed&&!request)load(id);
+  note.textContent=request?'正在换发型…':outfit.headwear&&select.value!=='short'?'戴帽时用短发\n摘帽恢复所选发型':'';
+ }
+ select.onchange=()=>{
+  if(!Object.hasOwn(hairStyles,select.value)){read();return;}
+  try{localStorage.setItem(key,select.value);unsavedHair.delete(key);}catch{unsavedHair.set(key,select.value);}
+  update();
+ };
+ retry.onclick=()=>{failed=null;update();};
+ const sync=e=>{
+  if(e.key!==null&&e.key!==key)return;
+  unsavedHair.delete(key);read();
+  if(!isolated)update();
+ };
+ window.addEventListener('storage',sync);
+ return {
+  show(next,solo){outfit=next;isolated=solo;update();},
+  dispose(){
+   window.removeEventListener('storage',sync);
+   request?.controller.abort();request=null;dock.remove();delete el.dataset.hair;
+  }
+ };
 }
 function plan(m,options,preview){
  if(!preview&&!options?.length)throw Error('当前没有可用的模板');
@@ -67,7 +165,7 @@ function plan(m,options,preview){
  if(!visible.length&&!preview)throw Error('当前没有可显示的衣物模板');
  return {visible,outfit,byTemplate};
 }
-export async function createStage(el,options,{signal,progress,accelerate,reducedMotion=false,fixed=false,preview=false}={}){
+export async function createStage(el,options,{signal,progress,accelerate,hairScope='local',reducedMotion=false,fixed=false,preview=false}={}){
  // Fetch the verified base alongside the manifest. Do not occupy a WebGL
  // context while a slow connection is still downloading the public files.
  const loading=new Map();
@@ -95,7 +193,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
  ]);
  signal?.throwIfAborted();
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- let disposed=false,frame,resize,controls,pending,scene,isolated=false;
+ let disposed=false,frame,resize,controls,pending,scene,hair,isolated=false;
  const photos=new Map(),parts=new Map();
  function resetPhoto(id){
   for(const {mesh,material} of parts.get(id))mesh.material=material;
@@ -108,15 +206,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   for(const group of parts.values())for(const {display,worn} of group){
    resources.add(display);resources.add(worn);
   }
-  scene?.traverse(o=>{
-   if(o.geometry)resources.add(o.geometry);
-   if(o.skeleton)resources.add(o.skeleton);
-   for(const mat of [o.material].flat().filter(Boolean)){
-    for(const v of Object.values(mat))if(v?.isTexture)resources.add(v);
-    resources.add(mat);
-   }
-  });
-  for(const resource of resources)resource.dispose();
+  hair?.dispose();disposeScene(scene,resources);
   renderer.dispose();renderer.domElement.remove();
   for(const key of ['mounted','azimuth','facing','faceSource','presentation'])delete el.dataset[key];
  }
@@ -125,7 +215,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   let outfit;
   const faceSource=prepareFace(base.scene,renderer);
   scene=new T.Scene();
-  const manager=createWardrobe(base.scene,m),baseMeshes=[];
+  const manager=createWardrobe(base.scene,withHair(m)),baseMeshes=[];
   base.scene.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)baseMeshes.push(o);});
   // Soft surround light carries the fabric colour. A weaker camera-relative
   // key keeps the same relief on folds at every angle of the turntable.
@@ -183,6 +273,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   }
   // Show clothes alone in their exported pose, without the avatar's wrist rotation.
   function setPresentation(){
+   hair.show(outfit,isolated);
    if(isolated)for(const mesh of baseMeshes)mesh.visible=false;
    for(const group of parts.values())for(const {mesh,display,worn} of group){
     mesh.skeleton=isolated?display:worn;
@@ -228,7 +319,8 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
     }else if(x.color)manager.setFabric(id,{color:x.color});
     else for(const [mat,color] of defaults.get(id))mat.color.copy(color);
    });
-   manager.setOutfit(next);outfit=next;
+   outfit=next;
+   hair??=stageHair(el,manager,accelerate,hairScope,!fixed);
    setPresentation();
    const mounted=visible.map(id=>{
     const x=byTemplate.get(id),meshes=parts.get(id).filter(({mesh})=>mesh.visible);
@@ -269,7 +361,6 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   }
   function isolate(on){
    isolated=on;
-   manager.setOutfit(outfit);
    setPresentation();
    el.dataset.presentation=on?'garment':'avatar';
    renderer.render(scene,camera);

@@ -3,11 +3,10 @@ import {constants} from 'node:fs';
 import {readFile,readdir,realpath} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {assetDir,templateSpec} from './model-spec.mjs';
+import {assetDir,modelFiles} from './model-spec.mjs';
 
 const root=fileURLToPath(new URL('../public', import.meta.url));
 const directories=['backgrounds','brand','decorations','furniture','icons','illustrations','placeholders','textures','ui'];
-const modelFiles=['manifest.json','base.glb',...Object.keys(templateSpec).map(id=>id+'.glb')];
 
 export function androidRelease(env){
   const versionCode=Number(env.HE_ANDROID_VERSION_CODE);

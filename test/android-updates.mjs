@@ -19,7 +19,9 @@ test('Android index contains only the current rig and public images with matchin
   const [{files},second]=await Promise.all([androidUpdates(),androidUpdates()]);
   assert.equal(files,second.files);
   assert.equal(files.find(f=>f.path===assetDir+'base.glb').sha256,baseHash);
-  assert.equal(files.filter(f=>f.path.startsWith(assetDir)).length,Object.keys(templateSpec).length+2);
+  const hair=['hair-bob.glb','hair-twins.glb','hair-buns.glb'];
+  for(const name of hair)assert(files.some(f=>f.path===assetDir+name));
+  assert.equal(files.filter(f=>f.path.startsWith(assetDir)).length,Object.keys(templateSpec).length+2+hair.length);
   assert.equal(new Set(files.map(f=>f.path)).size,files.length);
   assert.ok(files.some(f=>f.path.startsWith('/assets/icons/')));
   for(const {path,size,sha256} of files){

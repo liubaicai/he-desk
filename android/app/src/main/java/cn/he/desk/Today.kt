@@ -70,7 +70,7 @@ internal fun Desk.homeLook(forecast: WeatherHour? = null): List<JSONObject> {
     Box(modifier.background(Color(0xfff5e3cf))) {
         val room = "/assets/backgrounds/bg-nursery-room-mobile.webp"
         AsyncImage(updatedFile(androidx.compose.ui.platform.LocalContext.current,room) ?: "file:///android_asset$room",null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-        BabyStage(items,Modifier.fillMaxSize())
+        BabyStage(items,Modifier.fillMaxSize(),hairMenu=true)
         Text("拖动旋转",Modifier.align(Alignment.BottomStart).padding(HouseStyle.page,20.dp).background(HouseStyle.paper.copy(alpha=.88f),RoundedCornerShape(HouseStyle.radius)).padding(HouseStyle.gap,5.dp),style=HouseStyle.type(12),color=HouseStyle.ink)
     }
 }

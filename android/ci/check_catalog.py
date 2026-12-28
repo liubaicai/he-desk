@@ -15,6 +15,10 @@ def check(apk):
         bases = [path for path in package.namelist() if path.endswith('/base.glb')]
         if bases != ['assets/' + model] or package.read(bases[0]) != (root / 'public' / model).read_bytes():
             raise ValueError('APK must contain exactly the public wardrobe base')
+        for style in ('bob', 'twins', 'buns'):
+            hair = Path(model).with_name(f'hair-{style}.glb')
+            if package.read('assets/' + hair.as_posix()) != (root / 'public' / hair).read_bytes():
+                raise ValueError(f'APK hairstyle mismatch: {style}')
         raw = package.read('assets/catalog/manifest.json')
         archive = package.read('assets/catalog/books.bin')
     if raw != (source / 'manifest.json').read_bytes() or archive != (source / 'books.json.gz').read_bytes():

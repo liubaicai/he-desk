@@ -48,23 +48,30 @@ enum class StageAction(val label: String, val duration: Float) {
 @Composable
 fun BabyStage(clothes: List<JSONObject>, modifier: Modifier = Modifier, home: Boolean = false,
               action: StageAction? = null, actionRequest: Int = 0,
-              angle: Int? = null, isolated: Boolean = false, onReady: ((Boolean) -> Unit)? = null, poseRequest: Int = 0) {
+              angle: Int? = null, isolated: Boolean = false, onReady: ((Boolean) -> Unit)? = null, poseRequest: Int = 0,
+              hairMenu: Boolean = home) {
     val session = LocalStageSession.current
     val reduce = LocalReduceMotion.current
+    val choice = LocalStageHair.current
+    var display by remember(home) { mutableStateOf(HairDisplay()) }
+    var retry by remember(home) { mutableIntStateOf(0) }
     val revision by SyncStore.changes.collectAsState()
     var status by remember(home) { mutableStateOf(if (home) "正在加载 3D…" else "正在准备试穿…") }
     val notify by rememberUpdatedState(onReady)
     LaunchedEffect(status) { notify?.invoke(status.isEmpty()) }
     Box(modifier, contentAlignment = Alignment.Center) {
         key(home) {
-            AndroidView(factory = { StageSurface(it, session, home) { text -> status = text } },
+            AndroidView(factory = { StageSurface(it, session, home, { display = it }) { text -> status = text } },
                 modifier = Modifier.fillMaxSize(), onRelease = { it.close() },
                 update = {
                     it.reduceMotion = reduce
-                    it.outfit(clothes, revision)
+                    it.outfit(clothes, revision, choice?.style ?: StageHair.SHORT, retry)
                     it.preview(angle, isolated, poseRequest)
                     it.perform(action, actionRequest)
                 })
+        }
+        if (hairMenu && choice != null && !display.isolated) {
+            HairMenu(choice, display) { retry++ }
         }
         if (status.isNotEmpty()) {
             if (home) Text(status, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
@@ -122,13 +129,16 @@ private class StageSession {
 
 private class StageWindow(val texture: SurfaceTexture, val width: Int, val height: Int)
 
-private class StageSurface(context: Context, private val session: StageSession, private val home: Boolean, private val status: (String) -> Unit) :
+private class StageSurface(context: Context, private val session: StageSession, private val home: Boolean,
+    private val hairDisplay: (HairDisplay) -> Unit, private val status: (String) -> Unit) :
     TextureView(context), TextureView.SurfaceTextureListener {
     private val worker = session.worker
     @Volatile var window: StageWindow? = null
         private set
     private var renderer: StageRenderer? = null
     private var requested: List<String>? = null
+    private var requestedHair = StageHair.SHORT
+    private var hairRetry = 0
     private var revision = -1L
     @Volatile private var generation = 0
     @Volatile private var closed = false
@@ -159,7 +169,12 @@ private class StageSurface(context: Context, private val session: StageSession, 
         override fun onDown(e: MotionEvent) = true
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean = performClick()
         override fun onDoubleTap(e: MotionEvent): Boolean {
-            if (pose == null) worker.post { renderer?.isolate() }
+            if (pose == null) worker.post {
+                val stage = renderer ?: return@post
+                stage.isolate()
+                val display = stage.hairDisplay
+                post { if (!closed) hairDisplay(display) }
+            }
             return true
         }
         override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
@@ -208,21 +223,23 @@ private class StageSurface(context: Context, private val session: StageSession, 
         if (home) return super.performClick()
         super.performClick(); if (!reduceMotion) worker.post { renderer?.wave() }; return true
     }
-    fun outfit(clothes: List<JSONObject>, revision: Long) {
+    fun outfit(clothes: List<JSONObject>, revision: Long, style: StageHair, retry: Int) {
         val snapshot = clothes.map { it.toString() }
-        if (closed || (snapshot == requested && this.revision == revision)) return
+        if (closed || (snapshot == requested && this.revision == revision && requestedHair == style && hairRetry == retry)) return
+        requestedHair = style; hairRetry = retry
         requested = snapshot; this.revision = revision
         val token = ++generation
         worker.post {
             if (closed || token != generation) return@post
             val stage = renderer ?: return@post
             val message = try {
-                stage.dress(snapshot.map { JSONObject(it) }) { !closed && token == generation }
+                stage.dress(snapshot.map { JSONObject(it) }, style) { !closed && token == generation }
             } catch (error: Exception) {
                 Log.e("Atelier", "Could not assemble outfit", error)
                 "试穿资源加载失败"
             }
-            post { if (!closed && token == generation) status(message) }
+            val display = stage.hairDisplay
+            post { if (!closed && token == generation) { status(message); hairDisplay(display) } }
         }
     }
     override fun onVisibilityAggregated(isVisible: Boolean) {
@@ -306,6 +323,11 @@ private class StageRenderer(private val context: Context, private val engine: En
     private var scale = 1.0
     private var isolated = false
     private var base: FilamentAsset? = null
+    private var hair: FilamentAsset? = null
+    private var hairPath: String? = null
+    private var hat = false
+    private var hairFailed = false
+    val hairDisplay get() = HairDisplay(hat, isolated, hairFailed)
     private lateinit var rig: Pair<List<String>, FloatArray>
     private var joints: Map<String, Int> = emptyMap()
     private var idle = -1
@@ -405,13 +427,17 @@ private class StageRenderer(private val context: Context, private val engine: En
     }
     private fun showBase() {
         val asset = base ?: return
+        val display = hairDisplay
         for (entity in asset.renderableEntities) {
             val name = asset.getName(entity)
-            if (isolated || name in hidden) scene.removeEntity(entity) else scene.addEntity(entity)
+            if (name in hidden || display.hide(name, hair != null)) scene.removeEntity(entity) else scene.addEntity(entity)
+        }
+        hair?.renderableEntities?.forEach { entity ->
+            if (isolated) scene.removeEntity(entity) else scene.addEntity(entity)
         }
         request()
     }
-    private fun load(data: ByteArray): FilamentAsset {
+    private fun load(data: ByteArray, single: Boolean = false): FilamentAsset {
         val source = ByteBuffer.allocateDirect(data.size).order(ByteOrder.LITTLE_ENDIAN).apply {
             put(data)
             flip()
@@ -420,6 +446,7 @@ private class StageRenderer(private val context: Context, private val engine: En
         try {
             resources.loadResources(asset)
             require(asset.instance.skinCount == 1 && asset.instance.getJointCountAt(0) == manifest.getInt("jointCount"))
+            if (single) require(asset.renderableEntities.size == 1)
             // Initialize every renderable in bind pose before any skin is
             // transferred to the avatar. Drain uploads before releasing the GLB.
             asset.instance.animator.resetBoneMatrices()
@@ -437,7 +464,34 @@ private class StageRenderer(private val context: Context, private val engine: En
         loader.destroyAsset(asset)
     }
 
-    fun dress(clothes: List<JSONObject>, current: () -> Boolean): String {
+    // Hair is optional. Only replace the built-in nodes once a compatible skin is attached.
+    private fun changeHair(body: FilamentAsset, style: StageHair) {
+        val path = style.model(hat)
+        hairFailed = false
+        if (path == hairPath) return
+        hair?.let(::remove)
+        hair = null
+        hairPath = null
+        if (path == null) return
+        try {
+            val data = resourceBytes(context, path)
+            StageGarment(data).checkRig(rig)
+            val asset = load(data, single = true)
+            try {
+                body.instance.attachSkin(0, asset.renderableEntities.single())
+            } catch (error: Throwable) {
+                loader.destroyAsset(asset)
+                throw error
+            }
+            hair = asset
+            hairPath = path
+        } catch (error: Exception) {
+            hairFailed = true
+            Log.w("Atelier", "Using original hair instead of $path", error)
+        }
+    }
+
+    fun dress(clothes: List<JSONObject>, style: StageHair, current: () -> Boolean): String {
         val body = base ?: load(resourceBytes(context, STAGE_DIR+manifest.getString("base")).also { data ->
             rig = StageGarment(data).rig()
             require(rig.first.size == manifest.getInt("jointCount"))
@@ -459,8 +513,7 @@ private class StageRenderer(private val context: Context, private val engine: En
                 if (!current()) return ""
                 val raw = resourceBytes(context, STAGE_DIR+item.spec.getString("file"))
                 val garment = StageGarment(raw)
-                val (joints, matrices) = garment.rig()
-                require(joints == rig.first && matrices.indices.all { abs(matrices[it]-rig.second[it]) < .0001f })
+                garment.checkRig(rig)
                 val data = garment.build(context,item) { missing.add(item) }
                 if (!current()) return ""
                 fresh[item] = load(data)
@@ -478,6 +531,8 @@ private class StageRenderer(private val context: Context, private val engine: En
             fresh.clear()
             fallback = missing
             hidden = outfit.flatMap { it.spec.getJSONArray("hideBase").strings() }.toSet()
+            hat = outfit.any { it.spec.optString("slot") == "headwear" }
+            changeHair(body, style)
             if (outfit.isEmpty()) isolated = false
             body.instance.animator.updateBoneMatrices()
             showBase()
@@ -654,6 +709,7 @@ private class StageRenderer(private val context: Context, private val engine: En
     }
     fun close() {
         detach()
+        hair?.let(::remove); hair = null
         layers.values.forEach(::remove); layers.clear()
         base?.let { scene.removeEntities(it.entities); loader.destroyAsset(it) }; base = null
         resources.destroy(); loader.destroy(); materials.destroyMaterials(); materials.destroy()

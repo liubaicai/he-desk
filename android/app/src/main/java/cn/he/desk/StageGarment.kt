@@ -396,6 +396,10 @@ internal class StageGarment(private val bytes: ByteArray) {
         val begin = offset(matrix)
         return names to FloatArray(names.size*16) { buf.getFloat(begin+it*4) }
     }
+    fun checkRig(expected: Pair<List<String>, FloatArray>) {
+        val (names, matrices) = rig()
+        require(names == expected.first && matrices.indices.all { abs(matrices[it] - expected.second[it]) < .0001f })
+    }
     private fun append(data: ByteArray): Int {
         views.put(JSONObject().put("buffer",0).put("byteOffset", bytes.size-start+extra.size()).put("byteLength",data.size))
         extra.write(data)

@@ -131,6 +131,18 @@ try{
  assert.deepEqual(installSizes,[[192,192,'image/png'],[512,512,'image/png']]);
  assert(await js('document.querySelector("link[rel=apple-touch-icon]").href.endsWith("/assets/brand/mobile-install-192.png")&&navigator.serviceWorker.controller===null'));
  await wait('!!document.querySelector(".room-stage today-avatar.live canvas")',22000);
+ const pickHair=id=>js(`(()=>{const s=document.querySelector('.avatar-hair select');s.value=${JSON.stringify(id)};s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ const pickHat=id=>js(`(()=>{const s=document.querySelector('.today-replace option[value="帽子:"]').parentElement;s.value=${JSON.stringify('帽子:'+id)};s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ assert.deepEqual(await js('[...document.querySelector(".avatar-hair select").options].map(o=>[o.value,o.text])'),[['short','原生短发'],['bob','齐刘海'],['twins','双马尾'],['buns','双丸子']]);
+ assert.equal(await js('document.querySelector("today-avatar").dataset.hair'),'short');
+ assert(!requests.some(url=>url.includes(assetDir+'hair-')));
+ await js(`window.hairRoom=document.querySelector('today-avatar');window.hairLook=hairRoom.dataset.mounted;window.hairCanvas=hairRoom.querySelector('canvas');true`);
+ await pickHair('twins');await wait('hairRoom.dataset.hair==="twins"',12000);
+ await pickHat('demo-hat-blue');await wait(`hairRoom.dataset.hair==='short'&&hairRoom.querySelector('.avatar-hair [role=status]').textContent.includes('摘帽恢复')`,12000);
+ await pickHair('buns');assert.equal(await js('hairRoom.dataset.hair'),'short');
+ assert(!requests.some(url=>url.includes(assetDir+'hair-buns.glb')));
+ await pickHat('');await wait('hairRoom.dataset.hair==="buns"',12000);
+ assert(await js('hairRoom.querySelector("canvas")===hairCanvas&&hairRoom.dataset.mounted===hairLook'));
  // Stall a garment during a cold load. Keep the selected pieces visible,
  // cancel the old request on retry and never mount two renderers.
  const injection=await c('Page.addScriptToEvaluateOnNewDocument',{source:`{
@@ -148,6 +160,8 @@ try{
  await c('Page.removeScriptToEvaluateOnNewDocument',injection);
  await click('today-avatar button');
  await wait('window.wasAborted&&document.querySelectorAll("today-avatar.live canvas").length===1&&!document.querySelector(".room-preview")',22000);
+ await wait('document.querySelector("today-avatar").dataset.hair==="buns"',12000);
+ await pickHair('short');
  // Serve the actual export on another origin, then deliberately corrupt it.
  // The fixture never contacts a third party or a real household.
  {

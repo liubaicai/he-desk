@@ -19,6 +19,7 @@ test('CDN ZIP contains only public content-addressed assets and one self-contain
  assert.equal(files[assetDir+manifest.base].hash,baseHash);
  assert.deepEqual(Object.keys(manifest.templates).sort(),Object.keys(templateSpec).sort());
  const allowed=new Set(['/app/stage.mjs',assetDir+'manifest.json',assetDir+manifest.base]);
+ for(const style of ['bob','twins','buns'])allowed.add(assetDir+'hair-'+style+'.glb');
  for(const {file} of Object.values(manifest.templates))allowed.add(assetDir+file);
  for(const url of allowed)assert(files[url],url);
  for(const dir of ['backgrounds','decorations','icons','furniture','illustrations','ui']){

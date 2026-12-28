@@ -32,7 +32,7 @@ export async function loadScene(request,slow,run){
 }
 export const sceneProgress=p=>p===undefined?'3D 后台加载中':p===100?'正在准备衣物':'底模加载 '+p+'%';
 
-export function mountIntakeStage(host,draft,model){
+export function mountIntakeStage(host,draft,model,hairScope){
  const selected=resolveModel({...draft,category:draft.category||model.category},model);
  const root=document.createElement('section');
  root.className='card stack';
@@ -76,7 +76,7 @@ export function mountIntakeStage(host,draft,model){
   try{
    const scene=await loadScene(attempt,slow,async(signal,progress)=>{
     const lib=await stageLibrary(signal,progress);
-    return lib.createStage(anchor,[selected.model],{signal,progress,accelerate:cdnModel,fixed:true});
+    return lib.createStage(anchor,[selected.model],{signal,progress,accelerate:cdnModel,fixed:true,hairScope});
    });
    if(!current()){scene.dispose();return;}
    stage=scene;toggle.disabled=false;retry.remove();hint.textContent='左右拖动检查衣物，版型仅作示意。';

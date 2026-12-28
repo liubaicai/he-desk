@@ -63,7 +63,7 @@ test('label size candidates normalize height units and Chinese size suffixes but
  assert.deepEqual(garmentSizeChoices(['胸围 90 CM','衣长 85厘米','建议身高 110厘米','90 CM × 50 CM','洗涤 60℃','成分 100%','编号 100','SIZE 45 CM']),[]);
 });
 
-test('public V4.3 embeds its textures and matches every garment skin',async()=>{
+test('public V4.3 embeds its textures and matches every garment and hairstyle skin',async()=>{
  const {readFile}=await import('node:fs/promises');
  const dir=new URL('../public'+assetDir,import.meta.url);
  const manifest=JSON.parse(await readFile(new URL('manifest.json',dir),'utf8'));
@@ -86,6 +86,30 @@ test('public V4.3 embeds its textures and matches every garment skin',async()=>{
  const base=rig(bytes);
  for(const item of Object.values(manifest.templates)){
   assert.deepEqual(rig(await readFile(new URL(item.file,dir))),base,item.file);
+ }
+ for(const name of ['bob','twins','buns']){
+  const glb=await readFile(new URL(`hair-${name}.glb`,dir));
+  assert.deepEqual(rig(glb),base,name);
+  const doc=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+  assert.equal(doc.meshes.length,1);
+  assert.equal(doc.meshes[0].primitives.length,1);
+  const attr=doc.meshes[0].primitives[0].attributes;
+  const joints=doc.accessors[attr.JOINTS_0];
+  assert.equal(joints.componentType,5121);
+  const start=28+glb.readUInt32LE(12)+doc.bufferViews[joints.bufferView].byteOffset;
+  const head=base.joints.indexOf('head');
+  const weights=doc.accessors[attr.WEIGHTS_0];
+  assert.equal(weights.count,joints.count);
+  assert.equal(weights.componentType,5126);
+  const offset=28+glb.readUInt32LE(12)+doc.bufferViews[weights.bufferView].byteOffset;
+  for(let i=0;i<joints.count;i++){
+   assert.equal(glb[start+i*4],head);
+   assert.equal(glb.readFloatLE(offset+i*16),1);
+   for(let j=1;j<4;j++)assert.equal(glb.readFloatLE(offset+i*16+j*4),0);
+  }
+  assert.equal(doc.materials[0].alphaMode,'BLEND');
+  assert.equal(doc.accessors[attr.COLOR_0].type,'VEC4');
+  assert(doc.images.every(img=>Number.isInteger(img.bufferView)&&!img.uri));
  }
 });
 

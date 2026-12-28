@@ -3,6 +3,7 @@ const avatar='atelier-v3';
 export const assetDir='/assets/models/try-on/'+avatar+'/';
 export const baseHash='54721451cf2b19e9b4599fc99928c70f69405f55ef60206387b07239bfe65b17';
 export const baseRevision=avatar+'@'+baseHash.slice(0,8);
+export const hairStyles=Object.freeze({short:'原生短发',bob:'齐刘海',twins:'双马尾',buns:'双丸子'});
 // Reuse only the reviewed template ID and colour. Every GLB comes from the new rig.
 export const supportsGarmentBase=base=>[baseRevision,'atelier-v3@716e0fd4','atelier-v3@2c2a2853','atelier-v3@1635b156','atelier-v3@89405d08','turnaround-v2@79878c2d','wardrobe-v1@8490fd77'].includes(base);
 export const templateSpec={
@@ -23,6 +24,9 @@ export const templateSpec={
  'knit-beanie':{label:'针织帽',slot:'headwear',category:'帽子'},
  'daisy-hat':{label:'雏菊遮阳帽',slot:'headwear',category:'帽子'}
 };
+export const modelFiles=Object.freeze(['manifest.json','base.glb',
+ ...Object.keys(templateSpec).map(id=>id+'.glb'),
+ ...Object.keys(hairStyles).filter(id=>id!=='short').map(id=>'hair-'+id+'.glb')]);
 export const isColor=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
 export const getTemplate=id=>typeof id==='string'&&Object.hasOwn(templateSpec,id)?templateSpec[id]:null;
 const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
