@@ -8,8 +8,13 @@ from pathlib import Path
 
 
 def check(apk):
-    source = Path(__file__).resolve().parents[2] / 'catalog'
+    root = Path(__file__).resolve().parents[2]
+    source = root / 'catalog'
+    model = 'assets/models/try-on/atelier-v3/base.glb'
     with zipfile.ZipFile(apk) as package:
+        bases = [path for path in package.namelist() if path.endswith('/base.glb')]
+        if bases != ['assets/' + model] or package.read(bases[0]) != (root / 'public' / model).read_bytes():
+            raise ValueError('APK must contain exactly the public wardrobe base')
         raw = package.read('assets/catalog/manifest.json')
         archive = package.read('assets/catalog/books.bin')
     if raw != (source / 'manifest.json').read_bytes() or archive != (source / 'books.json.gz').read_bytes():

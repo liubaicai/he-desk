@@ -74,7 +74,7 @@ export function modelAPI(db,{family,get,media,ai}){
   }
   const row=q('SELECT * FROM garment_previews WHERE scope=? AND id=?').get(s,v);
   const preview=row&&JSON.parse(row.details);
-  if(!preview||preview.id!==v||!preview.available||!preview.texture||preview.base!==baseRevision||!isColor(preview.color)||!getTemplate(preview.template)||!row.front?.length||!row.back?.length)
+  if(!preview||preview.id!==v||!preview.available||!preview.texture||!supportsGarmentBase(preview.base)||!isColor(preview.color)||!getTemplate(preview.template)||!row.front?.length||!row.back?.length)
    throw fault(409,'衣物预览不完整，请重新生成。');
   const category=getTemplate(preview.template).category;
   if(g.category==null||g.category==='')g.category=category;

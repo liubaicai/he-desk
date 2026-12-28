@@ -29,11 +29,12 @@ def glbs():
         assert {item['fabric'],*item.get('fabricParts',[])}<={p['name'] for p in g['materials']}
         assert len(g['meshes'])==1
         assert len(g.get('animations',[]))==0
-    for g in (doc,binding(ART/'atelier-dressed.glb')[0]):
+    for g,expected in [(doc,{'Body_Face','V4_Brows_Lashes'}),
+                       (binding(ART/'atelier-dressed.glb')[0],{'Body_Face','Eye.L','Eye.R','Lash.L','Lash.R','Smile','Tongue'})]:
         assert {a['name'] for a in g['animations']}=={'Idle','Wave'}
         for a in g['animations']:
             driven={g['nodes'][c['target']['node']]['name'] for c in a['channels'] if c['target']['path']=='weights'}
-            assert driven=={'Body_Face','Eye.L','Eye.R','Lash.L','Lash.R','Smile','Tongue'}
+            assert driven==expected
     print('Verified',len(info['templates']),'independent outfits on',len(rest),'joints.')
 def scene():
     bpy.ops.wm.open_mainfile(filepath=str(ART/'atelier-studio.blend'))

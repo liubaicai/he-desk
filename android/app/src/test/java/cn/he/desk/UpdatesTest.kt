@@ -8,6 +8,14 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 
 class UpdatesTest {
+    @Test fun oldAvatarCannotReplaceBundledV43OrBlockWardrobeUpdates() {
+        val previous = "716e0fd4fbe97e8643f93347db654723163ce7e04dbd05cb5f0d216c7328210f"
+        val current = "54721451cf2b19e9b4599fc99928c70f69405f55ef60206387b07239bfe65b17"
+        assertTrue(legacyAvatar("/${STAGE_DIR}base.glb", previous))
+        assertFalse(legacyAvatar("/${STAGE_DIR}base.glb", current))
+        assertFalse(legacyAvatar("/${STAGE_DIR}cardigan.glb", previous))
+    }
+
     @Test fun countsAreScopedAndDeduplicated() {
         val rows = mapOf(
             "settings" to listOf(JSONObject("""{"id":"home","childId":"a"}""")),

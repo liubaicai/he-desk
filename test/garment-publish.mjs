@@ -40,6 +40,17 @@ async function fixture(t,slots=['photo','back','label']){
  return {db,publish,request,path,headers,texture,front,back,photos,previewJob,pins};
 }
 
+test('a pending preview can be approved after a compatible base upgrade only',async t=>{
+ const {db,publish}=await fixture(t);
+ const change=base=>db.prepare("UPDATE garment_previews SET details=json_set(details,'$.base',?)").run(base);
+ change('atelier-v3@00000000');
+ assert.equal((await publish()).status,409);
+ change('atelier-v3@716e0fd4');
+ const result=await publish();
+ assert.equal(result.status,200);
+ assert.equal((await result.json()).modelVersion.base,baseRevision);
+});
+
 test('reviewed textures and transparent media survive removal of private originals, with an idempotent receipt',async t=>{
  const {db,publish,request,path,headers,texture,front,back,photos,previewJob}=await fixture(t);
  assert.equal((await request(texture+'front',{headers:{'sec-fetch-site':'cross-site'}})).status,404);

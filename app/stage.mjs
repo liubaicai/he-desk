@@ -30,13 +30,11 @@ async function readBase(signal,progress,accelerate){
  if(!baseBytes){
   // Fetch integrity buffers the entire response on LAN HTTP. Verify the same
   // hash locally after streaming, before any GLB data reaches the parser.
-  const local=document.documentElement.dataset.localAvatar;
-  const hash=local||baseHash;
-  const url=local?'/api/local-avatar?v='+hash:dir+'base.glb?v='+hash;
-  const [b,hashes]=await Promise.all([modelBytes(url,signal,progress,true,local?null:accelerate),
+  const url=dir+'base.glb?v='+baseHash;
+  const [b,hashes]=await Promise.all([modelBytes(url,signal,progress,true,accelerate),
    globalThis.crypto?.subtle?null:import('/vendor/hashes/sha2.js')]);
   const sum=hashes?hashes.sha256(new Uint8Array(b)):await crypto.subtle.digest('SHA-256',b);
-  if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==hash)throw Error('宝宝底模版本不一致');
+  if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==baseHash)throw Error('宝宝底模版本不一致');
   signal?.throwIfAborted();
   baseBytes=b;
  }
@@ -107,6 +105,9 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   disposed=true;pending?.abort();cancelAnimationFrame(frame);resize?.disconnect();controls?.dispose();
   for(const id of photos.keys())resetPhoto(id);
   const resources=new Set();
+  for(const group of parts.values())for(const {display,worn} of group){
+   resources.add(display);resources.add(worn);
+  }
   scene?.traverse(o=>{
    if(o.geometry)resources.add(o.geometry);
    if(o.skeleton)resources.add(o.skeleton);
@@ -128,11 +129,9 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   base.scene.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)baseMeshes.push(o);});
   // Soft surround light carries the fabric colour. A weaker camera-relative
   // key keeps the same relief on folds at every angle of the turntable.
-  const portrait=!!document.documentElement.dataset.localAvatar;
-  scene.add(base.scene,new T.HemisphereLight(0xfffcfa,0xf1e9e4,portrait?1.78:2.08));
-  const key=new T.DirectionalLight(0xfffaf6,portrait?1.34:.58);scene.add(key);
-  const rim=portrait?new T.DirectionalLight(0xffede2,.68):null;
-  if(rim)scene.add(rim);
+  const key=new T.DirectionalLight(0xfffaf6,1.34);
+  const rim=new T.DirectionalLight(0xffede2,.68);
+  scene.add(base.scene,new T.HemisphereLight(0xfffcfa,0xf1e9e4,1.78),key,rim);
   // Preserve the proportions of the orthographic reference at every azimuth.
   const camera=new T.OrthographicCamera(-.64,.64,.64,-.64,.03,30);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
@@ -141,7 +140,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   controls.target.set(0,.46,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
   const readAngle=()=>{
    key.position.set(-.32,.85,1).applyQuaternion(camera.quaternion);
-   rim?.position.set(.78,.66,-.82).applyQuaternion(camera.quaternion);
+   rim.position.set(.78,.66,-.82).applyQuaternion(camera.quaternion);
    const actual=T.MathUtils.radToDeg(controls.getAzimuthalAngle());
    el.dataset.azimuth=String(actual);
    const facing=[0,90,180].find(a=>Math.abs(Math.abs(actual)-a)<=2&&(a!==90||actual>=0));
@@ -166,7 +165,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   const idle=base.animations.find(a=>a.name==='Idle');
   const moving=idle&&!fixed&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const breathing=moving?mixer.clipAction(idle).play():null;
-  const greeting=portrait&&moving?base.animations.find(a=>a.name==='Wave'):null;
+  const greeting=moving?base.animations.find(a=>a.name==='Wave'):null;
   const wave=greeting?mixer.clipAction(greeting).setLoop(T.LoopOnce,1):null;
   function greet(){
    if(!wave||isolated||wave.isRunning())return;
@@ -182,6 +181,13 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
    }
    mixer.update(dt);
   }
+  // Show clothes alone in their exported pose, without the avatar's wrist rotation.
+  function setPresentation(){
+   if(isolated)for(const mesh of baseMeshes)mesh.visible=false;
+   for(const group of parts.values())for(const {mesh,display,worn} of group){
+    mesh.skeleton=isolated?display:worn;
+   }
+  }
   async function dress(items,request,onBytes){
    if(disposed)return;
    pending?.abort();pending=new AbortController();
@@ -194,11 +200,11 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
    visible.forEach((id,i)=>{
     if(!parts.has(id)){
      const meshes=[];
-     garments[i].scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
+     garments[i].scene.traverse(mesh=>{if(mesh.isSkinnedMesh)meshes.push({mesh,display:mesh.skeleton});});
      manager.add(id,garments[i].scene);
-     if(isolated)for(const o of baseMeshes)o.visible=false;
-     parts.set(id,meshes.map(mesh=>({mesh,geometry:mesh.geometry,material:mesh.material})));
-     defaults.set(id,meshes.flatMap(o=>[o.material].flat()).filter(mat=>mat.color).map(mat=>[mat,mat.color.clone()]));
+     parts.set(id,meshes.map(({mesh,display})=>({mesh,display,worn:mesh.skeleton,geometry:mesh.geometry,material:mesh.material})));
+     defaults.set(id,meshes.flatMap(({mesh})=>[mesh.material].flat()).filter(mat=>mat.color).map(mat=>[mat,mat.color.clone()]));
+     if(isolated)setPresentation();
     }
    });
    const prepared=new Map();
@@ -223,7 +229,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
     else for(const [mat,color] of defaults.get(id))mat.color.copy(color);
    });
    manager.setOutfit(next);outfit=next;
-   if(isolated)for(const o of baseMeshes)o.visible=false;
+   setPresentation();
    const mounted=visible.map(id=>{
     const x=byTemplate.get(id),meshes=parts.get(id).filter(({mesh})=>mesh.visible);
     const color=meshes.flatMap(({mesh})=>[mesh.material].flat()).find(mat=>mat.name===m.templates[id].fabric)?.color;
@@ -264,7 +270,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   function isolate(on){
    isolated=on;
    manager.setOutfit(outfit);
-   if(on)for(const o of baseMeshes)o.visible=false;
+   setPresentation();
    el.dataset.presentation=on?'garment':'avatar';
    renderer.render(scene,camera);
   }

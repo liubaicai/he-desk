@@ -1,11 +1,12 @@
-"""Build the local, skinned V4 avatar. See README for dependencies.
+"""Build the public, skinned V4 avatar. See README for dependencies.
 
     python scripts/atelier/attach_v4.py <HZ_3D_V4 directory>
 
-Use the portrait GLB and the matching eyebrow, lash and hair guides. Never
-write a child portrait to public/, the catalogue or the CDN export directory.
+Use the approved portrait GLB and matching eyebrow, lash and hair guides.
+The generated base is bundled in Android and served as a public asset.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -17,8 +18,8 @@ from v4_hair import ribbons, root_material
 from v4_body import remodel, smooth, unit
 
 ROOT = Path(__file__).resolve().parents[2]
-STOCK = ROOT / 'public/assets/models/try-on/atelier-v3/base.glb'
-DEST = ROOT / 'assets/resources/character/atelier-v4/base.glb'
+STOCK = ROOT / 'assets/resources/character/atelier-v3/base.glb'
+DEST = ROOT / 'public/assets/models/try-on/atelier-v3/base.glb'
 
 
 def read(path):
@@ -303,6 +304,7 @@ def build(source):
         replace('Lash.L', 'V4_Brows_Lashes', v.reshape(-1, 3), n.reshape(-1, 3), tri, hair+1, animate=True)
     doc['asset']['generator'] = 'Atelier v3 + V4.3 portrait and body'
     save(doc, blocks, DEST)
+    print('PIN', hashlib.sha256(DEST.read_bytes()).hexdigest())
 
 
 if __name__ == '__main__':

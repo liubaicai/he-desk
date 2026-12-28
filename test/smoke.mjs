@@ -63,49 +63,29 @@ test('label size candidates normalize height units and Chinese size suffixes but
  assert.deepEqual(garmentSizeChoices(['胸围 90 CM','衣长 85厘米','建议身高 110厘米','90 CM × 50 CM','洗涤 60℃','成分 100%','编号 100','SIZE 45 CM']),[]);
 });
 
-test('the bundled V4 model embeds its textures and uses the wardrobe skeleton',async()=>{
+test('public V4.3 embeds its textures and matches every garment skin',async()=>{
  const {readFile}=await import('node:fs/promises');
- const bytes=await readFile(new URL('../assets/resources/character/atelier-v4/base.glb',import.meta.url));
+ const dir=new URL('../public'+assetDir,import.meta.url);
+ const manifest=JSON.parse(await readFile(new URL('manifest.json',dir),'utf8'));
+ const bytes=await readFile(new URL(manifest.base,dir));
  assert.equal(bytes.toString('ascii',0,4),'glTF');
  assert.equal(bytes.readUInt32LE(8),bytes.length);
  const model=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+ assert.match(model.asset.generator,/V4\.3/);
  assert.equal(model.skins[0].joints.length,37);
  assert.deepEqual(model.animations.map(a=>a.name).sort(),['Idle','Wave']);
  assert(model.images.length>0&&model.images.every(img=>Number.isInteger(img.bufferView)&&!img.uri));
  assert(model.buffers.every(buffer=>!buffer.uri));
-});
-
-test('a local portrait is versioned, loopback-only and independent of public clothing assets',async t=>{
- const {createHash}=await import('node:crypto'),{readFile}=await import('node:fs/promises');
- // No real portrait is required for the transport test.
- const avatarFile=new URL('../public'+assetDir+'ankle-socks.glb',import.meta.url);
- const bytes=await readFile(avatarFile);
- const hash=createHash('sha256').update(bytes).digest('hex');
- const path='/api/local-avatar?v='+hash;
- async function serve(options){
-  const app=await createApp({file:':memory:',avatarFile,...options});
-  await new Promise(ok=>app.listen(0,'127.0.0.1',ok));
-  t.after(()=>app.close());
-  return 'http://127.0.0.1:'+app.address().port;
+ function rig(glb){
+  const length=glb.readUInt32LE(12);
+  const doc=JSON.parse(glb.toString('utf8',20,20+length));
+  const skin=doc.skins[0],acc=doc.accessors[skin.inverseBindMatrices];
+  const start=28+length+(doc.bufferViews[acc.bufferView].byteOffset||0)+(acc.byteOffset||0);
+  return {joints:skin.joints.map(i=>doc.nodes[i].name),matrices:glb.subarray(start,start+acc.count*64)};
  }
- const origin=await serve({});
- const home=await fetch(origin+'/today');
- assert.equal(home.headers.get('cache-control'),'private, no-store');
- assert((await home.text()).includes('data-local-avatar="'+hash+'"'));
- const response=await fetch(origin+path);
- assert.equal(response.headers.get('cache-control'),'private, no-store');
- assert.equal(response.headers.get('cross-origin-resource-policy'),'same-origin');
- assert.equal(+response.headers.get('x-model-bytes'),bytes.length);
- assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
- assert.equal((await fetch(origin+'/api/local-avatar?v='+baseHash)).status,404);
- const headers={'x-forwarded-for':'192.168.1.2'};
- assert.equal((await fetch(origin+path,{headers})).status,404);
- assert(!(await (await fetch(origin+'/',{headers})).text()).includes('data-local-avatar'));
- assert(!(await (await fetch(origin+'/api/android/updates')).text()).includes('local-avatar'));
- for(const options of [{avatarFile:new URL('missing-avatar.glb',import.meta.url)},{mode:'mail',deliver:()=>{}},{publicOrigin:'https://example.test'}]){
-  const other=await serve(options);
-  assert(!(await (await fetch(other+'/today')).text()).includes('data-local-avatar'));
-  assert.equal((await fetch(other+path)).status,404);
+ const base=rig(bytes);
+ for(const item of Object.values(manifest.templates)){
+  assert.deepEqual(rig(await readFile(new URL(item.file,dir))),base,item.file);
  }
 });
 
@@ -162,6 +142,7 @@ test('existing wardrobe reviews mount on the new rig without rewriting their sou
  setBase.run(legacy,v.id);
  const garment=(await api('/api/records')).garments[0];
  assert.equal(garment.modelVersion.base,legacy);
+ assert.equal(resolveModel(garment,{...v,base:'atelier-v3@716e0fd4'}).model.base,baseRevision);
  assert.equal(resolveModel(garment,{...v,base:'atelier-v3@1635b156'}).model.base,baseRevision);
  assert.equal(resolveModel(garment,{...v,base:'atelier-v3@2c2a2853'}).model.base,baseRevision);
  assert.equal(resolveModel(garment,{...v,base:'atelier-v3@89405d08'}).model.base,baseRevision);

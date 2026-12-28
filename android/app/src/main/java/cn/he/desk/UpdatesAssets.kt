@@ -57,9 +57,15 @@ private object Installed {
     }
 }
 
+// An existing installation may still point to a pre-V4.3 base downloaded
+// from a previous LAN server. Keep its compatible clothes and other assets.
+internal fun legacyAvatar(path: String, digest: String) = path == "/${STAGE_DIR}base.glb" &&
+    digest.take(8) in setOf("716e0fd4", "2c2a2853", "1635b156", "89405d08")
+
 fun updatedFile(context: Context, path: String): File? {
     if (!art.matches(path) && !model.matches(path)) return null
     val digest = Installed.current(context)[path] ?: return null
+    if (legacyAvatar(path, digest)) return null
     return File(folder(context), digest).takeIf { it.isFile }
 }
 
@@ -106,6 +112,7 @@ internal fun checkAssets(context: Context, store: SyncStore): AssetPlan {
     val pending = mutableListOf<PublicAsset>()
     val overrides = mutableMapOf<String,String>()
     for (item in files) {
+        if (legacyAvatar(item.path, item.sha256)) continue
         if (!item.cached(context)) {
             if (item.bundled(context)) continue
             pending.add(item)

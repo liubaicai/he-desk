@@ -1,6 +1,6 @@
 """Build the rigged Blender deliverable and the on-demand GLB wardrobe."""
 from core import *
-import json,hashlib
+import json
 from tailor import SLOTS,TEMPLATES
 from motion import animate,play
 from studio import rig_light
@@ -104,7 +104,10 @@ def finish(r):
         export(r,OUT/(item+'.glb'),[o],False)
     animate(r)
     play('Idle')
-    export(r,OUT/'base.glb',base,True)
+    # The stock rig is input to attach_v4.py. Keep the published avatar intact.
+    stock=ART/'atelier-v3/base.glb'
+    stock.parent.mkdir(parents=True,exist_ok=True)
+    export(r,stock,base,True)
     hide={p for i in DEFAULT.values() if i for p in TEMPLATES[i]['hideBase']}
     dressed=[o for o in base if o.name not in hide]+[clothes[i] for i in DEFAULT.values() if i]
     play('Idle')
@@ -112,7 +115,7 @@ def finish(r):
     manifest=dict(schemaVersion=1,base='base.glb',rig=r.name,jointCount=len(r.data.bones),
                   clips=['Idle','Wave'],defaultOutfit=DEFAULT,slots=SLOTS,templates=TEMPLATES)
     (OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-    print('PIN',hashlib.sha256((OUT/'base.glb').read_bytes()).hexdigest())
+    print('Rebuild the public avatar with attach_v4.py after rig changes.')
     play('Idle',1)
     controls(r)
     rig_light()
