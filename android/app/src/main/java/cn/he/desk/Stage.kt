@@ -392,6 +392,7 @@ private class StageRenderer(private val context: Context, private val engine: En
     fun play(action: StageAction) {
         if (isolated || !ValueAnimator.areAnimatorsEnabled()) return
         if (action == StageAction.WAVE && wave < 0) return
+        if (BuildConfig.PERSONAL_AVATAR && action == StageAction.WAVE && activeAction == action) return
         activeAction = action
         actionTime = 0f
         request()
@@ -438,12 +439,16 @@ private class StageRenderer(private val context: Context, private val engine: En
         }
         loader.destroyAsset(asset)
     }
+    private fun avatarBytes(): ByteArray = if (BuildConfig.PERSONAL_AVATAR) {
+        context.assets.open("atelier-v4/base.glb").use { it.readBytes() }
+    } else resourceBytes(context, STAGE_DIR+manifest.getString("base"))
+
     fun dress(clothes: List<JSONObject>, current: () -> Boolean): String {
-        val body = base ?: load(resourceBytes(context,STAGE_DIR+manifest.getString("base")).also { data ->
+        val body = base ?: load(avatarBytes().also { data ->
             val avatar = StageGarment(data)
             rig = avatar.rig()
             require(rig.first.size == manifest.getInt("jointCount"))
-            softSmile = avatar.softenSmile()
+            softSmile = !BuildConfig.PERSONAL_AVATAR && avatar.softenSmile()
         }).also {
             base = it
             joints = buildMap { for (entity in it.entities) it.getName(entity)?.let { name -> put(name, entity) } }
@@ -624,12 +629,18 @@ private class StageRenderer(private val context: Context, private val engine: En
             lastFrame = frameTimeNanos
             base?.instance?.animator?.let { animator ->
                 if (animate) time += delta
-                if (idle >= 0) animator.applyAnimation(idle,time % max(.001f,animator.getAnimationDuration(idle)))
+                val idleTime = if (idle >= 0) time % max(.001f, animator.getAnimationDuration(idle)) else 0f
+                if (idle >= 0) animator.applyAnimation(idle, idleTime)
                 val action = activeAction
                 if (action != null && actionTime >= 0f && animate) {
                     val duration = if (action == StageAction.WAVE && wave >= 0) animator.getAnimationDuration(wave) else action.duration
-                    if (action == StageAction.WAVE && wave >= 0) animator.applyAnimation(wave, actionTime)
-                    else applyProcedural(action, (actionTime / max(.001f, duration)).coerceIn(0f, 1f))
+                    if (action == StageAction.WAVE && wave >= 0) {
+                        animator.applyAnimation(wave, actionTime)
+                        if (BuildConfig.PERSONAL_AVATAR) {
+                            val mix = envelope(actionTime / duration, .095f, .095f)
+                            if (mix < 1f) animator.applyCrossFade(idle, idleTime, mix)
+                        }
+                    } else applyProcedural(action, (actionTime / max(.001f, duration)).coerceIn(0f, 1f))
                     actionTime += delta
                     if (actionTime >= duration) {
                         activeAction = null

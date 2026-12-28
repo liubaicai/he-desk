@@ -252,7 +252,9 @@ private fun localPhotos(ui: Desk): List<JSONObject> {
             HouseButton("刷新照片", compact = true, enabled = !busy) { revision++ }
         }
         if(current == "全部" || current == "宝宝模型") PrefCard {
-            PrefHeading("宝宝模型","identity"); PrefSmall("通用宝宝底模 · atelier-v3 · 内置资源，不参与照片清理。")
+            PrefHeading("宝宝模型","identity")
+            PrefSmall(if (BuildConfig.PERSONAL_AVATAR) "宝宝底模 · V4.3 微笑版 · 内置资源，不参与照片清理。"
+                else "通用宝宝底模 · atelier-v3 · 内置资源，不参与照片清理。")
         }
         if(current == "全部" || current == "衣物模型") PrefCard {
             PrefHeading("衣物模型","photo")

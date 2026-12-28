@@ -34,7 +34,9 @@ test('Android index contains only the current rig and public images with matchin
 test('linked asset directories cannot escape the public root',async t=>{
   const base=await mkdtemp(join(tmpdir(),'android-index-'));
   t.after(()=>rm(base,{recursive:true,force:true}));
-  await symlink(new URL('../public/assets',import.meta.url),join(base,'assets'),'dir');
+  // Windows directory junctions exercise the same realpath check without
+  // requiring an administrator account or developer mode.
+  await symlink(new URL('../public/assets',import.meta.url),join(base,'assets'),process.platform==='win32'?'junction':'dir');
   await assert.rejects(publicAndroidFiles(base),/符号链接/);
 });
 

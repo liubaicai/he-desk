@@ -8,10 +8,10 @@ import {preparePhoto} from './garment-texture.mjs';
 const loader=new GLTFLoader();
 let manifest,baseBytes;
 // Content-Length describes the gzip payload. Fetch streams decoded bytes.
-async function modelBytes(file,signal,progress,base,accelerate){
- const remote=await accelerate?.(dir+file.split('?')[0],signal,progress,base);
+async function modelBytes(url,signal,progress,base,accelerate){
+ const remote=await accelerate?.(url.split('?')[0],signal,progress,base);
  if(remote)return remote;
- const r=await fetch(dir+file,{signal});
+ const r=await fetch(url,{signal});
  if(!r.ok)throw Error('模型下载失败');
  const size=Number(r.headers.get('X-Model-Bytes'));
  if(!r.body||!Number.isSafeInteger(size)||size<=0||size>32*1024*1024)return r.arrayBuffer();
@@ -30,10 +30,13 @@ async function readBase(signal,progress,accelerate){
  if(!baseBytes){
   // Fetch integrity buffers the entire response on LAN HTTP. Verify the same
   // hash locally after streaming, before any GLB data reaches the parser.
-  const [b,hashes]=await Promise.all([modelBytes('base.glb?v='+baseHash,signal,progress,true,accelerate),
+  const local=document.documentElement.dataset.localAvatar;
+  const hash=local||baseHash;
+  const url=local?'/api/local-avatar?v='+hash:dir+'base.glb?v='+hash;
+  const [b,hashes]=await Promise.all([modelBytes(url,signal,progress,true,local?null:accelerate),
    globalThis.crypto?.subtle?null:import('/vendor/hashes/sha2.js')]);
   const sum=hashes?hashes.sha256(new Uint8Array(b)):await crypto.subtle.digest('SHA-256',b);
-  if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==baseHash)throw Error('宝宝底模版本不一致');
+  if(Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('')!==hash)throw Error('宝宝底模版本不一致');
   signal?.throwIfAborted();
   baseBytes=b;
  }
@@ -72,7 +75,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
  const loading=new Map();
  async function load(id,m,request,onBytes){
   if(loading.has(id))return loading.get(id);
-   const bytes=await modelBytes(m.templates[id].file,request,onBytes,false,accelerate);
+   const bytes=await modelBytes(dir+m.templates[id].file,request,onBytes,false,accelerate);
   request?.throwIfAborted();
   const result=await loader.parseAsync(bytes,dir);
   request?.throwIfAborted();
@@ -125,8 +128,11 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   base.scene.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)baseMeshes.push(o);});
   // Soft surround light carries the fabric colour. A weaker camera-relative
   // key keeps the same relief on folds at every angle of the turntable.
-  scene.add(base.scene,new T.HemisphereLight(0xfffcfa,0xf1e9e4,2.08));
-  const key=new T.DirectionalLight(0xfffaf6,.58);scene.add(key);
+  const portrait=!!document.documentElement.dataset.localAvatar;
+  scene.add(base.scene,new T.HemisphereLight(0xfffcfa,0xf1e9e4,portrait?1.78:2.08));
+  const key=new T.DirectionalLight(0xfffaf6,portrait?1.34:.58);scene.add(key);
+  const rim=portrait?new T.DirectionalLight(0xffede2,.68):null;
+  if(rim)scene.add(rim);
   // Preserve the proportions of the orthographic reference at every azimuth.
   const camera=new T.OrthographicCamera(-.64,.64,.64,-.64,.03,30);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.outputColorSpace=T.SRGBColorSpace;
@@ -135,6 +141,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   controls.target.set(0,.46,0);controls.minPolarAngle=Math.PI/2-.25;controls.maxPolarAngle=Math.PI/2+.10;
   const readAngle=()=>{
    key.position.set(-.32,.85,1).applyQuaternion(camera.quaternion);
+   rim?.position.set(.78,.66,-.82).applyQuaternion(camera.quaternion);
    const actual=T.MathUtils.radToDeg(controls.getAzimuthalAngle());
    el.dataset.azimuth=String(actual);
    const facing=[0,90,180].find(a=>Math.abs(Math.abs(actual)-a)<=2&&(a!==90||actual>=0));
@@ -156,7 +163,25 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   };
   resize=new ResizeObserver(size);resize.observe(renderer.domElement);size();
   const mixer=new T.AnimationMixer(base.scene);
-  const idle=base.animations.find(a=>a.name==='Idle');if(idle&&!fixed&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mixer.clipAction(idle).play();
+  const idle=base.animations.find(a=>a.name==='Idle');
+  const moving=idle&&!fixed&&!reducedMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const breathing=moving?mixer.clipAction(idle).play():null;
+  const greeting=portrait&&moving?base.animations.find(a=>a.name==='Wave'):null;
+  const wave=greeting?mixer.clipAction(greeting).setLoop(T.LoopOnce,1):null;
+  function greet(){
+   if(!wave||isolated||wave.isRunning())return;
+   wave.reset().setEffectiveWeight(0).play();
+  }
+  function advance(dt){
+   if(wave?.isRunning()){
+    // Keep the idle clock running under the gesture. Both clips drive the
+    // whole skeleton, including the planted feet and the blinking eyelids.
+    const t=wave.time+dt;
+    const mix=T.MathUtils.smoothstep(Math.min(t,greeting.duration-t),0,.38);
+    breathing.setEffectiveWeight(1-mix);wave.setEffectiveWeight(mix);
+   }
+   mixer.update(dt);
+  }
   async function dress(items,request,onBytes){
    if(disposed)return;
    pending?.abort();pending=new AbortController();
@@ -216,6 +241,26 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
   }
   el.classList.add('live');el.prepend(renderer.domElement);
   renderer.domElement.setAttribute('aria-label','拖动旋转试穿形象');
+  if(wave){
+   const canvas=renderer.domElement;
+   canvas.setAttribute('aria-label','点按挥手，拖动旋转试穿形象');
+   canvas.setAttribute('role','button');canvas.tabIndex=0;
+   let tap=null;
+   canvas.addEventListener('pointerdown',e=>{
+    tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+   });
+   canvas.addEventListener('pointermove',e=>{
+    if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;
+   });
+   canvas.addEventListener('pointercancel',()=>{tap=null;});
+   canvas.addEventListener('pointerup',e=>{
+    if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=6)greet();
+    tap=null;
+   });
+   canvas.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)greet();}
+   });
+  }
   function isolate(on){
    isolated=on;
    manager.setOutfit(outfit);
@@ -224,7 +269,7 @@ export async function createStage(el,options,{signal,progress,accelerate,reduced
    renderer.render(scene,camera);
   }
   let last=performance.now();
-  const tick=now=>{if(disposed)return;mixer.update(Math.min(.067,(now-last)/1000));last=now;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(tick);};
+  const tick=now=>{if(disposed)return;advance(Math.min(.067,(now-last)/1000));last=now;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(tick);};
   frame=requestAnimationFrame(tick);
   return {angle,isolate,change:dress,dispose(){if(!disposed){mixer.stopAllAction();release();}}};
  }catch(e){release();throw e;}

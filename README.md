@@ -93,6 +93,16 @@ HE_DESK_MODE=mail HE_DESK_SENDMAIL=/usr/sbin/sendmail HE_DESK_MAIL_FROM=no-reply
 
 手机版试穿、宝宝形象和衣物验收使用[三视图女孩换装底模](assets/resources/character/atelier.md)。在试穿页点「打开 3D」即可旋转查看。演示穿搭采用设计图中的蓝色开衫、碎花裙和玛丽珍鞋。
 
+### 本机 V4.3 底模
+
+本机底模沿用 V4 微笑版头部和 V4.2 的短发。V4.3 重塑了肩臂、手腕、手指和腿部轮廓。待机时双脚固定，身体轻微转移重心，前臂、手腕和手指随之放松或收拢。网页开启动画后，点按形象可挥手，拖动可旋转。衣物、37 根骨骼和衣物记录沿用 atelier-v3。设置里的「宝宝模型」会显示当前版本。
+
+仓库已包含 [V4.3 模型及内嵌贴图](assets/resources/character/atelier-v4/base.glb)。运行 `npm start` 后打开[本机首页](http://127.0.0.1:4173/today) 即可查看。Android 调试版会自动打包该模型。局域网访问、账号模式、Android 发布版和在线资源更新仍使用通用底模。
+
+仅在重新建模时需要安装 Python 依赖和准备原始工程。运行 `python -m pip install numpy scipy opencv-python scikit-image fast-simplification`，然后在仓库根目录运行 `python scripts/atelier/attach_v4.py "V4 工程目录"`。工程需要包含 `GLB/HZ_V4_71.glb`、`_work/groom1.npz` 和 `_work/brows71.npz`。脚本会覆盖仓库中的 GLB，重启网页服务或重新构建调试版即可使用新模型。
+
+### 换装资源
+
 [11 件新衣物与配饰](public/assets/models/try-on/atelier-v3/manifest.json)共用 37 根骨骼。可下载 [Blender 工程](assets/resources/character/atelier-studio.blend)编辑，或查看[三视图](assets/resources/character/atelier-views.png)、[面部近景](assets/resources/character/atelier-portrait.png)和[换装预览](assets/resources/character/atelier-wardrobe.png)。
 
 ## 设计图
